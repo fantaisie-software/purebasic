@@ -114,6 +114,48 @@ ProcedureUnit DecodeNextLineState_Bits()
   AssertString(Result$, "000000111111", Result$)
 EndProcedureUnit
 
+; Is the Occurrence-th Match$ in Line$ a whole word for the selection repeat? (ASCII line: chars = bytes)
+Procedure WholeWordRangeAt(Line$, Match$, Occurrence = 1)
+  Protected Position = 0, i
+  For i = 1 To Occurrence
+    Position = FindString(Line$, Match$, Position + 1)
+  Next i
+  ProcedureReturn IsWholeWordRange(Position - 1, Len(Match$))
+EndProcedure
+
+; '*' is a Scintilla word char (for pointer names), so a multiplication like 'a*b' is a single Scintilla word
+; https://www.purebasic.fr/english/viewtopic.php?t=65191
+ProcedureUnit SelectionRepeat_Multiplication()
+  Protected Source.SourceFile, *OldActiveSource = *ActiveSource, Window, *Text
+  Protected Line$ = "NewVariable + Variable*Variable*2 + (Variable)*Variable + *Variable"
+  
+  Window = OpenWindow(#PB_Any, 0, 0, 400, 200, "", #PB_Window_Invisible)
+  Assert(Window, "window for the editor")
+  Source\EditorGadget = ScintillaGadget(#PB_Any, 0, 0, 400, 200, 0)
+  *Text = Ascii("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_" + #WORDCHARS_Default)
+  ScintillaSendMessage(Source\EditorGadget, #SCI_SETWORDCHARS, 0, *Text)
+  FreeMemory(*Text)
+  *Text = UTF8(Line$)
+  ScintillaSendMessage(Source\EditorGadget, #SCI_SETTEXT, 0, *Text)
+  FreeMemory(*Text)
+  *ActiveSource = @Source
+  
+  Assert(WholeWordRangeAt(Line$, "NewVariable"), "a plain word")
+  Assert(WholeWordRangeAt(Line$, "Variable") = #False, "the end of NewVariable")
+  Assert(WholeWordRangeAt(Line$, "Variable", 2), "before a multiplication '*'")
+  Assert(WholeWordRangeAt(Line$, "Variable", 3), "after a multiplication '*'")
+  Assert(WholeWordRangeAt(Line$, "Variable", 4), "inside parentheses")
+  Assert(WholeWordRangeAt(Line$, "Variable", 5), "after ')*'")
+  Assert(WholeWordRangeAt(Line$, "Variable", 6) = #False, "the name of the pointer *Variable")
+  Assert(WholeWordRangeAt(Line$, "*Variable") = #False, "'*' after an operand is a multiplication, not a pointer")
+  Assert(WholeWordRangeAt(Line$, "*Variable", 2) = #False, "')*Variable' is not a pointer either")
+  Assert(WholeWordRangeAt(Line$, "*Variable", 3), "the pointer *Variable")
+  
+  *ActiveSource = *OldActiveSource
+  CloseWindow(Window)
+EndProcedureUnit
+
+
 ;- Block selection (Edit / Select block)
 
 ; The keyword item of Line in *Parser
