@@ -1125,7 +1125,7 @@ EndProcedure
 Procedure MainMenuEvent(MenuItemID)
   Protected Quit, NbFiles, i, Reverse, *Target.CompileTarget, Index, StartLine, EndLine, RangeStart
   Protected RangeEnd, LineCount, FoldStart, Line, LineEnd, LineStart, RowEnd, *Debugger.DebuggerData
-  Protected ShowLog, Text$, *Current
+  Protected ShowLog, Text$, *Current, ActiveWindow
   
   Quit = 0
   
@@ -1148,6 +1148,16 @@ Procedure MainMenuEvent(MenuItemID)
       ReloadSource()
       
     Case #MENU_Close
+      CompilerIf #CompileMac
+        ; The menu bar is shared by all windows on macOS, so Cmd+W comes here even when another window
+        ; (Debug Output, Help, ...) is in front: close that window, like any other macOS application
+        ActiveWindow = GetActiveWindow()
+        If ActiveWindow <> -1 And ActiveWindow <> #WINDOW_Main
+          PostEvent(#PB_Event_CloseWindow, ActiveWindow, 0)
+          ProcedureReturn 0
+        EndIf
+      CompilerEndIf
+      
       If *ActiveSource = *ProjectInfo
         ; 'Close' on the project tab (tab popup menu, shortcut) closes the project (https://www.purebasic.fr/english/viewtopic.php?t=68181)
         CloseProject()
