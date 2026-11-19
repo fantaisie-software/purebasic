@@ -266,9 +266,11 @@ CompilerEndIf
 ;
 CompilerIf #CompileLinuxGtk
   
-  ImportC ""
-    gtk_label_set_angle_(*Label.GtkWidget, angle.d) As "gtk_label_set_angle" ; Gtk 2.6+
-  EndImport
+  CompilerIf #CompileLinuxGtk4 = 0
+    ImportC ""
+      gtk_label_set_angle_(*Label.GtkWidget, angle.d) As "gtk_label_set_angle" ; Gtk 2.6+
+    EndImport
+  CompilerEndIf
   
   Procedure ToolsPanel_CreateFake_Linux(IsUpdate)
     Protected *ToolData.ToolsPanelEntry, *LabelContainer.GtkWidget, *Children, *Label.GtkWidget
@@ -291,7 +293,9 @@ CompilerIf #CompileLinuxGtk
       
       ; set the needed orientation for the tab label
       ; Note that the actual label is now inside a container (because of image support)
+      ; GTK4 has no rotated labels anymore (a CSS transform doesn't change the layout size): the text stays horizontal
       ;
+      CompilerIf #CompileLinuxGtk4 = 0
       *LabelContainer.GtkWidget = gtk_notebook_get_tab_label_(GadgetID(#GADGET_ToolsPanelFake), gtk_notebook_get_nth_page_(GadgetID(#GADGET_ToolsPanelFake), ListIndex(UsedPanelTools())))
       *Children = gtk_container_get_children_(*LabelContainer)
       *Label.GtkWidget = g_list_nth_data_(*Children, 1) ; label is the second child (image slot is always present)
@@ -302,6 +306,7 @@ CompilerIf #CompileLinuxGtk
       Else
         gtk_label_set_angle_(*Label, 90)
       EndIf
+      CompilerEndIf
     Next UsedPanelTools()
     
     CloseGadgetList()

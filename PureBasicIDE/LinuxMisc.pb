@@ -217,7 +217,9 @@ CompilerIf #CompileLinux
     
     ; MenuHeight = MenuHeight() ; returns a fixed value!
     ;
-    CompilerIf #CompileLinuxGtk
+    CompilerIf #CompileLinuxGtk4
+      MenuHeight = MenuHeight()
+    CompilerElseIf #CompileLinuxGtk
       Protected MenuSize.GtkRequisition
       
       MenuSize.GtkRequisition;
@@ -482,11 +484,45 @@ CompilerIf #CompileLinux
       ProcedureReturn 1
     EndProcedure
     
+    CompilerIf #CompileLinuxGtk4
+      ImportC ""
+        gdk_keyval_to_unicode_(keyval) As "gdk_keyval_to_unicode"
+      EndImport
+      
+      ; GTK4 can't send an event to another widget: do what the editor does with a typed key (the list has the focus)
+      ;
+      Procedure AutoComplete_GtkForwardKey(*Event.GdkEventKey)
+        If *Event\type = #GDK_KEY_PRESS And *ActiveSource
+          If *Event\keyval = $FF08 ; backspace
+            SendEditorMessage(#SCI_DELETEBACK)
+            
+          ElseIf *Event\state & (#GDK_CONTROL_MASK | #GDK_MOD1_MASK) = 0
+            Char = gdk_keyval_to_unicode_(*Event\keyval)
+            If Char >= 32
+              SendEditorMessage(#SCI_REPLACESEL, 0, ToUTF8(Chr(Char)))
+              
+              ; Same as the #SCN_CHARADDED handling, which isn't sent for an inserted text
+              *ActiveSource\ModifiedSinceUpdate = 1
+              If Char = '\'
+                AutoComplete_Close()
+              Else
+                AutoComplete_WordUpdate()
+              EndIf
+            EndIf
+          EndIf
+        EndIf
+      EndProcedure
+    CompilerEndIf
+    
     ProcedureC AutoComplete_GtkTabHandler(*Widget, *Event.GdkEventKey, user_data)
       Protected Accelerators, Key, NbEntriesFound
     
     
       If AutoCompleteWindowOpen
+        CompilerIf #CompileLinuxGtk4
+          ; The window shortcuts are in a GtkShortcutController, which gets the keys before this handler
+          
+        CompilerElse
         Accelerators = g_object_get_data_(gtk_widget_get_toplevel_(*Widget), "pb_accelerators")
         If Accelerators
           
@@ -510,13 +546,18 @@ CompilerIf #CompileLinux
             
           EndIf
         EndIf
+        CompilerEndIf
         
         ; close autocomplete on PGUP/DOWN, LEFT and RIGHT
         If *Event\keyval = #GDK_Prior Or *Event\keyval = #GDK_Next Or *Event\keyval = #GDK_Left Or *Event\keyval = #GDK_Right
           AutoComplete_Close()
           
         ElseIf *Event\keyval <> $FF52  And *Event\keyval <> $FF54
-          gtk_widget_event_(GadgetID(*ActiveSource\EditorGadget), *Event)  ; pass on any events except for up/down to the editor
+          CompilerIf #CompileLinuxGtk4
+            AutoComplete_GtkForwardKey(*Event)
+          CompilerElse
+            gtk_widget_event_(GadgetID(*ActiveSource\EditorGadget), *Event)  ; pass on any events except for up/down to the editor
+          CompilerEndIf
           ProcedureReturn 1
           
         EndIf

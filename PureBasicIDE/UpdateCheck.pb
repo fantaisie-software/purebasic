@@ -324,7 +324,7 @@ Procedure UpdateCheckTimer()
       CompilerIf #CompileLinuxGtk
         If UpdateWindowPosition\x = -1 And UpdateWindowPosition\y = -1
           While WindowEvent(): Wend
-          gtk_window_set_position_(WindowID(#WINDOW_Updates), #GTK_WIN_POS_CENTER)
+          GtkCenterWindow(#WINDOW_Updates)
         EndIf
       CompilerEndIf
     EndIf

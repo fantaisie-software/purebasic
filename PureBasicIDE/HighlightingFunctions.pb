@@ -1700,6 +1700,18 @@ Procedure QuickHelpFromLine(line, cursorposition) ; position is 0 based!
                 Message$ = Left(Message$, position) + "<b>" + Mid(Message$, position+1, Endposition-position-1) + "</b>" + Right(Message$, Len(Message$)-Endposition+1)
                 
                 ; find the label to set the text...
+                CompilerIf #CompileLinuxGtk4
+                  Frame = gtk_widget_get_first_child_(StatusBarID(#STATUSBAR))
+                  If Frame
+                    Frame = gtk_widget_get_next_sibling_(Frame) ; the text field is field 1
+                  EndIf
+                  If Frame
+                    Label = gtk_frame_get_child_(Frame)
+                    If Label
+                      gtk_label_set_markup_(Label, ToAscii(Message$))
+                    EndIf
+                  EndIf
+                CompilerElse
                 FrameList = gtk_container_get_children_(StatusBarID(#STATUSBAR))
                 If FrameList
                   Frame = g_list_nth_data_(FrameList, 1) ; the text field is field 1
@@ -1717,6 +1729,7 @@ Procedure QuickHelpFromLine(line, cursorposition) ; position is 0 based!
                   EndIf
                   g_list_free_(FrameList)
                 EndIf
+                CompilerEndIf
                 
               EndIf
               

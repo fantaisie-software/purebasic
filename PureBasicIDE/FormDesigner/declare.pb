@@ -1422,7 +1422,7 @@ Procedure InitVars()
     EndIf
   CompilerElse
     CompilerIf #CompileLinuxGtk
-      Global *Style.GtkStyle = gtk_widget_get_style_(WindowID(#WINDOW_Main))
+      Global *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
       grid_color_bg = RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
       grid_color_text = RGB(*Style\text[#GTK_STATE_NORMAL]\red >> 8, *Style\text[#GTK_STATE_NORMAL]\green >> 8, *Style\text[#GTK_STATE_NORMAL]\blue >> 8)
       grid_color_light = RGB(*Style\light[#GTK_STATE_NORMAL]\red >> 8, *Style\light[#GTK_STATE_NORMAL]\green >> 8, *Style\light[#GTK_STATE_NORMAL]\blue >> 8)

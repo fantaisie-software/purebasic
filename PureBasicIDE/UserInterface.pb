@@ -651,7 +651,7 @@ Procedure CustomizeTabBarGadget()
   CompilerEndIf
   
   CompilerIf #CompileLinuxGtk
-    *Style.GtkStyle = gtk_widget_get_style_(WindowID(#WINDOW_Main))
+    *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
     TabBarGadgetInclude\TabBarColor = RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
 
     ;Added to get nicer tabbar on darkmode: Erlend 'Preacher' Rovik

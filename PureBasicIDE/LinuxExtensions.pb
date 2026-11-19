@@ -25,7 +25,31 @@ CompilerIf #CompileLinux
     XGetWMName(display, w, text_prop_return)
   EndImport
   
-  CompilerIf #CompileLinuxGtk
+  CompilerIf #CompileLinuxGtk4
+    ImportC ""
+      ; GTK4 functions (the gtk imports are the GTK3 ones)
+      gtk_native_get_surface_(*Widget) As "gtk_native_get_surface"
+      gtk_combo_box_get_child_(*ComboBox) As "gtk_combo_box_get_child"
+      gtk_scrollable_get_vadjustment_(*Scrollable) As "gtk_scrollable_get_vadjustment"
+      gtk_widget_get_color_(*Widget, *Color) As "gtk_widget_get_color" ; GTK 4.10
+      gtk_widget_get_preferred_size_(*Widget, *Minimum, *Natural) As "gtk_widget_get_preferred_size"
+      gtk_widget_get_first_child_(*Widget) As "gtk_widget_get_first_child"
+      gtk_widget_get_next_sibling_(*Widget) As "gtk_widget_get_next_sibling"
+      gtk_frame_get_child_(*Frame) As "gtk_frame_get_child"
+      gtk_label_set_wrap_(*Label, Wrap) As "gtk_label_set_wrap"
+      gdk_x11_display_get_type_() As "gdk_x11_display_get_type"
+      g_type_check_instance_is_a_(*Instance, Type) As "g_type_check_instance_is_a"
+      gdk_x11_display_get_xdisplay_(*Display) As "gdk_x11_display_get_xdisplay"
+      gdk_x11_surface_get_xid_(*Surface) As "gdk_x11_surface_get_xid"
+      
+      ; The GTK3 event signals ("key-press-event"...) emulated by the GtkBase library, with the GTK3 event structures
+      PB_Gtk4_SignalConnect(*Instance, Signal.p-utf8, *Handler, *Data, Flags)
+    EndImport
+    
+    ImportC "-lX11"
+      XRaiseWindow(*Display, Window)
+    EndImport
+  CompilerElseIf #CompileLinuxGtk
     ImportC ""
       gtk_widget_get_window_(window) As "gtk_widget_get_window" ; Gtk 2.14 or newer
     EndImport
@@ -109,8 +133,71 @@ CompilerIf #CompileLinux
   EndProcedure
   
   CompilerIf #CompileLinuxGtk
+    CompilerIf #CompileLinuxGtk4
+      Structure Gtk4_RGBA ; GdkRGBA has float components in GTK4
+        red.f
+        green.f
+        blue.f
+        alpha.f
+      EndStructure
+      
+      Procedure Gtk4_SetStyleColor(*Color.GdkColor, Red.d, Green.d, Blue.d)
+        *Color\red   = Int(Red   * 65535)
+        *Color\green = Int(Green * 65535)
+        *Color\blue  = Int(Blue  * 65535)
+      EndProcedure
+    CompilerEndIf
+    
+    ; GTK4 has no GtkStyle anymore and no way to get the theme background color: the text color tells if the theme is
+    ; dark or light, and the background is the one of Adwaita. Only the #GTK_STATE_NORMAL colors are set.
+    ;
+    Procedure GetGtkStyle(*Widget)
+      CompilerIf #CompileLinuxGtk4
+        Static Style.GtkStyle
+        Protected Fg.Gtk4_RGBA, Bg.d, Dark.d, Light.d
+        
+        gtk_widget_get_color_(*Widget, @Fg)
+        If 0.299 * Fg\red + 0.587 * Fg\green + 0.114 * Fg\blue > 0.5 ; light text: dark theme
+          Bg = 36 / 255   ; #242424
+          Dark = Bg * 0.7
+          Light = Bg + 0.15
+        Else
+          Bg = 250 / 255  ; #fafafa
+          Dark = Bg * 0.7
+          Light = 1.0
+        EndIf
+        
+        Gtk4_SetStyleColor(@Style\fg[#GTK_STATE_NORMAL], Fg\red, Fg\green, Fg\blue)
+        Gtk4_SetStyleColor(@Style\text[#GTK_STATE_NORMAL], Fg\red, Fg\green, Fg\blue)
+        Gtk4_SetStyleColor(@Style\bg[#GTK_STATE_NORMAL], Bg, Bg, Bg)
+        Gtk4_SetStyleColor(@Style\base[#GTK_STATE_NORMAL], Light, Light, Light)
+        Gtk4_SetStyleColor(@Style\dark[#GTK_STATE_NORMAL], Dark, Dark, Dark)
+        Gtk4_SetStyleColor(@Style\light[#GTK_STATE_NORMAL], Light, Light, Light)
+        Gtk4_SetStyleColor(@Style\mid[#GTK_STATE_NORMAL], (Dark + Light) / 2, (Dark + Light) / 2, (Dark + Light) / 2)
+        ProcedureReturn @Style
+      CompilerElse
+        ProcedureReturn gtk_widget_get_style_(*Widget)
+      CompilerEndIf
+    EndProcedure
+    
+    Procedure GtkCenterWindow(Window)
+      CompilerIf #CompileLinuxGtk4
+        ; No gtk_window_set_position() anymore (X11 only, the window can't be positioned on Wayland)
+        If ExamineDesktops()
+          ResizeWindow(Window, (DesktopUnscaledX(DesktopWidth(0)) - WindowWidth(Window, #PB_Window_FrameCoordinate)) / 2,
+                               (DesktopUnscaledY(DesktopHeight(0)) - WindowHeight(Window, #PB_Window_FrameCoordinate)) / 2, #PB_Ignore, #PB_Ignore)
+        EndIf
+      CompilerElse
+        gtk_window_set_position_(WindowID(Window), #GTK_WIN_POS_CENTER)
+      CompilerEndIf
+    EndProcedure
+    
     Procedure GTKSignalConnect(*Widget, Signal$, Function, user_data)
-      g_signal_connect_data_(*Widget, Signal$, Function, user_data, 0, 0)
+      CompilerIf #CompileLinuxGtk4
+        PB_Gtk4_SignalConnect(*Widget, Signal$, Function, user_data, 0)
+      CompilerElse
+        g_signal_connect_data_(*Widget, Signal$, Function, user_data, 0, 0)
+      CompilerEndIf
     EndProcedure
   CompilerEndIf
   
@@ -142,7 +229,9 @@ CompilerIf #CompileLinux
   EndProcedure
   
   Procedure SetWindowForeground(Window)
-    CompilerIf #CompileLinuxGtk
+    CompilerIf #CompileLinuxGtk4
+      gtk_window_present_(WindowID(Window))
+    CompilerElseIf #CompileLinuxGtk
       gdk_window_raise_(gtk_widget_get_window_(WindowID(Window)))
     CompilerElse
       If QT_IsWayland()
@@ -160,7 +249,13 @@ CompilerIf #CompileLinux
   
   ; set window to the foreground without giving it the focus (and without a focus event!)
   Procedure SetWindowForeground_NoActivate(Window)
-    CompilerIf #CompileLinuxGtk
+    CompilerIf #CompileLinuxGtk4
+      ; GTK4 can't raise a window without activating it: X11 only
+      Protected *Display = gtk_widget_get_display_(WindowID(Window)), *Surface = gtk_native_get_surface_(WindowID(Window))
+      If *Surface And g_type_check_instance_is_a_(*Display, gdk_x11_display_get_type_())
+        XRaiseWindow(gdk_x11_display_get_xdisplay_(*Display), gdk_x11_surface_get_xid_(*Surface))
+      EndIf
+    CompilerElseIf #CompileLinuxGtk
       gdk_window_raise_(gtk_widget_get_window_(WindowID(Window)))
     CompilerElse
       QtScript("window(" + Window + ").raise()")
@@ -185,7 +280,11 @@ CompilerIf #CompileLinux
     Protected *Entry
     
     CompilerIf #CompileLinuxGtk
-      *Entry = gtk_bin_get_child_(GadgetID(Gadget))
+      CompilerIf #CompileLinuxGtk4
+        *Entry = gtk_combo_box_get_child_(GadgetID(Gadget))
+      CompilerElse
+        *Entry = gtk_bin_get_child_(GadgetID(Gadget))
+      CompilerEndIf
       
       If *Entry
         gtk_editable_select_region_(*Entry, 0, -1)
@@ -426,7 +525,11 @@ CompilerIf #CompileLinux
   
   Procedure GetListViewScroll(Gadget)
     CompilerIf #CompileLinuxGtk
-      ProcedureReturn gtk_adjustment_get_value(gtk_tree_view_get_vadjustment_(GadgetID(Gadget)))
+      CompilerIf #CompileLinuxGtk4
+        ProcedureReturn gtk_adjustment_get_value(gtk_scrollable_get_vadjustment_(GadgetID(Gadget)))
+      CompilerElse
+        ProcedureReturn gtk_adjustment_get_value(gtk_tree_view_get_vadjustment_(GadgetID(Gadget)))
+      CompilerEndIf
     CompilerElse
       ProcedureReturn QT_GetListViewScroll(GadgetID(Gadget))
     CompilerEndIf
@@ -434,7 +537,11 @@ CompilerIf #CompileLinux
   
   Procedure SetListViewScroll(Gadget, Position)
     CompilerIf #CompileLinuxGtk
-      gtk_adjustment_set_value(gtk_tree_view_get_vadjustment_(GadgetID(Gadget)), Position)
+      CompilerIf #CompileLinuxGtk4
+        gtk_adjustment_set_value(gtk_scrollable_get_vadjustment_(GadgetID(Gadget)), Position)
+      CompilerElse
+        gtk_adjustment_set_value(gtk_tree_view_get_vadjustment_(GadgetID(Gadget)), Position)
+      CompilerEndIf
     CompilerElse
       QT_SetListViewScroll(GadgetID(Gadget), Position)
     CompilerEndIf

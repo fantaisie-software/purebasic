@@ -613,7 +613,7 @@ Procedure ColorPicker_Wheel_Update(*Entry.ColorPickerData, DrawAll)
       Radius = w / 2 - 10
       
       CompilerIf #CompileLinuxGtk
-        *Style.GtkStyle = gtk_widget_get_style_(WindowID(#WINDOW_Main))
+        *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
         linbackcolor= RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
       CompilerEndIf
       
@@ -695,7 +695,7 @@ Procedure ColorPicker_Wheel_Setup(*Entry.ColorPickerData, CanvasX, CanvasY, Canv
     w = OutputWidth()
     h = OutputHeight()
     CompilerIf #CompileLinuxGtk
-      *Style.GtkStyle = gtk_widget_get_style_(WindowID(#WINDOW_Main))
+      *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
       linbackcolor= RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
       Box(0, 0, w, h, linbackcolor)
     CompilerElse
@@ -815,7 +815,7 @@ Procedure ColorPicker_Palette_Update(*Entry.ColorPickerData)
     
     ; if a palette has less items than can be displayed, it is important to remove old content
     CompilerIf #CompileLinuxGtk
-      *Style.GtkStyle = gtk_widget_get_style_(WindowID(#WINDOW_Main))
+      *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
       linbackcolor= RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
       Box(0, 0, w, h, linbackcolor)
     CompilerElse
@@ -998,7 +998,7 @@ Procedure ColorPicker_Name_Update(*Entry.ColorPickerData)
     w = OutputWidth()
     h = OutputHeight()
     CompilerIf #CompileLinuxGtk
-      *Style.GtkStyle = gtk_widget_get_style_(WindowID(#WINDOW_Main))
+      *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
       linbackcolor= RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
       linbackcolordark= RGB(*Style\dark[#GTK_STATE_NORMAL]\red >> 8, *Style\dark[#GTK_STATE_NORMAL]\green >> 8, *Style\dark[#GTK_STATE_NORMAL]\blue >> 8)
       linfgcolor= RGB(*Style\fg[#GTK_STATE_NORMAL]\red >> 8, *Style\fg[#GTK_STATE_NORMAL]\green >> 8, *Style\fg[#GTK_STATE_NORMAL]\blue >> 8)
@@ -1271,7 +1271,7 @@ Procedure ColorPicker_UpdateHistory(*Entry.ColorPickerData)
     w = OutputWidth()
     h = OutputHeight()
     CompilerIf #CompileLinuxGtk
-      *Style.GtkStyle = gtk_widget_get_style_(WindowID(#WINDOW_Main))
+      *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
       linbackcolor= RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
       Box(0, 0, w, h, linbackcolor)
     CompilerElse

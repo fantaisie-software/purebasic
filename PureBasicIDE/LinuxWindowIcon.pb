@@ -23,7 +23,9 @@ CompilerIf #CompileLinux
   If CatchImage(#IMAGE_LinuxWindowIcon, ?Image_LinuxWindowIcon)
     ; This applies the icon to all new windows, so no need to patch the OpenWindow() even
     
-    CompilerIf #CompileLinuxGtk
+    CompilerIf #CompileLinuxGtk4
+      ; GTK4 only has icon names from the icon theme (gtk_window_set_default_icon_name())
+    CompilerElseIf #CompileLinuxGtk
       gtk_window_set_default_icon_(ImageID(#IMAGE_LinuxWindowIcon))
     CompilerElse
       QT_SetDefaultWindowIcon(ImageID(#IMAGE_LinuxWindowIcon))

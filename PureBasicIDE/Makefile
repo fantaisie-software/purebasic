@@ -85,6 +85,10 @@ else
 		IDE = "$(HOME)/compilers/$(IDENAME_LOWERCASE)_gtk2"
 		IDEFLAGS += --subsystem gtk2
 		TESTFLAGS += --subsystem gtk2
+	else ifeq ($(PB_GTK),4)
+		IDE = "$(HOME)/compilers/$(IDENAME_LOWERCASE)_gtk4"
+		IDEFLAGS += --subsystem gtk4
+		TESTFLAGS += --subsystem gtk4
 	else
 		ifeq ($(PB_QT),1)
 			IDE = "$(HOME)/compilers/$(IDENAME_LOWERCASE)_qt"

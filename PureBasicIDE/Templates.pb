@@ -617,7 +617,11 @@ Procedure Template_CreateFunction(*Entry.ToolsPanelEntry)
   
   CompilerIf #CompileLinuxGtk
     ; the gtk label is by default not wrapping lines
-    gtk_label_set_line_wrap_(GadgetID(#GADGET_Template_Comment), #True)
+    CompilerIf #CompileLinuxGtk4
+      gtk_label_set_wrap_(GadgetID(#GADGET_Template_Comment), #True)
+    CompilerElse
+      gtk_label_set_line_wrap_(GadgetID(#GADGET_Template_Comment), #True)
+    CompilerEndIf
   CompilerEndIf
   
   *Templates = *Entry

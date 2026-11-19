@@ -3620,7 +3620,7 @@ Procedure OpenPreferencesWindow()
   CompilerIf #CompileLinuxGtk
     If PreferenceWindowPosition\x = -1 And PreferenceWindowPosition\y = -1
       While WindowEvent(): Wend
-      gtk_window_set_position_(WindowID(#WINDOW_Preferences), #GTK_WIN_POS_CENTER)
+      GtkCenterWindow(#WINDOW_Preferences)
     EndIf
   CompilerEndIf
   

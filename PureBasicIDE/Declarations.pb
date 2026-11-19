@@ -72,6 +72,8 @@ CompilerIf #CompileWindows
 CompilerEndIf
 CompilerIf #CompileLinuxGtk
   Declare GTKSignalConnect(*Widget, Signal$, Function, user_data)
+  Declare GetGtkStyle(*Widget)                    ; GtkStyle of the widget (emulated with GTK4)
+  Declare GtkCenterWindow(Window)                 ; center a visible window on the screen
 CompilerEndIf
 
 ;- LinuxMisc.pb

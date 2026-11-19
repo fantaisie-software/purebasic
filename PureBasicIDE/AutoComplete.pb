@@ -80,9 +80,11 @@ Procedure CreateAutoCompleteWindow()
       ; This is just a "hint", but most Linux window managers should support it.
       ; There are only problems on Gtk-Windows as far as i can find.
       ;
+      CompilerIf #CompileLinuxGtk4 = 0 ; GTK4 has no such hints anymore
       *Widget.GtkWidget = WindowID(#WINDOW_AutoComplete)
       gtk_window_set_skip_taskbar_hint_(*Widget, #True)
       gtk_window_set_skip_pager_hint_(*Widget, #True)
+      CompilerEndIf
       
       ; disable the automatic search feature of the TreeView
       gtk_tree_view_set_enable_search_(GadgetID(#GADGET_AutoComplete_List), #False)
