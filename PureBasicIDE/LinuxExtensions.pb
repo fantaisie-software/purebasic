@@ -49,10 +49,18 @@ CompilerIf #CompileLinux
     ImportC "-lX11"
       XRaiseWindow(*Display, Window)
     EndImport
+    
+    ; Event types of the GTK3 event structures emulated by GtkBase: the GTK4 GdkEventType values, and its own ones for
+    ; the events which don't exist anymore
+    #IDE_GDK_KEY_PRESS     = 4    ; GTK4 GDK_KEY_PRESS
+    #IDE_GDK_2BUTTON_PRESS = 1000 ; Gtk4Compat.h
   CompilerElseIf #CompileLinuxGtk
     ImportC ""
       gtk_widget_get_window_(window) As "gtk_widget_get_window" ; Gtk 2.14 or newer
     EndImport
+    
+    #IDE_GDK_KEY_PRESS     = #GDK_KEY_PRESS
+    #IDE_GDK_2BUTTON_PRESS = #GDK_2BUTTON_PRESS
   CompilerEndIf
   
   CompilerIf #CompileLinuxQt

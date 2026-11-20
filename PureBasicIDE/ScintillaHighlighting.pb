@@ -3811,7 +3811,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     ProcedureC ScintillaDoubleclickHandler(*Widget, *Event.GdkEventButton, user_data)
       Protected Word$
       
-      If *Event\type = #GDK_2BUTTON_PRESS And *Event\button = 1
+      If *Event\type = #IDE_GDK_2BUTTON_PRESS And *Event\button = 1
         
         AutoCompleteKeywordInserted = 0
         If *ActiveSource

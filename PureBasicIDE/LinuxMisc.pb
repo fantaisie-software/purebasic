@@ -492,7 +492,7 @@ CompilerIf #CompileLinux
       ; GTK4 can't send an event to another widget: do what the editor does with a typed key (the list has the focus)
       ;
       Procedure AutoComplete_GtkForwardKey(*Event.GdkEventKey)
-        If *Event\type = #GDK_KEY_PRESS And *ActiveSource
+        If *Event\type = #IDE_GDK_KEY_PRESS And *ActiveSource
           If *Event\keyval = $FF08 ; backspace
             SendEditorMessage(#SCI_DELETEBACK)
             
@@ -535,7 +535,7 @@ CompilerIf #CompileLinux
             ProcedureReturn 1
           EndIf
           
-          If *Event\type = #GDK_KEY_PRESS
+          If *Event\type = #IDE_GDK_KEY_PRESS
             
             ; gtk_accel_groups_activate_() works as well for our case, but it's not sure than the shortcut is
             ; really in our accelerator list, so check it. Note the '& $F' for the query, without which it fails
