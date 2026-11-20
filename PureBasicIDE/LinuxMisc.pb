@@ -493,10 +493,34 @@ CompilerIf #CompileLinux
       ;
       Procedure AutoComplete_GtkForwardKey(*Event.GdkEventKey)
         If *Event\type = #IDE_GDK_KEY_PRESS And *ActiveSource
-          If *Event\keyval = $FF08 ; backspace
-            SendEditorMessage(#SCI_DELETEBACK)
-            
-          ElseIf *Event\state & (#GDK_CONTROL_MASK | #GDK_MOD1_MASK) = 0
+          Select *Event\keyval
+            Case $FF08 ; backspace
+              SendEditorMessage(#SCI_DELETEBACK)
+              ProcedureReturn
+              
+            Case $FFFF ; delete
+              SendEditorMessage(#SCI_CLEAR)
+              ProcedureReturn
+              
+            Case $FF0D, $FF8D ; return, numpad enter: like ScintillaShortcutHandler(), the autocomplete closes on the new line
+              AutoComplete_Close()
+              SendEditorMessage(#SCI_BEGINUNDOACTION)
+              SendEditorMessage(#SCI_NEWLINE)
+              SendEditorMessage(#SCI_ENDUNDOACTION)
+              ProcedureReturn
+              
+            Case $FF50 ; home
+              AutoComplete_Close()
+              SendEditorMessage(#SCI_VCHOME)
+              ProcedureReturn
+              
+            Case $FF57 ; end
+              AutoComplete_Close()
+              SendEditorMessage(#SCI_LINEEND)
+              ProcedureReturn
+          EndSelect
+          
+          If *Event\state & (#GDK_CONTROL_MASK | #GDK_MOD1_MASK) = 0
             Char = gdk_keyval_to_unicode_(*Event\keyval)
             If Char >= 32
               SendEditorMessage(#SCI_REPLACESEL, 0, ToUTF8(Chr(Char)))
