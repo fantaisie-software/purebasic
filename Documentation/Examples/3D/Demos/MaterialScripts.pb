@@ -528,7 +528,7 @@ For i=0 To #n
 Next
 
 ; ================================================== Water RTT
-CreateCamera(1,0,0,100,100):CreateRenderTexture(10,CameraID(1),ex,ey)
+CreateCamera(1,0,0,100,100):CreateRenderTexture(10,CameraID(1),ScreenWidth(),ScreenHeight())
 texturenormal(11,128,128,0,3,2,8,"0,0/0.5,1/1,0")
 GetScriptMaterial(10,"water_rtt")
 MaterialTextureAliases(10,TextureID(11),TextureID(10),0,0)

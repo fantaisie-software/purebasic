@@ -134,7 +134,7 @@ AmbientColor($777777)
 
 WorldShadows(#PB_Shadow_Additive)
 
-MouseLocate(dx/2, dy/2)
+MouseLocate(ScreenWidth()/2, ScreenHeight()/2)
 
 Repeat
   While WindowEvent():Wend      
