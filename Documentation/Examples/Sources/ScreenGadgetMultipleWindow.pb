@@ -126,7 +126,7 @@ Define ag.f, gadget, i, j, t.s, w2h, w2d, quit, debs, debi, delta, fading, zoom,
 InitSprite():SpriteQuality(#PB_Sprite_BilinearFiltering)
 InitKeyboard():InitMouse():joynb = InitJoystick()
 ExamineDesktops():dx             = DesktopWidth(0) * 0.8:dy = DesktopHeight(0) * 0.8
-OpenWindow(0, 0, 0, DesktopUnscaledX(dx), DesktopUnscaledY(dy), "[Escape] to quit", #PB_Window_BorderLess | #PB_Window_ScreenCentered)
+OpenWindow(0, 0, 0, dx, dy, "[Escape] to quit", #PB_Window_BorderLess | #PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 InitScreenGadgets()

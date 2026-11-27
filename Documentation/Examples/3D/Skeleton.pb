@@ -11,7 +11,7 @@
 InitEngine3D():InitSprite():InitKeyboard():InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), "Billboard -  [F12]   [Pad1]   [Pad4]  [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, "Billboard -  [F12]   [Pad1]   [Pad4]  [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 CreateCamera(0, 0, 0, 100, 100):MoveCamera(0,0,2,8):CameraLookAt(0,0,2,0):CameraBackColor(0,$446666)

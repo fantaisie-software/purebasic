@@ -1200,8 +1200,8 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
               SystemParametersInfo_(#SPI_GETWORKAREA, 0, @wr.RECT, 0)
               WorkAreaWidth  = wr\right - wr\left
               WorkAreaHeight = wr\bottom - wr\top
-              ToolTipMouseX  = DesktopMouseX()
-              ToolTipMouseY  = DesktopMouseY()
+              ToolTipMouseX  = DesktopMouseX(#PB_Desktop_RealPixels) ; like the work area and Scintilla
+              ToolTipMouseY  = DesktopMouseY(#PB_Desktop_RealPixels)
             CompilerElse
               ; Don't use an invisible maximized window to get the work area: GTK never maximizes a window which isn't shown,
               ; so it stays 30x30 and the computed MaxLenLine was negative, turning every structure field into " ..."
@@ -1222,12 +1222,8 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
                 WorkAreaHeight = DesktopY(0) + DesktopHeight(0)
               EndIf
 
-              ; The desktop and mouse coordinates are real pixels on Linux (the IDE is DPI aware), but Scintilla measures
-              ; its text in GTK (logical) units: convert them, or the tooltip can be twice too large with a desktop scale.
-              WorkAreaWidth  = DesktopToWindowX(WorkAreaWidth)
-              WorkAreaHeight = DesktopToWindowY(WorkAreaHeight)
-              ToolTipMouseX  = DesktopToWindowX(DesktopMouseX())
-              ToolTipMouseY  = DesktopToWindowY(DesktopMouseY())
+              ToolTipMouseX  = DesktopMouseX()
+              ToolTipMouseY  = DesktopMouseY()
             CompilerEndIf
 
             ; ToolTip width enlarged according to the available space between the mouse position and the right desktop border, rather than 100 hard-coded chars

@@ -93,26 +93,52 @@ CompilerSelect #PB_Compiler_OS
 CompilerEndSelect
 
 ;- Helping functions
+
+; WindowMouseX/Y() in the units of the grid canvas (see FD_DesktopMouseX()), -1 when outside of the window
+Procedure.i grid_WindowMouseX(windownr.i)
+  Protected Result.i = WindowMouseX(windownr)
+  
+  CompilerIf #CompileWindows
+    If Result >= 0
+      Result = DesktopScaledX(Result)
+    EndIf
+  CompilerEndIf
+  
+  ProcedureReturn Result
+EndProcedure
+
+Procedure.i grid_WindowMouseY(windownr.i)
+  Protected Result.i = WindowMouseY(windownr)
+  
+  CompilerIf #CompileWindows
+    If Result >= 0
+      Result = DesktopScaledY(Result)
+    EndIf
+  CompilerEndIf
+  
+  ProcedureReturn Result
+EndProcedure
+
 Global grids_gs_windowmousedx.i, grids_gs_windowmousedy.i
 Procedure.i grid_NewWindowMouseX(windownr.i)
   Protected wmx.i, dmx.i
   
-  wmx = WindowMouseX(windownr)
-  dmx = DesktopMouseX()
+  wmx = grid_WindowMouseX(windownr)
+  dmx = FD_DesktopMouseX()
   If wmx >= 0
     grids_gs_windowmousedx = dmx-wmx
   EndIf
-  ProcedureReturn DesktopMouseX()-grids_gs_windowmousedx
+  ProcedureReturn FD_DesktopMouseX()-grids_gs_windowmousedx
 EndProcedure
 Procedure.i grid_NewWindowMouseY(windownr.i)
   Protected wmy.i, dmy.i
   
-  wmy = WindowMouseY(windownr)
-  dmy = DesktopMouseY()
+  wmy = grid_WindowMouseY(windownr)
+  dmy = FD_DesktopMouseY()
   If wmy >= 0
     grids_gs_windowmousedy = dmy-wmy
   EndIf
-  ProcedureReturn DesktopMouseY()-grids_gs_windowmousedy
+  ProcedureReturn FD_DesktopMouseY()-grids_gs_windowmousedy
 EndProcedure
 
 Procedure grid_Max(val1,val2)
@@ -4322,8 +4348,8 @@ Procedure grid_RedrawComboList(*grid.Grid_Struct)
     ChangeCurrentElement(*grid\combolists(),*grid\ac_currentcombo)
     num = ListSize(*grid\combolists()\values())
     
-    mx = WindowMouseX(*grid\ac_window)
-    my = WindowMouseY(*grid\ac_window)
+    mx = grid_WindowMouseX(*grid\ac_window)
+    my = grid_WindowMouseY(*grid\ac_window)
     
     If ListSize(*grid\combolists()\values()) * *grid\ac_itemheight > GadgetHeight(*grid\ac_list) ; add scrollbars
       If *grid\ac_scrollv = 0
@@ -5827,7 +5853,7 @@ Procedure grid_ACListEvent()
     If gadget = grid_grids()\ac_list
       Select EventType()
         Case #PB_EventType_LeftClick
-          pos = Int(WindowMouseY(grid_grids()\ac_window) / grid_grids()\ac_itemheight)
+          pos = Int(grid_WindowMouseY(grid_grids()\ac_window) / grid_grids()\ac_itemheight)
           
           If grid_grids()\ac_scrollv
             pos + GetGadgetState(grid_grids()\ac_scrollv)
@@ -5890,12 +5916,12 @@ Procedure grid_CanvasEvent()
       mousey = grid_NewWindowMouseY(grid_grids()\hwnd) - grid_grids()\y - grid_deltagadgetposy
       
       ; alter the mouse position in case the parent of the grid gadget is not the window, so that the mouse position is relative to the gadget
-      If GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseX) > -1 And WindowMouseX(grid_grids()\hwnd) > -1
-        grid_deltagadgetposx = WindowMouseX(grid_grids()\hwnd) - GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseX) - grid_grids()\x
+      If GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseX) > -1 And grid_WindowMouseX(grid_grids()\hwnd) > -1
+        grid_deltagadgetposx = grid_WindowMouseX(grid_grids()\hwnd) - GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseX) - grid_grids()\x
       EndIf
       
-      If GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseY) > -1 And WindowMouseY(grid_grids()\hwnd) > -1
-        grid_deltagadgetposy = WindowMouseY(grid_grids()\hwnd) - GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseY) - grid_grids()\y
+      If GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseY) > -1 And grid_WindowMouseY(grid_grids()\hwnd) > -1
+        grid_deltagadgetposy = grid_WindowMouseY(grid_grids()\hwnd) - GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseY) - grid_grids()\y
       EndIf
       
       Select EventType()

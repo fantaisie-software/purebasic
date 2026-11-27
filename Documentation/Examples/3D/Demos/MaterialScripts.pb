@@ -493,7 +493,7 @@ InitEngine3D(#PB_Engine3D_DebugLog):InitSprite():InitKeyboard():InitMouse()
 ExamineDesktops()
 ex=DesktopWidth (0)*0.8
 ey=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(ex),DesktopUnscaledY(ey), "Demo Shader", #PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, ex,ey, "Demo Shader", #PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, ex, ey, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Scripts/MaterialScriptsGeneric", #PB_3DArchive_FileSystem )

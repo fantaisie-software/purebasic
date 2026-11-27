@@ -1235,16 +1235,20 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
               SystemParametersInfo_(#SPI_GETWORKAREA, 0, @wr.RECT, 0)
               WorkAreaWidth  = wr\right - wr\left
               WorkAreaHeight = wr\bottom - wr\top
+              ToolTipMouseX  = DesktopMouseX(#PB_Desktop_RealPixels) ; like the work area and Scintilla
+              ToolTipMouseY  = DesktopMouseY(#PB_Desktop_RealPixels)
             CompilerElse
               DummyWindow = OpenWindow(#PB_Any,0,0,0,0,"",#PB_Window_Invisible | #PB_Window_Maximize | #PB_Window_MaximizeGadget | #PB_Window_NoActivate)
-              WorkAreaWidth  = DesktopScaledX(WindowWidth(DummyWindow, #PB_Window_FrameCoordinate))
-              WorkAreaHeight = DesktopScaledY(WindowHeight(DummyWindow, #PB_Window_FrameCoordinate))
+              WorkAreaWidth  = WindowWidth(DummyWindow, #PB_Window_FrameCoordinate)
+              WorkAreaHeight = WindowHeight(DummyWindow, #PB_Window_FrameCoordinate)
               CloseWindow(DummyWindow)
+              ToolTipMouseX  = DesktopMouseX()
+              ToolTipMouseY  = DesktopMouseY()
             CompilerEndIf
             
             ; ToolTip width enlarged according to the available space between the mouse position and the right desktop border, rather than 100 hard-coded chars
             ; To be aligned with the mouse position. For a full ToolTip, adjusted to the desktop width, use: MaxLenLine = WorkAreaWidth  / ScintillaSendMessage(SourceFiles(CurrentSource)\Gadget, #SCI_TEXTWIDTH, #STYLE_DEFAULT, ToAscii("A"))
-            MaxLenLine = (WorkAreaWidth - DesktopMouseX()) / ScintillaSendMessage(SourceFiles(CurrentSource)\Gadget, #SCI_TEXTWIDTH, #STYLE_DEFAULT, ToAscii("A")) +1   ; +1 for Chr(10), #LF$
+            MaxLenLine = (WorkAreaWidth - ToolTipMouseX) / ScintillaSendMessage(SourceFiles(CurrentSource)\Gadget, #SCI_TEXTWIDTH, #STYLE_DEFAULT, ToAscii("A")) +1   ; +1 for Chr(10), #LF$
             
             ; Number of lines from top: Remove a line for "Structure: " + Name$ and a second line to ensure that the tooltip is displayed with its borders.
             MaxLineTop = ScintillaSendMessage(SourceFiles(CurrentSource)\Gadget, #SCI_LINEFROMPOSITION, MouseDwellPosition, 0) - ScintillaSendMessage(SourceFiles(CurrentSource)\Gadget, #SCI_GETFIRSTVISIBLELINE, 0, 0) - 2
@@ -1252,8 +1256,8 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
 
             ; Number of lines to bottom : (from mouse position + height of 1 line) to bottom and remove a line for "Structure: " + Name$
             TextHeight = ScintillaSendMessage(SourceFiles(CurrentSource)\Gadget, #SCI_TEXTHEIGHT, 1, 0)
-            MaxLineBottom = Round((WorkAreaHeight -  DesktopMouseY() - TextHeight) / TextHeight, #PB_Round_Down) - 1
-            Debug "ToolTip - MaxLine To Bottom = " + Str(MaxLineBottom) + " = Round((" + Str(WorkAreaHeight) + " - " + Str(DesktopMouseY()) + " - " + Str(TextHeight) + ") / " + Str(TextHeight) + ", #PB_Round_Down) - 1"
+            MaxLineBottom = Round((WorkAreaHeight -  ToolTipMouseY - TextHeight) / TextHeight, #PB_Round_Down) - 1
+            Debug "ToolTip - MaxLine To Bottom = " + Str(MaxLineBottom) + " = Round((" + Str(WorkAreaHeight) + " - " + Str(ToolTipMouseY) + " - " + Str(TextHeight) + ") / " + Str(TextHeight) + ", #PB_Round_Down) - 1"
             
             MaxLine = Max(MaxLineTop, MaxLineBottom)
             If Count > MaxLine

@@ -35,12 +35,11 @@ Procedure EnsureWindowOnDesktop(Window)
   
   Count = ExamineDesktops()
   
-  ; Convert the desktop coordinates to window units (see DesktopToWindowX())
   For i = 0 To Count-1
-    dl = DesktopToWindowX(DesktopX(i))
-    dt = DesktopToWindowY(DesktopY(i))
-    dr = DesktopToWindowX(DesktopX(i) + DesktopWidth(i))
-    db = DesktopToWindowY(DesktopY(i) + DesktopHeight(i))
+    dl = DesktopX(i)
+    dt = DesktopY(i)
+    dr = DesktopX(i) + DesktopWidth(i)
+    db = DesktopY(i) + DesktopHeight(i)
     
     ; is the window on this desktop (with a margin so it is reachable ?)
     ;
@@ -79,10 +78,10 @@ Procedure EnsureWindowOnDesktop(Window)
     ResizeWindow(Window, 100, 100, #PB_Ignore, #PB_Ignore)
     
   Else
-    dl = DesktopToWindowX(DesktopX(monitor))
-    dt = DesktopToWindowY(DesktopY(monitor))
-    dr = DesktopToWindowX(DesktopX(monitor) + DesktopWidth(monitor))
-    db = DesktopToWindowY(DesktopY(monitor) + DesktopHeight(monitor))
+    dl = DesktopX(monitor)
+    dt = DesktopY(monitor)
+    dr = DesktopX(monitor) + DesktopWidth(monitor)
+    db = DesktopY(monitor) + DesktopHeight(monitor)
     
     If mode = 1 ; top/left corner
       If t > db-#DesktopMargin: t = db-#DesktopMargin: EndIf

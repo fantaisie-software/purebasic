@@ -92,22 +92,22 @@ Macro EnsureListIconSelection(Gadget)
   EndIf
 EndMacro
 
-; Converts a DesktopX/Y/Width/Height() or DesktopMouseX/Y() value to the window and gadget units.
-; They are real pixels on Windows and Linux (the IDE is DPI aware), and already points on macOS.
+; The form designer grid works with the canvas coordinates (real pixels), so it needs the desktop mouse position in
+; the same units. On macOS, the desktop units are points.
 CompilerIf #CompileMac
-  Macro DesktopToWindowX(Value)
-    (Value)
+  Macro FD_DesktopMouseX()
+    DesktopMouseX()
   EndMacro
 
-  Macro DesktopToWindowY(Value)
-    (Value)
+  Macro FD_DesktopMouseY()
+    DesktopMouseY()
   EndMacro
 CompilerElse
-  Macro DesktopToWindowX(Value)
-    DesktopUnscaledX(Value)
+  Macro FD_DesktopMouseX()
+    DesktopMouseX(#PB_Desktop_RealPixels)
   EndMacro
 
-  Macro DesktopToWindowY(Value)
-    DesktopUnscaledY(Value)
+  Macro FD_DesktopMouseY()
+    DesktopMouseY(#PB_Desktop_RealPixels)
   EndMacro
 CompilerEndIf
