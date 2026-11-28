@@ -6304,10 +6304,8 @@ Procedure FD_AlignLeft()
   
   left = 0
   If FormWindows()\lastgadgetselected
-    If ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
-      left = FormWindows()\FormGadgets()\x1
-    EndIf
-    
+    ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
+    left = FormWindows()\FormGadgets()\x1
   EndIf
   
   addaction = 1
@@ -6329,10 +6327,8 @@ Procedure FD_AlignTop()
   
   top = 0
   If FormWindows()\lastgadgetselected
-    If ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
-      top = FormWindows()\FormGadgets()\y1
-    EndIf
-    
+    ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
+    top = FormWindows()\FormGadgets()\y1
   EndIf
   
   addaction = 1
@@ -6354,10 +6350,8 @@ Procedure FD_AlignHeight()
   
   height = 0
   If FormWindows()\lastgadgetselected
-    If ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
-      height = FormWindows()\FormGadgets()\y1
-    EndIf
-    
+    ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
+    height = FormWindows()\FormGadgets()\y1
   EndIf
   
   addaction = 1
@@ -6377,10 +6371,8 @@ Procedure FD_AlignWidth()
   
   width = 0
   If FormWindows()\lastgadgetselected
-    If ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
-      width = FormWindows()\FormGadgets()\y1
-    EndIf
-    
+    ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
+    width = FormWindows()\FormGadgets()\y1
   EndIf
   
   addaction = 1
