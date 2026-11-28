@@ -91,6 +91,7 @@ Global Dim SourceFiles.DisplayedSource(1)  ; will be redimed when executing the 
 Global PreferenceFile$
 Global StatusbarHeight
 Global MainFileName$
+Global CurrentDirectory$ ; also used by the shared debugger files (global in the IDE)
 Global Standalone_Quit ; quit flag for the main loop
 
 Global NewList Watchlist.s()
