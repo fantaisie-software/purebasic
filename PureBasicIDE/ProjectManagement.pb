@@ -2429,7 +2429,7 @@ Procedure ProjectOptionsEvents(EventID)
       Case #GADGET_Project_ChooseFile
         File$ = GetGadgetText(#GADGET_Project_File)
         If File$ = ""
-          File$ = SourceDirectory$
+          File$ = SourcePath$
         Else
           ; always resolve from the CurrentDirectory() as there is no basepath for project files
           File$ = ResolveRelativePath(GetCurrentDirectory(), File$)
