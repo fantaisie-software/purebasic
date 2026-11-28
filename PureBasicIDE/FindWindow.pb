@@ -6,6 +6,7 @@
 
 
 Procedure OpenFindWindow(Replace = #False)
+  Protected i, LineEnd, LineStart, RowEnd, RowStart, Line$
   Protected FindFromSelection
   
   If IsWindow(#WINDOW_Find) = 0
@@ -98,6 +99,7 @@ EndProcedure
 
 
 Procedure FindWindowEvents(EventID)
+  Protected GadgetID, Quit, Reverse, *Debugger.DebuggerData, i
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...

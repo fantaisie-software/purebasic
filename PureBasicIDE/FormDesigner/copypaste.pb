@@ -5,6 +5,8 @@
 ; --------------------------------------------------------------------------------------------
 
 Procedure FD_CopyGadget(gadget,parent)
+  Protected gadgetnum, oldgadget, newgadget, ok
+  
   ChangeCurrentElement(FormWindows()\FormGadgets(),gadget)
   gadgetnum = FormWindows()\FormGadgets()\itemnumber
   AddElement(duplicates())
@@ -41,6 +43,8 @@ EndProcedure
 
 Global countpaste
 Procedure FD_Copy()
+  Protected ok
+  
   countpaste = 0
   ClearList(clipboard())
   ClearList(duplicates())
@@ -71,6 +75,8 @@ Procedure FD_Cut()
   redraw = 1
 EndProcedure
 Procedure FD_Paste()
+  Protected oldgadget, newgadget, parentfound, addaction
+  
   countpaste + 1
   
   If ListSize(clipboard()) > 0
@@ -140,6 +146,8 @@ EndProcedure
 
 
 Procedure FD_CopyEvent()
+  Protected temp_clipboard, temp_grid
+  
   temp_clipboard = 0
   If grid_EventEditing(propgrid)
     grid_CopyCellCursorSelection(propgrid)
@@ -169,6 +177,8 @@ Procedure FD_CopyEvent()
   EndIf
 EndProcedure
 Procedure FD_CutEvent()
+  Protected temp_clipboard, temp_grid
+  
   temp_clipboard = 0
   If grid_EventEditing(propgrid)
     grid_CutCellCursorSelection(propgrid)
@@ -196,6 +206,8 @@ Procedure FD_CutEvent()
   EndIf
 EndProcedure
 Procedure FD_PasteEvent()
+  Protected temp_clipboard, temp_grid
+  
   temp_clipboard = 0
   If grid_EventEditing(propgrid)
     grid_PasteCellCursorSelection(propgrid)
@@ -236,6 +248,8 @@ Procedure FD_GridClipboardEvent(*grid, MenuID) ; cut/copy/paste shortcut in a se
   EndIf
 EndProcedure
 Procedure FD_DuplicateGadget()
+  Protected found, oldgadget, newgadget, c, pos, i
+  
   If ListSize(FormWindows())
     
     found = 0

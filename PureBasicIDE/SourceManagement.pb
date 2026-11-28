@@ -21,6 +21,7 @@ Global Loading_FirstVisibleLine, Loading_CurrentLine, Loading_CurrentColumn
 Global Loading_FoldingState$
 
 Procedure UpdateCursorPosition()
+  Protected StartPosition, EndPosition, Text$
   Static LastText$, LastStatusBar ; only update the status bar when the text changed
   
   GetCursorPosition() ; sets the SourceFile fields also used by other functions
@@ -46,6 +47,7 @@ Procedure UpdateCursorPosition()
 EndProcedure
 
 Procedure RefreshSourceTitle(*Source.SourceFile)
+  Protected Index
   
   PushListPosition(FileList())
   ChangeCurrentElement(FileList(), *Source)
@@ -91,6 +93,7 @@ EndProcedure
 
 ; get the title string for the current element in FileList()
 Procedure.s GetSourceTitle(*Source.SourceFile)
+  Protected Title$, Modified
   
   If *Source = *ProjectInfo
     ;Title$ = "> " + Language("Project","TabTitle")
@@ -148,6 +151,7 @@ EndProcedure
 ;       events could change the active source again and really mess things up!
 ;
 Procedure ChangeActiveSourcecode(*OldSource.SourceFile = 0)
+  Protected *OldForm.FormWindow, selStart, selEnd
   
   If *OldSource = 0
     *OldSource = *ActiveSource
@@ -338,6 +342,8 @@ Procedure ChangeActiveSourcecode(*OldSource.SourceFile = 0)
 EndProcedure
 
 Procedure NewSource(FileName$, ExecuteTool)
+  Protected *OldSource, Title$, Pos
+  
   *OldSource = *ActiveSource
   
   LastElement(FileList())
@@ -433,6 +439,7 @@ EndProcedure
 
 
 Procedure DetectNewLineType(*Buffer, BufferSize)
+  Protected *Pointer.HighlightPTR, *BufferEnd, DetectedType
   
   *Pointer.HighlightPTR = *Buffer
   *BufferEnd = *Buffer + BufferSize
@@ -480,6 +487,7 @@ EndProcedure
 
 
 Procedure ChangeNewLineType(*ptrBuffer.INTEGER, *ptrBufferSize.INTEGER, NewLineType)
+  Protected *NewBuffer, *BufferEnd, *ReadCursor.HighlightPTR, *WriteCursor.HighlightPTR
   
   *NewBuffer = AllocateMemory(*ptrBufferSize\i + 1000000)
   *BufferEnd = *ptrBuffer\i + *ptrBufferSize\i
@@ -553,6 +561,7 @@ EndProcedure
 ;
 
 Procedure AsciiToUTF8(*out.ASCII, *outlen.LONG, *in.ASCII, *inlen.LONG)
+  Protected *in_end, *out_start
   
   *in_end    = *in + *inlen\l   ; copy to local vars for access speed
   *out_start = *out
@@ -593,6 +602,8 @@ Procedure AsciiToUTF8(*out.ASCII, *outlen.LONG, *in.ASCII, *inlen.LONG)
 EndProcedure
 
 Procedure UTF8ToAscii(*out.ASCII, *outlen.LONG, *in.ASCII, *inlen.LONG)
+  Protected *in_end, *out_start, c
+  
   *in_end    = *in + *inlen\l   ; copy to local vars for access speed
   *out_start = *out
   
@@ -671,6 +682,7 @@ Procedure UTF8ToAscii(*out.ASCII, *outlen.LONG, *in.ASCII, *inlen.LONG)
 EndProcedure
 
 Procedure ChangeTextEncoding(*Source.SourceFile, NewEncoding)
+  Protected OldLength.l, *OldBuffer, NewLength.l, *NewBuffer
   
   If NewEncoding <> *Source\Parser\Encoding
     
@@ -739,6 +751,8 @@ EndMacro
 ; Also used to append Project settings to a temp file, so it must handle a CompileTarget input
 ;
 Procedure SaveProjectSettings(*Target.CompileTarget, IsCodeFile, IsTempFile, ReportErrors)
+  Protected *Source.SourceFile, NbLines, FirstLine, FoldingInfo$, Markers$, Type, i, index, NewLine$
+  Protected Line$
   
   If SaveProjectSettings = #SAVESETTINGS_DoNotSave And IsTempFile = 0 ; don't save anything
     ProcedureReturn
@@ -1208,6 +1222,8 @@ EndProcedure
 ; Handles source files with *old* settings format
 ;
 Procedure AnalyzeSettings_Old(*Source.SourceFile, *Buffer, Length)
+  Protected ExecutableFormat$, *Cursor.Ascii, Found, *LastPointer, Line$
+  
   ExecutableFormat$   = "WINDOWS"
   
   *Cursor.Ascii = *Buffer+Length
@@ -1274,6 +1290,8 @@ Procedure AnalyzeSettings_Old(*Source.SourceFile, *Buffer, Length)
 EndProcedure
 
 Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the ConfigLines$ array
+  Protected ExecutableFormat$, i, index, Name$, Value$, IsDuplicateConstant, ConstantIndex, fieldnr
+  
   ExecutableFormat$   = ""
   MarkerLines$ = ""
   
@@ -1529,6 +1547,7 @@ Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the Con
 EndProcedure
 
 Procedure AnalyzeSettings_SourceFile(*Source.SourceFile, *Buffer, Length)
+  Protected *Cursor.Ascii, NbLines, OptionsFound, *LastPointer, Line$
   
   *Cursor.Ascii = *Buffer+Length
   NbLines = 0
@@ -1591,6 +1610,7 @@ Procedure AnalyzeSettings_SourceFile(*Source.SourceFile, *Buffer, Length)
 EndProcedure
 
 Procedure AnalyzeSettings_ConfigFile(*Source.SourceFile)
+  Protected NbLines
   
   If ReadFile(#FILE_ReadConfig, *Source\FileName$ + ".cfg")
     NbLines = 0
@@ -1613,6 +1633,7 @@ Procedure AnalyzeSettings_ConfigFile(*Source.SourceFile)
 EndProcedure
 
 Procedure AnalyzeSettings_ProjectFile(*Source.SourceFile)
+  Protected NbLines, Line$
   
   If ReadFile(#FILE_ReadConfig, GetPathPart(*Source\FileName$) + "project.cfg")
     NbLines = 0
@@ -1653,6 +1674,7 @@ Procedure AnalyzeSettings_ProjectFile(*Source.SourceFile)
 EndProcedure
 
 Procedure AnalyzeProjectSettings(*Source.SourceFile, *Buffer, Length, IsTempFile)
+  Protected ReturnValue, Result
   
   
   If SaveProjectSettings = #SAVESETTINGS_DoNotSave And IsTempFile = 0 ; don't save anything
@@ -1758,6 +1780,9 @@ Procedure FindSourceFile(FileName$)
 EndProcedure
 
 Procedure LoadSourceFile(FileName$, Activate = 1, AddToRecentFiles = 1)
+  Protected success, Format, FileLength, *EmptySource, *Buffer, IsBinary, *Debugger.DebuggerData
+  Protected *Source.SourceFile, i
+  
   success = 0
   
   ; Check if this is a project file
@@ -1983,6 +2008,7 @@ EndProcedure
 
 
 Procedure SaveSourceFile(FileName$)
+  Protected Saved, FileLength, *Buffer, OldFileName$, OldIsCode, Result
   
   If *ActiveSource = *ProjectInfo
     ProcedureReturn 0
@@ -2084,6 +2110,7 @@ EndProcedure
 
 
 Procedure LoadTempFile(FileName$)  ; load the specified file over the current opened source
+  Protected Success, Format, FileLength, *Buffer, *Debugger.DebuggerData, *Source.SourceFile, i
   
   If *ActiveSource = *ProjectInfo
     ProcedureReturn 0
@@ -2201,6 +2228,7 @@ Procedure LoadTempFile(FileName$)  ; load the specified file over the current op
 EndProcedure
 
 Procedure SaveTempFile(FileName$)
+  Protected FileLength, *Buffer, Result
   
   If *ActiveSource = *ProjectInfo
     ProcedureReturn 0
@@ -2253,6 +2281,7 @@ EndProcedure
 
 
 Procedure LoadSource()
+  Protected Path$, FileName$
   
   If *ActiveSource = *ProjectInfo And IsProject
     Path$ = GetPathPart(ProjectFile$)
@@ -2288,6 +2317,8 @@ EndProcedure
 
 
 Procedure OpenIncludeOnDoubleClick()
+  Protected Line$, NameStart, NameEnd, FileName$
+  
   UpdateCursorPosition()
   Line$ = GetCurrentLine()
   
@@ -2325,6 +2356,7 @@ EndProcedure
 
 
 Procedure SaveSourceAs()
+  Protected FileName$, ForceFileCheck, *SourceBeingClosed, Result
   Static NewSourcePath$
   
   If *ActiveSource = *ProjectInfo
@@ -2418,6 +2450,7 @@ Procedure SaveSourceAs()
 EndProcedure
 
 Procedure SaveSource()
+  Protected Result
   
   If *ActiveSource\FileName$ = ""
     ProcedureReturn SaveSourceAs()
@@ -2433,6 +2466,7 @@ EndProcedure
 
 
 Procedure RemoveSource(*Source.SourceFile = 0)
+  Protected DeleteCurrent, *Debugger, Gadget, Index, PopList
   
   FlushEvents()
   
@@ -2568,6 +2602,7 @@ Procedure RemoveSource(*Source.SourceFile = 0)
 EndProcedure
 
 Procedure CheckSourceSaved(*Source.SourceFile = 0)
+  Protected PromptUser, Text$, Result, Status
   
   If *Source = 0
     *Source = *ActiveSource
@@ -2648,6 +2683,7 @@ Procedure CheckSourceSaved(*Source.SourceFile = 0)
 EndProcedure
 
 Procedure SaveAll()  ; saves all sources, but does not close them!
+  Protected *CurrentSource, *DisplayedSource
   
   *CurrentSource   = *ActiveSource ; to restore at the end
   *DisplayedSource = *ActiveSource ; for switching to "Save as..." source
@@ -2687,6 +2723,7 @@ EndProcedure
 ; this function is called when exiting the editor
 ; Note: now does not remove the source!
 Procedure CheckAllSourcesSaved()
+  Protected *Displayed, NbFiles, i, Result
   
   ; to avoid flicker, we only switch sources for real if there
   ; is some user interaction needed (ie a "do you want to save" dialog)
@@ -2744,6 +2781,7 @@ EndProcedure
 
 
 Procedure AutoSave()  ; called before compiling / creating executable to do the autosaveProcedure AutoSave()  ; called before compiling / creating executable to do the autosave
+  Protected *RealActiveSource
   
   If AutoSaveAll ; save all sources
     
@@ -2776,6 +2814,8 @@ Procedure AutoSave()  ; called before compiling / creating executable to do the 
 EndProcedure
 
 Procedure ShowInFolder()
+  Protected FileToShow$
+  
   If *ActiveSource
     If *ActiveSource = *ProjectInfo
       FileToShow$ = ProjectFile$
@@ -2842,6 +2882,7 @@ EndProcedure
 Global FileMonitorWindowOpen
 
 Procedure FileMonitorWindowEvents(EventID)
+  Protected GadgetID, Quit
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...
@@ -2914,6 +2955,8 @@ EndProcedure
 
 
 Procedure FileMonitorEvent()
+  Protected Size, *Current, Message$
+  
   If MonitorFileChanges And FileMonitorWindowOpen = 0 And AddTools_WaitingTools = 0 ; do not check when the requester is open, or while waiting for a tool to quit!
     
     ForEach FileList()

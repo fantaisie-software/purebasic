@@ -8,6 +8,9 @@
 ; by the unit tests in UnitTests/), which define the procedures declared for the host in DebuggerCommon.pb
 ; (DebuggerCallback(), Debugger_ShowLine(), FlushEvents()...). The IDE includes these files itself.
 
+; All the variables of the debugger have to be declared
+EnableExplicit
+
 ; first must of course be the shared compiling flags:
 CompilerSelect #PB_Compiler_OS
   CompilerCase #PB_OS_Windows

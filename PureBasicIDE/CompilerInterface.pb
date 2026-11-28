@@ -28,6 +28,8 @@ CompilerElse
   Global CompilerRead_FirstNoDebug = 1
   
   Procedure.s CompilerRead(Mode = #PB_UTF8)
+    Protected Result$
+    
     CompilerRead_FirstNoDebug = 1
     Result$ = ReadProgramString(CompilerProgram, Mode)
     Debug "[COMPILER  READ] " + ReplaceString(Result$, Chr(9), "<T>")
@@ -104,6 +106,8 @@ CompilerEndIf
 CompilerIf #CompileWindows
   
   Procedure.s ReplaceVersionInfo(Value$, *Target.CompileTarget)
+    Protected OS$
+    
     Select OSVersion()
       Case #PB_OS_Windows_NT3_51:         OS$ = "Windows NT3.51"
       Case #PB_OS_Windows_95:             OS$ = "Windows 95"
@@ -147,6 +151,8 @@ CompilerIf #CompileWindows
   EndProcedure
   
   Procedure.s CreateResourceFile(*Target.CompileTarget)
+    Protected BasePath$, i, FileOS$, FileType$, Language$, Field1$, iscorrect, Field2$
+    
     Debug *Target\FileName$
     Debug *Target\VersionInfo
     Debug *Target\NbResourceFiles
@@ -311,6 +317,7 @@ CompilerEndIf
 
 
 Procedure StartCompiler(*Compiler.Compiler)
+  Protected Parameters$, SubSystem$, index, Home$, Response$
   
   ; For the default compiler, we first have to find out these values first
   ;
@@ -424,6 +431,7 @@ EndProcedure
 ; re-highlight all sources.
 ;
 Procedure WaitForCompilerReady(NoReadyCall = 0)
+  Protected Timeout.q, Response$, Name$, Message$
   
   If CompilerProgram And CompilerStartup
     ;
@@ -528,6 +536,8 @@ EndProcedure
 ; to be called after all sources are closed
 ; (as this does some cleanup of compiled files as well)
 Procedure CompilerCleanup()
+  Protected File$
+  
   DeleteFile(TempPath$ + "PB_EditorOutput.pb") ; this is ok for vista
   
   CompilerIf #CompileWindows
@@ -714,6 +724,8 @@ Procedure MatchCompilerVersion(Version1$, Version2$, Flags = #MATCH_Exact)
 EndProcedure
 
 Procedure SortCompilers()
+  Protected Beta, OS, Processor, Version
+  
   ForEach Compilers()
     If Compilers()\Validated And TokenizeCompilerVersion(Compilers()\VersionString$, @Version, @Beta, @OS, @Processor)
       Compilers()\SortIndex = Processor << 28 | Version << 16 | Beta  ; ignore OS, as all should have the same anyway
@@ -781,6 +793,8 @@ EndProcedure
 
 
 Procedure GetCompilerVersion(Executable$, *Compiler.Compiler)
+  Protected Result, Compiler, Timeout.q, Version$, copy
+  
   *Compiler\Executable$ = Executable$
   *Compiler\Validated   = #False
   Result = #False
@@ -840,6 +854,7 @@ EndProcedure
 
 
 Procedure Compiler_SetCompiler(*Target.CompileTarget)
+  Protected *Compiler.Compiler
   
   ; Find a matching compiler
   ;
@@ -942,6 +957,9 @@ EndProcedure
 ; Handle the error and progress display
 ;
 Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
+  Protected WarningCount, Message$, Timeout.q, Response$, Purcents, Log$, Line$, Lines, Include$
+  Protected File$, Line, ErrorLine, IncludeLine, IncludeName$, MacroLine, LinesCount, IsMacroError
+  Protected ErrorFile$, InfoIndex, LogLine$, pos, Part$, Type$, NbLines, LastLine$
   Protected NewList MacroLines.s()
   
   CompilationAborted = #False ; clear the flag
@@ -1520,6 +1538,8 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
 EndProcedure
 
 Procedure.s Compiler_BuildCommandFlags(*Target.CompileTarget, CheckSyntax, CreateExe)
+  Protected Command$
+  
   If *CurrentCompiler\VersionNumber >= 430 Or #SpiderBasic
     Command$ = "COMPILE"+Chr(9)+"PROGRESS"+Chr(9)+"WARNINGS" ; use the progress and warnings flag always
   Else
@@ -1636,6 +1656,7 @@ EndProcedure
 
 
 Procedure Compiler_SetConstants(*Target.CompileTarget, CreateExe)
+  Protected i, Original$, Constant$, *Pointer.Character, Name$, equal
   
   ; Do the IDE build constants
   ;
@@ -1725,6 +1746,8 @@ EndProcedure
 
 CompilerIf #SpiderBasic
   Procedure.l GetIPByHost(Host$="")
+    Protected Result.l, SelfLoop
+    
     Result.l=0
     
     If Host$=""
@@ -1741,6 +1764,8 @@ CompilerIf #SpiderBasic
   EndProcedure
   
   Procedure.s StringToUTF8String(String$)
+    Protected *UTF8, UTF8$
+    
     *UTF8 = UTF8(String$)
     UTF8$ = PeekS(*UTF8, #PB_All, #PB_Ascii)
     FreeMemory(*UTF8)
@@ -1761,6 +1786,7 @@ CompilerIf #CompileMac
   ; sets the current directory and passes the parameters (the script deletes itself).
   ;
   Procedure.s Compiler_TerminalParameters(Executable$, Parameters$, Directory$)
+    Protected Script$, File
     Static Count
 
     Count + 1
@@ -1786,7 +1812,13 @@ CompilerEndIf
 
 ; ---------------------------------------------------------------------
 
+Define DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger, set in LinuxMisc.pb
+
 Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
+  Protected Executable$, Directory$, NewPath$, PreviousPath$, RootPath$, WebServerAddress$
+  Protected MongooseAddress$, ServerName$, IP, Port$, Error, MongooseProgram, MongooseStarted, Line$
+  Protected Url$, LocalDebuggerMode, DebuggerExe$, DebuggerParams$
+  
   CompilerIf #CompileLinux
     Shared DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger (shared from LinuxMisc.pb)
   CompilerEndIf
@@ -1990,6 +2022,7 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
     EndIf
     
   CompilerElse
+    Protected *OldDebugger.DebuggerData
     ; now execute the executable with the selected debugger (if any)
     If *Target\RunDebuggerMode
       
@@ -2075,14 +2108,20 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
             EndIf
             
             CompilerIf #CompileWindows
+              Protected *Debugger.DebuggerData
+              
               *Debugger.DebuggerData = Debugger_ExecuteProgram(Executable$, *Target\CommandLine$, Directory$)
               
             CompilerElse
               If *Target\RunExeFormat = 1
                 DebuggerUseFIFO = 1
                 CompilerIf #CompileLinux
+                  Protected *Debugger.DebuggerData
+                  
                   *Debugger.DebuggerData = Debugger_ExecuteProgram(DetectedGUITerminal$, GUITerminalParameters$ +#DQUOTE$+Executable$+#DQUOTE$+ " " + *Target\CommandLine$, Directory$)
                 CompilerElse
+                  Protected *Debugger.DebuggerData
+                  
                   *Debugger.DebuggerData = Debugger_ExecuteProgram("open", Compiler_TerminalParameters(Executable$, *Target\CommandLine$, Directory$), Directory$)
                 CompilerEndIf
               Else
@@ -2190,6 +2229,8 @@ EndProcedure
 ; Generate a proper temporary filename for the target
 ;
 Procedure.s Compiler_TemporaryFilename(*Target.CompileTarget)
+  Protected TargetFileName$, BasePath$, i
+  
   TargetFileName$ = ""
   
   If *Target\TemporaryExePlace And *Target\FileName$ <> ""
@@ -2239,6 +2280,8 @@ Procedure.s Compiler_TemporaryFilename(*Target.CompileTarget)
 EndProcedure
 
 Procedure Compiler_CompileRun(SourceFileName$, *Source.SourceFile, CheckSyntax)
+  Protected ResourceFile$
+  Protected TargetFileName$
   
   ; Load the correct compiler + unicode mode and subsystem
   ;
@@ -2373,6 +2416,9 @@ EndProcedure
 ; Used for "Create Executable" and project targets
 ;
 Procedure Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.CompileTarget, CreateExe, CheckSyntax)
+  Protected ResourceFile$
+  Protected BasePath$, AppName$, Icon$, ResourceDirectory$, AppVersion$, PackageID$, StartupImage$
+  Protected Orientation$, Command$
   
   ; Projects always resolve relative to the project file, not the main sourcefile
   If *Target\IsProject

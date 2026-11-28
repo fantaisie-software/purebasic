@@ -42,6 +42,7 @@ EndProcedure
 ; For Project files which are not included in the debugged source, this returns nothing
 ;
 Procedure IsDebuggedFile(*Source.SourceFile)
+  Protected *Debugger, *Cursor, i, FileName$
   
   ; no source passed (not loaded yet maybe?)
   ;
@@ -93,6 +94,7 @@ EndProcedure
 ; For Projects, this returns the "Project Debugger" for all project files
 ;
 Procedure GetDebuggerForFile(*Source.SourceFile)
+  Protected *Debugger
   
   ; This function is called during IDE startup when no files are loaded, so handle this case
   If *Source = 0
@@ -114,6 +116,7 @@ EndProcedure
 
 
 Procedure GetDebuggerFileNumber(*Debugger.DebuggerData, *Source.SourceFile)
+  Protected *Cursor, i
   
   If *Source\FileName$ = "" ; can only be the main source
     If IsDebuggedFile(*Source) = *Debugger
@@ -144,6 +147,8 @@ EndProcedure
 
 
 Procedure UpdateErrorLogMenuState()
+  Protected State, Size
+  
   If *ActiveSource And AlwaysHideLog = 0
     DisableMenuItem(#MENU, #MENU_ShowLog, 0) ; the log is always viewable, as it displays compiler errors too
     
@@ -172,6 +177,7 @@ EndProcedure
 
 
 Procedure SetDebuggerMenuStates()
+  Protected IsEnabled, *Target.CompileTarget, NonPBFile, *Debugger.DebuggerData
   
   IsEnabled = 0
   *Target.CompileTarget = GetActiveCompileTarget()
@@ -391,6 +397,8 @@ Procedure SetDebuggerMenuStates()
 EndProcedure
 
 Procedure Debugger_AddLog_BySource(*Source.SourceFile, Message$, TimeStamp)
+  Protected i
+  
   If LogTimeStamp
     Message$ = "[" + FormatDate(Language("Debugger","TimeStamp"), TimeStamp) + "] " + Message$
   EndIf
@@ -432,6 +440,8 @@ Procedure Debugger_AddLog_BySource(*Source.SourceFile, Message$, TimeStamp)
 EndProcedure
 
 Procedure Debugger_AddLog(*Debugger.DebuggerData, Message$, TimeStamp)
+  Protected MaxLines, i
+  
   If LogTimeStamp And TimeStamp <> 0
     Message$ = "[" + FormatDate(Language("Debugger","TimeStamp"), TimeStamp) + "] " + Message$
   EndIf
@@ -501,6 +511,7 @@ EndProcedure
 ; in the source file
 ;
 Procedure Debugger_SaveWatchlist(*Debugger.DebuggerData)
+  Protected *Target.CompileTarget, Gadget, i, size, ProcName$
   
   ; Find the target that triggered the compile
   ;
@@ -568,6 +579,8 @@ Procedure Debugger_SaveWatchlist(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure Debugger_Started(*Debugger.DebuggerData)
+  Protected File, Line, Command.CommandInfo, *Target.CompileTarget, Gadget, i, index, Entry$
+  Protected ProcIndex, Variable$, ProcName$, *pointer, Proc$, ModName$, UTF8Length, VariableUTF8$
   
   ; Output warnings for the various internal debugging features
   ;
@@ -694,6 +707,7 @@ Procedure Debugger_Started(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure Debugger_Ended(*Debugger.DebuggerData)
+  Protected ThisDebugger, OtherDebugger, *FileDebugger.DebuggerData, *Cursor, i, FileName$
   
   Debugger_SaveWatchlist(*Debugger)
   
@@ -776,6 +790,8 @@ EndProcedure
 
 ; returns true/false
 Procedure Debugger_SwitchToFile(*Debugger.DebuggerData, Line)
+  Protected FileName$, result, *Form.FormWindow
+  
   FileName$ = GetDebuggerFile(*Debugger, Line)
   
   CompilerIf #SpiderBasic
@@ -789,6 +805,8 @@ Procedure Debugger_SwitchToFile(*Debugger.DebuggerData, Line)
       ; SpiderBasic can only have one active debugger, so it's always the active source if the file wasn't saved
       result = 1
     CompilerElse
+      Protected *Source.SourceFile
+      
       *Source.SourceFile = FindTargetFromID(*Debugger\SourceID)
       If *Source And *Source\IsProject = 0 ; sanity check
         If *Source <> *ActiveSource        ; check to reduce flickering (especially for step)
@@ -818,6 +836,10 @@ Procedure Debugger_SwitchToFile(*Debugger.DebuggerData, Line)
 EndProcedure
 
 Procedure DebuggerCallback(*Debugger.DebuggerData)
+  Protected Text$, Command.CommandInfo, *Target.CompileTarget, FileName$, LineNumber
+  Protected *Point.DataBreakPoint, Message$, String$, Name$, CodePage, *Buffer, *Pointer, Type$
+  Protected Count, WorkAreaWidth, WorkAreaHeight, NbDesktops, i, ToolTipMouseX, ToolTipMouseY
+  Protected MaxLenLine, MaxLineTop, TextHeight, MaxLineBottom, MaxLine, type, sublevel, Line$
   
   CompilerIf #PB_Compiler_Debugger
     InDebuggerCallback = #True
@@ -1173,6 +1195,8 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
             ;
             ; Windows 10, 11 has thin invisible borders on left, right and bottom. It is used to grip the mouse for resizing. Use SPI_GETWORKAREA instead of OpenWindow
             CompilerIf #PB_Compiler_OS = #PB_OS_Windows
+              Protected wr.RECT
+              
               SystemParametersInfo_(#SPI_GETWORKAREA, 0, @wr.RECT, 0)
               WorkAreaWidth  = wr\right - wr\left
               WorkAreaHeight = wr\bottom - wr\top
@@ -1329,6 +1353,7 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure Debugger_ShowLine(*Debugger.DebuggerData, Line)
+  Protected LineNumber
   
   LineNumber = DebuggerLineGetLine(Line) + 1
   
@@ -1360,6 +1385,8 @@ EndProcedure
 ; when the menu is disabled!
 ;
 Procedure Debugger_Run(*Debugger.DebuggerData = 0)
+  Protected Command.CommandInfo
+  
   If *Debugger = 0 ; get the activesource debugger if none is supplied
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
   EndIf
@@ -1376,6 +1403,8 @@ Procedure Debugger_Run(*Debugger.DebuggerData = 0)
 EndProcedure
 
 Procedure Debugger_Stop(*Debugger.DebuggerData = 0)
+  Protected Command.CommandInfo
+  
   If *Debugger = 0 ; get the activesource debugger if none is supplied
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
   EndIf
@@ -1392,6 +1421,8 @@ Procedure Debugger_Stop(*Debugger.DebuggerData = 0)
 EndProcedure
 
 Procedure Debugger_Step(*Debugger.DebuggerData = 0)
+  Protected Command.CommandInfo
+  
   If *Debugger = 0 ; get the activesource debugger if none is supplied
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
   EndIf
@@ -1412,6 +1443,7 @@ Procedure Debugger_Step(*Debugger.DebuggerData = 0)
 EndProcedure
 
 Procedure Debugger_StepX(*Debugger.DebuggerData = 0)
+  Protected StepString$, Command.CommandInfo
   Static LastStepValue
   
   If LastStepValue <= 1
@@ -1448,6 +1480,8 @@ Procedure Debugger_StepX(*Debugger.DebuggerData = 0)
 EndProcedure
 
 Procedure Debugger_StepOver(*Debugger.DebuggerData = 0)
+  Protected Command.CommandInfo
+  
   If *Debugger = 0 ; get the activesource debugger if none is supplied
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
   EndIf
@@ -1468,6 +1502,8 @@ Procedure Debugger_StepOver(*Debugger.DebuggerData = 0)
 EndProcedure
 
 Procedure Debugger_StepOut(*Debugger.DebuggerData = 0)
+  Protected Command.CommandInfo
+  
   If *Debugger = 0 ; get the activesource debugger if none is supplied
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
   EndIf
@@ -1529,6 +1565,7 @@ EndProcedure
 ; the changes when there is a running debugger
 ;
 Procedure Debugger_BreakPoint(Line)
+  Protected Action, *Debugger.DebuggerData, Command.CommandInfo
   
   If *ActiveSource <> *ProjectInfo
     If GetBreakPoint(*ActiveSource, Line) = Line ; there is a breakpoint on this line
@@ -1553,6 +1590,7 @@ EndProcedure
 
 
 Procedure Debugger_ClearBreakPoints()
+  Protected *Debugger.DebuggerData, Command.CommandInfo
   
   If *ActiveSource <> *ProjectInfo
     ClearAllBreakPoints(*ActiveSource)
@@ -1570,6 +1608,8 @@ Procedure Debugger_ClearBreakPoints()
 EndProcedure
 
 Procedure Debugger_EvaluateAtCursor(position)
+  Protected *Debugger.DebuggerData, Expr$, selStart, selEnd, range.TextRange, Line, linestart
+  Protected column, Line$, Command.CommandInfo
   
   If *ActiveSource <> *ProjectInfo
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
@@ -1691,6 +1731,7 @@ EndProcedure
 ; (they remove all shortcuts before the list update, and add them again after)
 ;
 Procedure Debugger_RemoveExtraShortcuts()
+  Protected i
   
   ForEach RunningDebuggers()
     For i = 0 To #DEBUGGER_WINDOW_LAST-1
@@ -1750,6 +1791,7 @@ Procedure Debugger_RemoveExtraShortcuts()
 EndProcedure
 
 Procedure Debugger_AddExtraShortcuts()
+  Protected i
   
   ForEach RunningDebuggers()
     For i = 0 To #DEBUGGER_WINDOW_LAST-1
@@ -1763,6 +1805,8 @@ EndProcedure
 
 
 Procedure Debugger_ProcessShortcuts(EventWindowID, EventID)
+  Protected result, i
+  
   result = 0
   
   If EventID = #PB_Event_Menu

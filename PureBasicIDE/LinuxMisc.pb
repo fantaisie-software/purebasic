@@ -35,6 +35,7 @@ CompilerIf #CompileLinux
   Global AlreadyRunning
   
   Procedure OSStartupCode()
+    Protected Home$
     Shared DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger
     
     Home$ = GetEnvironmentVariable("HOME")
@@ -217,6 +218,8 @@ CompilerIf #CompileLinux
     ; MenuHeight = MenuHeight() ; returns a fixed value!
     ;
     CompilerIf #CompileLinuxGtk
+      Protected MenuSize.GtkRequisition
+      
       MenuSize.GtkRequisition;
       gtk_widget_size_request_(MenuID(#MENU), @MenuSize)
       MenuHeight = MenuSize\height
@@ -274,6 +277,8 @@ CompilerIf #CompileLinux
   EndProcedure
   
   Procedure RunOnceSignalReceived()
+    Protected FileName$
+    
     If ReadFile(#FILE_RunOnce, RunOnceFile$)
       
       While Eof(#FILE_RunOnce) = 0
@@ -366,6 +371,8 @@ CompilerIf #CompileLinux
   EndProcedure
   
   Procedure IsEditorRunning()
+    Protected IsRunning, PID
+    
     IsRunning = 0
     
     If ReadFile(#FILE_RunOnce, TempPath$ + ".purebasic.running")
@@ -392,6 +399,8 @@ CompilerIf #CompileLinux
   Procedure EmitRunOnceSignal()
     
     CompilerIf #CompileLinuxGtk2 ; TODO-GTK3 TODO-QT
+      Protected Event.GdkEventClient
+      
       Event.GdkEventClient
       Event\type         = #GDK_CLIENT_EVENT
       Event\send_event   = 1
@@ -404,6 +413,8 @@ CompilerIf #CompileLinux
   EndProcedure
   
   Procedure RunOnce_Startup(InitialSourceLine)
+    Protected Result, TempFile$
+    
     Result = #False ; do not close IDE
     
     If IsEditorRunning()
@@ -442,6 +453,7 @@ CompilerIf #CompileLinux
   
   ; Dead session detection
   Procedure Session_IsRunning(OSSessionID$)
+    Protected PID
     ; The OSSessionID is the PID of the process
     PID = Val(OSSessionID$)
     ProcedureReturn IsRunningIDEInstance(PID)
@@ -471,6 +483,7 @@ CompilerIf #CompileLinux
     EndProcedure
     
     ProcedureC AutoComplete_GtkTabHandler(*Widget, *Event.GdkEventKey, user_data)
+      Protected Accelerators, Key, NbEntriesFound
     
     
       If AutoCompleteWindowOpen
@@ -515,6 +528,7 @@ CompilerIf #CompileLinux
   
   CompilerIf #CompileLinuxQt
     ProcedureC AutoComplete_QtEventFilter(*Event)
+      Protected Type, Key
       
       If AutoCompleteWindowOpen
         Type = QT_EventType(*Event)
@@ -612,6 +626,8 @@ CompilerIf #CompileLinuxGtk2
   ; No help tool on GTK2 (see PureBasic.pb): F1 opens the online documentation in the browser
   ;
   Procedure DisplayHelp(CurrentWord$)
+    Protected Url$, HelpDirectory$
+    
     Url$ = "https://www.purebasic.com/documentation/"
 
     If CurrentWord$ <> ""

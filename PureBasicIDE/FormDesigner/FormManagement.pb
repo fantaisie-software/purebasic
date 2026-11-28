@@ -4,6 +4,7 @@
 ;  See LICENSE and LICENSE-FANTAISIE in the project root for license information.
 ; --------------------------------------------------------------------------------------------
 Procedure AddFormInfo(FileName$ = "")
+  Protected *OldSource, Title$, Index
   
   LastElement(FileList())
   *OldSource = *ActiveSource
@@ -111,6 +112,8 @@ Procedure AddFormInfo(FileName$ = "")
 EndProcedure
 
 Procedure ResizeFormInfo(Width, Height)
+  Protected swidth, sheight
+  
   FD_UpdateScrollbars(1)
   
   swidth = Width - Grid_Scrollbar_Width
@@ -143,6 +146,7 @@ Procedure OpenForm(FileName$)
 EndProcedure
 
 Procedure FD_PrepareTestCode(compile = 1)
+  Protected code$, Modified
   
   ; if the current view is the code view, switch to design view and update changes
   If compile And FormWindows()\current_view = 1
@@ -179,6 +183,7 @@ EndProcedure
 ;- FormPanel plugin functions
 
 Procedure FormPanel_CreateFunction(*Entry.ToolsPanelEntry)
+  Protected i, node1, nodesel, node2, node3, CurrentParentWindow
   
   PanelGadget(#Form_Prop, 0, 0, 50, 50)
   AddGadgetItem(#Form_Prop, 0, Language("Form", "Toolbox"))
@@ -308,6 +313,7 @@ Procedure FormPanel_CreateFunction(*Entry.ToolsPanelEntry)
 EndProcedure
 
 Procedure FormPanel_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight)
+  Protected width
   
   If *Entry\IsSeparateWindow
     ResizeGadget(#Form_SplitterInt, 5, 5, PanelWidth-10, PanelHeight-10)
@@ -332,6 +338,8 @@ Procedure FormPanel_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeigh
 EndProcedure
 
 Procedure FormPanel_EventHandler(*Entry.ToolsPanelEntry, EventGadgetID)
+  Protected state, tmp_drag_type, var.s, el
+  
   If EventGadgetID = #Form_SplitterInt
     grid_ResizeGadget(propgrid, 0, 0, GadgetWidth(#Form_GridContainer), GadgetHeight(#Form_GridContainer))
     ResizeGadget(#Form_PropObjList, 0, 0, GetGadgetAttribute(#Form_Prop, #PB_Panel_ItemWidth), GetGadgetAttribute(#Form_Prop, #PB_Panel_ItemHeight))
@@ -627,7 +635,7 @@ EndProcedure
 ; This will make this Tool available to the editor
 
 CompilerIf Not #SpiderBasic
-  FormPanel_VT.ToolsPanelFunctions
+  Define FormPanel_VT.ToolsPanelFunctions
   
   FormPanel_VT\CreateFunction      = @FormPanel_CreateFunction()
   FormPanel_VT\DestroyFunction     = @FormPanel_DestroyFunction()

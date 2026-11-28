@@ -40,6 +40,8 @@ EndProcedure
 
 
 Procedure UpdateImageColorGadget(Gadget, Image, Color)
+  Protected Width, Height
+  
   If StartDrawing(ImageOutput(Image))
     Width = OutputWidth()    ; Don't use hardcoded value to be DPI compliant
     Height = OutputHeight()
@@ -157,6 +159,11 @@ EndProcedure
 
 
 Procedure LoadPreferences()
+  Protected PrefsVersion, SchemeName$, i, ColorKey$, k, Word$, NbUniqueIndentKeywords
+  Protected IndentKeyword$, PreviousIndentKeyword$, IssueCount, MenuTitle$, MenuItem$
+  Protected DefaultShortcut, j, ToolsPanelFontStyle$, ActiveToolsCount, FormPresent, Name$
+  Protected PanelTool.ToolsPanelInterface, Count, CompilerExecutable$, Found, OldOptions, ItemName$
+  Protected OpenFilesCount, DebugOutFontStyle$
   
   InitColorSchemes()
   
@@ -1151,6 +1158,9 @@ Procedure LoadPreferences()
 EndProcedure
 
 Procedure SavePreferences()
+  Protected i, ColorKey$, NbSavedWords, MenuTitle$, MenuItem$, DefaultShortcut, j
+  Protected ToolsPanelFontStyle$, *ToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface, Index$
+  Protected ItemName$, DebugOutFontStyle$
   
   If CreatePreferences(PreferencesFile$)
     PreferenceComment(" PureBasic IDE Preference File")
@@ -1813,6 +1823,8 @@ EndProcedure
 
 
 Procedure IsPreferenceChanged()
+  Protected i, TempFormSkin, TempFormSkinVersion, TempFormNotRecognized, TempPurgeMode, item
+  Protected PanelTool.ToolsPanelInterface, IsOpen, match
   
   If EditorFontName$ <> PreferenceFontName$: ProcedureReturn 1: EndIf
   If EditorFontSize  <> PreferenceFontSize : ProcedureReturn 1: EndIf
@@ -2184,6 +2196,7 @@ Procedure IsPreferenceChanged()
 EndProcedure
 
 Procedure ApplyPreferences()
+  Protected i, j, PanelTool.ToolsPanelInterface, item, *Source
   
   If IsPreferenceChanged() = 0 Or IsApplyPreferences ; Ensures there is not a recursive call as we are processing event in the apply
     ProcedureReturn
@@ -2909,6 +2922,8 @@ EndProcedure
 
 
 Procedure OpenPreferencesWindow()
+  Protected Info$, item, i, Color, CurrentScheme, ItemName$, Item$, DBSize, FileInfo$
+  Protected *ToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface
   
   If IsWindow(#WINDOW_Preferences) <> 0
     SetWindowForeground(#WINDOW_Preferences)
@@ -3651,6 +3666,7 @@ EndProcedure
 
 
 Procedure UpdatePreferenceWindow()
+  Protected Info$, HistoryFileSize, FileInfo$, *ToolData.ToolsPanelEntry, i
   
   SelectElement(AvailableLanguages(), SelectedLanguage)
   Info$ = Language("Preferences", "LanguageInfo") + ":"  + #NewLine + #NewLine
@@ -3737,6 +3753,8 @@ EndProcedure
 
 
 Procedure ExportPreferences()
+  Protected FileName$, i, MenuTitle$, MenuItem$, DefaultShortcut, ColorKey$, StartCount, EndCount
+  
   FileName$ = ResolveRelativePath(CurrentDirectory$, GetGadgetText(#GADGET_Preferences_ExportFile))
   
   If FileSize(FileName$) >= 0
@@ -3849,6 +3867,9 @@ Procedure ExportPreferences()
 EndProcedure
 
 Procedure ImportPreferences()
+  Protected FileName$, i, IsShortcuts, IsToolbar, IsColors, IsFolding, MenuTitle$, MenuItem$
+  Protected DefaultShortcut, ShortcutName$, ColorKey$, Color, StartCount, String$, EndCount
+  
   FileName$ = ResolveRelativePath(CurrentDirectory$, GetGadgetText(#GADGET_Preferences_ImportFile))
   
   If OpenPreferences(FileName$)
@@ -3999,6 +4020,8 @@ Procedure ImportPreferences()
 EndProcedure
 
 Procedure CheckImportPreferencesFile() ; open the file, do not import anything
+  Protected FileName$
+  
   FileName$ = ResolveRelativePath(CurrentDirectory$, GetGadgetText(#GADGET_Preferences_ImportFile))
   
   If OpenPreferences(FileName$)
@@ -4066,6 +4089,7 @@ EndProcedure
 ; A quite often used piece of code so its separate
 ;
 Procedure UpdateToolsPanel_ToolsSettings(Gadget)
+  Protected state, found
   
   state = GetGadgetState(Gadget)
   If state <> -1
@@ -4158,6 +4182,7 @@ Procedure UpdateToolsPanel_ToolsSettings(Gadget)
 EndProcedure
 
 Procedure Preferences_AddNewCompiler(Executable$)
+  Protected Compiler$
   ;
   ; The user can open/drag:
   ; - the PureBasic folder
@@ -4229,6 +4254,10 @@ Procedure Preferences_AddNewCompiler(Executable$)
 EndProcedure
 
 Procedure PreferencesWindowEvents(EventID)
+  Protected EventGadgetID, Target, Name$, Action$, i, Path$, Text$, *Pointer.Character, *Start
+  Protected Word$, File$, *Cursor.Character, found, Value, Files$, Count, Pattern$, Filename$, index
+  Protected Quit, Enabled, state, Info$, Color, Current, Previous, NextElement, Shortcut
+  Protected RemovedVersion$, Disable, Keyword$, Before, After, regex, markers, NewColor
   Static DragItem
   
   ; Note: on linux there seems to be an event sometimes after the window closed.. to be investigated

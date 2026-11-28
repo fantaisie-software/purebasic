@@ -8,6 +8,7 @@
 CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   Procedure.s GetLine(EditorGadget, Index)
+    Protected range.TextRange, length, Line$
     
     range.TextRange\chrg\cpMin = ScintillaSendMessage(EditorGadget, #SCI_POSITIONFROMLINE, Index, 0)
     range\chrg\cpMax           = ScintillaSendMessage(EditorGadget, #SCI_GETLINEENDPOSITION, Index, 0)
@@ -27,6 +28,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   
+  Define HighlightGadget
+
   Procedure HighlightCallback(*StringStart.BYTE, Length, *Color, IsBold, TextChanged)
     Shared HighlightGadget
     ScintillaSendMessage(HighlightGadget, #SCI_SETSTYLING, Length, *Color)
@@ -34,6 +37,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   ; CompilerIf #CompileWindows | #CompileMac; this function must be stdcall on windows and cdecl on linux (on mac, it MUST be ProcedureDLL for the callback to work!)
   ProcedureDLL ScintillaCallBack(EditorGadget, *scinotify.SCNotification)  ;}
+    Protected range.TextRange, lineNumber, *Buffer, reallength, Expr$, selStart, selEnd, line
+    Protected linestart, Line$, Command.CommandInfo
                                                                            ; CompilerElse
                                                                            ;   ProcedureCDLL ScintillaCallBack(EditorWindow.l, EditorGadget.l, *scinotify.SCNotification, lParam.l)
                                                                            ; CompilerEndIf
@@ -134,6 +139,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ; creates a new editorgadget and loads the given buffer into it
   ; returns GadgetId
   Procedure LoadSourceBuffer(*Buffer, Length, Format)
+    Protected Result, Font$, BoldFont$, Lines$
+    
     Result = 0
     UseGadgetList(WindowID(#WINDOW_Main))
     
@@ -302,6 +309,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ; create a new editorgadget and loads the given file into it
   ; returns the GadgetID of the loaded source
   Procedure LoadSource(FileName$)
+    Protected Result, Format, Length, *Buffer
+    
     Result = 0
     
     If ReadFile(0, FileName$)
@@ -322,6 +331,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure SetupHighlighting()
+    Protected count, i, BoldFontName$
+    
     EnableColoring = 1        ; set the highlighting options to on.
     EnableCaseCorrection = 1
     ;EnableKeywordBolding = 1 ; this one is loaded from the IDE preferences
@@ -383,6 +394,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   Declare Standalone_ResizeGUI()
   
   Procedure SourceLineAction(Line.l, Action)
+    Protected i, Command.CommandInfo, Position
     
     If Action = #ACTION_MarkCurrentLine
       For i = 0 To NbSourceFiles
@@ -476,6 +488,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   ; return true if the current line is a breakpoint
   Procedure IsBreakPoint()
+    Protected Line, Markers
     
     If SourceFiles(CurrentSource)\IsLoaded
       Line = ScintillaSendMessage(SourceFiles(CurrentSource)\Gadget, #SCI_LINEFROMPOSITION, ScintillaSendMessage(SourceFiles(CurrentSource)\Gadget, #SCI_GETCURRENTPOS, 0, 0), 0)
@@ -490,6 +503,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure MarkBreakPoint() ; mark the current line as breakpoint and return the line number (including file)
+    Protected Line
     
     If SourceFiles(CurrentSource)\IsLoaded
       Line = ScintillaSendMessage(SourceFiles(CurrentSource)\Gadget, #SCI_LINEFROMPOSITION, ScintillaSendMessage(SourceFiles(CurrentSource)\Gadget, #SCI_GETCURRENTPOS, 0, 0), 0)
@@ -504,6 +518,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure UnmarkBreakPoint() ; unmark the current line as breakpoint and return the line number (including file)
+    Protected Line
     
     If SourceFiles(CurrentSource)\IsLoaded
       Line = ScintillaSendMessage(SourceFiles(CurrentSource)\Gadget, #SCI_LINEFROMPOSITION, ScintillaSendMessage(SourceFiles(CurrentSource)\Gadget, #SCI_GETCURRENTPOS, 0, 0), 0)
@@ -525,6 +540,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   ; must be implemented for the Profiler
   Procedure Debugger_ShowLine(*Debugger.DebuggerData, Line)
+    Protected Command.CommandInfo, Position
     
     If SourceFiles(CurrentSource)\IsLoaded
       HideGadget(SourceFiles(CurrentSource)\Gadget, 1)

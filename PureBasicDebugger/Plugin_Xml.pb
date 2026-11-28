@@ -28,6 +28,8 @@ EndStructure
 
 ; count children and grandchildren
 Procedure Xml_RecursiveCount(Node)
+  Protected Count
+  
   Count = 0 ; do not count this node!
   Node  = ChildXMLNode(Node)
   While Node
@@ -38,6 +40,8 @@ Procedure Xml_RecursiveCount(Node)
 EndProcedure
 
 Procedure Xml_RecursiveAdd(Node, Gadget, Sublevel)
+  Protected NewIndex, Text$, Child
+  
   NewIndex = CountGadgetItems(Gadget)
   
   Select XMLNodeType(Node)
@@ -87,6 +91,8 @@ EndProcedure
 
 
 Procedure Plugin_Xml_DisplayObject(WindowID, *Buffer, Size)
+  Protected *Object.Plugin_Xml, XmlID, Node
+  
   *Object.Plugin_Xml = 0
   
   XmlID = CatchXML(#PB_Any, *Buffer, Size)
@@ -157,6 +163,8 @@ EndProcedure
 
 
 Procedure Plugin_Xml_ProcessEvents(*Object.Plugin_Xml, EventGadget.l, EventType.l)
+  Protected index, Node, Info$, Width, Height
+  
   If EventGadget = *Object\Tree And EventType = #PB_EventType_Change
     ClearGadgetItems(*Object\Attributes)
     

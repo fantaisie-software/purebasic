@@ -36,6 +36,7 @@ CompilerIf #CompileWindows
   Global OSVersion = OSVersion() ; Used to disactivate the ownerdraw menus on NT4
   
   Procedure UpdateRegistryKey(Key, Path$, Value$)
+    Protected NeedUpdate, KeyInfo, NewKey, CurrentValue$, CurrentValueSize, Type
     
     NeedUpdate = 1 ; By default, the key is changed, unless we found exactly the same string
     
@@ -64,6 +65,7 @@ CompilerIf #CompileWindows
   
   
   Procedure OSStartupCode()
+    Protected *pidlMyDocuments, ExecutableName$, CommandLine$, Icon$, NeedUpdate
     Shared DontCreateExtensions
     
     ; This creates the mutex, or opens an existing one, which is perfect for us.
@@ -274,6 +276,8 @@ CompilerIf #CompileWindows
   ; to the systemmenu-debuggermenu
   ;
   Procedure ApplySYSTEMMenuState(MenuItem)
+    Protected info.MENUITEMINFO
+    
     #MIIM_STATE = $1
     
     info.MENUITEMINFO\cbSize = SizeOf(MENUITEMINFO)
@@ -289,7 +293,12 @@ CompilerIf #CompileWindows
   EndProcedure
   
   
+  Define IsMenuOpen
+  
   Procedure MainWindowCallback(Window, Message, wParam, lParam)
+    Protected Result, *hdrop, count, i, size, FileName$, *copydata.COPYDATASTRUCT, Message$, List$
+    Protected Sender$, Line, *lpdis.DRAWITEMSTRUCT, TextStart$, TextBold$, TextEnd$
+    Protected DrawTextRect.RECT, sizestart.SIZE, hOldObject, sizebold.SIZE
     Shared IsMenuOpen
     Shared StatusBarOwnerDrawText$
     
@@ -496,6 +505,7 @@ CompilerIf #CompileWindows
   ; on the TaskbarButton too
   ;
   Procedure CreateSYSTEMMenu()
+    Protected hMenu
     Static hSubMenu
     
     If hSubMenu
@@ -549,6 +559,7 @@ CompilerIf #CompileWindows
   
   ; determine things like StatusBarHeight once after the GUI is created.
   Procedure GetWindowMetrics()
+    Protected Size.RECT, Metrics.NONCLIENTMETRICS
     
     GetWindowRect_(*MainToolBar, @Size.RECT)
     ToolbarHeight = DesktopUnscaledY(Size\bottom - Size\top)
@@ -613,6 +624,9 @@ CompilerIf #CompileWindows
   
   
   Procedure RunOnce_Startup(InitialSourceLine)
+    Protected Result, File$, Mutex$, Timeout.q, Target, AllowSetForeground, TargetPID, List$
+    Protected copydata.COPYDATASTRUCT
+    
     Result = #False ; do not quit IDE
     
     ; The Mutex name is now constructed from the Program filename.
@@ -716,6 +730,7 @@ CompilerIf #CompileWindows
   EndProcedure
   
   Procedure RunOnce_UpdateSetting()
+    Protected File$
     
     If Editor_RunOnce And RunOnceMutex = 0
       ; See RunOnce_Startup()
@@ -734,6 +749,8 @@ CompilerIf #CompileWindows
   ; Dead session detection
   ; Similar to RunOnce, but must support concurrent sessions (to support the case of RunOnce=off)
   Procedure Session_IsRunning(OSSessionID$)
+    Protected Handle
+    
     Handle = OpenMutex_(#SYNCHRONIZE, #False, @OSSessionID$)
     If Handle
       CloseHandle_(Handle)
@@ -744,6 +761,8 @@ CompilerIf #CompileWindows
   EndProcedure
   
   Procedure.s Session_Start()
+    Protected SID$
+    
     SID$ = "PB_Session_" + History_MakeUniqueId()
     SessionMutex = CreateMutex_(0, 0, SID$)
     ProcedureReturn SID$
@@ -798,6 +817,7 @@ CompilerIf #CompileWindows
   EndProcedure
   
   Procedure AutoComplete_AdjustWindowSize(MaxWidth, MaxHeight)
+    Protected NewHeight, ItemHeight
     ;
     ; Note: on windows there is no horizontal scrollbar in ListViewGadget, so
     ;   we do not resize in this direction at all
@@ -846,6 +866,8 @@ CompilerIf #CompileWindows
   
   
   Procedure IsAdmin()
+    Protected Shell32, Result
+    
     Shell32 = OpenLibrary(#PB_Any,"shell32.dll")
     If Shell32
       Result = CallCFunction(Shell32, "IsUserAnAdmin") ; Default to 0 if the function isn't found
@@ -856,6 +878,7 @@ CompilerIf #CompileWindows
   EndProcedure
   
   Procedure IsScreenReaderActive()
+    Protected IsActive, hMutex
     
     ; Detect screen readers that properly announce their presence
     ;

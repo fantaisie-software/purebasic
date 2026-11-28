@@ -7,6 +7,7 @@
 
 
 Procedure WatchList_AddItem(*Debugger.DebuggerData)
+  Protected Variable$, Command.CommandInfo, *Buffer
   
   Variable$ = GetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_WatchList_Variable])
   If Variable$ <> ""
@@ -32,6 +33,8 @@ EndProcedure
 
 
 Procedure WatchListWindowEvents(*Debugger.DebuggerData, EventID)
+  Protected index, Command.CommandInfo, Width, Height, ButtonHeight, ButtonWidth, ComboHeight
+  Protected StringHeight, TextWidth, TopOffset, BoxHeight
   
   If EventID = #PB_Event_Menu   ; for the Enter shortcut
     If EventMenu() = #DEBUGGER_MENU_Return
@@ -178,6 +181,7 @@ EndProcedure
 ; this actually creates the window, but keeps it hidden
 ;
 Procedure CreateWatchlistWindow(*Debugger.DebuggerData)
+  Protected Flags, Window
   
   Flags = #PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_SizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget
   If WatchListWindowMaximize
@@ -229,6 +233,7 @@ EndProcedure
 ; ---------------------------------------------------------
 
 Procedure WatchList_DebuggerEvent(*Debugger.DebuggerData)
+  Protected *Pointer, i, Name$, ModName$, type, scope, isvalid, ProcedureIndex, Extra$
   
   Select *Debugger\Command\Command
       

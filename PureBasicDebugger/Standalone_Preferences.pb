@@ -6,6 +6,7 @@
 
 
 Procedure Standalone_LoadPreferences()
+  Protected EditorFontStyle$, DebugOutFontStyle$, Count, i
   Protected NewList TempList.s()
   
   ; we only load those preferences that we need from the

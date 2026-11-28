@@ -49,6 +49,15 @@ Procedure.s FD_ShortcutConstants(shortcut.s)
 EndProcedure
 
 Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
+  Protected firstwindow, gadgetvar.s, imgvar.s, windowvar.s, gadgetenum.s, imgenum.s, windowenum.s
+  Protected menuenum.s, cust_gadget_init.s, toolbarcount, statusbarcount, fontcount, codegenresize
+  Protected found, searchduplicate, MajorVersion, MinorVersion, content.s, num, i, gifdecoder.b
+  Protected jpgdecoder.b, pngdecoder.b, tgadecoder.b, tiffdecoder.b, img.s, image_id.s, flags.s
+  Protected procedurestring.s, winid.s, codepaddingy.s, codepaddingheight.s, line.s, itemstring.s
+  Protected variable.s, linevars.s, tempvalue, value, contentsize.s, img_id.s, gadget1, gadget2
+  Protected var1.s, var2.s, tooltip.s, winx.s, winy.s, addemptyline, menucount, level, finishlevel
+  Protected thislevel, next_item, var.s, inline
+  
   If Not contentonly
     ;     HideGadget(#Form_ContDraw,1)
     ;     DisableGadget(#Form_ContDraw,1)
