@@ -1244,10 +1244,10 @@ Procedure FD_DrawGadget(x1,y1,x2,y2,type, caption.s = "", flag = 0, g_data = -1,
         If FormWindows()\FormGadgets()\gadgetfont
           fontkey.s = FormWindows()\FormGadgets()\gadgetfont+Str(FormWindows()\FormGadgets()\gadgetfontsize)
           
-          If fontflags & FlagValue("#PB_Font_Bold")
+          If FormWindows()\FormGadgets()\gadgetfontflags & FlagValue("#PB_Font_Bold")
             fontkey + "B"
           EndIf
-          If fontflags & FlagValue("#PB_Font_Italic")
+          If FormWindows()\FormGadgets()\gadgetfontflags & FlagValue("#PB_Font_Italic")
             fontkey + "I"
           EndIf
           If FormWindows()\FormGadgets()\gadgetfontflags & FlagValue("#PB_Font_Underline")
