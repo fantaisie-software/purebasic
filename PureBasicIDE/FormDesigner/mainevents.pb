@@ -146,10 +146,8 @@ Procedure FD_OpenPBFile(proc.s)
       
       If handle
         linenb = 0
-        linepos = 0
         lineproc = 0
         Repeat
-          linepos = Loc(handle)
           line.s = ReadString(handle)
           
           If FindString(line,proc.s + "(") Or FindString(line,proc.s + " ")
@@ -1074,7 +1072,6 @@ Procedure FD_UpdateObjList()
         obj()\name = GetGadgetItemText(#Form_PropObjList,i)
         obj()\state = GetGadgetItemState(#Form_PropObjList,i)
       Next
-      state.s = GetGadgetItemText(#Form_PropObjList,GetGadgetState(#Form_PropObjList))
       
       ClearGadgetItems(#Form_PropObjList)
       
@@ -2632,7 +2629,7 @@ Procedure FD_DrawGadget(x1,y1,x2,y2,type, caption.s = "", flag = 0, g_data = -1,
               EndIf
               Box(x1,y1,x2-x1,y2-y1,color)
               
-              oldx1 = x1: oldx2 = x2: oldy1 = y1: oldy2 = y2
+              oldx1 = x1: oldy2 = y2
               ;vscroll
               x1 = x2-14 : y2 - 14
               Line(x1,y1,1,y2-y1,RGBA(228,228,228,255))
@@ -2693,7 +2690,7 @@ Procedure FD_DrawGadget(x1,y1,x2,y2,type, caption.s = "", flag = 0, g_data = -1,
               EndIf
               Box(x1,y1,x2-x1,y2-y1,color)
               
-              oldx1 = x1: oldx2 = x2: oldy1 = y1: oldy2 = y2
+              oldx1 = x1: oldy2 = y2
               ;vscroll
               x1 = x2-20 : y2 - 20
               DrawingMode(#PB_2DDrawing_AlphaBlend|#PB_2DDrawing_Outlined)
@@ -2785,7 +2782,7 @@ Procedure FD_DrawGadget(x1,y1,x2,y2,type, caption.s = "", flag = 0, g_data = -1,
               EndIf
               Box(x1,y1,x2-x1,y2-y1,color)
               
-              oldx1 = x1: oldx2 = x2: oldy1 = y1: oldy2 = y2
+              oldx1 = x1: oldy2 = y2
               ;vscroll
               x1 = x2-20 : y2 - 20
               DrawingMode(#PB_2DDrawing_AlphaBlend|#PB_2DDrawing_Outlined)
@@ -3309,10 +3306,10 @@ Procedure FD_LeftDown(x,y)
         PopListPosition(FormWindows()\FormGadgets())
       Wend
       
-      x1 + FormWindows()\FormGadgets()\x1 - scrollx
-      x2 + FormWindows()\FormGadgets()\x2 - scrollx
-      y1 + FormWindows()\FormGadgets()\y1 - scrolly
-      y2 + FormWindows()\FormGadgets()\y2 - scrolly
+      x1 + FormWindows()\FormGadgets()\x1
+      x2 + FormWindows()\FormGadgets()\x2
+      y1 + FormWindows()\FormGadgets()\y1
+      y2 + FormWindows()\FormGadgets()\y2
       
       If x > a_x1 And x <= a_x2 And y >= a_y1 And y <= a_y2
         If FD_CheckPoint(x,y,x1,y1) ; top left
@@ -3405,10 +3402,10 @@ Procedure FD_LeftDown(x,y)
           PopListPosition(FormWindows()\FormGadgets())
         Wend
         
-        x1 + FormWindows()\FormGadgets()\x1 - scrollx
-        x2 + FormWindows()\FormGadgets()\x2 - scrollx
-        y1 + FormWindows()\FormGadgets()\y1 - scrolly
-        y2 + FormWindows()\FormGadgets()\y2 - scrolly
+        x1 + FormWindows()\FormGadgets()\x1
+        x2 + FormWindows()\FormGadgets()\x2
+        y1 + FormWindows()\FormGadgets()\y1
+        y2 + FormWindows()\FormGadgets()\y2
         
         If FormWindows()\FormGadgets()\hidden
           hidden = 1
@@ -3575,10 +3572,8 @@ Procedure FD_LeftDown(x,y)
                 moving_y = py
                 moving_firstx = px
                 moving_firsty = py
-                addaction = 1
                 ForEach FormWindows()\FormGadgets()
                   If FormWindows()\FormGadgets()\selected
-                    addaction = 0
                     FormWindows()\FormGadgets()\oldx = FormWindows()\FormGadgets()\x1
                     FormWindows()\FormGadgets()\oldy = FormWindows()\FormGadgets()\y1
                   EndIf
@@ -3942,10 +3937,6 @@ Procedure FD_Move(x,y)
       PopListPosition(FormWindows()\FormGadgets())
     Wend
     
-    x1 - scrollx
-    x2 - scrollx
-    y1 - scrolly
-    y2 - scrolly
     If Not moveresizeundo
       FormAddUndoAction(1,FormWindows(),FormWindows()\FormGadgets())
       resizeundo = 1
@@ -4213,10 +4204,10 @@ Procedure FD_Move(x,y)
       PopListPosition(FormWindows()\FormGadgets())
     Wend
     
-    x1 + FormWindows()\FormGadgets()\x1 - scrollx
-    x2 + FormWindows()\FormGadgets()\x2 - scrollx
-    y1 + FormWindows()\FormGadgets()\y1 - scrolly
-    y2 + FormWindows()\FormGadgets()\y2 - scrolly
+    x1 + FormWindows()\FormGadgets()\x1
+    x2 + FormWindows()\FormGadgets()\x2
+    y1 + FormWindows()\FormGadgets()\y1
+    y2 + FormWindows()\FormGadgets()\y2
     
     If FormWindows()\FormGadgets()\hidden
       hidden = 1
@@ -4372,10 +4363,10 @@ Procedure FD_MoveMultiSelection(x,y)
         PopListPosition(FormWindows()\FormGadgets())
       Wend
       
-      x1 + FormWindows()\FormGadgets()\x1 - scrollx
-      x2 + FormWindows()\FormGadgets()\x2 - scrollx
-      y1 + FormWindows()\FormGadgets()\y1 - scrolly
-      y2 + FormWindows()\FormGadgets()\y2 - scrolly
+      x1 + FormWindows()\FormGadgets()\x1
+      x2 + FormWindows()\FormGadgets()\x2
+      y1 + FormWindows()\FormGadgets()\y1
+      y2 + FormWindows()\FormGadgets()\y2
       
       If FormWindows()\FormGadgets()\hidden
         hidden = 1
@@ -4409,7 +4400,6 @@ Procedure FD_MoveMultiSelection(x,y)
             EndIf
             If FormWindows()\FormGadgets()\parent = multiSelectParent
               If Not FormWindows()\FormGadgets()\selected
-                count_select + 1
                 FormWindows()\FormGadgets()\selected = 1
                 FormWindows()\FormGadgets()\oldx = FormWindows()\FormGadgets()\x1
                 FormWindows()\FormGadgets()\oldy = FormWindows()\FormGadgets()\y1
@@ -4441,8 +4431,6 @@ EndProcedure
 Procedure FD_LeftUp(x,y)
   ChangeCurrentElement(FormWindows(),currentwindow)
   
-  px = FD_AlignPoint(x - leftpadding + FormWindows()\paddingx - #Page_Padding)
-  py = FD_AlignPoint(y + FormWindows()\paddingy - #Page_Padding - topwinpadding - toptoolpadding - topmenupadding)
   x + FormWindows()\paddingx - #Page_Padding - leftpadding
   y + FormWindows()\paddingy - #Page_Padding - topwinpadding - toptoolpadding - topmenupadding
   
@@ -6518,8 +6506,6 @@ Procedure FD_EventSelectParent(EventID)
               PopListPosition(FormWindows()\FormGadgets())
               
               *listpos = @FormWindows()\FormGadgets()
-              splitterparent = FormWindows()\FormGadgets()\parent
-              splitterparentitem = FormWindows()\FormGadgets()\parent_item
               PushListPosition(FormWindows()\FormGadgets())
               
               ChangeCurrentElement(FormWindows()\FormGadgets(),s_g1_pointer)
@@ -6723,7 +6709,6 @@ Procedure FD_ProcessEventGridGadget(col,row)
       Select FormWindows()\FormGadgets()\type
         Case #Form_Type_Custom
           If row = 18 ; selector
-            value.s = grid_GetCellString(propgrid, 2, 20)
             ;             ForEach prefs_cust()
             ;               If prefs_cust()\a = value
             ;                 Break
@@ -8452,10 +8437,10 @@ Procedure FD_Event(EventID, EventGadgetID, EventType)
                 PopListPosition(FormWindows()\FormGadgets())
               Wend
               
-              x1 + FormWindows()\FormGadgets()\x1 - scrollx
-              x2 + FormWindows()\FormGadgets()\x2 - scrollx
-              y1 + FormWindows()\FormGadgets()\y1 - scrolly
-              y2 + FormWindows()\FormGadgets()\y2 - scrolly
+              x1 + FormWindows()\FormGadgets()\x1
+              x2 + FormWindows()\FormGadgets()\x2
+              y1 + FormWindows()\FormGadgets()\y1
+              y2 + FormWindows()\FormGadgets()\y2
               
               If FormWindows()\FormGadgets()\hidden
                 hidden = 1

@@ -444,8 +444,6 @@ Procedure DebugOutput_DebuggerEvent(*Debugger.DebuggerData)
       Message$ = ""
     EndIf
     
-    Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Debug_List]
-    
     StatusBarText(*Debugger\OutputStatusbar, 0, "")
     
     If *Debugger\Command\Command = #COMMAND_Debug

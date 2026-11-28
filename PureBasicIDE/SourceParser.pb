@@ -2219,7 +2219,6 @@ Procedure SortParserData(*Parser.ParserData, *Source.SourceFile=0)
   ;
   InProcedure  = 0
   InImport     = 0
-  InModuleImpl = 0
   InEnumeration= 0
   Parser_FirstItem(*Parser, *Item.SourceItem, Line)
   
@@ -3189,7 +3188,7 @@ EndProcedure
 Procedure.s ResolveStructureTypeFromSorted(*Parser.ParserData, Type$, List ModuleNames.s())
   
   ; does nothing if already sorted
-  SortParserData(*Parser, *Source)
+  SortParserData(*Parser)
   
   ; look at each module name separately
   ForEach ModuleNames()
@@ -3263,7 +3262,6 @@ Procedure.s ResolveStructureType(*Parser.ParserData, *Item.SourceItem, Line, Typ
   If AutoCompleteProject And *ActiveSource\ProjectFile
     ; This could be called inside a function that has such a ForEach too!
     Current = ListIndex(ProjectFiles())
-    Found = 0
     ForEach ProjectFiles()
       If ProjectFiles()\Source = 0 And @ProjectFiles()\Parser <> *Parser
         Full$ = ResolveStructureTypeFromSorted(@ProjectFiles()\Parser, Type$, ModuleNames())
@@ -3283,7 +3281,6 @@ Procedure.s ResolveStructureType(*Parser.ParserData, *Item.SourceItem, Line, Typ
   ;
   If AutoCompleteAllFiles
     Current = ListIndex(FileList())
-    Found = 0
     ForEach FileList()
       If @FileList() <> *ProjectInfo And @FileList() <> *ActiveSource And (AutoCompleteProject = 0 Or FileList()\ProjectFile = 0)
         If @FileList()\Parser <> *Parser
@@ -3430,11 +3427,6 @@ Procedure.s ResolveItemType(*InputItem.SourceItem, InputLine, *OutType.INTEGER)
   ; Find module start and open modules
   ;
   InsideModule = FindModuleStart(*Parser, @ModuleStartLine, @*ModuleStart, OpenModules())
-  If InsideModule
-    ModulePrefix$ = *ModuleStart\Name$ + "::"
-  Else
-    ModulePrefix$ = ""
-  EndIf
   
   ; Check local scope, if we are inside a procedure
   ; If declared local, assume it is part of the current module too
@@ -3551,7 +3543,6 @@ Procedure.s ResolveItemType(*InputItem.SourceItem, InputLine, *OutType.INTEGER)
   If AutoCompleteProject And *ActiveSource\ProjectFile
     ; This could be called inside a function that has such a ForEach too!
     Current = ListIndex(ProjectFiles())
-    Found = 0
     ForEach ProjectFiles()
       If ProjectFiles()\Source = 0
         Type$ = ResolveItemTypeFromSorted(@ProjectFiles()\Parser, *InputItem, OpenModules(), *OutType)
@@ -3571,7 +3562,6 @@ Procedure.s ResolveItemType(*InputItem.SourceItem, InputLine, *OutType.INTEGER)
   ;
   If AutoCompleteAllFiles
     Current = ListIndex(FileList())
-    Found = 0
     ForEach FileList()
       If @FileList() <> *ProjectInfo And @FileList() <> *ActiveSource And (AutoCompleteProject = 0 Or FileList()\ProjectFile = 0)
         Type$ = ResolveItemTypeFromSorted(@FileList()\Parser, *InputItem, OpenModules(), *OutType, @FileList())

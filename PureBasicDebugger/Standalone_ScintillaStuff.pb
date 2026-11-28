@@ -326,7 +326,6 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     EnableCaseCorrection = 1
     ;EnableKeywordBolding = 1 ; this one is loaded from the IDE preferences
     
-    LoadHighlightingFiles = 0 ; do not try to load the functions files
     
     CompilerIf #CompileLinuxGtk
       

@@ -701,7 +701,6 @@ Procedure FD_Open(file.s,update = 0)
     NewList Fonts.fontlist()
     NewList CustGadgInit.twomixed()
     ClearList(OpenTempImg())
-    gadgetlist_item = 0
     menu_level = 0
     is_custgadgetinit = 0
     is_custgadgetcreate = 0

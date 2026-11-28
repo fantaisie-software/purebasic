@@ -497,8 +497,6 @@ Declare ResizeFileViewer()
 Procedure RealtimeSizeWindowEventHandler()
   
   Window = EventWindow()
-  Gadget = EventGadget()
-  EventType = EventType()
   
   Select Window
     Case #WINDOW_Main

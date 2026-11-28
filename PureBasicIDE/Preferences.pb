@@ -1990,9 +1990,6 @@ Procedure IsPreferenceChanged()
   
   TempFormNotRecognized = FormVersionWarnings & #FDI_Warn_NotRecognized
   If GetGadgetState(#GADGET_Preferences_FormNotRecognized) <> TempFormNotRecognized : ProcedureReturn 1: EndIf
-  TempFormDowngrade = FormVersionWarnings & #FDI_Warn_DowngradeAlways
-  ; If GetGadgetState(#)
-  
   If (FormVersionWarnings & #FDI_Warn_UpgradeBreaking) = #FDI_Warn_UpgradeBreaking And GetGadgetState(#GADGET_Preferences_FormUpgrade) <> 1
     ProcedureReturn 1
   EndIf
@@ -2461,7 +2458,6 @@ Procedure ApplyPreferences()
   EndIf
   
   ; to know if we need to restart the compiler (for language change)
-  OldLanguage$     = CurrentLanguage$
   CurrentLanguage$ = GetGadgetText(#GADGET_Preferences_Languages)
   
   For i = 0 To #ITEM_LastOption

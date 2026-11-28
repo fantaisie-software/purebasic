@@ -467,7 +467,7 @@ Procedure ColorPicker_HSL_Update(*Entry.ColorPickerData)
     h = OutputHeight()
     Box(0, 0, w, h, $000000)
     For x = 0 To w-3
-      Line(1+x, 1+y, 1, h-2, HSLToRGB(*Entry\h, *Entry\s, (x / (w-3))))
+      Line(1+x, 1, 1, h-2, HSLToRGB(*Entry\h, *Entry\s, (x / (w-3))))
     Next x
     ColorPicker_DrawArrow(1 + Int(*Entry\l * (w - 3)), 1, h-2)
     StopDrawing()
@@ -590,7 +590,6 @@ Procedure ColorPicker_Wheel_Update(*Entry.ColorPickerData, DrawAll)
   If DrawAll
     If StartDrawing(ImageOutput(#IMAGE_Color_Content1))
       w = OutputWidth()
-      h = OutputHeight()
       Center = w / 2
       Radius = w / 2 - 10
       
@@ -635,7 +634,6 @@ Procedure ColorPicker_Wheel_Update(*Entry.ColorPickerData, DrawAll)
     DrawImage(ImageID(#IMAGE_Color_Content1), 0, 0)
     
     w = OutputWidth()
-    h = OutputHeight()
     Center = w / 2
     Radius = w / 2 - 10
     
@@ -657,8 +655,6 @@ Procedure ColorPicker_Wheel_Update(*Entry.ColorPickerData, DrawAll)
   EndIf
   
   ColorPicker_UpdateColor(*Entry, HSVToRGB(*Entry\h, *Entry\s, *Entry\v))
-  
-  ProcedureReturn CanvasWidth ; actual height used
 EndProcedure
 
 
@@ -736,7 +732,6 @@ Procedure ColorPicker_Wheel_Event(*Entry.ColorPickerData, Gadget, Type)
   If Gadget = #GADGET_Color_Canvas1
     ; get info
     w = DesktopScaledX(GadgetWidth(#GADGET_Color_Canvas1))
-    h = DesktopScaledY(GadgetHeight(#GADGET_Color_Canvas1))
     x = GetGadgetAttribute(#GADGET_Color_Canvas1, #PB_Canvas_MouseX)
     y = GetGadgetAttribute(#GADGET_Color_Canvas1, #PB_Canvas_MouseY)
     

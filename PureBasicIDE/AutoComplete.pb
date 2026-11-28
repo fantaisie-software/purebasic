@@ -500,7 +500,6 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
     ; (do this only if needed)
     ;
     If SingleModuleOnly = #False And (AutocompleteOptions(#ITEM_Variable) | AutocompleteOptions(#ITEM_Array) | AutocompleteOptions(#ITEM_LinkedList) | AutocompleteOptions(#ITEM_Map))
-      *ProcedureStart = 0
       
       If *CurrentItem
         ; we have a current item

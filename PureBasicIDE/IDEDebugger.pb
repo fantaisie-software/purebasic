@@ -1229,7 +1229,7 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
             
             For i = 1 To Count
               type        = PeekB(*Pointer): *Pointer + 1
-              dynamictype = PeekB(*Pointer): *Pointer + 1
+              *Pointer + 1 ; skip the dynamic type
               sublevel    = PeekL(*Pointer): *Pointer + 4
               Name$       = PeekS(*Pointer, -1, #PB_Ascii): *Pointer + Len(Name$) + 1
               Line$       = Chr(10) + Space(sublevel*2 + 1) + "\" + Name$
@@ -1330,7 +1330,6 @@ EndProcedure
 
 Procedure Debugger_ShowLine(*Debugger.DebuggerData, Line)
   
-  FileName$ = GetDebuggerFile(*Debugger, Line)
   LineNumber = DebuggerLineGetLine(Line) + 1
   
   If Debugger_SwitchToFile(*Debugger, Line)

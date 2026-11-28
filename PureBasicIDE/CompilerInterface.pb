@@ -1041,7 +1041,7 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
       CompilerReady   = 0
       
       StartCompiler(*CurrentCompiler)
-      WaitForCompilerReady(NoReadyCall)
+      WaitForCompilerReady()
       
       If CompilerReady ; if 0, restart failed
         
@@ -1607,13 +1607,10 @@ Procedure.s Compiler_BuildCommandFlags(*Target.CompileTarget, CheckSyntax, Creat
 
     If (*Target\Debugger|ForceDebugger)&~ForceNoDebugger
       Command$ + Chr(9) + "DEBUGGER"
-      IsDebuggerUsed = 1
       
       If *Target\EnablePurifier
         Command$ + Chr(9) + "PURIFIER"
       EndIf
-    Else
-      IsDebuggerUsed = 0
     EndIf
   CompilerEndIf
   
@@ -2407,7 +2404,6 @@ Procedure Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.Compile
           
           AppName$    = *Target\WebAppName$
           Icon$       = *Target\WebAppIcon$
-          AppDebugger = *Target\WebAppEnableDebugger
           
           
           CompilerWriteStringValue("JAVASCRIPTNAME", *Target\JavaScriptFilename$)
@@ -2439,7 +2435,6 @@ Procedure Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.Compile
           AppVersion$   = *Target\iOSAppVersion$
           PackageID$    = *Target\iOSAppPackageID$
           StartupImage$ = *Target\iOSAppStartupImage$
-          AppDebugger   = *Target\iOSAppEnableDebugger
           
           Select *Target\iOSAppOrientation ; Default case is Any, and we don't need to send it to the compiler
             Case 1
@@ -2462,7 +2457,6 @@ Procedure Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.Compile
           AppVersion$   = *Target\AndroidAppVersion$
           PackageID$    = *Target\AndroidAppPackageID$
           StartupImage$ = *Target\AndroidAppStartupImage$
-          AppDebugger   = *Target\AndroidAppEnableDebugger
           
           ; Android specific
           CompilerWriteStringValue("IAPKEY", *Target\AndroidAppIAPKey$)

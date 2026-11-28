@@ -1396,7 +1396,6 @@ Procedure HighlightingEngine(*InBuffer, InBufferLength, CursorPosition, Callback
     WordStart$ = PeekAsciiLength(*WordStart, WordLength)
 
     SeparatorUsed = 0
-    IgnoreSeparator = 0
 
     ; Here we got our separator: (, ', ;....). If it's a valid character, then the separator was spaces..
 
@@ -1928,7 +1927,6 @@ Procedure HighlightingEngine(*InBuffer, InBufferLength, CursorPosition, Callback
 
         ; ------------------------------ Pointer @ or ? --------------------
 
-        IsNumber = 0
         *StringStart = *Cursor
         *Cursor + 1
 

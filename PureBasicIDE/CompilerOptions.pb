@@ -473,8 +473,6 @@ Procedure GetTargetOptions(*Target.CompileTarget)
       *Target\ResourceFiles$[i] = Trim(GetGadgetItemText(#GADGET_Option_ResourceList, i, 0))
     Next i
   CompilerEndIf
-  
-  ProcedureReturn Changed
 EndProcedure
 
 Procedure UpdateTargetGadgets()

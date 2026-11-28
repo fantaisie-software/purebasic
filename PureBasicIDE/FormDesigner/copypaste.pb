@@ -80,7 +80,6 @@ Procedure FD_Paste()
     Next
     
     LastElement(FormWindows()\FormGadgets())
-    pos = ListIndex(FormWindows()\FormGadgets())
     ForEach clipboard()
       AddElement(FormWindows()\FormGadgets())
       AddElement(twins())
@@ -163,14 +162,6 @@ Procedure FD_CopyEvent()
       temp_clipboard = 1
     EndIf
   EndIf
-  temp_grid = prefs_custgadgets
-  If temp_grid
-    If grid_EventEditing(temp_grid)
-      grid_CopyCellCursorSelection(temp_grid)
-      grid_SetActiveGadget(temp_grid)
-      temp_clipboard = 1
-    EndIf
-  EndIf
   If currentview = 1
     ;     FD_CopyCode()
   ElseIf Not temp_clipboard
@@ -200,14 +191,6 @@ Procedure FD_CutEvent()
       temp_clipboard = 1
     EndIf
   EndIf
-  temp_grid = prefs_custgadgets
-  If temp_grid
-    If grid_EventEditing(temp_grid)
-      grid_CutCellCursorSelection(temp_grid)
-      grid_SetActiveGadget(temp_grid)
-      temp_clipboard = 1
-    EndIf
-  EndIf
   If currentview = 0 And Not temp_clipboard
     FD_Cut()
   EndIf
@@ -228,14 +211,6 @@ Procedure FD_PasteEvent()
     EndIf
   EndIf
   temp_grid = column_grid
-  If temp_grid
-    If grid_EventEditing(temp_grid)
-      grid_PasteCellCursorSelection(temp_grid)
-      grid_SetActiveGadget(temp_grid)
-      temp_clipboard = 1
-    EndIf
-  EndIf
-  temp_grid = prefs_custgadgets
   If temp_grid
     If grid_EventEditing(temp_grid)
       grid_PasteCellCursorSelection(temp_grid)

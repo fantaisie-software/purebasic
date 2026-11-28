@@ -1827,7 +1827,6 @@ Procedure LoadSourceFile(FileName$, Activate = 1, AddToRecentFiles = 1)
         If IsCodeFile(FileName$) = 0 ;exclude all code files, even those the user added
           AddTools_RunFileViewer = 1 ; to check if some tool has been executed
           AddTools_File$ = FileName$
-          Ext$ = LCase(GetExtensionPart(FileName$))
           CloseFile(#FILE_LoadSource) ;better close the file here, or the tools might have problems to access it
           AddTools_Execute(#TRIGGER_OpenFile_Special, 0) ; special open file tools have highest priority
           If AddTools_RunFileViewer
@@ -2375,7 +2374,6 @@ Procedure SaveSourceAs()
     ForEach FileList()
       If @FileList() <> *ActiveSource
         If IsEqualFile(FileList()\FileName$, FileName$)
-          PromptedUser = 1
           If MessageRequester(#ProductName$, Language("FileStuff","FileIsOpen")+#NewLine+Language("FileStuff","CloseOverWrite"), #PB_MessageRequester_YesNo|#FLAG_Warning) = #PB_MessageRequester_Yes
             *SourceBeingClosed = @FileList()
             Break

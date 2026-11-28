@@ -2602,9 +2602,6 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
                 EndIf
               EndIf
               
-              FirstMatchColumn = *StartItem\Position
-              LastMatchColumn  = *StartItem\Position
-              FirstMatchLine   = StartLine
               
               ; Search and mark all backward matches/mismatches
               *Item.SourceItem = *StartItem
@@ -2617,8 +2614,6 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
                       SendEditorMessage(#SCI_SETINDICATORCURRENT, #INDICATOR_KeywordMatch)
                       SendEditorMessage(#SCI_INDICATORFILLRANGE, SendEditorMessage(#SCI_POSITIONFROMLINE, Line)+*Item\Position, *Item\Length)
                     EndIf
-                    FirstMatchColumn = *Item\Position
-                    FirstMatchLine   = Line
                   Else
                     Break ; reached the end of the match chain
                   EndIf
@@ -2644,7 +2639,6 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
                       SendEditorMessage(#SCI_SETINDICATORCURRENT, #INDICATOR_KeywordMatch)
                       SendEditorMessage(#SCI_INDICATORFILLRANGE, SendEditorMessage(#SCI_POSITIONFROMLINE, Line)+*Item\Position, *Item\Length)
                     EndIf
-                    LastMatchColumn = *Item\Position
                   Else
                     Break ; reached the end of the match chain
                   EndIf
@@ -3027,7 +3021,6 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
           If *ActiveSource\ModifiedSinceUpdate = 1 And *ActiveSource\IsCode
             
             If *ActiveSource\CurrentLine <> *ActiveSource\CurrentLineOld And *ActiveSource\CurrentLineOld > 0
-              foldlevel = ScintillaSendMessage(EditorGadget, #SCI_GETFOLDLEVEL, *ActiveSource\CurrentLineOld-1, 0)
               OldLine$ = GetLine(*ActiveSource\CurrentLineOld-1) ; use the case corrected line!
               
               ; update highlighting of the old line, as now keywords are not highlighted with the cursor inside (so do it when the mouse is moved away)

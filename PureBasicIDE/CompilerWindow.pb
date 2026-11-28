@@ -536,9 +536,6 @@ Procedure BuildWindowEvents(EventID)
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...
-    GadgetID = EventMenu()
-  Else
-    GadgetID = EventGadget()
   EndIf
   
   If EventID = #PB_Event_Gadget

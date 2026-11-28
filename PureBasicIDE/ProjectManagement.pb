@@ -928,7 +928,6 @@ Procedure LoadProject(Filename$)
     ProcedureReturn #False
   EndIf
   
-  Error$  = ""
   Success = #False
   
   If IsProject And IsEqualFile(Filename$, ProjectFile$)

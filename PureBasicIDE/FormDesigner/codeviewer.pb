@@ -70,11 +70,9 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
   windowenum.s = "" : gadgetenum.s = "" : imgenum.s = ""
   menuenum.s = ""
   cust_gadget_init.s = ""
-  imagecount.i = 0
   toolbarcount = 0
   statusbarcount = 0
   fontcount = 0
-  scintilla = 0
   codegenresize = 0
   
   If FormWindows()\pbany
@@ -101,10 +99,6 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
   Next
   
   ForEach FormWindows()\FormGadgets()
-    If FormWindows()\FormGadgets()\type = #Form_Type_Scintilla
-      scintilla = 1
-    EndIf
-    
     If FormWindows()\FormGadgets()\pbany
       If gadgetvar <> ""
         gadgetvar + ", "
@@ -637,12 +631,6 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
             
             line.s + variable + ", "
             linevars.s = ""
-            
-            If FormWindows()\pbany
-              winvar.s = FormWindows()\variable
-            Else
-              winvar.s = "#" + FormWindows()\variable
-            EndIf
             
             ; x
             If FormWindows()\FormGadgets()\lock_left ;{

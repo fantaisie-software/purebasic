@@ -439,10 +439,6 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
           EndIf
           
         EndIf
-        
-        If IsTempFile = 1
-          DeleteFile(File$)
-        EndIf
       EndIf
       
     Else
@@ -670,10 +666,6 @@ Procedure AddTools_UpdateDisabledState()
     DisableReloadNew = 1
     DisableReloadOld = 1
   EndIf
-  
-  CompilerIf #CompileMac = 0
-    DisableShortcutCommand = 1
-  CompilerEndIf
   
   ; Update all disable states at once
   ;
