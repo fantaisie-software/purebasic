@@ -171,6 +171,8 @@ Procedure.s GetDebuggerFile(*Debugger.DebuggerData, LineNumber)
 EndProcedure
 
 Procedure.s GetDebuggerRelativeFile(*Debugger.DebuggerData, LineNumber)
+  Protected SourcePath$ ; the IDE has a global with the same name
+  
   FileName$ = GetDebuggerFile(*Debugger, LineNumber)
   
   If *Debugger\IncludedFiles
