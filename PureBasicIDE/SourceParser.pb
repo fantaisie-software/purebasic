@@ -3830,7 +3830,7 @@ Procedure LocateStructureBaseItem(Line$, Position, *pItem.INTEGER, *pLine.INTEGE
                       
                       ; check for possible module prefix
                       If *Cursor\c = ':' And PeekC(*Cursor + SizeOf(Character)) = ':'
-                        *Curspr + 2*SizeOf(Character)
+                        *Cursor + 2*SizeOf(Character)
                         While *Cursor\c = ' ' Or *Cursor\c = 9: *Cursor + SizeOf(Character): Wend ; whitespace
                         While ValidCharacters(*Cursor\c)                                          ; type name (no *, $, p-ascii etc allowed anyway)
                           *Cursor + SizeOf(Character)
