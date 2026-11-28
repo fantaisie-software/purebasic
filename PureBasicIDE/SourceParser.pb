@@ -3555,7 +3555,7 @@ Procedure.s ResolveItemType(*InputItem.SourceItem, InputLine, *OutType.INTEGER)
     ForEach ProjectFiles()
       If ProjectFiles()\Source = 0
         Type$ = ResolveItemTypeFromSorted(@ProjectFiles()\Parser, *InputItem, OpenModules(), *OutType)
-      ElseIf ProjectFiles()\Source And ProjectFiles()\Source <> *Source
+      ElseIf ProjectFiles()\Source And ProjectFiles()\Source <> *ActiveSource
         Type$ = ResolveItemTypeFromSorted(@ProjectFiles()\Source\Parser, *InputItem, OpenModules(), *OutType, ProjectFiles()\Source)
       EndIf
       
