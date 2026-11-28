@@ -113,3 +113,57 @@ ProcedureUnit DecodeNextLineState_Bits()
   Next i
   AssertString(Result$, "000000111111", Result$)
 EndProcedureUnit
+
+;- Block selection (Edit / Select block)
+
+; The keyword item of Line in *Parser
+Procedure BlockKeywordItem(*Parser.ParserData, Line, Keyword)
+  Protected *Item.SourceItem = *Parser\SourceItemArray\Line[Line]\First
+  While *Item
+    If *Item\Type = #ITEM_Keyword And *Item\Keyword = Keyword
+      ProcedureReturn *Item
+    EndIf
+    *Item = *Item\Next
+  Wend
+  Fail("No keyword " + Str(Keyword) + " on line " + Str(Line))
+EndProcedure
+
+; The block positions are Scintilla positions (bytes): in a UTF-8 source, the non-ASCII chars before the
+; block keyword take more than one byte each
+ProcedureUnit BlockSelect_UTF8Line()
+  Protected Source.SourceFile, *OldActiveSource = *ActiveSource, Window, *Text, *If.SourceItem, *EndIf.SourceItem
+  Protected Code$ = ~"x$ = \"éé\" : If a : b = 1" + #LF$ + "EndIf"
+  ; (bytes: each é is 2 bytes, If at byte 14, the 2nd ':' at byte 19, EndIf at byte 27)
+  
+  Window = OpenWindow(#PB_Any, 0, 0, 400, 200, "", #PB_Window_Invisible)
+  Assert(Window, "window for the editor")
+  Source\EditorGadget = ScintillaGadget(#PB_Any, 0, 0, 400, 200, 0)
+  Source\IsCode = #True
+  ScintillaSendMessage(Source\EditorGadget, #SCI_SETCODEPAGE, #SC_CP_UTF8)
+  *Text = UTF8(Code$)
+  ScintillaSendMessage(Source\EditorGadget, #SCI_SETTEXT, 0, *Text)
+  FreeMemory(*Text)
+  
+  ScanFile(WriteTestSource(Code$), @Source\Parser)
+  Assert(Source\Parser\Encoding = 1, "UTF-8 source")
+  *ActiveSource = @Source
+  *If    = BlockKeywordItem(@Source\Parser, 0, #KEYWORD_If)
+  *EndIf = BlockKeywordItem(@Source\Parser, 1, #KEYWORD_EndIf)
+  
+  ; with the keywords: from the If to the end of the EndIf
+  ClearList(BlockSelectionStack())
+  BlockSelect_AddBlock(*If, 0, #True, *EndIf, 1, #True)
+  Assert(BlockSelectionStack()\StartPosition = 14, "starts on the If: " + Str(BlockSelectionStack()\StartPosition))
+  Assert(BlockSelectionStack()\EndPosition = 27 + 5, "ends after the EndIf: " + Str(BlockSelectionStack()\EndPosition))
+  
+  ; without the keywords: from the ':' after "If a" to the end of the If line
+  ClearList(BlockSelectionStack())
+  BlockSelect_AddBlock(*If, 0, #False, *EndIf, 1, #False)
+  Assert(BlockSelectionStack()\StartPosition = 19, "starts on the ':' after the If condition: " + Str(BlockSelectionStack()\StartPosition))
+  Assert(BlockSelectionStack()\EndPosition = 27, "ends after the newline of the If line: " + Str(BlockSelectionStack()\EndPosition))
+  
+  *ActiveSource = *OldActiveSource
+  ClearList(BlockSelectionStack())
+  FreeSourceItemArray(@Source\Parser)
+  CloseWindow(Window)
+EndProcedureUnit

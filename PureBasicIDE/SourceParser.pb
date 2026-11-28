@@ -3665,7 +3665,7 @@ EndProcedure
 Procedure LocateStructureBaseItem(Line$, Position, *pItem.INTEGER, *pLine.INTEGER, List StructureStack.s())
   Protected IsStructure, *BaseItem.SourceItem, BaseItemLine, *Forward.PTR, Stop, *Buffer
   Protected *Cursor.Character, *SlashPosition, CharOpen, CharClose, Depth, *EndPosition
-  Protected *StartPosition, *Item.SourceItem, *Start
+  Protected *StartPosition, *Item.SourceItem, *Start, Blanked$
   
   IsStructure          = #False
   *BaseItem.SourceItem = 0
@@ -3674,7 +3674,10 @@ Procedure LocateStructureBaseItem(Line$, Position, *pItem.INTEGER, *pLine.INTEGE
   
   ; Strings with escape sequences cannot be searched backwards, so do a first run to block all strings
   ; escape sequences and char consts. This way they can be ignored below
-  *Forward.PTR = @Line$
+  ; Work on a copy: Line$ must keep its chars for the CharsToBytes() conversions below
+  ; (a blanked non-ASCII char would count as one byte)
+  Blanked$ = Line$
+  *Forward.PTR = @Blanked$
   While *Forward\c
     If *Forward\c = '"' Or *Forward\c = 39
       ; String or CharConst
@@ -3709,7 +3712,7 @@ Procedure LocateStructureBaseItem(Line$, Position, *pItem.INTEGER, *pLine.INTEGE
   Wend
   
   ; Skip any whitespace
-  *Buffer = @Line$
+  *Buffer = @Blanked$
   *Cursor.Character = *Buffer + Position * SizeOf(Character)
   While *Cursor >= *Buffer And (*Cursor\c = ' ' Or *Cursor\c = 9)
     *Cursor - SizeOf(Character)

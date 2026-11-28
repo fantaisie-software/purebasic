@@ -639,20 +639,23 @@ EndProcedure
 ; Returns a position in bytes!
 ;
 Procedure BlockSelect_SkipKeyword(*Item.SourceItem, *Line.INTEGER)
-  Protected Column, LineCount, Line$, Offset, *Pointer.PTR
+  Protected Column, LineCount, Line$, Offset, *Pointer.PTR, *ScanStart, Encoding
   
-  Column = *Item\Position + *Item\Length
+  ; Column is in bytes (like the SourceItem positions), Line$ is in chars: the scan moves
+  ; the pointer only, the bytes it skipped are added to Column at the end
+  Column   = *Item\Position + *Item\Length
+  Encoding = *ActiveSource\Parser\Encoding
   
   LineCount = SendEditorMessage(#SCI_GETLINECOUNT, 0, 0)
   Line$ = GetContinuationLine(*Line\i, @Offset)
-  *Pointer.PTR = @Line$ + Offset + Column
+  *Pointer.PTR = @Line$ + (Offset + BytesToChars(Line$, Offset, Encoding, Column)) * #CharSize
+  *ScanStart = *Pointer
   
   ; scan forward
   While *Pointer\c
     
     If *Pointer\c = ':' And *Pointer\c[1] = ':'
       *Pointer + 2*#CharSize ; a :: module separator
-      Column + 2
       
     ElseIf *Pointer\c = ':'
       Break ; found a command separator
@@ -664,50 +667,52 @@ Procedure BlockSelect_SkipKeyword(*Item.SourceItem, *Line.INTEGER)
       If *Pointer\c = 10
         *Pointer + #CharSize
       EndIf
+      *ScanStart = *Pointer
       
     ElseIf *Pointer\c = 10
       *Line\i + 1
       Column = 0
       *Pointer + #CharSize
+      *ScanStart = *Pointer
       
     ElseIf *Pointer\c = '"'
-      *Pointer + #CharSize: Column + 1
+      *Pointer + #CharSize
       While *Pointer\c And *Pointer\c <> '"' And *Pointer\c <> 13 And *Pointer\c <> 10
-        *Pointer + #CharSize: Column + 1
+        *Pointer + #CharSize
       Wend
       If *Pointer\c = '"'
-        *Pointer + #CharSize: Column + 1
+        *Pointer + #CharSize
       EndIf
       
     ElseIf *Pointer\c = '~' And *Pointer\c[1] = '"'
-      *Pointer + (2 * #CharSize): Column + 2
+      *Pointer + (2 * #CharSize)
       While *Pointer\c And *Pointer\c <> '"' And *Pointer\c <> 13 And *Pointer\c <> 10
         If *Pointer\c = '\' And *Pointer\c[1] <> 13 And *Pointer\c[1] <> 10
-          *Pointer + (2 * #CharSize): Column + 2
+          *Pointer + (2 * #CharSize)
         Else
-          *Pointer + #CharSize: Column + 1
+          *Pointer + #CharSize
         EndIf
       Wend
       If *Pointer\c = '"'
-        *Pointer + #CharSize: Column + 1
+        *Pointer + #CharSize
       EndIf
       
     ElseIf *Pointer\c = 39 ; '
-      *Pointer + #CharSize: Column + 1
+      *Pointer + #CharSize
       While *Pointer\c And *Pointer\c <> 39 And *Pointer\c <> 13 And *Pointer\c <> 10
-        *Pointer + #CharSize: Column + 1
+        *Pointer + #CharSize
       Wend
       If *Pointer\c = 39
-        *Pointer + #CharSize: Column + 1
+        *Pointer + #CharSize
       EndIf
       
     ElseIf *Pointer\c = ';'
       While *Pointer\c And *Pointer\c <> 13 And *Pointer\c <> 10
-        *Pointer + #CharSize: Column + 1
+        *Pointer + #CharSize
       Wend
       
     Else
-      *Pointer + #CharSize: Column + 1
+      *Pointer + #CharSize
       
     EndIf
     
@@ -721,7 +726,7 @@ Procedure BlockSelect_SkipKeyword(*Item.SourceItem, *Line.INTEGER)
     
   Else
     ; We are somewhere in side the line at a ':'
-    ProcedureReturn Column
+    ProcedureReturn Column + CharsToBytes(Line$, (*ScanStart - @Line$) / #CharSize, Encoding, (*Pointer - *ScanStart) / #CharSize)
     
   EndIf
   
@@ -734,24 +739,24 @@ Procedure BlockSelect_AddBlock(*StartItem.SourceItem, StartLine, IncludeStart, *
   If IncludeStart
     ; If the stuff before the start item is only whitespace then select the entire line
     ; The start is a block keyword, so there can be no line continuation here
-    StartColumn = BytesToChars(Line$, 0, *ActiveSource\Parser\Encoding, *StartItem\Position)
-    If StartColumn > 0 And RemoveString(RemoveString(Left(Line$, StartColumn), Chr(9)), " ") = ""
+    StartColumn = *StartItem\Position ; bytes, like the Scintilla positions
+    If StartColumn > 0 And RemoveString(RemoveString(Left(Line$, BytesToChars(Line$, 0, *ActiveSource\Parser\Encoding, StartColumn)), Chr(9)), " ") = ""
       StartColumn = 0
     EndIf
   Else
     ; Skip the keyword
-    StartColumn = BytesToChars(Line$, 0, *ActiveSource\Parser\Encoding, BlockSelect_SkipKeyword(*StartItem, @StartLine))
+    StartColumn = BlockSelect_SkipKeyword(*StartItem, @StartLine)
   EndIf
   
   Line$ = GetLine(EndLine)
   If IncludeEnd
     ; Skip the keyword
-    EndColumn = BytesToChars(Line$, 0, *ActiveSource\Parser\Encoding, BlockSelect_SkipKeyword(*EndItem, @EndLine))
+    EndColumn = BlockSelect_SkipKeyword(*EndItem, @EndLine)
   Else
     ; If the stuff before the end item is only whitespace then select only the previous line
     ; The start is a block keyword, so there can be no line continuation here
-    EndColumn = BytesToChars(Line$, 0, *ActiveSource\Parser\Encoding, *EndItem\Position)
-    If EndLine > 0 And RemoveString(RemoveString(Left(Line$, EndColumn), Chr(9)), " ") = ""
+    EndColumn = *EndItem\Position ; bytes, like the Scintilla positions
+    If EndLine > 0 And RemoveString(RemoveString(Left(Line$, BytesToChars(Line$, 0, *ActiveSource\Parser\Encoding, EndColumn)), Chr(9)), " ") = ""
       EndLine - 1
       EndColumn = SendEditorMessage(#SCI_LINELENGTH, EndLine, 0)
     EndIf
