@@ -481,7 +481,7 @@ Procedure Template_MoveElement(*Element.Template, *Target.Template, Type)
       If NextElement(Template())
         *NewGetPoint.Template = @Template()
       Else
-        *NewGetPouint = 0
+        *NewGetPoint = 0
       EndIf
       
       ChangeCurrentElement(Template(), *AddPoint)
