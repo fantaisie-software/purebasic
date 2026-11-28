@@ -856,7 +856,7 @@ Procedure Debugger_ExecuteProgram(FileName$, CommandLine$, Directory$)
   Debug FileName$
   Debug CommandLine$
   Debug Directory$
-  Debug DebuggerIseFIFO
+  Debug DebuggerUseFIFO
   
   ; add a new debugger structure
   ;
