@@ -2349,7 +2349,7 @@ Procedure Compiler_CompileRun(SourceFileName$, *Source.SourceFile, CheckSyntax)
     *ActiveSource\RunCompilerPath$   = GetPathPart(*CurrentCompiler\Executable$)
     *ActiveSource\RunCompilerVersion = *CurrentCompiler\VersionNumber
     
-    If *Source = @CompileFile ; if this is true, the mainfile option is used
+    If *Source = @CompileSource ; if this is true, the mainfile option is used
       *ActiveSource\RunMainFileUsed = 1
     Else
       *ActiveSource\RunMainFileUsed = 0
