@@ -14,7 +14,7 @@ NEW! The ToDo list is now public - see here:
 Docs::Manual  (always valid for english version, other languages are independent)
 -------------
 
-- following examples are linked in the docs, but not available: Gadget3D.pb, Node.pb, Sound3D.pb, Window3D.pb
+- following examples are linked in the docs, but not available: Node.pb, Sound3D.pb
 - OpenDatabaseRequester(): description of optional parameter [, Plugin] is missing in the docs
 - Process lib: adding Source example
 - 3D engine:   source example, showing stuff like collision, etc.
