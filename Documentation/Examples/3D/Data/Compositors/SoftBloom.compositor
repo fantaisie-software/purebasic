@@ -1,0 +1,165 @@
+// SoftBloom: a wide and smooth glow around the bright parts of the image, which keeps their colour.
+//
+// The bright parts are extracted at half size, then blurred at 4 sizes (1/2, 1/4, 1/8 and 1/16 of the screen): the
+// small ones make the tight halo, the large ones the wide glow. The glow is mostly added around the bright objects,
+// so they keep their colour.
+//
+// Parameters, with CompositorEffectParameter(#Effect, 0, 0, Name$, #PB_Shader_Float, @Value):
+//   "Threshold"           brightness (of the strongest of red, green and blue) from which a pixel glows, 0 to 1 (0.6)
+//   "BlurWeight"          strength of the glow (1.0)
+//   "OriginalImageWeight" brightness of the image (1.0)
+//
+compositor SoftBloom
+{
+    technique
+    {
+        texture scene target_width target_height PF_BYTE_RGB
+        texture a1 target_width_scaled 0.5    target_height_scaled 0.5    PF_FLOAT16_RGB
+        texture b1 target_width_scaled 0.5    target_height_scaled 0.5    PF_FLOAT16_RGB
+        texture a2 target_width_scaled 0.25   target_height_scaled 0.25   PF_FLOAT16_RGB
+        texture b2 target_width_scaled 0.25   target_height_scaled 0.25   PF_FLOAT16_RGB
+        texture a3 target_width_scaled 0.125  target_height_scaled 0.125  PF_FLOAT16_RGB
+        texture b3 target_width_scaled 0.125  target_height_scaled 0.125  PF_FLOAT16_RGB
+        texture a4 target_width_scaled 0.0625 target_height_scaled 0.0625 PF_FLOAT16_RGB
+        texture b4 target_width_scaled 0.0625 target_height_scaled 0.0625 PF_FLOAT16_RGB
+
+        target scene
+        {
+            input previous
+        }
+
+        target a1
+        {
+            input none
+            pass render_quad
+            {
+                material PureBasic/SoftBloom/Bright
+                input 0 scene
+            }
+        }
+
+        target b1
+        {
+            input none
+            pass render_quad
+            {
+                material PureBasic/SoftBloom/BlurH
+                input 0 a1
+            }
+        }
+
+        target a1
+        {
+            input none
+            pass render_quad
+            {
+                material PureBasic/SoftBloom/BlurV
+                input 0 b1
+            }
+        }
+
+        target a2
+        {
+            input none
+            pass render_quad
+            {
+                material PureBasic/SoftBloom/Downsample
+                input 0 a1
+            }
+        }
+
+        target b2
+        {
+            input none
+            pass render_quad
+            {
+                material PureBasic/SoftBloom/BlurH
+                input 0 a2
+            }
+        }
+
+        target a2
+        {
+            input none
+            pass render_quad
+            {
+                material PureBasic/SoftBloom/BlurV
+                input 0 b2
+            }
+        }
+
+        target a3
+        {
+            input none
+            pass render_quad
+            {
+                material PureBasic/SoftBloom/Downsample
+                input 0 a2
+            }
+        }
+
+        target b3
+        {
+            input none
+            pass render_quad
+            {
+                material PureBasic/SoftBloom/BlurH
+                input 0 a3
+            }
+        }
+
+        target a3
+        {
+            input none
+            pass render_quad
+            {
+                material PureBasic/SoftBloom/BlurV
+                input 0 b3
+            }
+        }
+
+        target a4
+        {
+            input none
+            pass render_quad
+            {
+                material PureBasic/SoftBloom/Downsample
+                input 0 a3
+            }
+        }
+
+        target b4
+        {
+            input none
+            pass render_quad
+            {
+                material PureBasic/SoftBloom/BlurH
+                input 0 a4
+            }
+        }
+
+        target a4
+        {
+            input none
+            pass render_quad
+            {
+                material PureBasic/SoftBloom/BlurV
+                input 0 b4
+            }
+        }
+
+        target_output
+        {
+            input none
+            pass render_quad
+            {
+                material PureBasic/SoftBloom/Combine
+                input 0 scene
+                input 1 a1
+                input 2 a2
+                input 3 a3
+                input 4 a4
+            }
+        }
+    }
+}
