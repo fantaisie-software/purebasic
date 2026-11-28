@@ -437,7 +437,7 @@ Procedure ColorPicker_HSV_Event(*Entry.ColorPickerData, Gadget, Type)
     If Type = #PB_EventType_LeftButtonDown Or (Type = #PB_EventType_MouseMove And GetGadgetAttribute(#GADGET_Color_Canvas1, #PB_Canvas_Buttons) & #PB_Canvas_LeftButton)
       *Entry\h = ((GetGadgetAttribute(#GADGET_Color_Canvas1, #PB_Canvas_MouseX) - 1) * 360.0) / (DesktopScaledX(GadgetWidth(#GADGET_Color_Canvas1)) - 3)
       If *Entry\h < 0: *Entry\h = 0: EndIf
-      If *Entry\h >= 360: value = 360: EndIf
+      If *Entry\h >= 360: *Entry\h = 360: EndIf
       ColorPicker_HSV_Update(*Entry, #True) ; redraw main area
     EndIf
   ElseIf Gadget = #GADGET_Color_Canvas2
@@ -489,7 +489,7 @@ Procedure ColorPicker_HSL_Setup(*Entry.ColorPickerData, CanvasX, CanvasY, Canvas
   
   CreateImage(#IMAGE_Color_Content1, ImageWidth, ImageHeight -35, 24)
   If StartDrawing(ImageOutput(#IMAGE_Color_Content1))
-    Box(0, 0, w, ImageHeight-35, $000000)
+    Box(0, 0, ImageWidth, ImageHeight-35, $000000)
     For x = 0 To ImageWidth-3
       For y = 0 To ImageHeight-38
         Plot(1+x, 1+y, HSLToRGB((x * 360.0) / (ImageWidth-3), 1.0-(y / (ImageHeight-37)), 0.5)) ; divide by h-42, as a value of 0 in s is not allowed
