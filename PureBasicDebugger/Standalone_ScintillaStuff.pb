@@ -252,8 +252,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
       
       ScintillaSendMessage(Result, #SCI_SETMOUSEDWELLTIME, 1000) ; for variable viewing in mouseover
       
-      ScintillaSendMessage(Result, #SCI_STYLESETFORE, #STYLE_INDENTGUIDE, IndentColor)
-      ScintillaSendMessage(Result, #SCI_SETWHITESPACEFORE, #True, IndentColor)
+      ScintillaSendMessage(Result, #SCI_STYLESETFORE, #STYLE_INDENTGUIDE, WhitespaceColor)
+      ScintillaSendMessage(Result, #SCI_SETWHITESPACEFORE, #True, WhitespaceColor)
       
       If ShowWhiteSpace
         ScintillaSendMessage(Result, #SCI_SETVIEWWS, #SCWS_VISIBLEALWAYS)
