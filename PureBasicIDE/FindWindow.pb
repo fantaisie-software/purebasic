@@ -135,7 +135,7 @@ Procedure FindWindowEvents(EventID)
             FindAutoWrap      = GetGadgetState(#GADGET_Find_AutoWrap)
             FindDoReplace     = GetGadgetState(#GADGET_Find_DoReplace)
             FindSearchString$ = GetGadgetText(#Gadget_Find_FindWord)
-            FindReplaceString$= SearchString$
+            FindReplaceString$= GetGadgetText(#GADGET_Find_ReplaceWord)
             UpdateFindComboBox(#Gadget_Find_FindWord)
             UpdateFindComboBox(#GADGET_Find_ReplaceWord)
             
