@@ -3610,7 +3610,7 @@ Procedure LocateStructureBaseItem(Line$, Position, *pItem.INTEGER, *pLine.INTEGE
   
   ; Strings with escape sequences cannot be searched backwards, so do a first run to block all strings
   ; escape sequences and char consts. This way they can be ignored below
-  *Forward.PTR = @Buffer
+  *Forward.PTR = @Line$
   While *Forward\c
     If *Forward\c = '"' Or *Forward\c = 39
       ; String or CharConst
