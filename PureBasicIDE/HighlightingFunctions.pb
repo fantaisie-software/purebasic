@@ -718,7 +718,7 @@ Procedure BlockSelect_AddBlock(*StartItem.SourceItem, StartLine, IncludeStart, *
   If IncludeStart
     ; If the stuff before the start item is only whitespace then select the entire line
     ; The start is a block keyword, so there can be no line continuation here
-    StartColumn = BytesToChars(Line$, 0, Encoding, *StartItem\Position)
+    StartColumn = BytesToChars(Line$, 0, *ActiveSource\Parser\Encoding, *StartItem\Position)
     If StartColumn > 0 And RemoveString(RemoveString(Left(Line$, StartColumn), Chr(9)), " ") = ""
       StartColumn = 0
     EndIf
@@ -734,7 +734,7 @@ Procedure BlockSelect_AddBlock(*StartItem.SourceItem, StartLine, IncludeStart, *
   Else
     ; If the stuff before the end item is only whitespace then select only the previous line
     ; The start is a block keyword, so there can be no line continuation here
-    EndColumn = BytesToChars(Line$, 0, Encoding, *EndItem\Position)
+    EndColumn = BytesToChars(Line$, 0, *ActiveSource\Parser\Encoding, *EndItem\Position)
     If EndLine > 0 And RemoveString(RemoveString(Left(Line$, EndColumn), Chr(9)), " ") = ""
       EndLine - 1
       EndColumn = SendEditorMessage(#SCI_LINELENGTH, EndLine, 0)
