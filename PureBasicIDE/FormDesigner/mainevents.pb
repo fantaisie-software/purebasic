@@ -4496,7 +4496,7 @@ Procedure FD_LeftUp(x,y)
           FormWindows()\c_tree + 1
         Case #Form_Type_ListView
           var = "ListView_"+Str(FormWindows()\c_listview)
-          clistview + 1
+          FormWindows()\c_listview + 1
         Case #Form_Type_ListIcon
           var = "ListIcon_"+Str(FormWindows()\c_listicon)
           FormWindows()\c_listicon + 1
@@ -8333,7 +8333,7 @@ Procedure FD_Event(EventID, EventGadgetID, EventType)
               FormWindows()\c_tree + 1
             Case #Form_Type_ListView
               var = "ListView_"+Str(FormWindows()\c_listview)
-              clistview + 1
+              FormWindows()\c_listview + 1
             Case #Form_Type_ListIcon
               var = "ListIcon_"+Str(FormWindows()\c_listicon)
               FormWindows()\c_listicon + 1
