@@ -115,7 +115,7 @@ Procedure SearchStringInFile(FileID, Filename$, String$, InitialPathLength)
         
         While *Buffer < *BufferEnd
           
-          If *Buffer >= *NextAbortCheck
+          If *Buffer >= *NextAbortChecked
             FlushEvents()
             If GrepAbort
               Quit = 1
