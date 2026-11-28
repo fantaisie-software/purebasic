@@ -1220,7 +1220,7 @@ Procedure SetDiffBuffer(IsLeft, *Buffer, Length, Title$, IsUTF8)
   ;  - with the IsUTF8 parameter (for ScintillaGadget source)
   ;  - with a BOM in the data (for file source)
   ;
-  *OriginalBuffer = Buffer
+  *OriginalBuffer = *Buffer
   If Length >= 3 And PeekA(*Buffer) = $EF And PeekA(*Buffer+1) = $BB And PeekA(*Buffer+2) = $BF
     IsUTF8 = 1
     *Buffer + 3
