@@ -520,7 +520,7 @@ DataSection
   Data$ "OpenGLGadget,1,#PB_Any"
   Data$ "OpenGLGadget,6,#PB_OpenGL_Keyboard,#PB_OpenGL_NoFlipSynchronization,#PB_OpenGL_FlipSynchronization,#PB_OpenGL_NoDepthBuffer,#PB_OpenGL_16BitDepthBuffer,#PB_OpenGL_24BitDepthBuffer,#PB_OpenGL_NoStencilBuffer,#PB_OpenGL_8BitStencilBuffer,#PB_OpenGL_NoAccumulationBuffer,#PB_OpenGL_32BitAccumulationBuffer,#PB_OpenGL_64BitAccumulationBuffer"
   Data$ "OpenLibrary,1,#PB_Any"
-  Data$ "OpenNetworkConnection,3,#PB_Network_TCP,#PB_Network_UDP,#PB_Network_IPv4,#PB_Network_IPv6,#PB_Network_NoTLS,#PB_Network_TLSv1,#PB_Network_TLSv1_0,#PB_Network_TLSv1_1,#PB_Network_TLSv1_2,#PB_Network_TLSv1_3"
+  Data$ "OpenNetworkConnection,3,#PB_Network_TCP,#PB_Network_UDP,#PB_Network_IPv4,#PB_Network_IPv6,#PB_Network_NoTLS,#PB_Network_TLSv1,#PB_Network_TLSv1_0,#PB_Network_TLSv1_1,#PB_Network_TLSv1_2,#PB_Network_TLSv1_3,#PB_Network_NoTLSCheck"
   Data$ "OpenPack,1,#PB_Any"
   Data$ "OpenPack,3,#PB_PackerPlugin_BriefLZ,#PB_PackerPlugin_Zip,#PB_PackerPlugin_Lzma,#PB_PackerPlugin_Tar"
   Data$ "OpenPreferences,2,#PB_Preference_NoSpace,#PB_Preference_GroupSeparator"
