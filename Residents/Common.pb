@@ -1165,6 +1165,7 @@ CompilerEndIf
 #PB_Network_TLSv1_2  = 1 << 4
 #PB_Network_TLSv1_3  = 1 << 5
 #PB_Network_TLSv1    = (#PB_Network_TLSv1_2 | #PB_Network_TLSv1_3) ; Only currently supported version
+#PB_Network_NoTLSCheck = 1 << 6 ; Client only: don't check the server certificate
 
 #PB_NetworkEvent_None       = 0
 #PB_NetworkEvent_Connect    = 1
