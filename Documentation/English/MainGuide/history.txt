@@ -66,9 +66,8 @@
 - @Orange "Changed": SaveJSON(), SaveXML(), SaveImage(), the sound encoders, and the Preference library now use a temporary file when the destination exists, so a full disk no longer leaves a half written file (and the original file is kept) @LineBreak
 - @Orange "Changed": OpenXMLDialog() now centers the dialog when x or y is #PB_Ignore @LineBreak
 - @Orange "Changed": FlushFileBuffers() now reports write errors @LineBreak
-- @Orange "Changed": RayCast() and RayPick() second point is now the destination, as documented (it was a direction) @LineBreak
-- @Orange "Changed": BodyPick() now takes a #Camera number (no more CameraID()) @LineBreak
-- @Orange "Changed": CreateCubeMapTexture() parameters are now (Size, Flags) @LineBreak
+- @Orange "Changed": RayCast() and RayPick() second point is now the destination, as documented (it was a direction) - see the @ReferenceLink "migration_640_650" "Migration from PureBasic 6.40 to 6.50" for more information @LineBreak
+- @Orange "Changed": BodyPick() now takes a #Camera number (no more CameraID()) - see the @ReferenceLink "migration_640_650" "Migration from PureBasic 6.40 to 6.50" for more information @LineBreak
 - @Orange "Changed": IDE: Source and form files are now saved with #PB_File_Atomic @LineBreak
 @LineBreak
 - @Blue "Fixed": A lot of compiler, library, and IDE bugs, many more unit tests created to avoid regressions and catch OS discrepancies @LineBreak
