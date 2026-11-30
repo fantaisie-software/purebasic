@@ -29,25 +29,17 @@
 - @Green "Added": #PB_File_Atomic mode to CreateFile(): the file is written to a temporary file and only replaces the destination when complete @LineBreak
 - @Green "Added": #PB_Program_NoInput flag to RunProgram() on Linux and macOS (the program gets no stdin) @LineBreak
 - @Green "Added": Long filename support for Windows (using \\?\ and without explicit \\?\) for all file related commands @LineBreak
-- @Green "Added": A return value to ClosePreferences() @LineBreak
 - @Green "Added": Local variable support to the debugger for the C backend @LineBreak
 - @Green "Added": Many new debugger checks (menus, toolbars, statusbars, gadget lists, sorting, Scintilla, WebView, mail, XML attributes, ...) @LineBreak
 - @Green "Added": Support for the 'mold' linker on Linux @LineBreak
 - @Green "Added": TinyCC support for the Linux C backend when the optimizer is off (much faster compilation on the Raspberry Pi) @LineBreak
 - @Green "Added": WaterHeight() is now implemented @LineBreak
-- @Green "Added": FreeSound3D() now supports #PB_All @LineBreak
 - @Green "Added": #PB_ScreenWindow_BorderLess, #PB_ScreenWindow_Invisible, and #PB_ScreenWindow_SizeGadget support to the ScreenGadget library @LineBreak
-- @Green "Added": CreateShader(), CreateCompositorEffect(), CreateVertexTrack(), CreateVertexAnimation(), DefineTerrainTile(), SaveRenderTexture(), SaveMesh(), Add3DArchive(), AddSubEntity(), EntityCubeMapTexture(), and BodyPick() now return a value @LineBreak
 - @Green "Added": A special doc page which lists all the PureBasic third party dependencies and their versions @LineBreak
 @LineBreak
-- @Green "Added": IDE: The Help tool has a Favorites tab, library filters in the Search tab, and search results sorted by relevance @LineBreak
-- @Green "Added": IDE: The Help tool supports zoom (Ctrl+wheel, Ctrl +/-/0) kept from page to page, a Copy button on code blocks, example files shown as help pages, and running the examples directly in the IDE @LineBreak
-- @Green "Added": IDE: The Help tool follows the IDE color theme, has a 'Help language' preference, and can display help from user libraries @LineBreak
 - @Green "Added": IDE: The Variable Viewer now shows the items of a form in design view @LineBreak
 - @Green "Added": IDE: New toolbar icons (Show in Folder, Paste as Comment, Clear Markers, Syntax Check, and Find Previous) @LineBreak
-- @Green "Added": IDE: Themeable icons for the help contents tree @LineBreak
 - @Green "Added": IDE: F1 now works on And, Or, Xor, and Not @LineBreak
-- @Green "Added": IDE: The System/Per-Monitor DPI aware mode can now be set in Preferences > Compiler > Defaults @LineBreak
 @LineBreak
 - @Green "Optimized": Realtime shadows and skeleton animations are now much faster in the 3D engine @LineBreak
 - @Green "Optimized": The 3D 'Main' and 'Terrain' directories are no longer needed for shadows and can be fully removed @LineBreak
@@ -59,9 +51,7 @@
 - @Blue "Updated": OGRE to latest 14.6 version @LineBreak
 - @Blue "Updated": libjpeg is now replaced by libjpeg-turbo which is much faster @LineBreak
 - @Blue "Updated": PCRE1 library is obsolete and now replaced by PCRE2 @LineBreak
-- @Blue "Updated": miniaudio to latest version @LineBreak
 - @Blue "Updated": All static dependencies to latest version ! @LineBreak
-- @Blue "Updated": IDE: Now uses the Dialog library for all its dialogs (the old DialogManager has been removed) @LineBreak
 @LineBreak
 - @Orange "Changed": SaveJSON(), SaveXML(), SaveImage(), the sound encoders, and the Preference library now use a temporary file when the destination exists, so a full disk no longer leaves a half written file (and the original file is kept) @LineBreak
 - @Orange "Changed": OpenXMLDialog() now centers the dialog when x or y is #PB_Ignore @LineBreak
