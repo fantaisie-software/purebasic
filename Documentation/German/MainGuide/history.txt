@@ -1,31 +1,68 @@
 ﻿@Title PureBasic Geschichte
 
-@Section xxth October 2026 : Version 6.50 [beta1]
+@Section 2. Dezember 2026 : Version 6.50
 
-- @Green "Hinzugefügt": Automatische DPI-Skalierung pro Monitor für Fenster und Gadgets unter Windows 10 und neuer!
-- @Green "Hinzugefügt": ExtractArray(), JoinArray(), ExtractList(), JoinList()
-- @Green "Hinzugefügt": WindowResolutionX(), WindowResolutionY(), WindowScaledX(), WindowScaledY(), WindowUnscaledX(), WindowUnscaledY()
-- @Green "Hinzugefügt": XmlDialogGadget(), um die Funktionen eines XML-Dialogs in einem Container-Gadget bereitzustellen
-- @Green "Hinzugefügt": WebViewGaUnterstützung für das Decodieren und Codieren von WebP-Bilderndget() für das Qt-Subsystem (außer für Raspberry ARM32)
-- @Green "Hinzugefügt": Unterstützung für das Decodieren und Codieren von WebP-Bildern
-- @Green "Hinzugefügt": UseOSImageDecoder() und UseOSImageEncoder(), um Bilder mithilfe nativer Plugins zu laden und zu speichern
-- @Green "Hinzugefügt": EncodeSound() und SaveSound(), um Sounds mithilfe von nativen Plugins zu speichern
-- @Green "Hinzugefügt": UseMP3SoundDecoder(), um das Laden und Speichern von MP3-Dateien zu ermöglichen
-- @Green "Hinzugefügt": UseOpusSoundDecoder(), um das Laden und Speichern von Opus-Dateien zu aktivieren
-- @Green "Hinzugefügt": DisableGadgetRedraw() für schnelleres Einfügen von Elementen in ListIconGadget(), ListViewGadget() und ComboboxGadget() (hauptsächlich unter Windows)
-- @Green "Hinzugefügt": Resize-Modus für DrawImage(), um eine rohe (raw) oder geglättete Größenänderung zu ermöglichen
-- @Green "Hinzugefügt": #PB_Window_Modal Flag für OpenWindow(), um das darunterliegende Fenster zu deaktivieren
-- @Green "Hinzugefügt": #PB_Packer_Xz Unterstützung für die Packer-Bibliothek
-- @Green "Hinzugefügt": Unterstützung für lange Dateinamen unter Windows (mit \\?\ sowie ohne explizites \\?\) für alle dateibezogenen Befehle
-- @Green "Hinzugefügt": #PB_Editor_Centered Flag für das EditorGadget()
-- @Green "Hinzugefügt": #PB_All bei RemoveGadgetColumns() auch beim ExplorerListGadget() – der Konsistenz halber
-- @Green "Hinzugefügt": eine spezielle Dokumentationsseite, die alle externen Abhängigkeiten von PureBasic sowie deren Versionen auflistet
-
-- @Blue "Aktualisiert": libjpeg wurde durch libjpeg-turbo ersetzt, das wesentlich schneller ist.
-- @Blue "Aktualisiert": die PCRE1-Bibliothek ist veraltet und wurde durch PCRE2 ersetzt.
-- @Blue "Aktualisiert": alle statischen Abhängigkeiten auf die neueste Version aktualisiert!
-
-- @Blue "Repariert": viele Fehler in den Bibliotheken - viele weitere Unit-Tests erstellt, um Regressionen zu vermeiden und Betriebssystemabweichungen aufzudecken.
+- @Green "Hinzugefügt": Brandneuer plattformübergreifender Hilfe-Viewer, in die IDE integriert (vielen Dank an Pf Shadoko) ! @LineBreak
+- @Green "Hinzugefügt": Automatische DPI-Skalierung pro Monitor für Fenster und Gadgets unter Windows 10+ ! @LineBreak
+- @Green "Hinzugefügt": ExtractArray(), JoinArray(), ExtractList() und JoinList() @LineBreak
+- @Green "Hinzugefügt": WindowResolutionX(), WindowResolutionY(), WindowScaledX(), WindowScaledY(), WindowUnscaledX() und WindowUnscaledY() @LineBreak
+- @Green "Hinzugefügt": XmlDialogGadget(), um die Funktionen der XML-Dialoge in einem Container-Gadget zu nutzen @LineBreak
+- @Green "Hinzugefügt": DialogLanguage() und FoldDialogElement() zur Dialog-Bibliothek @LineBreak
+- @Green "Hinzugefügt": Neue XML-Funktionen für Dialoge: Attribute 'lang' und 'folded', <item>, <column>, <shortcut>, <shortcutgadget>, <compilerif>/<compilerelse>, Ausdrücke für 'id', width/height="ignore", Fenster-Attribute 'forcesize' und 'invisible' @LineBreak
+- @Green "Hinzugefügt": Unterstützung des Flags #PB_Frame_Container für das XML-Dialog-Objekt <frame> @LineBreak
+- @Green "Hinzugefügt": WebViewGadget() für das Qt-Subsystem (außer für Raspberry ARM32) @LineBreak
+- @Green "Hinzugefügt": Vollständige Unterstützung von OpenWindowedScreen() für das Qt-Subsystem (Tastatur, Maus, automatisches Strecken, Ränder und OGRE) @LineBreak
+- @Green "Hinzugefügt": Unterstützung für das Decodieren und Codieren von WebP-Bildern @LineBreak
+- @Green "Hinzugefügt": UseOSImageDecoder() und UseOSImageEncoder(), um Bilder mithilfe nativer Plugins zu laden und zu speichern @LineBreak
+- @Green "Hinzugefügt": EncodeSound() und SaveSound(), um Sounds mithilfe nativer Plugins zu speichern @LineBreak
+- @Green "Hinzugefügt": UseMP3SoundDecoder(), um das Laden und Speichern von MP3-Dateien zu ermöglichen @LineBreak
+- @Green "Hinzugefügt": UseOpusSoundDecoder(), um das Laden und Speichern von Opus-Dateien zu ermöglichen @LineBreak
+- @Green "Hinzugefügt": DisableGadgetRedraw() für schnelleres Einfügen von Elementen in ListIconGadget(), ListViewGadget() und ComboBoxGadget() (hauptsächlich unter Windows) @LineBreak
+- @Green "Hinzugefügt": Resize-Modus für DrawImage(), für eine rohe oder geglättete Größenänderung @LineBreak
+- @Green "Hinzugefügt": SpriteVectorOutput() und TextureVectorOutput() @LineBreak
+- @Green "Hinzugefügt": Unterstützung des Flags #PB_Texture_Overwrite für SpriteOutput(), TextureOutput(), SpriteVectorOutput() und TextureVectorOutput() für schnelleren dynamischen Zugriff @LineBreak
+- @Green "Hinzugefügt": Flag #PB_Window_Modal für OpenWindow(), um das darunterliegende Fenster zu deaktivieren @LineBreak
+- @Green "Hinzugefügt": Flag #PB_Canvas_NoTabNavigation für CanvasGadget(), um die Tasten Tab und Umschalt+Tab selbst verarbeiten zu können @LineBreak
+- @Green "Hinzugefügt": Flag #PB_Editor_Centered für EditorGadget() @LineBreak
+- @Green "Hinzugefügt": #PB_All bei RemoveGadgetColumn() auch für ExplorerListGadget(), der Konsistenz halber @LineBreak
+- @Green "Hinzugefügt": Unterstützung von #PB_Packer_Xz in der Packer-Bibliothek @LineBreak
+- @Green "Hinzugefügt": Modus #PB_File_Atomic für CreateFile(): die Datei wird in eine temporäre Datei geschrieben, die das Ziel erst nach Abschluss ersetzt @LineBreak
+- @Green "Hinzugefügt": Flag #PB_Program_NoInput für RunProgram() unter Linux und macOS (das Programm erhält keine Standardeingabe) @LineBreak
+- @Green "Hinzugefügt": Unterstützung für lange Dateinamen unter Windows (mit \\?\ sowie ohne explizites \\?\) für alle dateibezogenen Befehle @LineBreak
+- @Green "Hinzugefügt": Unterstützung lokaler Variablen im Debugger für das C-Backend @LineBreak
+- @Green "Hinzugefügt": Viele neue Debugger-Prüfungen (Menüs, Werkzeugleisten, Statusleisten, Gadget-Listen, Sortieren, Scintilla, WebView, Mail, XML-Attribute, ...) @LineBreak
+- @Green "Hinzugefügt": Unterstützung für den Linker 'mold' unter Linux @LineBreak
+- @Green "Hinzugefügt": Unterstützung von TinyCC für das C-Backend unter Linux, wenn der Optimierer ausgeschaltet ist (viel schnellere Kompilierung auf dem Raspberry Pi) @LineBreak
+- @Green "Hinzugefügt": WaterHeight() ist jetzt implementiert @LineBreak
+- @Green "Hinzugefügt": Unterstützung von #PB_ScreenWindow_BorderLess, #PB_ScreenWindow_Invisible und #PB_ScreenWindow_SizeGadget in der ScreenGadget-Bibliothek @LineBreak
+- @Green "Hinzugefügt": Eine spezielle Dokumentationsseite, die alle externen Abhängigkeiten von PureBasic sowie deren Versionen auflistet @LineBreak
+@LineBreak
+- @Green "Hinzugefügt": IDE: Der Variablen-Viewer zeigt jetzt die Elemente eines Formulars in der Design-Ansicht an @LineBreak
+- @Green "Hinzugefügt": IDE: Neue Symbole in der Werkzeugleiste (Im Ordner anzeigen, Als Kommentar einfügen, Marker löschen, Syntax prüfen und Vorheriges suchen) @LineBreak
+- @Green "Hinzugefügt": IDE: F1 funktioniert jetzt auch bei And, Or, Xor und Not @LineBreak
+@LineBreak
+- @Green "Optimiert": Echtzeit-Schatten und Skelett-Animationen sind in der 3D-Engine jetzt viel schneller @LineBreak
+- @Green "Optimiert": Die 3D-Verzeichnisse 'Main' und 'Terrain' werden für Schatten nicht mehr benötigt und können vollständig entfernt werden @LineBreak
+- @Green "Optimiert": Viel schnellere Suche nach Namen in Zip-Dateien mit der Packer-Bibliothek (etwa 90x) @LineBreak
+- @Green "Optimiert": Kleinerer lld-link für Windows @LineBreak
+- @Green "Optimiert": IDE: Schnellerer Editor bei jedem Tastendruck, jeder Cursorbewegung und beim Scrollen @LineBreak
+- @Green "Optimiert": IDE: Das Hilfe-Werkzeug wird erst bei der ersten Anzeige erstellt (schnellerer Start und viel weniger Speicher) @LineBreak
+@LineBreak
+- @Blue "Aktualisiert": OGRE auf die neueste Version 14.6 @LineBreak
+- @Blue "Aktualisiert": libjpeg wurde durch libjpeg-turbo ersetzt, das wesentlich schneller ist @LineBreak
+- @Blue "Aktualisiert": Die PCRE1-Bibliothek ist veraltet und wurde durch PCRE2 ersetzt @LineBreak
+- @Blue "Aktualisiert": Alle statischen Abhängigkeiten auf die neueste Version ! @LineBreak
+@LineBreak
+- @Orange "Geändert": SaveJSON(), SaveXML(), SaveImage(), die Sound-Encoder und die Preference-Bibliothek verwenden jetzt eine temporäre Datei, wenn das Ziel existiert, sodass eine volle Festplatte keine halb geschriebene Datei mehr hinterlässt (und die Originaldatei erhalten bleibt) @LineBreak
+- @Orange "Geändert": OpenXMLDialog() zentriert den Dialog jetzt, wenn x oder y #PB_Ignore ist @LineBreak
+- @Orange "Geändert": FlushFileBuffers() meldet jetzt Schreibfehler @LineBreak
+- @Orange "Geändert": Der zweite Punkt von RayCast() und RayPick() ist jetzt das Ziel, wie dokumentiert (es war eine Richtung) - siehe @ReferenceLink "migration_640_650" "Migration von PureBasic 6.40 nach 6.50" für weitere Informationen @LineBreak
+- @Orange "Geändert": BodyPick() erwartet jetzt eine #Camera-Nummer (kein CameraID() mehr) - siehe @ReferenceLink "migration_640_650" "Migration von PureBasic 6.40 nach 6.50" für weitere Informationen @LineBreak
+- @Orange "Geändert": IDE: Quellcode- und Formular-Dateien werden jetzt mit #PB_File_Atomic gespeichert @LineBreak
+@LineBreak
+- @Blue "Repariert": Viele Fehler im Compiler, in den Bibliotheken und in der IDE, viele weitere Unit-Tests erstellt, um Regressionen zu vermeiden und Abweichungen zwischen den Betriebssystemen aufzudecken @LineBreak
+- @Blue "Repariert": Etwa 1300 Befehle des PureBasic-Befehlssatzes wurden per Fuzzing getestet, um Fehler bei der Übergabe falscher Argumente zu beheben @LineBreak
+- @Blue "Repariert": Eine Unit-Test-Suite, die jeden 3D-Befehl aufruft (240 Tests), wurde hinzugefügt, wodurch viele Abstürze und fehlerhafte Verhaltensweisen behoben wurden @LineBreak
 
 
 @Section 10. August 2026 : Version 6.41

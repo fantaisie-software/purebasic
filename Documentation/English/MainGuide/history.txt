@@ -1,6 +1,6 @@
 ﻿@Title History
 
-@Section xxth December 2026 : Version 6.50
+@Section 2nd December 2026 : Version 6.50
 
 - @Green "Added": Brand new cross-platform help viewer, integrated into the IDE (big thanks to Pf Shadoko) ! @LineBreak
 - @Green "Added": Per monitor auto DPI scaling for Windows 10+ windows and gadgets ! @LineBreak
