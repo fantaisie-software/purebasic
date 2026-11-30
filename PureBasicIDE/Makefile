@@ -2,12 +2,14 @@
 ifeq ($(PB_JAVASCRIPT),1)
 	HOME=$(SPIDERBASIC_HOME)
 	IDENAME=SpiderBasic
+	DOCUMENTATION=$(CURDIR)/../Documentation/SpiderBasic
 	ICOFILE=data/SpiderBasic/Logo.ico
 	ICOSOURCEFILE=data/SpiderBasic/Logo.ico
 	OSXICOFILE=data/SpiderBasic/Logo.icns
 else
 	HOME=$(PUREBASIC_HOME)
 	IDENAME=PureBasic
+	DOCUMENTATION=$(CURDIR)/../Documentation
 	ICOFILE=data/PBLogoBig.ico
 	ICOSOURCEFILE=data/PBSourceFile.ico
 	OSXICOFILE=data/logo/PB3D_MacIcon.icns
@@ -252,16 +254,17 @@ $(HELPTOOL) : HelpTool.pb $(BUILD)/dummy
 	$(PBCOMPILER) HelpTool.pb $(MAKEEXE) $(HELPTOOL) $(IDEFLAGS)
 
 #
-# build the help folder used by the help tool from the documentation sources
+# build the help folder used by the help tool from the documentation sources (Documentation/SpiderBasic for
+# SpiderBasic)
 #
 help : $(HELPTOOL)
-	$(HELPTOOLRUN) --init "$(CURDIR)/../Documentation" "$(HOME)/Help"
+	$(HELPTOOLRUN) --init "$(DOCUMENTATION)" "$(HOME)/Help"
 
 #
 # same, but packed into Help/Help.zip (the default help source of the IDE)
 #
 helpzip : $(HELPTOOL)
-	$(HELPTOOLRUN) --initzip "$(CURDIR)/../Documentation" "$(HOME)/Help/Help.zip"
+	$(HELPTOOLRUN) --initzip "$(DOCUMENTATION)" "$(HOME)/Help/Help.zip"
 
 #
 # required other targets
