@@ -24,7 +24,7 @@
 - @Green "Added": #PB_Window_Modal flag to OpenWindow() to disable the underlying window @LineBreak
 - @Green "Added": #PB_Canvas_NoTabNavigation flag to CanvasGadget() to be able to handle tab and shift+tab keys @LineBreak
 - @Green "Added": #PB_Editor_Centered flag to EditorGadget() @LineBreak
-- @Green "Added": #PB_All for RemoveGadgetColumns() to ExplorerListGadget() as well for consistency @LineBreak
+- @Green "Added": #PB_All for RemoveGadgetColumn() to ExplorerListGadget() as well for consistency @LineBreak
 - @Green "Added": #PB_Packer_Xz support to the Packer library @LineBreak
 - @Green "Added": #PB_File_Atomic mode to CreateFile(): the file is written to a temporary file and only replaces the destination when complete @LineBreak
 - @Green "Added": #PB_Program_NoInput flag to RunProgram() on Linux and macOS (the program gets no stdin) @LineBreak
