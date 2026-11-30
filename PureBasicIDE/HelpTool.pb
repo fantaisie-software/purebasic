@@ -3313,6 +3313,8 @@ CompilerElse
 
 
   Procedure.s HelpTool_Language(Source$)
+    Protected Language$
+    
     Select HelpToolLanguage$
       Case "English", "German", "French" ; language forced in the preferences
         Language$ = HelpToolLanguage$
@@ -3362,6 +3364,8 @@ CompilerElse
 
 
   Procedure.s HelpTool_ImageBase64(Image)
+    Protected *Buffer, Result$
+    
     If IsImage(Image)
       *Buffer = EncodeImage(Image, #PB_ImagePlugin_PNG)
       If *Buffer
@@ -3393,6 +3397,8 @@ CompilerElse
   Global *HelpTool_HtmlBuffer, HelpTool_HtmlSize, HelpTool_HtmlLength
 
   Procedure HelpTool_HtmlWrite(*Text.Ascii, Length, Escape)
+    Protected *Output, *TextEnd
+    
     If HelpTool_HtmlLength + Length * 5 > HelpTool_HtmlSize ; worst case: every char escaped as "&amp;"
       HelpTool_HtmlSize = (HelpTool_HtmlLength + Length * 5) * 2
       *HelpTool_HtmlBuffer = ReAllocateMemory(*HelpTool_HtmlBuffer, HelpTool_HtmlSize, #PB_Memory_NoClear)
@@ -3416,6 +3422,8 @@ CompilerElse
   EndProcedure
 
   Procedure HelpTool_HtmlWriteTag(Tag$)
+    Protected *Tag
+    
     *Tag = Ascii(Tag$)
     HelpTool_HtmlWrite(*Tag, MemorySize(*Tag) - 1, #False)
     FreeMemory(*Tag)
@@ -3424,6 +3432,8 @@ CompilerElse
   ; The buffer is UTF-8, written byte by byte, so a token can't split a multi-byte character
   ;
   Procedure HelpTool_ColorCodeCallback(*StringStart, Length, *Color, IsBold, TextChanged)
+    Protected Style
+    
     Style = *Color
     If Style >= #STYLE_FirstIssue ; issue highlighting in comments (ie: 'TODO')
       Style = 3
@@ -3439,6 +3449,8 @@ CompilerElse
   EndProcedure
 
   Procedure.s HelpTool_ColorCode(Code$)
+    Protected *Buffer, Result$
+    
     *Buffer = UTF8(Code$)
     If *Buffer
       HelpTool_HtmlLength = 0
@@ -3480,6 +3492,9 @@ CompilerElse
   ; Build the help page colors (CSS variables) from the current editor color scheme
   ;
   Procedure.s HelpTool_ThemeColors()
+    Protected Background, Text, TitleBackground, TableBackground, ColorScheme$, Css$, Style
+    Protected ColorIndex
+    
     Background = Colors(#COLOR_GlobalBackground)\DisplayValue
     Text       = Colors(#COLOR_NormalText)\DisplayValue
 
@@ -3535,6 +3550,7 @@ CompilerElse
   ; Called by the help when 'Load' or 'Run' is clicked on an example
   ;
   Procedure HelpTool_OpenCode(File$, Code$, Run)
+    Protected TempFile$, File
 
     If File$ ; Real example file: load it directly, so relative paths to its data are working
       If LoadSourceFile(File$) = 0
@@ -3583,6 +3599,8 @@ CompilerElse
   Declare Help_FinishCreation()
 
   Procedure HelpTool_ShowPage(Page$)
+    Protected Name$
+    
     Page$ = ReplaceString(Page$, "\", "/")
     Name$ = LCase(GetFilePart(Page$, #PB_FileSystem_NoExtension))
     If Name$ = ""
@@ -3630,6 +3648,8 @@ CompilerElse
   CompilerIf #CompileWindows = 0 ; Windows has its own version, which also handles the API, ASM and user libraries help (WindowsHelp.pb)
 
     Procedure DisplayHelp(CurrentWord$)
+      Protected Page$
+      
       If CurrentWord$ = ""
         Page$ = ""
       ElseIf CheckPureBasicKeyWords(CurrentWord$) <> ""
@@ -3682,6 +3702,7 @@ CompilerElse
 
 
   Procedure Help_CreateTool(*Entry.ToolsPanelEntry)
+    Protected Source$, OS$, UserLibColor
 
     Source$ = HelpToolSource$
     If Source$ = ""
@@ -3752,6 +3773,8 @@ CompilerElse
 
 
   Procedure Help_OpenToolPanelItem(*Entry.ToolsPanelEntry) ; returns the previous gadget list
+    Protected PanelItem, OldGadgetList
+    
     PushListPosition(UsedPanelTools())
     ForEach UsedPanelTools()
       If UsedPanelTools() = *Entry
@@ -3771,6 +3794,7 @@ CompilerElse
   ; by a timer, once the event loop has drawn it (this can be called from a bound event: no FlushEvents() here)
   ;
   Procedure Help_StartCreation()
+    Protected OldGadgetList
 
     If *HelpToolPendingEntry And HelpToolCreating = #False
       HelpToolCreating = #True
@@ -3788,6 +3812,7 @@ CompilerElse
 
 
   Procedure Help_FinishCreation()
+    Protected *Entry.ToolsPanelEntry, OldGadgetList
 
     RemoveWindowTimer(#WINDOW_Main, #TIMER_HelpTool)
     UnbindEvent(#PB_Event_Timer, @HelpTool_Timer(), #WINDOW_Main, #TIMER_HelpTool)
@@ -3908,6 +3933,7 @@ CompilerElse
 
 
   Procedure Help_PreferenceCreate(*Entry.ToolsPanelEntry)
+    Protected y, Height, Width
 
     y = 10
 
@@ -3950,6 +3976,7 @@ CompilerElse
 
 
   Procedure Help_PreferenceEvents(*Entry.ToolsPanelEntry, EventGadgetID)
+    Protected Path$
 
     If EventGadgetID = #GADGET_Preferences_HelpSourceBrowse
       Path$ = GetGadgetText(#GADGET_Preferences_HelpSource)
@@ -3992,7 +4019,7 @@ CompilerElse
   ;- Initialisation code
   ; This will make this Tool available to the editor
   ;
-  Help_VT.ToolsPanelFunctions
+  Define Help_VT.ToolsPanelFunctions
 
   Help_VT\CreateFunction      = @Help_CreateFunction()
   Help_VT\DestroyFunction     = @Help_DestroyFunction()

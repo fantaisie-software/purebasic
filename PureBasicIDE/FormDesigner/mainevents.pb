@@ -34,6 +34,8 @@ Procedure FD_FindParent(item_number)
   Next
 EndProcedure
 Procedure FD_ReadProcedureList()
+  Protected InsideMacro, i, *Item.SourceItem, Done, *Previous.ProcedureInfo, Change, Text$
+  
   grid_ClearComboBoxItems(propgrid, propgrid_proccombo)
   
   NewList FDProcList.ProcedureInfo()
@@ -140,16 +142,16 @@ Procedure FD_ReadProcedureList()
   
 EndProcedure
 Procedure FD_OpenPBFile(proc.s)
+  Protected handle, linenb, lineproc, line.s
+  
   If FormWindows()\event_file
     If FileSize(FormWindows()\event_file) > -1
       handle = OpenFile(#PB_Any,FormWindows()\event_file)
       
       If handle
         linenb = 0
-        linepos = 0
         lineproc = 0
         Repeat
-          linepos = Loc(handle)
           line.s = ReadString(handle)
           
           If FindString(line,proc.s + "(") Or FindString(line,proc.s + " ")
@@ -184,6 +186,8 @@ Declare Form_Scrollbars()
 
 Global form_node1, form_node2, form_node3
 Procedure PropGridFoldImgProc(x,y,width,height,column,row)
+  Protected type, xpos, ypos
+  
   type = grid_GetCellData(propgrid, 0, row)
   xpos = x + (width - 11) / 2
   ypos = y + (height - 11) / 2
@@ -224,6 +228,8 @@ Procedure PropGridAddItem(grid, row, title.s, value.s = "")
   
 EndProcedure
 Procedure PropGridFoldNode(grid, row, fold = -1)
+  Protected firstblock, forstart, forend, i, width
+  
   If grid_GetRowData(grid, row) = -100
     firstblock = grid_GetCellData(grid, 0, row)
     If firstblock = 0
@@ -277,6 +283,8 @@ EndProcedure
 
 
 Procedure FD_UpdateScrollbars(resizewin = 0)
+  Protected h, v, scrollh, scrollv, swidth, sheight
+  
   If ListSize(FormWindows())
     If FormWindows()\flags & FlagValue("#PB_Window_SystemMenu")
       topwinpadding = P_WinHeight
@@ -370,6 +378,7 @@ Procedure FD_UpdateScrollbars(resizewin = 0)
   redraw = 1
 EndProcedure
 Procedure FD_SelectGadget(gadget)
+  Protected i, display.s, oldbuffer, buffer, imageurl.s, forend, j, width
   
   If propgrid
     If grid_EventEditing(propgrid)
@@ -645,6 +654,8 @@ Procedure FD_SelectGadget(gadget)
 EndProcedure
 
 Procedure FD_SelectWindow(window)
+  Protected winx.s, winy.s, i, custFlags.s, forend, j, width
+  
   If propgrid
     If grid_EventEditing(propgrid)
       FD_ProcessEventGrid(grid_EventEditingColumn(propgrid), grid_EventEditingRow(propgrid))
@@ -777,6 +788,8 @@ Procedure FD_SelectWindow(window)
   FD_UpdateScrollbars()
 EndProcedure
 Procedure FD_SelectToolbar(toolbar)
+  Protected i, imageurl.s, width
+  
   If propgrid
     If grid_EventEditing(propgrid)
       FD_ProcessEventGrid(grid_EventEditingColumn(propgrid), grid_EventEditingRow(propgrid))
@@ -846,6 +859,8 @@ Procedure FD_SelectToolbar(toolbar)
   EndIf
 EndProcedure
 Procedure FD_SelectStatusBar(statusbar)
+  Protected i, imageurl.s, width
+  
   If propgrid
     If grid_EventEditing(propgrid)
       FD_ProcessEventGrid(grid_EventEditingColumn(propgrid), grid_EventEditingRow(propgrid))
@@ -921,6 +936,8 @@ Procedure FD_SelectStatusBar(statusbar)
   EndIf
 EndProcedure
 Procedure FD_SelectMenu(menu)
+  Protected i, imageurl.s, width
+  
   If propgrid
     If grid_EventEditing(propgrid)
       FD_ProcessEventGrid(grid_EventEditingColumn(propgrid), grid_EventEditingRow(propgrid))
@@ -1009,6 +1026,8 @@ Structure tempobjlist
   state.b
 EndStructure
 Procedure FD_UpdateObjList()
+  Protected level, found, num, i, pos, this_type, imgid
+  
   ClearList(ObjList())
   
   level = 0
@@ -1074,7 +1093,6 @@ Procedure FD_UpdateObjList()
         obj()\name = GetGadgetItemText(#Form_PropObjList,i)
         obj()\state = GetGadgetItemState(#Form_PropObjList,i)
       Next
-      state.s = GetGadgetItemText(#Form_PropObjList,GetGadgetState(#Form_PropObjList))
       
       ClearGadgetItems(#Form_PropObjList)
       
@@ -1124,6 +1142,8 @@ Procedure FD_UpdateObjList()
 EndProcedure
 Global NewList Deletelist.i()
 Procedure FD_DeleteGadgetA(gadget)
+  Protected gadgetnum
+  
   ChangeCurrentElement(FormWindows()\FormGadgets(),gadget)
   
   AddElement(Deletelist())
@@ -1138,6 +1158,8 @@ Procedure FD_DeleteGadgetA(gadget)
   PopListPosition(FormWindows()\FormGadgets())
 EndProcedure
 Procedure FD_DeleteGadgetB()
+  Protected addaction, s_gadget1, s_gadget2
+  
   FormChanges(1)
   addaction = 1
   ForEach Deletelist()
@@ -1185,6 +1207,8 @@ Procedure FD_CheckPoint(x,y,x1,y1,precision = 4)
 EndProcedure
 
 Procedure FD_AlignPoint(x)
+  Protected point
+  
   point = Int(x / FormGridSize) * FormGridSize
   
   ProcedureReturn point
@@ -1193,6 +1217,8 @@ EndProcedure
 Global xmin,xmax,ymin,ymax
 ; Filter that do not draw parts of gadget that are outside of the container's visible area.
 Procedure FD_FilterCallback(x, y, SourceColor, TargetColor)
+  Protected alpha.f, SR, SG, SB, TR, TG, TB, R, G, B
+  
   If x > xmin And x < xmax And y > ymin And y < ymax
     alpha.f = Alpha(SourceColor)/255 ; alpha blending
     SR = SourceColor & $FF
@@ -1219,6 +1245,10 @@ Procedure FD_FilterCallback(x, y, SourceColor, TargetColor)
 EndProcedure
 
 Procedure FD_DrawGadget(x1,y1,x2,y2,type, caption.s = "", flag = 0, g_data = -1, items = 0, *pointer = 0)
+  Protected fd_fontid, gadgfrontcolor, gadgbackcolor, fontkey.s, fontflags, ox1, ox2, oy1, oy2, pos
+  Protected color, x, y, height1, imgid, posx, levelpadding.s, xcol, num, i, wfinish, wstart
+  Protected theight, twidth, oldx1, oldy2, length, maxscroll, start.f, width, nx1
+  
   If x2 > x1 And y2 > y1
     If CreateImage(#TDrawing_Img, x2-x1, y2-y1, 32) ; Images can be very big and requiers some memory, so ensures we can create it
       StopDrawing()
@@ -1244,10 +1274,10 @@ Procedure FD_DrawGadget(x1,y1,x2,y2,type, caption.s = "", flag = 0, g_data = -1,
         If FormWindows()\FormGadgets()\gadgetfont
           fontkey.s = FormWindows()\FormGadgets()\gadgetfont+Str(FormWindows()\FormGadgets()\gadgetfontsize)
           
-          If fontflags & FlagValue("#PB_Font_Bold")
+          If FormWindows()\FormGadgets()\gadgetfontflags & FlagValue("#PB_Font_Bold")
             fontkey + "B"
           EndIf
-          If fontflags & FlagValue("#PB_Font_Italic")
+          If FormWindows()\FormGadgets()\gadgetfontflags & FlagValue("#PB_Font_Italic")
             fontkey + "I"
           EndIf
           If FormWindows()\FormGadgets()\gadgetfontflags & FlagValue("#PB_Font_Underline")
@@ -2632,7 +2662,7 @@ Procedure FD_DrawGadget(x1,y1,x2,y2,type, caption.s = "", flag = 0, g_data = -1,
               EndIf
               Box(x1,y1,x2-x1,y2-y1,color)
               
-              oldx1 = x1: oldx2 = x2: oldy1 = y1: oldy2 = y2
+              oldx1 = x1: oldy2 = y2
               ;vscroll
               x1 = x2-14 : y2 - 14
               Line(x1,y1,1,y2-y1,RGBA(228,228,228,255))
@@ -2693,7 +2723,7 @@ Procedure FD_DrawGadget(x1,y1,x2,y2,type, caption.s = "", flag = 0, g_data = -1,
               EndIf
               Box(x1,y1,x2-x1,y2-y1,color)
               
-              oldx1 = x1: oldx2 = x2: oldy1 = y1: oldy2 = y2
+              oldx1 = x1: oldy2 = y2
               ;vscroll
               x1 = x2-20 : y2 - 20
               DrawingMode(#PB_2DDrawing_AlphaBlend|#PB_2DDrawing_Outlined)
@@ -2785,7 +2815,7 @@ Procedure FD_DrawGadget(x1,y1,x2,y2,type, caption.s = "", flag = 0, g_data = -1,
               EndIf
               Box(x1,y1,x2-x1,y2-y1,color)
               
-              oldx1 = x1: oldx2 = x2: oldy1 = y1: oldy2 = y2
+              oldx1 = x1: oldy2 = y2
               ;vscroll
               x1 = x2-20 : y2 - 20
               DrawingMode(#PB_2DDrawing_AlphaBlend|#PB_2DDrawing_Outlined)
@@ -3068,6 +3098,8 @@ Procedure FD_DrawGadget(x1,y1,x2,y2,type, caption.s = "", flag = 0, g_data = -1,
 EndProcedure
 
 Procedure FD_GetGadgetXY(gadget,xy)
+  Protected oldgadget, width, height, x1, y1
+  
   oldgadget = gadget
   PushListPosition(FormWindows()\FormGadgets())
   FD_FindParent(gadget)
@@ -3109,6 +3141,8 @@ Procedure FD_GetGadgetXY(gadget,xy)
 EndProcedure
 
 Procedure FD_UpdateSplitter()
+  Protected countsplitter, i, s_x1, s_x2, s_y1, s_y2, s_g1, s_g2, s_vertical, s_pos
+  
   PushListPosition(FormWindows()\FormGadgets())
   countsplitter = 0
   ForEach FormWindows()\FormGadgets()
@@ -3171,6 +3205,10 @@ Procedure FD_UpdateSplitter()
 EndProcedure
 
 Procedure FD_LeftDown(x,y)
+  Protected level, px, py, count_select, this_parent, a_x1, a_x2, a_y1, a_y2, x1, x2, y1, y2
+  Protected this_parent_item, hidden, check, splittersel, width, nx1, nx2, splitter, s_gadget1
+  Protected s_gadget2, winx, winy
+  
   ChangeCurrentElement(FormWindows(),currentwindow)
   
   ; Status bar selection
@@ -3309,10 +3347,10 @@ Procedure FD_LeftDown(x,y)
         PopListPosition(FormWindows()\FormGadgets())
       Wend
       
-      x1 + FormWindows()\FormGadgets()\x1 - scrollx
-      x2 + FormWindows()\FormGadgets()\x2 - scrollx
-      y1 + FormWindows()\FormGadgets()\y1 - scrolly
-      y2 + FormWindows()\FormGadgets()\y2 - scrolly
+      x1 + FormWindows()\FormGadgets()\x1
+      x2 + FormWindows()\FormGadgets()\x2
+      y1 + FormWindows()\FormGadgets()\y1
+      y2 + FormWindows()\FormGadgets()\y2
       
       If x > a_x1 And x <= a_x2 And y >= a_y1 And y <= a_y2
         If FD_CheckPoint(x,y,x1,y1) ; top left
@@ -3405,10 +3443,10 @@ Procedure FD_LeftDown(x,y)
           PopListPosition(FormWindows()\FormGadgets())
         Wend
         
-        x1 + FormWindows()\FormGadgets()\x1 - scrollx
-        x2 + FormWindows()\FormGadgets()\x2 - scrollx
-        y1 + FormWindows()\FormGadgets()\y1 - scrolly
-        y2 + FormWindows()\FormGadgets()\y2 - scrolly
+        x1 + FormWindows()\FormGadgets()\x1
+        x2 + FormWindows()\FormGadgets()\x2
+        y1 + FormWindows()\FormGadgets()\y1
+        y2 + FormWindows()\FormGadgets()\y2
         
         If FormWindows()\FormGadgets()\hidden
           hidden = 1
@@ -3575,10 +3613,8 @@ Procedure FD_LeftDown(x,y)
                 moving_y = py
                 moving_firstx = px
                 moving_firsty = py
-                addaction = 1
                 ForEach FormWindows()\FormGadgets()
                   If FormWindows()\FormGadgets()\selected
-                    addaction = 0
                     FormWindows()\FormGadgets()\oldx = FormWindows()\FormGadgets()\x1
                     FormWindows()\FormGadgets()\oldy = FormWindows()\FormGadgets()\y1
                   EndIf
@@ -3669,6 +3705,11 @@ Procedure FD_LeftDown(x,y)
 EndProcedure
 
 Procedure FD_Move(x,y)
+  Protected px, py, px_win, py_win, limit, slidex, slidey, newx1, newx2, newy1, newy2, this_parent
+  Protected x1, x2, y1, y2, scrollwidth, resoldx1, resoldx2, resoldy1, resoldy2, resizetype
+  Protected resizex1, resizex2, resizey1, resizey2, update_scrollbars, winoldw, winoldh, swidth
+  Protected sheight, this_parent_item, hidden, a_x1, a_x2, a_y1, a_y2, ok, winx, winy
+  
   ChangeCurrentElement(FormWindows(),currentwindow)
   px = FD_AlignPoint(x - leftpadding + FormWindows()\paddingx - #Page_Padding)
   py = FD_AlignPoint(y + FormWindows()\paddingy - #Page_Padding - topwinpadding - toptoolpadding - topmenupadding)
@@ -3942,10 +3983,6 @@ Procedure FD_Move(x,y)
       PopListPosition(FormWindows()\FormGadgets())
     Wend
     
-    x1 - scrollx
-    x2 - scrollx
-    y1 - scrolly
-    y2 - scrolly
     If Not moveresizeundo
       FormAddUndoAction(1,FormWindows(),FormWindows()\FormGadgets())
       resizeundo = 1
@@ -4213,10 +4250,10 @@ Procedure FD_Move(x,y)
       PopListPosition(FormWindows()\FormGadgets())
     Wend
     
-    x1 + FormWindows()\FormGadgets()\x1 - scrollx
-    x2 + FormWindows()\FormGadgets()\x2 - scrollx
-    y1 + FormWindows()\FormGadgets()\y1 - scrolly
-    y2 + FormWindows()\FormGadgets()\y2 - scrolly
+    x1 + FormWindows()\FormGadgets()\x1
+    x2 + FormWindows()\FormGadgets()\x2
+    y1 + FormWindows()\FormGadgets()\y1
+    y2 + FormWindows()\FormGadgets()\y2
     
     If FormWindows()\FormGadgets()\hidden
       hidden = 1
@@ -4298,6 +4335,7 @@ Procedure FD_Move(x,y)
 EndProcedure
 
 Procedure FD_MoveMultiSelection(x,y)
+  Protected px, py, this_parent, this_parent_item, hidden, a_x1, a_x2, a_y1, a_y2, x1, x2, y1, y2
   Static sx1, sx2, sy1, sy2
   
   px = FD_AlignPoint(x - leftpadding + FormWindows()\paddingx - #Page_Padding)
@@ -4372,10 +4410,10 @@ Procedure FD_MoveMultiSelection(x,y)
         PopListPosition(FormWindows()\FormGadgets())
       Wend
       
-      x1 + FormWindows()\FormGadgets()\x1 - scrollx
-      x2 + FormWindows()\FormGadgets()\x2 - scrollx
-      y1 + FormWindows()\FormGadgets()\y1 - scrolly
-      y2 + FormWindows()\FormGadgets()\y2 - scrolly
+      x1 + FormWindows()\FormGadgets()\x1
+      x2 + FormWindows()\FormGadgets()\x2
+      y1 + FormWindows()\FormGadgets()\y1
+      y2 + FormWindows()\FormGadgets()\y2
       
       If FormWindows()\FormGadgets()\hidden
         hidden = 1
@@ -4409,7 +4447,6 @@ Procedure FD_MoveMultiSelection(x,y)
             EndIf
             If FormWindows()\FormGadgets()\parent = multiSelectParent
               If Not FormWindows()\FormGadgets()\selected
-                count_select + 1
                 FormWindows()\FormGadgets()\selected = 1
                 FormWindows()\FormGadgets()\oldx = FormWindows()\FormGadgets()\x1
                 FormWindows()\FormGadgets()\oldy = FormWindows()\FormGadgets()\y1
@@ -4439,10 +4476,13 @@ Procedure FD_MoveMultiSelection(x,y)
 EndProcedure
 
 Procedure FD_LeftUp(x,y)
+  Protected var.s, this_parent, parentx1, parenty1, parent_item, gadget, num1, num2, splitter
+  Protected *listpos, splitterparent, splitterparentitem, num, i, isselect, after, before, toolx
+  Protected newlevel, level, menuy2, oldLevel, check, nextpos, diffLevel, after_level, nextEl
+  Protected movedel
+  
   ChangeCurrentElement(FormWindows(),currentwindow)
   
-  px = FD_AlignPoint(x - leftpadding + FormWindows()\paddingx - #Page_Padding)
-  py = FD_AlignPoint(y + FormWindows()\paddingy - #Page_Padding - topwinpadding - toptoolpadding - topmenupadding)
   x + FormWindows()\paddingx - #Page_Padding - leftpadding
   y + FormWindows()\paddingy - #Page_Padding - topwinpadding - toptoolpadding - topmenupadding
   
@@ -4496,7 +4536,7 @@ Procedure FD_LeftUp(x,y)
           FormWindows()\c_tree + 1
         Case #Form_Type_ListView
           var = "ListView_"+Str(FormWindows()\c_listview)
-          clistview + 1
+          FormWindows()\c_listview + 1
         Case #Form_Type_ListIcon
           var = "ListIcon_"+Str(FormWindows()\c_listicon)
           FormWindows()\c_listicon + 1
@@ -5008,6 +5048,13 @@ Procedure FD_LeftUp(x,y)
   redraw = 1
 EndProcedure
 Procedure FD_Redraw()
+  Protected starttime.q, color, i, gridpadding, gridyend, j, endpos, pos, toolx, tooly, diff, img
+  Protected sbx, sby, sbcountignore, sbcountwidth, sbremainingwidth, sbwidth, x1, y1, x2, y2
+  Protected this_parent, this_parent_item, scrollx, scrolly, oldparent, dontdraw, x1gadget, y1gadget
+  Protected x2gadget, y2gadget, DrawSuccess, menux, menuy, menuspace, level, height, width, finish
+  Protected textwidth, submenux, submenuy, nextmenux, nextmenuy, nextel, posy, count, previous_el
+  Protected sub, menuy2, oldLevel, check, duration.q
+  
   starttime.q = ElapsedMilliseconds()
   If currentwindow And ListSize(FormWindows())
     ChangeCurrentElement(FormWindows(),currentwindow)
@@ -6056,6 +6103,8 @@ Procedure FD_Redraw()
   EndIf
 EndProcedure
 Procedure FD_KeyDown(key, modifier)
+  Protected addaction, width, height
+  
   ChangeCurrentElement(FormWindows(),currentwindow)
   addaction = 1
   ForEach FormWindows()\FormGadgets()
@@ -6172,6 +6221,8 @@ Procedure FD_KeyDown(key, modifier)
   
 EndProcedure
 Procedure FD_RightClick(x, y)
+  Protected el
+  
   If y >= FormWindows()\toolbar_buttony And y <= FormWindows()\toolbar_buttony + 16
     menu_el = 0
     
@@ -6263,6 +6314,8 @@ Procedure FD_RightClick(x, y)
   
 EndProcedure
 Procedure FD_AlignLeft()
+  Protected left, addaction, width
+  
   left = 0
   If FormWindows()\lastgadgetselected
     If ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
@@ -6286,6 +6339,8 @@ Procedure FD_AlignLeft()
   redraw = 1
 EndProcedure
 Procedure FD_AlignTop()
+  Protected top, addaction, height
+  
   top = 0
   If FormWindows()\lastgadgetselected
     If ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
@@ -6309,6 +6364,8 @@ Procedure FD_AlignTop()
   redraw = 1
 EndProcedure
 Procedure FD_AlignHeight()
+  Protected height, addaction
+  
   height = 0
   If FormWindows()\lastgadgetselected
     If ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
@@ -6330,6 +6387,8 @@ Procedure FD_AlignHeight()
   redraw = 1
 EndProcedure
 Procedure FD_AlignWidth()
+  Protected width, addaction
+  
   width = 0
   If FormWindows()\lastgadgetselected
     If ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
@@ -6353,6 +6412,8 @@ EndProcedure
 
 Global form_select_parent_gadget
 Procedure FD_UpdateSelectParent()
+  Protected parent_sel, i
+  
   parent_sel = GetGadgetState(#GADGET_Form_Parent_Select)
   
   If parent_sel > -1
@@ -6383,6 +6444,7 @@ Procedure FD_UpdateSelectParent()
   
 EndProcedure
 Procedure FD_InitSelectParent(parent_gadget)
+  Protected i, selected, this_gadget
   Protected xml
   Protected Title$
   
@@ -6466,6 +6528,9 @@ Procedure FD_CloseSelectParent()
   DisableWindow(#WINDOW_Main,0)
 EndProcedure
 Procedure FD_EventSelectParent(EventID)
+  Protected parent_sel, parent_sel_item, gadget_width, gadget_height, new_pos, s_g1, s_g2
+  Protected s_g1_pointer, s_g2_pointer, *listpos
+  
   Select EventID
     Case #PB_Event_CloseWindow
       FD_CloseSelectParent()
@@ -6518,8 +6583,6 @@ Procedure FD_EventSelectParent(EventID)
               PopListPosition(FormWindows()\FormGadgets())
               
               *listpos = @FormWindows()\FormGadgets()
-              splitterparent = FormWindows()\FormGadgets()\parent
-              splitterparentitem = FormWindows()\FormGadgets()\parent_item
               PushListPosition(FormWindows()\FormGadgets())
               
               ChangeCurrentElement(FormWindows()\FormGadgets(),s_g1_pointer)
@@ -6558,6 +6621,8 @@ EndProcedure
 
 
 Procedure FD_ProcessEventGridGadget(col,row)
+  Protected new_x2, new_y2, i, splitter_value, flag, state
+  
   FormAddUndoAction(1,FormWindows(),FormWindows()\FormGadgets())
   Select row
     Case 1 ; PB Any
@@ -6723,7 +6788,6 @@ Procedure FD_ProcessEventGridGadget(col,row)
       Select FormWindows()\FormGadgets()\type
         Case #Form_Type_Custom
           If row = 18 ; selector
-            value.s = grid_GetCellString(propgrid, 2, 20)
             ;             ForEach prefs_cust()
             ;               If prefs_cust()\a = value
             ;                 Break
@@ -6818,6 +6882,8 @@ Procedure FD_ProcessEventGridGadget(col,row)
   redraw = 1
 EndProcedure
 Procedure FD_ProcessEventGridWindow(col,row)
+  Protected winx.s, winy.s, i, flag, custFlags.s, state, numflags, k, thisflags.s
+  
   FormAddUndoAction(1,FormWindows())
   Select row
     Case 1 ; PB Any
@@ -7039,6 +7105,8 @@ Procedure FD_ProcessEventGridMenu(col,row)
   redraw = 1
 EndProcedure
 Procedure FD_ProcessEventGridToolbar(col,row)
+  Protected image
+  
   FormAddUndoAction(1,FormWindows(),-1,0,0,1)
   Select row
     Case 0 ; variable
@@ -7081,6 +7149,8 @@ Procedure FD_ProcessEventGridToolbar(col,row)
   redraw = 1
 EndProcedure
 Procedure FD_ProcessEventGridStatusbar(col,row)
+  Protected widthval.s, image, i, flag, state
+  
   FormAddUndoAction(1,FormWindows(),-1,0,0,-1,1)
   
   Select row
@@ -7185,6 +7255,8 @@ EndProcedure
 
 
 Procedure FD_ProcessMenuEvent(menu_event)
+  Protected ReadOnly, oldlevel, display.s, oldbuffer, buffer, input.s
+  
   Select menu_event
     Case #MENU_FormSwitch ; switch to code or window
       If *ActiveSource And *ActiveSource\IsForm
@@ -7564,6 +7636,8 @@ Procedure FD_ProcessMenuEvent(menu_event)
 EndProcedure
 
 Procedure FD_EventMain(gadget, event_type)
+  Protected x, y
+  
   Select gadget
     Case #GADGET_Form_Canvas ;{
       If currentwindow       ; Ensure there is still a window, or it can crash when closing a form on Linux/x64
@@ -7632,6 +7706,10 @@ EndProcedure
 
 
 Procedure FD_Event(EventID, EventGadgetID, EventType)
+  Protected EventGrid, row, col, i, fontflags, newfontflags, display.s, oldbuffer, buffer, color
+  Protected file.s, image, tempimg, img, path.s, newpath.s, items_gadget_num, item.s, *column, var.s
+  Protected this_parent, this_parent_item, hidden, x1, x2, y1, y2, parentx1, parenty1, parent_item
+  Protected gadget, propobjlist_dest, *el1, parent_i, level, where, splitter_dontmove, id, *el2
   
   ; Do the grid Form panel event here as we need the EventID.
   If propgrid ;{
@@ -8333,7 +8411,7 @@ Procedure FD_Event(EventID, EventGadgetID, EventType)
               FormWindows()\c_tree + 1
             Case #Form_Type_ListView
               var = "ListView_"+Str(FormWindows()\c_listview)
-              clistview + 1
+              FormWindows()\c_listview + 1
             Case #Form_Type_ListIcon
               var = "ListIcon_"+Str(FormWindows()\c_listicon)
               FormWindows()\c_listicon + 1
@@ -8452,10 +8530,10 @@ Procedure FD_Event(EventID, EventGadgetID, EventType)
                 PopListPosition(FormWindows()\FormGadgets())
               Wend
               
-              x1 + FormWindows()\FormGadgets()\x1 - scrollx
-              x2 + FormWindows()\FormGadgets()\x2 - scrollx
-              y1 + FormWindows()\FormGadgets()\y1 - scrolly
-              y2 + FormWindows()\FormGadgets()\y2 - scrolly
+              x1 + FormWindows()\FormGadgets()\x1
+              x2 + FormWindows()\FormGadgets()\x2
+              y1 + FormWindows()\FormGadgets()\y1
+              y2 + FormWindows()\FormGadgets()\y2
               
               If FormWindows()\FormGadgets()\hidden
                 hidden = 1

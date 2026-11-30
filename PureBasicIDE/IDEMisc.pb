@@ -11,6 +11,7 @@
 
 
 Procedure.s CheckPureBasicKeyWords(CurrentWord$)
+  Protected Topic$
   
   If Right(CurrentWord$, 1) = "$"
     CurrentWord$ = Left(CurrentWord$, Len(CurrentWord$)-1)
@@ -176,6 +177,8 @@ EndProcedure
 ; Compare two directories like strings, but give the common sublevels priority
 ;
 Procedure CompareDirectories(Directory1$, Directory2$)
+  Protected Item1$, Item2$, Result, Index1, Index2
+  
   Item1$ = StringField(Directory1$, 1, #Separator)
   Item2$ = StringField(Directory2$, 1, #Separator)
   

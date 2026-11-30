@@ -54,6 +54,7 @@ Global Backup_ProcedureBrowserSort, Backup_DisplayProtoType
 ;- Functions for coloring, automatic selection and scrolling of entries in the Procezdur browser.
 
 Procedure ProcedureBrowser_DisableColorButtons(Type.i)
+  Protected State
   ; Only activate the buttons for coloring for procedures, macros and markers.
   
   State = Bool(Not (Type = 0 Or Type = 1 Or Type = 2))
@@ -65,6 +66,7 @@ EndProcedure
 
 
 Procedure.i ProcedureBrowser_IsLineInside(Line.i, Type.i)
+  Protected Index, Counter
   ; Determines whether the line number is within a procedure or macro.
   
   PushListPosition(ProcedureList())
@@ -92,6 +94,7 @@ EndProcedure
 
 
 Procedure.i ProcedureBrowser_ItemColorSet(Index.i, Text$, Type.i)
+  Protected Pos, ColorSet
   ; If there is an entry for coloring with the passed text in the list, this entry is displayed in color.
   
   If Not ProcedureBrowserHideModuleName
@@ -132,6 +135,7 @@ EndProcedure
 
 
 Procedure ProcedureBrowser_ItemColorGet(Index.i, Front.i)
+  Protected Color, Name$
   ; Returns the foreground or background color for the entry.
 
   PushListPosition(ProcedureList())
@@ -161,6 +165,7 @@ EndProcedure
 
 
 Procedure ProcedureBrowser_ItemMarker(Index.i, Type.i)
+  Protected Marker
   ; Displays an marker entry in the procedure browser.
 
   If Index > -1 And Type = 2 ; marker
@@ -176,6 +181,7 @@ EndProcedure
 
 
 Procedure ProcedureBrowser_ItemHighlight(Index.i, Type.i)
+  Protected Text$
   ; Displays an entry in the procedure browser in the selected state. A previously selected entry is displayed normally again.
   
   ; Display the previous entry normally again.
@@ -214,6 +220,7 @@ EndProcedure
 
 
 Procedure ProcedureBrowser_ItemColorSave(Text$, FrontColor.i, BackColor.i)
+  Protected Pos, Exists
   ; Saves the entry for coloring in a list. An existing module name and prototype is removed.
   
   Pos = FindString(Text$, "::")
@@ -252,6 +259,7 @@ EndProcedure
 
 
 Procedure ProcedureBrowser_ItemColorDelete(Text$)
+  Protected Pos
   ; Removes an entry for coloring from the list.
   
   Pos = FindString(Text$, "::")
@@ -270,6 +278,7 @@ EndProcedure
 
 
 Procedure ProcedureBrowser_ItemColorUpdate()
+  Protected Index
   ; Updates the entries in the procedure browser with the current colors.
 
   PushListPosition(ProcedureList())
@@ -293,6 +302,7 @@ EndProcedure
 
 
 Procedure ProcedureBrowser_ItemsCopyClipbord(State.i)
+  Protected LF$, All, Arguments, Text$
   ; Copies the procedure names to the clipboard.  Options: Ctrl = All, Shift = Arguments.
   
   CompilerSelect #PB_Compiler_OS
@@ -349,6 +359,7 @@ EndProcedure
 
 
 Procedure ProcedureBrowser_Highlight(ListIndex.i, ListType.i, EditorLine.i)
+  Protected CurrentLine, Index, AboveLine, InsideProcedure, InsideMacro, Counter, Type
   ; This procedure is called by the timer that was created in the 'ProcedureBrowser_CreateFunction()' procedure.
   ; Here, the corresponding procedure is selected in the procedure browser and colored depending on the position
   ; of the cursor in the editor.
@@ -538,6 +549,9 @@ CompilerEndIf
 
 
 Procedure UpdateProcedureList(ScrollPosition.l = -1) ; scroll position -1 means keep current position
+  Protected InsideMacro, ModulePrefix$, i, *Item.SourceItem, *ProcedureListProcedure.ProcedureInfo
+  Protected *ProcedureListMacro.ProcedureInfo, Done, *Previous.ProcedureInfo, Change, OldIndex
+  Protected NewIndex, OldText$, Text$
   
   ; The Issues tool usually needs an update two when the ProcedureBrowser does,
   ; so just do this always from here for simplicity
@@ -782,6 +796,7 @@ Procedure FindProcedureFromSorted(*Parser.ParserData, *Name, Type, ModuleName$)
 EndProcedure
 
 Procedure JumpToProcedure() ; return 1 if a jump was done
+  Protected *StartItem.SourceItem, *ModuleStart.SourceItem, ModuleStartLine, Line
   Protected *Found.SourceItem
   
   If *ActiveSource\IsCode = 0
@@ -1073,6 +1088,7 @@ EndProcedure
 
 
 Procedure ProcedureBrowser_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight)
+  Protected Height.l, Width.l, Space, StayOnTopHeight.l, StayOnTopWidth.l, ScrollBar
   
   If ProcedureMulticolor
     GetRequiredSize(#GADGET_ProcedureBrowser_SwitchButtons, @Width.l, @Height.l)
@@ -1146,6 +1162,7 @@ EndProcedure
 
 
 Procedure ProcedureBrowser_EventHandler(*Entry.ToolsPanelEntry, EventGadgetID)
+  Protected EventGadgetType, index, Color
   
   If *ActiveSource <> *ProjectInfo And (*ActiveSource\IsForm = 0 Or (*ActiveSource\IsForm = 1 And FormWindows()\current_view = 0))   
     ;
@@ -1322,6 +1339,7 @@ EndProcedure
 
 
 Procedure ProcedureBrowser_PreferenceLoad(*Entry.ToolsPanelEntry)
+  Protected Pos1, Pos2, Text$
   
   PreferenceGroup("ProcedureBrowser")
   ProcedureBrowserSort = ReadPreferenceLong  ("Sort", 0) ; 0=by line, nogroup, 1=by line, group, 2=byname, nogroup  3 = byname, group
@@ -1361,6 +1379,7 @@ EndProcedure
 
 
 Procedure ProcedureBrowser_PreferenceSave(*Entry.ToolsPanelEntry)
+  Protected Counter
   
   PreferenceComment("")
   PreferenceGroup("ProcedureBrowser")
@@ -1407,8 +1426,8 @@ EndProcedure
 
 
 Procedure ProcedureBrowser_PreferenceCreate(*Entry.ToolsPanelEntry)
+  Protected Height, Width
   
-  Top = 10
   CheckBoxGadget(#GADGET_Preferences_ProcedureBrowserSort, 10, 10, 300, 25, Language("Preferences","ProcedureSort"))
   CheckBoxGadget(#GADGET_Preferences_ProcedureBrowserGroup, 10, 40, 300, 25, Language("Preferences","ProcedureGroup"))
   CheckBoxGadget(#GADGET_Preferences_ProcedureProtoType, 10, 70, 300, 25, Language("Preferences", "ProcedurePrototype"))
@@ -1452,6 +1471,7 @@ Procedure ProcedureBrowser_PreferenceEvents(*Entry.ToolsPanelEntry, EventGadgetI
 EndProcedure
 
 Procedure ProcedureBrowser_PreferenceChanged(*Entry.ToolsPanelEntry, IsConfigOpen)
+  Protected Sort
   
   If IsConfigOpen
     Sort  = 2*GetGadgetState(#GADGET_Preferences_ProcedureBrowserSort)
@@ -1480,7 +1500,7 @@ EndProcedure
 ;- Initialisation code
 ; This will make this Tool available to the editor
 ;
-ProcedureBrowser_VT.ToolsPanelFunctions
+Define ProcedureBrowser_VT.ToolsPanelFunctions
 
 ProcedureBrowser_VT\CreateFunction      = @ProcedureBrowser_CreateFunction()
 ProcedureBrowser_VT\DestroyFunction     = @ProcedureBrowser_DestroyFunction()

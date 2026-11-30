@@ -4,6 +4,8 @@
 ;  See LICENSE and LICENSE-FANTAISIE in the project root for license information.
 ; --------------------------------------------------------------------------------------------
 Procedure FD_NewWindow(x=0,y=0,width=600,height=400,file.s = "")
+  Protected countunderscore, leftvar.s, num
+  
   ForEach FormWindows()
     countunderscore = CountString(FormWindows()\variable,"_")
     
@@ -46,6 +48,8 @@ Procedure FD_NewWindow(x=0,y=0,width=600,height=400,file.s = "")
 EndProcedure
 
 Procedure FD_Save(Filename$)
+  Protected Format, handle, code.s, num, i
+  
   If FormWindows()\current_view = 1
     FD_SetDesignView()
   EndIf
@@ -82,6 +86,8 @@ Procedure FD_Save(Filename$)
 EndProcedure
 
 Procedure OpenReadNextParam(line.s,pos,includeequal = 0)
+  Protected char.s
+  
   If includeequal
     pos = FindString(line,"=",pos)
     ProcedureReturn pos
@@ -113,6 +119,8 @@ Procedure OpenReadNextParam(line.s,pos,includeequal = 0)
 EndProcedure
 
 Procedure OpenReadNextParamOld(line.s,pos,includeequal = 0)
+  Protected newpos, string, proc
+  
   Repeat
     If includeequal
       newpos = FindString(line,"=",pos)
@@ -159,6 +167,9 @@ Procedure OpenReadNextParamOld(line.s,pos,includeequal = 0)
 EndProcedure
 
 Procedure OpenReadGadgetParams(line.s)
+  Protected pbany, start, startnext, tmp.s, eq, countunderscore, leftvar.s, num, tempvalue.s, relpos
+  Protected relposend, toolpos, toolend
+  
   FormWindows()\FormGadgets()\itemnumber = itemnumbers
   itemnumbers + 1
   
@@ -466,6 +477,8 @@ Procedure OpenReadGadgetParams(line.s)
 EndProcedure
 
 Procedure OpenReadGadgetFlags(line.s, start)
+  Protected startnext, flags.s, winflag, numflags, i, thisflags.s
+  
   startnext = OpenReadNextParam(line,start)
   
   If startnext
@@ -497,6 +510,8 @@ Procedure OpenReadGadgetFlags(line.s, start)
 EndProcedure
 
 Procedure OpenReadGadgetCaption(line.s, start)
+  Protected startnext
+  
   startnext = OpenReadNextParam(line,start)
   
   If startnext
@@ -511,6 +526,8 @@ Procedure OpenReadGadgetCaption(line.s, start)
 EndProcedure
 
 Procedure OpenReadGadgetImageID(line.s, start)
+  Protected oldstart, startnext, imageid.s
+  
   oldstart = start
   start = FindString(line,"(",start) + 1 ; searching for ImageID(
   startnext = FindString(line,")",start)
@@ -539,6 +556,8 @@ Procedure OpenReadGadgetImageID(line.s, start)
 EndProcedure
 
 Procedure OpenReadGadgetMinMax(line.s, start)
+  Protected startnext
+  
   startnext = OpenReadNextParam(line,start)
   
   If startnext
@@ -563,6 +582,8 @@ Macro OpenReadGadgetParent()
 EndMacro
 
 Procedure OpenReadStatusFlags(line.s, start)
+  Protected startnext, flags.s, winflag, numflags, i, thisflags.s
+  
   startnext = OpenReadNextParam(line,start)
   
   If startnext
@@ -596,6 +617,8 @@ Procedure OpenReadStatusFlags(line.s, start)
 EndProcedure
 
 Procedure OpenReadStatusFlagsImageID(line.s, start)
+  Protected startnext, imageid.s
+  
   start = FindString(line,"(",start) + 1 ; searching for ImageID(
   startnext = FindString(line,")",start)
   If startnext
@@ -616,6 +639,8 @@ Procedure OpenReadStatusFlagsImageID(line.s, start)
 EndProcedure
 
 Procedure.s OpenReadProcName(line.s)
+  Protected pos, start, equal, proc.s
+  
   pos = FindString(line,"(")
   
   start = 1
@@ -631,6 +656,17 @@ Procedure.s OpenReadProcName(line.s)
 EndProcedure
 
 Procedure FD_Open(file.s,update = 0)
+  Protected found, handle, FileLength, *Buffer, Format, content.s, count, line_num, loop_enumeration
+  Protected loop_datasection, loop_resizeproc, loop_events, loop_events_menu, loop_events_var.s
+  Protected loop_events_win, menu_level, is_custgadgetinit, is_custgadgetcreate, custgadgetcreate.s
+  Protected custgadgetnb, event_file.s, enumMode, line.s, end_condition, templine.s, pos, tmp.s, eq
+  Protected name.s, enumVal, startnext, label.s, start, img.s, proc.s, procname.s, posequal
+  Protected variable.s, tempvalue.s, relpos, relposend, toolpos, toolend, caption.s, startend, var.s
+  Protected pbany, winx.s, winy.s, flags.s, winflag, numflags, addCustomFlag, thisflags.s, flagsDone
+  Protected i, parentwin.s, gadget1.s, gadget2.s, idsplitter, valgadget1, valgadget2, value.s, level
+  Protected imageid.s, toolbarbuttonid.s, tooltip.s, title.s, id.s, posend, width, fieldindex
+  Protected gadgetid.s, coltype.s, color.s, newcolor, red, green, blue, val, tooltipvariable, g_x.s
+  Protected g_y.s, g_width.s, g_height.s
   
   ; If any changes or new features in this procedure would break backward compatibility with earlier form designer versions,
   ; for example, implementing a new gadget or including a new command in the output code,
@@ -701,7 +737,6 @@ Procedure FD_Open(file.s,update = 0)
     NewList Fonts.fontlist()
     NewList CustGadgInit.twomixed()
     ClearList(OpenTempImg())
-    gadgetlist_item = 0
     menu_level = 0
     is_custgadgetinit = 0
     is_custgadgetcreate = 0
@@ -2661,6 +2696,7 @@ Procedure FD_UpdateCode()
 EndProcedure
 
 Procedure.b FD_VersionCheck(FileName.s)
+  Protected Index
   ; Check the designer statement for compatibility problems.
   ; Returns a #PB_MessageRequester_* value from the message requester. 
   ; (#PB_MessageRequester_Yes if no problems found or preferences prohibit a warning).

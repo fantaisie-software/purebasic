@@ -315,3 +315,27 @@ ProcedureUnit Scan_EnumerationAndMarks()
   
   FreeSourceItemArray(@Parser)
 EndProcedureUnit
+
+;- Structure base item (AutoComplete, QuickHelp)
+
+; The strings before the base item are blanked for the backward search, but the byte position of the
+; item must still be computed from the original line: a blanked 'é' is 1 byte instead of 2 in UTF-8
+ProcedureUnit Structure_BaseItemAfterUTF8String()
+  Protected Source.SourceFile, *OldActiveSource = *ActiveSource, *BaseItem.SourceItem, BaseItemLine, IsStructure
+  Protected NewList Stack.s()
+  Protected Line$ = ~"Debug \"Prénom é\" + 'é' + *p\\"
+  
+  ScanFile(WriteTestSource("Define *p.Point" + #LF$ + Line$), @Source\Parser)
+  Assert(Source\Parser\Encoding = 1, "UTF-8 source")
+  *ActiveSource = @Source
+  
+  BaseItemLine = 1
+  IsStructure = LocateStructureBaseItem(Line$, Len(Line$) - 1, @*BaseItem, @BaseItemLine, Stack())
+  
+  *ActiveSource = *OldActiveSource
+  Assert(IsStructure, "*p\ is a structure access")
+  Assert(*BaseItem And *BaseItem\Name$ = "*p", "the base item is *p")
+  Assert(BaseItemLine = 1)
+  
+  FreeSourceItemArray(@Source\Parser)
+EndProcedureUnit

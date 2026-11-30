@@ -39,6 +39,11 @@ EndStructure
 ; Settings here are also in Global variables because they are needed elsewhere
 
 Procedure WebView_Callback(JsonParameters$)
+  Protected ParameterJSON, BaseParameter.WebViewBaseParameter, InitParameter.WebViewInitParameter
+  Protected IncludeLength, *Output, ErrorParameter.WebViewErrorParameter
+  Protected WarningParameter.WebViewWarningParameter, DebugParameter.WebViewDebugParameter
+  Protected ControlDebugOutputParameter.WebViewControlDebugOutputParameter
+  
   Debug JsonParameters$
   
   ; The callback always returns an array of parameters. In our case, we always have only one parameter, with a specific object
@@ -285,7 +290,7 @@ EndProcedure
 ;- Initialisation code
 ; This will make this Tool available to the editor
 ;
-WebView_VT.ToolsPanelFunctions
+Define WebView_VT.ToolsPanelFunctions
 
 WebView_VT\CreateFunction      = @WebView_CreateFunction()
 WebView_VT\DestroyFunction     = @WebView_DestroyFunction()

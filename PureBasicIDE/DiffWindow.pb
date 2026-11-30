@@ -89,6 +89,8 @@ Declare UpdateDiffFileList()
 ; Show/hide the progress gadgets and take other appropriate actions
 ;
 Procedure ShowDiffProgress(ShowProgress)
+  Protected State
+  
   If ShowProgress
     State = 0
   Else
@@ -112,6 +114,8 @@ EndProcedure
 
 
 Procedure ResizeDiffSplitterContent()  ; triggered on a splitter move
+  Protected text, w, h
+  
   text = Max(GetRequiredHeight(#GADGET_Diff_Title1), 18)
   
   w = GadgetWidth(#GADGET_Diff_Container1)
@@ -126,6 +130,7 @@ Procedure ResizeDiffSplitterContent()  ; triggered on a splitter move
 EndProcedure
 
 Procedure UpdateDiffToolbar()
+  Protected FileState
   ; open tool, swap, refresh, up/down is always on
   
   If DiffDirectoryMode < 2 ; files visible
@@ -227,6 +232,7 @@ Procedure SwitchDirectoryMode(TargetMode)
 EndProcedure
 
 Procedure ShowNextDifference(Gadget, Forward, IsFirst)
+  Protected index, Result, Other, line
   
   If Gadget = #GADGET_Diff_Files Or DiffDirectoryMode = 2 ; use it if only directories are visible too
                                                           ; directory mode
@@ -291,6 +297,7 @@ Procedure ShowNextDifference(Gadget, Forward, IsFirst)
 EndProcedure
 
 Procedure DiffWindowEvents(EventID)
+  Protected index, EventMenu, First, Width, Height, dummy, h, BusyH, BusyW
   
   If EventID = #PB_Event_Gadget
     Select EventGadget()
@@ -537,6 +544,7 @@ EndProcedure
 
 
 ProcedureDLL DiffScintillaCallback(Gadget, *scinotify.SCNotification)
+  Protected OtherGadget, Zoom, X, Y
   
   Select *scinotify\nmhdr\code
       
@@ -578,6 +586,7 @@ EndProcedure
 
 
 Procedure OpenDiffWindow()
+  Protected Flags, Gadget, i
   ;
   ; This is not a DialogManager created Window, because of the toolbar etc
   ;
@@ -737,6 +746,8 @@ EndProcedure
 ; Update the coloring in the gadget and optionally set the text
 ;
 Procedure UpdateDiffGadget(IsLeft, List Style.DiffStyleBlock(), SetText)
+  Protected Gadget, FontName$, i, Lines, Lines$, Length, *Buffer, *Pointer, Utf8, Line, DisplayLine
+  Protected PreviousStyle, Style, Text$
   
   If IsLeft
     If DiffSwapped = 0
@@ -1015,6 +1026,7 @@ Procedure UpdateDiffGadget(IsLeft, List Style.DiffStyleBlock(), SetText)
 EndProcedure
 
 Procedure UpdateDiffWindow()
+  Protected flags
   
   SetWindowTitle(#WINDOW_Diff, Language("Diff", "Title"))
   SetGadgetText(#GADGET_Diff_Busy, Language("Diff", "Busy"))
@@ -1092,6 +1104,8 @@ EndProcedure
 
 
 Procedure PerformDiff()
+  Protected DiffFlags, Ctx.DiffContext, Op, NextOp, LinesA, LinesB
+  
   ClearList(StyleA())
   ClearList(StyleB())
   
@@ -1210,6 +1224,7 @@ EndProcedure
 ;  *Buffer can be 0 if Length is 0
 ;
 Procedure SetDiffBuffer(IsLeft, *Buffer, Length, Title$, IsUTF8)
+  Protected *OriginalBuffer
   
   ; null buffer and length are accepted here
   If *Buffer = 0
@@ -1220,7 +1235,7 @@ Procedure SetDiffBuffer(IsLeft, *Buffer, Length, Title$, IsUTF8)
   ;  - with the IsUTF8 parameter (for ScintillaGadget source)
   ;  - with a BOM in the data (for file source)
   ;
-  *OriginalBuffer = Buffer
+  *OriginalBuffer = *Buffer
   If Length >= 3 And PeekA(*Buffer) = $EF And PeekA(*Buffer+1) = $BB And PeekA(*Buffer+2) = $BF
     IsUTF8 = 1
     *Buffer + 3
@@ -1253,6 +1268,8 @@ EndProcedure
 
 
 Procedure DiffFileToFile(File1$, File2$, SwapOutput = #False, DirectoryMode = 0)
+  Protected Abort, SizeMB.f, Length1, *Buffer1, Length2, *Buffer2
+  
   Abort = #False
   
   If DirectoryMode > 1 ; only 0 and 1 show files
@@ -1349,6 +1366,7 @@ Procedure DiffFileToFile(File1$, File2$, SwapOutput = #False, DirectoryMode = 0)
 EndProcedure
 
 Procedure DiffSourceToFile(*Source.SourceFile, Filename$, SwapOutput = #False)
+  Protected SizeMB.f, Length2, *Buffer2, IsUTF8, Length1, *Buffer1, Title$
   
   ; Sanity check for file size
   ;
@@ -1433,6 +1451,7 @@ Procedure CheckDiffFileClose(*Source.SourceFile)
 EndProcedure
 
 Procedure ExamineDiffDirectory(Base$, Subdirectory$, List Output.s())
+  Protected ID, Name$, Index, Pattern$
   
   ; first, scan subdirectories if needed
   ;
@@ -1476,6 +1495,8 @@ Procedure ExamineDiffDirectory(Base$, Subdirectory$, List Output.s())
 EndProcedure
 
 Procedure UpdateDiffFileList()
+  Protected Style, DateA, DateB, State$, Image, Color, ImageID, Line$, Text$
+  
   ClearGadgetItems(#GADGET_Diff_Files)
   
   ForEach DiffFiles()
@@ -1565,6 +1586,8 @@ Procedure UpdateDiffFileList()
 EndProcedure
 
 Procedure DiffDirectories(Directory1$, Directory2$, Pattern$, SwapOutput = #False, DirectoryMode = 2)
+  Protected Last$, found, *Current.DiffFile, *Smallest.DiffFile
+  
   NewList FilesA.s()
   NewList FilesB.s()
   
@@ -1696,6 +1719,8 @@ EndProcedure
 ;- Diff dialog
 
 Procedure DiffDialogWindowEvents(EventID)
+  Protected GadgetID, Quit, Path$, Gadget, Filename$, Directory$, j, File1$, File2$, Directory1$
+  Protected Directory2$, Count, i
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...
@@ -1865,6 +1890,7 @@ Procedure DiffDialogWindowEvents(EventID)
 EndProcedure
 
 Procedure OpenDiffDialogWindow()
+  Protected j, i
   
   If IsWindow(#WINDOW_DiffDialog) = 0
     
@@ -1928,6 +1954,7 @@ Procedure OpenDiffDialogWindow()
 EndProcedure
 
 Procedure UpdateDiffDialogWindow()
+  Protected j, Gadget
   
   For j = 0 To 4
     Gadget = #GADGET_DiffDialog_File1 + j

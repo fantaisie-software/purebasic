@@ -36,6 +36,8 @@ Global Profiler_CurrentLine ; holds the line under cursor when the popup menu is
 ; as this calculation is needed often.
 ;
 Procedure Profiler_CalculateViewport(*Debugger.DebuggerData, *Area.ProfilerDrawing)
+  Protected w, h
+  
   w = DesktopScaledX(GadgetWidth(*Debugger\Gadgets[#DEBUGGER_GADGET_Profiler_Canvas]))
   h = DesktopScaledY(GadgetHeight(*Debugger\Gadgets[#DEBUGGER_GADGET_Profiler_Canvas]))
   
@@ -67,6 +69,8 @@ EndProcedure
 ; returns an equal or higher step value that fvalue
 ; that is a nice round number for the coordinate labeling
 Procedure Profiler_StepValue(fvalue.f)
+  Protected mult, lvalue
+  
   mult    = 1
   
   While fvalue > 100
@@ -92,6 +96,8 @@ EndProcedure
 ; 7*9 pixel font
 ;
 Procedure Profiler_DrawNumber(x, y, Number, Color, isBold = 0, length = -1)
+  Protected *Pointer.BYTE, dy, dx, px, py
+  
   If length = -1
     length = Len(Str(Number))
   EndIf
@@ -133,6 +139,8 @@ EndProcedure
 
 
 Procedure Profiler_DrawFile(*Debugger.DebuggerData, *Area.ProfilerDrawing, index, color)
+  Protected *files.Debugger_ProfilerList, maxlines, *lines.Local_Array, line, height, length
+  Protected thick.d, lineDraw, max
   
   *files.Debugger_ProfilerList = *Debugger\ProfilerFiles
   maxlines = *files\file[index]\Size
@@ -227,6 +235,8 @@ EndProcedure
 
 
 Procedure Profiler_DrawAll(*Debugger.DebuggerData)
+  Protected w, h, *files.Debugger_ProfilerList, Area.ProfilerDrawing, Gadget, i, index, maxline
+  Protected stepvalue, first, offset, x, y, maxcount, count
   
   w = DesktopScaledX(GadgetWidth(*Debugger\Gadgets[#DEBUGGER_GADGET_Profiler_Canvas]))
   h = DesktopScaledY(GadgetHeight(*Debugger\Gadgets[#DEBUGGER_GADGET_Profiler_Canvas]))
@@ -449,6 +459,7 @@ EndProcedure
 ; ratio and size
 ;
 Procedure Profiler_UpdatePageLength(*Debugger.DebuggerData)
+  Protected Area.ProfilerDrawing, MaxCount, MaxLine, CountPage, LinePage
   
   Profiler_CalculateViewport(*Debugger, @Area.ProfilerDrawing)
   
@@ -486,6 +497,7 @@ EndProcedure
 ; xor function, so 2x the same args erases it
 ;
 Procedure Profiler_DrawSelect(*Debugger.DebuggerData, x1, y1, x2, y2)
+  Protected Area.ProfilerDrawing, x, y
   
   Profiler_CalculateViewport(*Debugger, @Area.ProfilerDrawing)
   Profiler_ClipToViewport(@x1, @y1, @Area)
@@ -525,6 +537,7 @@ EndProcedure
 ; xor drawing
 ;
 Procedure Profiler_DrawCross(*Debugger.DebuggerData, x, y)
+  Protected Area.ProfilerDrawing, i, count, line
   
   Profiler_CalculateViewport(*Debugger, @Area.ProfilerDrawing)
   
@@ -584,6 +597,8 @@ CompilerIf #CompileWindows
   ; To handle scrolling events in realtime one Windows. Not needed on Linux
   ;
   Procedure Profiler_ScrollbarCallback(Window, Message, wParam, lParam)
+    Protected Result, *Debugger.DebuggerData
+    
     Result = 0
     
     *Debugger.DebuggerData = GetWindowLongPtr_(Window, #GWL_USERDATA)
@@ -614,6 +629,8 @@ Global Profiler_DownScrollX, Profiler_DownScrollY ; scrollbar states when the dr
 ; set a scrollbar state, limited to the scrollable range
 ;
 Procedure Profiler_SetScrollState(ScrollBar, State)
+  Protected MaxState
+  
   MaxState = GetGadgetAttribute(ScrollBar, #PB_ScrollBar_Maximum) - GetGadgetAttribute(ScrollBar, #PB_ScrollBar_PageLength)
   
   If MaxState > 0
@@ -649,6 +666,8 @@ Procedure Profiler_LButtonDown(*Debugger.DebuggerData, x, y)
 EndProcedure
 
 Procedure Profiler_LButtonUp(*Debugger.DebuggerData)
+  Protected Area.ProfilerDrawing, countStart, lineStart
+  
   If Profiler_CaptureMode = 1 Or Profiler_CaptureMode = 2
     
     If Profiler_CaptureMode = 2
@@ -693,6 +712,7 @@ Procedure Profiler_LButtonUp(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure Profiler_MouseMove(*Debugger.DebuggerData, x, y)
+  Protected Area.ProfilerDrawing
   
   If Profiler_CaptureMode = 0 And GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Profiler_Cross])
     ; start cross display
@@ -733,6 +753,8 @@ Procedure Profiler_MouseMove(*Debugger.DebuggerData, x, y)
 EndProcedure
 
 Procedure Profiler_RButtonDown(*Debugger.DebuggerData, x, y)
+  Protected Area.ProfilerDrawing, file, index
+  
   If Profiler_CaptureMode > 0
     
     If Profiler_CaptureMode = 2
@@ -778,6 +800,8 @@ EndProcedure
 ; Update bounds for the displayed files and adjust scrollbars as needed
 ;
 Procedure Profiler_UpdateBounds(*Debugger.DebuggerData)
+  Protected *files.Debugger_ProfilerList, MaxLine, MaxCount, *lines.Local_Array, i, Gadget, file
+  Protected index, linecount, line, Area.ProfilerDrawing
   
   If *Debugger\ProfilerFiles And *Debugger\ProfilerData
     *files.Debugger_ProfilerList = *Debugger\ProfilerFiles
@@ -842,6 +866,8 @@ Procedure Profiler_UpdateBounds(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure Profiler_UpdateStats(*Debugger.DebuggerData)
+  Protected *files.Debugger_ProfilerList, Gadget, totalcount, file, index, linecount, count
+  Protected *lines.Local_Array, line
   
   If *Debugger\NbIncludedFiles > 0 And *Debugger\ProfilerFiles And *Debugger\ProfilerData
     *files.Debugger_ProfilerList = *Debugger\ProfilerFiles
@@ -869,6 +895,7 @@ Procedure Profiler_UpdateStats(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure UpdateProfilerWindowState(*Debugger.DebuggerData)
+  Protected Command.CommandInfo
   
   If *Debugger\ProgramState = -1
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Profiler_Start], 1)
@@ -904,6 +931,9 @@ Procedure UpdateProfilerWindowState(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure ProfilerWindowEvents(*Debugger.DebuggerData, EventID)
+  Protected *files.Debugger_ProfilerList, Target, index, Text$, state, Line, x, y
+  Protected Command.CommandInfo, Width, Height, file, newColor, newImage, MaxCount, MaxLine
+  Protected Area.ProfilerDrawing, ButtonHeight, NewWidth, ButtonWidth
   Static DragItem
   
   If EventID = #PB_Event_GadgetDrop ; can only be the files gadget
@@ -1210,6 +1240,7 @@ Procedure ProfilerWindowEvents(*Debugger.DebuggerData, EventID)
 EndProcedure
 
 Procedure OpenProfilerWindow(*Debugger.DebuggerData)
+  Protected Window, *files.Debugger_ProfilerList, file, w, Command.CommandInfo
   
   If Profiler_Arrow = 0
     Profiler_Arrow   = CatchImageDPI(#PB_Any, ?Profiler_Arrow)
@@ -1363,6 +1394,7 @@ EndProcedure
 
 
 Procedure Profiler_DebuggerEvent(*Debugger.DebuggerData)
+  Protected count, *files.Debugger_ProfilerList, max, i, newImage
   
   If *Debugger\Command\Command = #COMMAND_ControlProfiler
     

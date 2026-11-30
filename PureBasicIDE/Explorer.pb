@@ -16,6 +16,7 @@ Global NewList ExplorerFavorites.s()
 ; Now also used by the Project management file explorer
 ;
 Procedure UpdateExplorerPatterns()
+  Protected IsPattern, IsProjectPattern, Count, i, Pattern$, Name$
   
   If ExplorerMode <> -1
     IsPattern = IsGadget(#GADGET_Explorer_Pattern)
@@ -124,6 +125,8 @@ EndProcedure
 ; Add favorites entry at the given position in the gadget
 ;
 Procedure InsertFavorite(Position, Entry$)
+  Protected ImageID, Name$
+  
   If Right(Entry$, 1) = #Separator
     ImageID = OptionalImageID(#IMAGE_Explorer_Directory)
     Name$ = GetFilePart(Left(Entry$, Len(Entry$)-1))
@@ -144,6 +147,7 @@ EndProcedure
 
 
 Procedure Explorer_CreateFunction(*Entry.ToolsPanelEntry)
+  Protected ExtraFlags
   
   ComboBoxGadget(#GADGET_Explorer_Pattern, 0, 0, 0, 0)
   UpdateExplorerPatterns()
@@ -207,6 +211,7 @@ EndProcedure
 
 
 Procedure Explorer_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight)
+  Protected Height.l, Width.l, Space, PatternHeight, Position
   
   ; All the buttons should have the same size, so only call it once
   ;
@@ -262,6 +267,8 @@ Procedure Explorer_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight
   
 EndProcedure
 
+Define Explorer_CurrentItem, Explorer_FilesOnly
+
 ; start enumeration of explorer entries
 ;
 Procedure ExamineExplorerEntries(FilesOnly)
@@ -274,6 +281,7 @@ EndProcedure
 ; get next explorer entry (full path) or ""
 ;
 Procedure.s NextExplorerEntry()
+  Protected Result$, Entry$, Directory$
   Shared Explorer_CurrentItem, Explorer_FilesOnly
   Result$ = ""
   
@@ -314,6 +322,7 @@ Procedure.s NextExplorerEntry()
 EndProcedure
 
 Procedure Explorer_EventHandler(*Entry.ToolsPanelEntry, EventGadgetID)
+  Protected FileName$, Index, Entry$, Files$, Count, i
   
   Select EventGadgetID
       
@@ -438,6 +447,7 @@ Procedure Explorer_EventHandler(*Entry.ToolsPanelEntry, EventGadgetID)
 EndProcedure
 
 Procedure Explorer_FavoritesDropEvent()
+  Protected Position, File$, Count, Files$
   
   Position = GetGadgetState(#GADGET_Explorer_Favorites)
   File$ = StringField(EventDropFiles(), 1, Chr(10)) ; use only the first, ignore the rest
@@ -484,6 +494,7 @@ EndProcedure
 
 
 Procedure Explorer_PreferenceLoad(*Entry.ToolsPanelEntry)
+  Protected Count, i, Fav$
   
   PreferenceGroup("Explorer")
   ExplorerMode               = ReadPreferenceLong  ("Mode", 0) ; 0=ExplorerList 1=ExplorerTree
@@ -554,6 +565,7 @@ EndProcedure
 
 
 Procedure Explorer_PreferenceCreate(*Entry.ToolsPanelEntry)
+  Protected Top, text, Height, Width
   
   Top = 10
   text = TextGadget(#PB_Any, 10, Top, 300, 25, Language("Preferences","ExplorerMode")+":"): Top + 25
@@ -653,7 +665,7 @@ EndProcedure
 ;- Initialisation code
 ; This will make this Tool available to the editor
 ;
-Explorer_VT.ToolsPanelFunctions
+Define Explorer_VT.ToolsPanelFunctions
 
 Explorer_VT\CreateFunction      = @Explorer_CreateFunction()
 Explorer_VT\ResizeHandler       = @Explorer_ResizeHandler()
