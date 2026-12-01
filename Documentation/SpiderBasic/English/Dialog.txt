@@ -163,6 +163,184 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function DialogLanguage(Map())
+
+@Description
+  Sets the texts used by the 'lang' attribute of the dialog XML elements, and updates all the dialogs
+  which are already opened. It allows to easily translate a dialog, or to change its language while the
+  program runs. @LineBreak
+@LineBreak
+  In the XML, an element with a 'lang' attribute (like lang="Main:Ok") displays the text found
+  in the map with this key. If the element also has a 'text' attribute, it is appended to the language
+  text (useful for a fixed suffix like ":"). If the key isn't found in the map, the key itself is displayed,
+  so a missing translation is easy to spot. @LineBreak
+@LineBreak
+  The 'lang' attribute is supported by the <window> title, the gadgets text, the panel <tab> elements
+  and the <item> and <column> elements.
+
+@Parameter "Map()"
+  A string map (Map Name$()) with the language texts. The map keys are the values used in the 'lang'
+  attributes, they are not case sensitive. The map is copied, so it can be changed or freed after the call.
+  An empty map removes all the language texts.
+
+@NoReturnValue
+
+@Example
+@Code
+  NewMap French$()
+  French$("Main:Title") = "Bienvenue"
+  French$("Main:Name")  = "Votre nom"
+
+  DialogLanguage(French$())
+
+  XML$ = "<window name='test' lang='Main:Title' flags='#PB_Window_ScreenCentered | #PB_Window_SystemMenu'>" +
+         "  <vbox>" +
+         "    <text lang='Main:Name' text=':'/>" +
+         "    <string/>" +
+         "  </vbox>" +
+         "</window>"
+
+  If ParseXML(0, XML$) And XMLStatus(0) = #PB_XML_Success
+    If CreateDialog(0) And OpenXMLDialog(0, 0, "test")
+      Debug "Dialog opened"
+    Else
+      Debug "Dialog error: " + DialogError(0)
+    EndIf
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@OpenXMLDialog, @@RefreshDialog
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = FoldDialogElement(#Dialog, Name$, State)
+
+@Description
+  Folds or unfolds the specified dialog element. A folded element and all its children are hidden
+  and take no room in the layout. It's the same as the 'folded' XML attribute, but at runtime. @LineBreak
+@LineBreak
+  The dialog window is resized by the size of the element: it shrinks when the element is folded and
+  grows when it is unfolded. Any extra size set by the program or the user is kept. A dialog created
+  with @@XmlDialogGadget keeps its size.
+
+@Parameter "#Dialog"
+  The dialog to use.
+
+@Parameter "Name$"
+  The 'name' attribute of the element to fold or unfold. Any element can be used, including the layout
+  elements like <vbox> or <gridbox> (not only the gadgets).
+
+@Parameter "State"
+  @#True to fold the element, @#False to unfold it.
+
+@ReturnValue
+  Returns nonzero if the element has been found, zero otherwise.
+
+@Example
+@Code
+  Procedure ToggleOptions()
+    FoldDialogElement(0, "options", 1 - GetGadgetState(DialogGadget(0, "more")))
+  EndProcedure
+
+  XML$ = "<window name='test' flags='#PB_Window_ScreenCentered | #PB_Window_SystemMenu'>" +
+         "  <vbox expand='no'>" +
+         "    <checkbox name='more' text='Show the options'/>" +
+         "    <frame name='options' text='Options' folded='yes'>" +
+         "      <vbox>" +
+         "        <checkbox text='Option 1'/>" +
+         "        <checkbox text='Option 2'/>" +
+         "      </vbox>" +
+         "    </frame>" +
+         "    <button text='OK'/>" +
+         "  </vbox>" +
+         "</window>"
+
+  If ParseXML(0, XML$) And XMLStatus(0) = #PB_XML_Success
+    If CreateDialog(0) And OpenXMLDialog(0, 0, "test")
+      BindGadgetEvent(DialogGadget(0, "more"), @ToggleOptions())
+    Else
+      Debug "Dialog error: " + DialogError(0)
+    EndIf
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@OpenXMLDialog, @@RefreshDialog
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = XmlDialogGadget(#Dialog, #XML, Name$ [, x, y [, Width, Height]])
+
+@Description
+  Creates the specified dialog as a gadget (a @@ContainerGadget), instead of opening it as its own
+  window like @@OpenXMLDialog does. This allows a dialog defined in XML to be embedded inside an
+  existing window, next to other gadgets. @LineBreak
+@LineBreak
+  It uses exactly the same XML format as @@OpenXMLDialog: the root <window> element becomes the created
+  @@ContainerGadget, and any window-only attribute or flag it may carry (title, screencentered,
+  systemmenu, ...) is ignored. The <shortcut> keyboard shortcuts aren't supported. @LineBreak
+@LineBreak
+  The gadget is created inside the current gadget list, like @@ContainerGadget itself. @LineBreak
+@LineBreak
+  To access the dialog gadgets, including the root gadget itself, use @@DialogGadget (give the root
+  <window> element a 'name' attribute in the XML to retrieve it). @@DialogWindow returns -1 for such a
+  dialog, as it has no window of its own. @@FreeDialog frees the gadget and all the gadgets inside it.
+
+@Parameter "#Dialog"
+  The dialog to use. It has to be previously created with @@CreateDialog.
+
+@Parameter "#XML"
+  The @LibraryLink "xml" "xml" to use. See @@OpenXMLDialog for the supported XML attributes.
+
+@Parameter "Name$"
+  The name of the dialog to use. An XML file can have several dialogs defined.
+
+@OptionalParameter "x, y"
+  The x, y coordinate (in pixels) of the #Dialog gadget, relative to its container.
+
+@OptionalParameter "Width, Height"
+  The size (in pixels) of the #Dialog gadget. If the size is smaller than the required size as defined
+  in the XML, the required size is used.
+
+@ReturnValue
+  Returns nonzero if the dialog gadget has been successfully created, zero otherwise.
+  To get more information about the error which has occurred, use @@DialogError.
+
+@Remarks
+  Resizing the created gadget with @@ResizeGadget automatically updates the layout of its children.
+
+@Example
+@Code
+  XML$ = "<window name='test'>" +
+         "  <vbox expand='item:2'>" +
+         "    <string name='name' text='Your name'/>" +
+         "    <editor name='comment' height='80'/>" +
+         "  </vbox>" +
+         "</window>"
+
+  If OpenWindow(0, 0, 0, 320, 240, "XmlDialogGadget", #PB_Window_ScreenCentered | #PB_Window_SystemMenu)
+    If ParseXML(0, XML$) And XMLStatus(0) = #PB_XML_Success
+      If CreateDialog(0) And XmlDialogGadget(0, 0, "test", 10, 10, 300, 220)
+        Debug "Dialog gadget: " + DialogGadget(0, "test")
+      Else
+        Debug "Dialog error: " + DialogError(0)
+      EndIf
+    EndIf
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@OpenXMLDialog, @@DialogGadget, @@DialogWindow
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function Result = OpenXMLDialog(#Dialog, #XML, Name$ [, x, y [, Width, Height [, ParentID]]])
 
 @Description
@@ -182,7 +360,8 @@
   The name of the dialog to open. An XML file can have several dialogs defined.
 
 @OptionalParameter "x, y"
-  The x, y coordinate (in pixels) of the #Dialog.
+  The x, y coordinate (in pixels) of the #Dialog. If one of them is @#PB_Ignore, the dialog is centered on the
+  screen (or on its parent window if the XML specifies the @#PB_Window_WindowCentered flag).
 
 @OptionalParameter "Width, Height"
   The size (in pixels) of the #Dialog. If the size is smaller than the required size as defined in the XML (after layout
@@ -208,11 +387,17 @@
   Note: all the XML attributes are case-sensitive.
 
   width     - positive integer value or 0 (default="0") (set the "minimum size" of a control)
-  height
+  height      or "ignore": the object doesn't request any width/height, so it doesn't make its parent grow
 
-  id        - #Number identifier for a gadget or a window (default is #PB_Any if not specified). It can be a runtime constant.
-  name      - a string identifying the object (for @@DialogGadget mainly, case insensitive) (default="")
+  id        - #Number identifier for a gadget or a window (default is #PB_Any if not specified). It can be a runtime constant
+              or an expression with runtime constants, like "#Gadget_First + 1" (see <compiler> below for the supported operators).
+  name      - a string identifying the object (for @@DialogGadget mainly) (default="")
   text      - text string for the object (default="")
+  lang      - language key of the text, like "Main:Ok". The text is taken from the map set with @@DialogLanguage, and the
+              'text' attribute, if any, is appended to it. If the key isn't in the map, the key itself is displayed.
+
+  folded    - if set to "yes", the object and all its children are hidden and take no room in the layout (default="no").
+              Works on any element (layout or gadget). See @@FoldDialogElement to change it at runtime.
 
   flags     - gadget/window flags in the form "@#PB_Window_Borderless | @#PB_Window_ScreenCentered"  (default="")
 
@@ -245,6 +430,10 @@
     ...
   </dialogs>
 
+  <dialoggroup> is accepted as an alias of <dialogs>, and the <window> elements can be put in <compiler> blocks
+  (see below). The root <window> element is opened as a window by @@OpenXMLDialog, or created as a gadget by
+  @@XmlDialogGadget.
+
 
   III. Window element
   -------------------
@@ -262,6 +451,10 @@
   
   It allows to set the window bounds. If set to 'auto', then the
   size is calculated depending of the children size requirement.
+
+  forcesize = 'yes' (default) or 'no' - 'yes' is the same as minwidth="auto" and minheight="auto",
+              'no' removes the minimum size.
+  invisible = 'yes' creates the window invisible (same as the @#PB_Window_Invisible flag)
   
 
   - Creates the a window
@@ -415,7 +608,35 @@
   <tab> - single element container, for panel tabs (attribute 'text' is supported).
   
   Special elements:
-  <empty> - an empty element, useful when it's needed to have space between element, to align them to borders for example. 
+  <empty> - an empty element, useful when it's needed to have space between element, to align them to borders for example.
+
+  <scroll> is accepted as an alias of <scrollarea>. There is no <shortcutgadget>, as SpiderBasic doesn't have
+  the ShortcutGadget().
+
+  Gadget related elements:
+  <item> - adds an item to its parent <combobox>, <listview>, <tree> or <listicon>.
+           Supported attributes: 'text', 'lang' and 'sublevel' (for <tree> only).
+  <column> - adds a column to its parent <listicon>. The default column of the gadget is removed when the
+           first <column> is added. Supported attributes: 'text', 'lang' and 'width'.
+
+  Special elements:
+  <shortcut key id> - adds a keyboard shortcut to the dialog window, like @@AddKeyboardShortcut. It doesn't take
+           any room in the layout and is only supported with @@OpenXMLDialog.
+           key - the #PB_Shortcut constants, which can be combined with '|' (like "#PB_Shortcut_Control | #PB_Shortcut_S").
+                 Runtime constants and numbers are accepted as well.
+           id  - the menu event number, as a runtime constant or a number.
+
+  <compiler if="expression"> ... <compilerelse/> ... </compiler>
+           Includes its children only if the expression is true, or the children after <compilerelse/> if it is false
+           (<compilerelse/> is optional). It can be used anywhere in the dialog, also around <window> elements.
+           The expression is evaluated when the dialog is opened. It supports:
+             - numbers (decimal, or hexadecimal with '$')
+             - constants and variables declared with 'Runtime' in the program
+             - Defined(Name, #PB_Constant) to test if a runtime constant exists
+             - #True, #False, #PB_Compiler_OS, #PB_OS_Web, #PB_OS_Windows, #PB_OS_Linux and #PB_OS_MacOS
+             - the operators ( ), unary -, Not, *, /, +, -, =, <>, <, >, <=, >=, And, Or, Xor
+
+           In XML, the '<' character of an attribute value must be written '&lt;' (like "#Value &lt;= 10").
 
 @EndFixedFont  
 
