@@ -206,7 +206,7 @@
 
 ;------------------------------------------------------------------------------------
 
-@Function Result = SetScreenGadgetFont(#ScreenGadget, FontID)
+@Function SetScreenGadgetFont(#ScreenGadget, FontID)
 
 @Description
   Change the font of a gadget.
@@ -214,6 +214,7 @@
 @Parameter "#ScreenGadget"
   The gadget to use.
   If the value of #ScreenGadget is @#PB_Default, then the default font used by new gadgets is changed by the new value.
+
 @Parameter "FontID"
   The font identification number to use. @@FontID can be used to get a valid FontID.
  
@@ -223,7 +224,7 @@
 
 ;------------------------------------------------------------------------------------
 
-@Function Result = ScreenMouseVisible(State)
+@Function ScreenMouseVisible(State)
 
 @Description
   Shows or hides the mouse pointer.
@@ -239,14 +240,14 @@
 
 ;------------------------------------------------------------------------------------
 
-@Function Result = ScreenVirtualSize(VirtualWidth, VirtualHeight)
+@Function Result.f = ScreenVirtualSize(VirtualWidth, VirtualHeight)
 
 @Description
   Defines the virtual screen dimensions to automatically adjust the position of gadgets to the resolution.
   @LineBreak
   This command is useful when the screen resolution is not known in advance.
 
-@Parameter "VirtualWidth, VirtuelHeight"
+@Parameter "VirtualWidth, VirtualHeight"
   The virtual dimensions of the screen.
  
 @ReturnValue
@@ -2043,7 +2044,7 @@
 @ReturnValue
   Possible Events are:
 @FixedFont
-  @#PB_Event_Gadget         : a @LibraryLink "gadget3d" "ScreenGadget" has been used
+  @#PB_Event_Gadget         : a @LibraryLink "screengadget" "ScreenGadget" has been used
   @#PB_Event_CloseWindow    : the window close gadget has been pushed
   @#PB_Event_SizeWindow     : the window has been resized
   @#PB_Event_MoveWindow     : the window has been moved
