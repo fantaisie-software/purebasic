@@ -612,7 +612,7 @@ CompilerIf #CompileLinuxGtk2
   ; No help tool on GTK2 (see PureBasic.pb): F1 opens the online documentation in the browser
   ;
   Procedure DisplayHelp(CurrentWord$)
-    Url$ = "https://www.purebasic.com/documentation/"
+    Url$ = "https://www." + LCase(#ProductName$) + ".com/documentation/" ; www.spiderbasic.com for SpiderBasic
 
     If CurrentWord$ <> ""
       If CheckPureBasicKeyWords(CurrentWord$) <> ""
