@@ -434,6 +434,7 @@ CompilerEndIf
 #PB_ImagePlugin_JPEG     = $4745504A
 #PB_ImagePlugin_PNG      = $474E50
 #PB_ImagePlugin_BMP      = $504D42
+#PB_ImagePlugin_WEBP     = $50424557
 
 CompilerIf #PB_Compiler_OS <> #PB_OS_Web
   
@@ -447,7 +448,6 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Web
   #PB_ImagePlugin_TIFF     = $46464954
   #PB_ImagePlugin_ICON     = $4E4F4349
   #PB_ImagePlugin_GIF      = $474946
-  #PB_ImagePlugin_WEBP     = $50424557
 
   ; For ResizeImage()
   #PB_Image_Smooth = 0
@@ -737,9 +737,7 @@ CompilerEndIf
 #PB_Editor_ReadOnly      = 1 << 0
 #PB_Editor_WordWrap      = 1 << 1
 #PB_Editor_TabNavigation = 1 << 2
-CompilerIf #PB_Compiler_OS <> #PB_OS_Web
-  #PB_Editor_Centered      = 1 << 3
-CompilerEndIf
+#PB_Editor_Centered      = 1 << 3
 
 ; HyperLink flags
 ;
