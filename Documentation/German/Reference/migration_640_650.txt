@@ -9,8 +9,8 @@ sodass der Strahl kein Ende hatte. Es werden jetzt nur noch die Objekte zwischen
   ; Alt: (DirX, DirY, DirZ) ist eine Richtung
   Entity = RayPick(x, y, z, DirX, DirY, DirZ)
 
-  ; Neu: den Endpunkt des Strahls übergeben, zum Beispiel 'Length' Einheiten entfernt in derselben Richtung
-  Entity = RayPick(x, y, z, x + DirX * Length, y + DirY * Length, z + DirZ * Length)
+  ; Neu: den Endpunkt des Strahls übergeben, zum Beispiel 'Laenge' Einheiten entfernt in derselben Richtung
+  Entity = RayPick(x, y, z, x + DirX * Laenge, y + DirY * Laenge, z + DirZ * Laenge)
 @EndCode
 
 @LineBreak
@@ -30,9 +30,9 @@ sodass der Strahl kein Ende hatte. Es werden jetzt nur noch die Objekte zwischen
 - Linux (GTK3): wenn die DPI-Unterstützung aktiviert ist, geben @@DesktopWidth, @@DesktopHeight, @@DesktopX, @@DesktopY,
   @@DesktopMouseX und @@DesktopMouseY jetzt echte Pixel zurück, wie unter Windows. Position und Größe von @@OpenWindowedScreen
   sind ebenfalls in echten Pixeln. Ohne DPI-Unterstützung ändert sich nichts. @LineBreak
-- @@OpenXMLDialog zentriert den Dialog jetzt, wenn 'x' oder 'y' @#PB_Ignore ist. @LineBreak
+- @@OpenXMLDialog zentriert den Dialog jetzt, wenn für 'x' oder 'y' @#PB_Ignore angegeben wird. @LineBreak
 - @@SaveJSON, @@SaveXML, @@SaveImage, die Sound-Encoder und die Preference-Bibliothek schreiben jetzt zuerst eine temporäre
-  Datei, wenn das Ziel bereits existiert, und ersetzen es dann, sodass bei einem fehlgeschlagenen Schreibvorgang die
+  Datei, wenn die Zieldatei bereits existiert - und ersetzen sie danach, sodass bei einem fehlgeschlagenen Schreibvorgang die
   Originaldatei erhalten bleibt. @LineBreak
 - @@FlushFileBuffers gibt jetzt wirklich null zurück, wenn die Daten nicht geschrieben werden konnten (zum Beispiel bei voller
   Festplatte). @LineBreak
