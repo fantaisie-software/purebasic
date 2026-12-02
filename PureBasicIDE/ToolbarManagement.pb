@@ -257,7 +257,7 @@ Procedure UpdatePrefsToolbarList()
         Text$ = Language("Preferences","ThemeIcon") + ": " + StringField(PreferenceToolbar(i)\Name$, 2, ":")
         
       Case "External"
-        Text$ = Language("Preferences","ExternalIcon") + ": " + StringField(PreferenceToolbar(i)\Name$, 2, ":")
+        Text$ = Language("Preferences","ExternalIcon") + ": " + Right(PreferenceToolbar(i)\Name$, Len(PreferenceToolbar(i)\Name$)-9)
         
       Default: Text$ = ""
     EndSelect
