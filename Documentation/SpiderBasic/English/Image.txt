@@ -164,8 +164,8 @@
 @FixedFont
   @#PB_ImagePlugin_JPEG: encode the image in JPEG
   @#PB_ImagePlugin_PNG : encode the image in PNG
-  @#PB_ImagePlugin_WEBP: encode the image in WebP. Some browsers (like Safari) can't encode WebP and
-                         return a PNG instead.
+  @#PB_ImagePlugin_WEBP: encode the image in WebP. Some browsers (like Safari) can't encode WebP, in
+                         that case the encoding fails.
 @EndFixedFont
 
 @OptionalParameter "Flags"
@@ -570,11 +570,13 @@
 @FixedFont
   @#PB_ImagePlugin_JPEG: export the image as JPEG.
   @#PB_ImagePlugin_PNG : export the image as PNG.
-  @#PB_ImagePlugin_WEBP: export the image as WebP. Some browsers (like Safari) can't encode WebP and
-                         export a PNG instead.
+  @#PB_ImagePlugin_WEBP: export the image as WebP. Some browsers (like Safari) can't encode WebP, in
+                         that case the export fails.
 @EndFixedFont
 
-@NoReturnValue
+@ReturnValue
+  Returns nonzero if the image was exported, zero otherwise (the image doesn't exist, or the browser can't
+  encode the requested format).
   
 @SeeAlso 
   @@LoadImage
