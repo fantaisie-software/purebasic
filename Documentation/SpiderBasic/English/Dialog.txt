@@ -608,8 +608,8 @@
   Special elements:
   <empty> - an empty element, useful when it's needed to have space between element, to align them to borders for example.
 
-  <scroll> is accepted as an alias of <scrollarea>. There is no <shortcutgadget>, as SpiderBasic doesn't have
-  the ShortcutGadget().
+  <scroll> is accepted as an alias of <scrollarea>.
+  <shortcutgadget> - a @@ShortcutGadget. <shortcut> without 'key' attribute creates a @@ShortcutGadget as well.
 
   Gadget related elements:
   <item> - adds an item to its parent <combobox>, <listview>, <tree> or <listicon>.
