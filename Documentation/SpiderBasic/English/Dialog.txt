@@ -354,7 +354,7 @@
   The @LibraryLink "xml" "xml" to use. It has to be previously created with @@LoadXML, @@CreateXML or @@ParseXML.
   That means it's possible to create dialogs on the fly with @@CreateXML or @@ParseXML.
   See below for the supported XML attributes. When including XML in the code, it may be easier to use single quote
-  in XML for attribute (it's perfectly legal XML syntax). All the XML attributes are case-sensitive.
+  in XML for attribute (it's perfectly legal XML syntax).
 
 @Parameter "Name$"
   The name of the dialog to open. An XML file can have several dialogs defined.
@@ -383,8 +383,6 @@
 
   I. Common attributes
   --------------------
-
-  Note: all the XML attributes are case-sensitive.
 
   width     - positive integer value or 0 (default="0") (set the "minimum size" of a control)
   height      or "ignore": the object doesn't request any width/height, so it doesn't make its parent grow
