@@ -629,6 +629,14 @@ CompilerIf #CompileWindows
     
     If GetLastError_() = #ERROR_ALREADY_EXISTS
       Result = #True ; close IDE after this
+      
+      ; Release the mutex handle right away. Holding it while waiting for an answer (up to 10 s)
+      ; kept the mutex alive for the next start: while the old IDE was closing, each new click
+      ; on the taskbar icon found the mutex held by the previous click's waiting instance, so the
+      ; IDE did not start until nobody clicked for ~10 s.
+      CloseHandle_(RunOnceMutex)
+      RunOnceMutex = 0
+      Answered = #False
                      ;
                      ; We now handle the communication with the old instance here as well,
                      ; so we can make use of Message based communication instead of the old
@@ -646,66 +654,97 @@ CompilerIf #CompileWindows
         ;   so we use a new ID here ('OPEN' instead of 'LOOK' before)
         ;   This way old IDE versions will not react to this.
         ;
-        Debug "broadcast"
-        PostMessage_(#HWND_BROADCAST, RunOnceMessageID, AsciiConst('O', 'P', 'E', 'N'), WindowID(0))
+        ; Ask again (about every 1.5 s) until an instance answers or the mutex is free:
+        ; - an instance that answers gets the files, and this one quits
+        ; - nobody answers but the mutex is free (the old IDE has now closed): start normally
+        ; - nobody answers and the mutex is still held (the old IDE is closing, or a new one
+        ;   is not answering yet): ask again. Give up after 20 s.
+        GiveUp.q = ElapsedMilliseconds() + 20000
         
-        ; wait for a response
-        Timeout.q = ElapsedMilliseconds() + 10000 ; since it is a hidden process, we can afford a bigger timeout
-        
-        While Timeout > ElapsedMilliseconds()
-          If WaitWindowEvent(100) = RunOnceMessageID
-            If EventwParam() = AsciiConst('H', 'W', 'N', 'D') ; response from an older instance
-              Target = EventlParam()                          ; target HWND
-              
-              ; allow the target window to grab the keyboard focus.
-              ; this avoids the ugly taskbar blinking when we steal the focus with SetWindowForeground_Real()
-              AllowSetForeground = GetProcAddress_(GetModuleHandle_("User32.dll"), "AllowSetForegroundWindow")
-              If AllowSetForeground
-                GetWindowThreadProcessId_(Target, @TargetPID)
-                CallFunctionFast(AllowSetForeground, TargetPID)
-              EndIf
-              
-              ; Note: We send this to all responding windows (which could be multiple)
-              ;   but we include the ProgramFilename() so only the right instance will open the files
-              ;
-              ; Data: ProgramFilename()
-              ;       FilenameCount
-              ;       InitialSourceLine
-              ;       File1
-              ;       File2
-              ;       ...
-              ;
-              List$ = ProgramFilename() + Chr(10) + Str(ListSize(OpenFilesCommandline())) + Chr(10) + Str(InitialSourceLine)
-              ForEach OpenFilesCommandline()
-                List$ + Chr(10) + OpenFilesCommandline()
-              Next OpenFilesCommandline()
-              
-              copydata.COPYDATASTRUCT
-              copydata\dwData = AsciiConst('O', 'N', 'C', 'E') ; to identify the kind of data ('LOG' is used to access the error log)
-              copydata\cbData = (Len(List$) + 1)*#CharSize     ; include null
-              copydata\lpData = @List$
-              SendMessage_(Target, #WM_COPYDATA, WindowID(0), @copydata)
-              
-              Debug "Sending #WM_COPYDATA: " + List$
-              
-              ; No more loop quitting, as there could be multiple instances answering,
-              ; and we have to send the WM_COPYDATA to all (the right one will react to it)
-              ;
-              ; To not wait the full timeout, the (correct) target will send a 'DONE'
-              ; Message, on which we quit
-            ElseIf EventwParam() = AsciiConst('D', 'O', 'N', 'E')
-              ; This instance was started by the foreground program (like Explorer), so it can give the foreground to the
-              ; running IDE. AllowSetForegroundWindow() above is not enough on recent Windows, the running IDE can't take it
-              Target = EventlParam() ; main window of the running IDE
-              If IsIconic_(Target)
-                ShowWindow_(Target, #SW_RESTORE)
-              EndIf
-              SetForegroundWindow_(Target)
+        Repeat
+          Debug "broadcast"
+          PostMessage_(#HWND_BROADCAST, RunOnceMessageID, AsciiConst('O', 'P', 'E', 'N'), WindowID(0))
+          
+          ; wait for a response
+          Timeout.q = ElapsedMilliseconds() + 10000 ; since it is a hidden process, we can afford a bigger timeout
+          NoAnswer.q = ElapsedMilliseconds() + 1500 ; a running instance answers at once
+          
+          While Timeout > ElapsedMilliseconds()
+            If Answered = #False And ElapsedMilliseconds() > NoAnswer
               Break
-              
             EndIf
+            
+            If WaitWindowEvent(100) = RunOnceMessageID
+              If EventwParam() = AsciiConst('H', 'W', 'N', 'D') ; response from an older instance
+                Target = EventlParam()                          ; target HWND
+                Answered = #True
+              
+                ; allow the target window to grab the keyboard focus.
+                ; this avoids the ugly taskbar blinking when we steal the focus with SetWindowForeground_Real()
+                AllowSetForeground = GetProcAddress_(GetModuleHandle_("User32.dll"), "AllowSetForegroundWindow")
+                If AllowSetForeground
+                  GetWindowThreadProcessId_(Target, @TargetPID)
+                  CallFunctionFast(AllowSetForeground, TargetPID)
+                EndIf
+              
+                ; Note: We send this to all responding windows (which could be multiple)
+                ;   but we include the ProgramFilename() so only the right instance will open the files
+                ;
+                ; Data: ProgramFilename()
+                ;       FilenameCount
+                ;       InitialSourceLine
+                ;       File1
+                ;       File2
+                ;       ...
+                ;
+                List$ = ProgramFilename() + Chr(10) + Str(ListSize(OpenFilesCommandline())) + Chr(10) + Str(InitialSourceLine)
+                ForEach OpenFilesCommandline()
+                  List$ + Chr(10) + OpenFilesCommandline()
+                Next OpenFilesCommandline()
+              
+                copydata.COPYDATASTRUCT
+                copydata\dwData = AsciiConst('O', 'N', 'C', 'E') ; to identify the kind of data ('LOG' is used to access the error log)
+                copydata\cbData = (Len(List$) + 1)*#CharSize     ; include null
+                copydata\lpData = @List$
+                SendMessage_(Target, #WM_COPYDATA, WindowID(0), @copydata)
+              
+                Debug "Sending #WM_COPYDATA: " + List$
+              
+                ; No more loop quitting, as there could be multiple instances answering,
+                ; and we have to send the WM_COPYDATA to all (the right one will react to it)
+                ;
+                ; To not wait the full timeout, the (correct) target will send a 'DONE'
+                ; Message, on which we quit
+              ElseIf EventwParam() = AsciiConst('D', 'O', 'N', 'E')
+                ; This instance was started by the foreground program (like Explorer), so it can give the foreground to the
+                ; running IDE. AllowSetForegroundWindow() above is not enough on recent Windows, the running IDE can't take it
+                Target = EventlParam() ; main window of the running IDE
+                If IsIconic_(Target)
+                  ShowWindow_(Target, #SW_RESTORE)
+                EndIf
+                SetForegroundWindow_(Target)
+                Break
+              
+              EndIf
+            EndIf
+          Wend
+          
+          If Answered
+            Break
           EndIf
-        Wend
+          
+          ; nobody answered: if the mutex is free now, it is ours and this instance starts
+          RunOnceMutex = CreateMutex_(0, 0, Mutex$)
+          If RunOnceMutex And GetLastError_() <> #ERROR_ALREADY_EXISTS
+            Result = #False
+            Break
+          EndIf
+          
+          If RunOnceMutex
+            CloseHandle_(RunOnceMutex)
+            RunOnceMutex = 0
+          EndIf
+        Until ElapsedMilliseconds() > GiveUp
         
         CloseWindow(0)
       EndIf
