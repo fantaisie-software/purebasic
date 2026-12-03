@@ -16,3 +16,22 @@ ProcedureUnit OpenForm_TabIndent()
   AssertString(OpenReadTrim("  a" + #TAB$ + "b  "), "a" + #TAB$ + "b", "inner tabs are kept")
   AssertString(OpenReadTrim(" " + #TAB$ + " "), "")
 EndProcedureUnit
+
+; Same, with the procedures which read the lines of a form
+ProcedureUnit OpenForm_TabInsideLine()
+  AssertString(OpenReadProcName("Window_0 =" + #TAB$ + "OpenWindow(#PB_Any, 0, 0, 100, 100)"), "OpenWindow")
+  AssertString(OpenReadProcName("ButtonGadget" + #TAB$ + "(#Button_0, 0, 0, 100, 25)"), "ButtonGadget")
+  
+  AddElement(FormWindows())
+  
+  AddElement(FormWindows()\FormGadgets())
+  OpenReadGadgetParams("Button_0" + #TAB$ + "= ButtonGadget(#PB_Any, 10, 20, 100, 25, " + Chr(34) + "Test" + Chr(34) + ")")
+  AssertString(FormWindows()\FormGadgets()\variable, "Button_0")
+  
+  AddElement(FormWindows()\FormGadgets())
+  OpenReadGadgetParams("ButtonGadget(" + #TAB$ + "#Button_1" + #TAB$ + "=" + #TAB$ + "5, 10, 20, 100, 25, " + Chr(34) + "Test" + Chr(34) + ")")
+  AssertString(FormWindows()\FormGadgets()\variable, "Button_1")
+  Assert(FormWindows()\FormGadgets()\explicitId = 5)
+  
+  DeleteElement(FormWindows())
+EndProcedureUnit
