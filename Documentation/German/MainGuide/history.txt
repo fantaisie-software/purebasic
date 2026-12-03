@@ -1,6 +1,6 @@
 ﻿@Title PureBasic Geschichte
 
-@Section 2. Dezember 2026 : Version 6.50
+@Section 4. Dezember 2026 : Version 6.50
 
 - @Green "Hinzugefügt": Brandneuer plattformübergreifender Hilfe-Viewer, in die IDE integriert (vielen Dank an Pf Shadoko) ! @LineBreak
 - @Green "Hinzugefügt": Automatische DPI-Skalierung pro Monitor für Fenster und Gadgets unter Windows 10+ ! @LineBreak
@@ -17,7 +17,7 @@
 - @Green "Hinzugefügt": EncodeSound() und SaveSound(), um Sounds mithilfe nativer Plugins zu speichern @LineBreak
 - @Green "Hinzugefügt": UseMP3SoundDecoder(), um das Laden und Speichern von MP3-Dateien zu ermöglichen @LineBreak
 - @Green "Hinzugefügt": UseOpusSoundDecoder(), um das Laden und Speichern von Opus-Dateien zu ermöglichen @LineBreak
-- @Green "Hinzugefügt": DisableGadgetRedraw() für schnelleres Einfügen von Elementen in ListIconGadget(), ListViewGadget() und ComboBoxGadget() (hauptsächlich unter Windows) @LineBreak
+- @Green "Hinzugefügt": DisableGadgetRedraw() für schnelleres Einfügen von Elementen in ListIconGadget(), ListViewGadget(), TreeGadget() und ComboBoxGadget() (hauptsächlich unter Windows) @LineBreak
 - @Green "Hinzugefügt": Resize-Modus für DrawImage(), für eine rohe oder geglättete Größenänderung @LineBreak
 - @Green "Hinzugefügt": SpriteVectorOutput() und TextureVectorOutput() @LineBreak
 - @Green "Hinzugefügt": Unterstützung des Flags #PB_Texture_Overwrite für SpriteOutput(), TextureOutput(), SpriteVectorOutput() und TextureVectorOutput() für schnelleren dynamischen Zugriff @LineBreak
