@@ -636,8 +636,8 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Windows
   #PB_ListIcon_AlwaysShowSelection = 1 << 5
   CompilerIf #PB_Compiler_OS <> #PB_OS_Web
     #PB_ListIcon_ThreeState   = 1 << 6
-    #PB_ListIcon_NoHeaders    = 1 << 7
   CompilerEndIf
+  #PB_ListIcon_NoHeaders      = 1 << 7
 CompilerEndIf  
   
 
