@@ -1162,15 +1162,15 @@
 
   XML$ = "<window name='test'>" +
          "  <vbox expand='item:3'>" +
-         "    <string name='name' text='Quel est votrenom svp ?' />" +
+         "    <string name='name' text='Quel est votrenom svp ?' flags='#PB_String_PlaceHolder' />" +
          "    <checkbox name='newsletter' text='Souscrire à la newsletter' />" +
          "    <editor name='comment' height='80' />" +
          "  </vbox>" +
          "</window>"
 
-  If OpenWindow(#Window, 0, 0, 320, 240, "XmlDialogGadget", #PB_Window_ScreenCentered | #PB_Window_SystemMenu | #PB_Window_SizeGadget)
+  If OpenWindow(#Window, 0, 0, 340, 240, "XmlDialogGadget", #PB_Window_ScreenCentered | #PB_Window_SystemMenu | #PB_Window_SizeGadget)
 
-    TextGadget(#PB_Any, 10, 10, 300, 20, "Cette fenêtre contient une boîte de dialogue définie en XML :")
+    TextGadget(#PB_Any, 10, 10, 320, 20, "Cette fenêtre contient une boîte de dialogue définie en XML :")
 
     If ParseXML(#Xml, XML$) And XMLStatus(#Xml) = #PB_XML_Success
 
