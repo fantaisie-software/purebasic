@@ -81,6 +81,17 @@ Procedure FD_Save(Filename$)
   MessageRequester(#ProductName$, Language("FileStuff","SaveError")+#NewLine+Filename$, #FLAG_Error)
 EndProcedure
 
+; Trim() only removes spaces, but the code of a form can be indented with tabs
+; https://www.purebasic.fr/english/viewtopic.php?t=90049
+Procedure.s OpenReadTrim(string.s)
+  Repeat
+    previous.s = string
+    string = Trim(Trim(string), #TAB$)
+  Until string = previous
+  
+  ProcedureReturn string
+EndProcedure
+
 Procedure OpenReadNextParam(line.s,pos,includeequal = 0)
   If includeequal
     pos = FindString(line,"=",pos)
@@ -167,7 +178,7 @@ Procedure OpenReadGadgetParams(line.s)
   
   ; only treat as "var = Proc(...)" if '=' is before '('
   If pbany And pbany < start
-    FormWindows()\FormGadgets()\variable = Trim(Left(line,pbany - 1))
+    FormWindows()\FormGadgets()\variable = OpenReadTrim(Left(line,pbany - 1))
     FormWindows()\FormGadgets()\pbany = 1
     start = OpenReadNextParam(line,start) + 1
   Else
@@ -715,11 +726,11 @@ Procedure FD_Open(file.s,update = 0)
 
     Repeat
       If update
-        line.s = Trim(StringField(content, line_num, #LF$))
+        line.s = OpenReadTrim(StringField(content, line_num, #LF$))
         line_num + 1
         
       Else
-        line.s = Trim(ReadString(handle))
+        line.s = OpenReadTrim(ReadString(handle))
       EndIf
       
       If update
@@ -1219,7 +1230,7 @@ Procedure FD_Open(file.s,update = 0)
 
         ; only treat as "var = OpenWindow(...)" if '=' is before '(' (the caption can contain a '=')
         If pbany And pbany < start
-          FormWindows()\variable = Trim(Left(line,pbany - 1))
+          FormWindows()\variable = OpenReadTrim(Left(line,pbany - 1))
           FormWindows()\pbany = 1
           start = FindString(line,",",start) + 1
           
