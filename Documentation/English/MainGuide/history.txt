@@ -1,6 +1,6 @@
 ﻿@Title History
 
-@Section 2nd December 2026 : Version 6.50
+@Section 4th December 2026 : Version 6.50
 
 - @Green "Added": Brand new cross-platform help viewer, integrated into the IDE (big thanks to Pf Shadoko) ! @LineBreak
 - @Green "Added": Per monitor auto DPI scaling for Windows 10+ windows and gadgets ! @LineBreak
@@ -17,7 +17,7 @@
 - @Green "Added": EncodeSound() and SaveSound() to save sounds using native plugins @LineBreak
 - @Green "Added": UseMP3SoundDecoder() to enable MP3 loading and saving @LineBreak
 - @Green "Added": UseOpusSoundDecoder() to enable Opus loading and saving @LineBreak
-- @Green "Added": DisableGadgetRedraw() for faster item insertion in ListIconGadget(), ListViewGadget(), and ComboBoxGadget() (mainly for Windows) @LineBreak
+- @Green "Added": DisableGadgetRedraw() for faster item insertion in ListIconGadget(), ListViewGadget(), TreeGadget() and ComboBoxGadget() (mainly for Windows) @LineBreak
 - @Green "Added": Resize mode for DrawImage() to have raw or smooth resize @LineBreak
 - @Green "Added": SpriteVectorOutput() and TextureVectorOutput() @LineBreak
 - @Green "Added": #PB_Texture_Overwrite flag support for SpriteOutput(), TextureOutput(), SpriteVectorOutput(), and TextureVectorOutput() for faster dynamic access @LineBreak

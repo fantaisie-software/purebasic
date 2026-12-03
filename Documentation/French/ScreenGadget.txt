@@ -2166,7 +2166,11 @@
   Le titre de la fenêtre.
   
 @OptionalParameter "Options"
-  Non supporté.
+@FixedFont 
+  @#PB_ScreenWindow_BorderLess : Fenêtre sans bordure
+  @#PB_ScreenWindow_Invisible  : Fenêtre invisible
+  @#PB_ScreenWindow_SizeGadget : Fenêtre redimensionnable
+@EndFixedFont 
   
 @ReturnValue
   Renvoie une valeur non nulle si la fenêtre est ouverte dans l'@Link "Screen/OpenScreen" "écran" 
