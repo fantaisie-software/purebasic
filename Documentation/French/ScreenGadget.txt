@@ -2116,6 +2116,9 @@
 
 @NoReturnValue
 
+@SeeAlso
+  @@OpenScreenWindow
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -2166,6 +2169,7 @@
   Le titre de la fenêtre.
   
 @OptionalParameter "Options"
+  Peut être une combinaison des constantes suivantes (en utilisant '|') :
 @FixedFont 
   @#PB_ScreenWindow_BorderLess : Fenêtre sans bordure
   @#PB_ScreenWindow_Invisible  : Fenêtre invisible
@@ -2180,7 +2184,7 @@
   Tous les évènements possibles des fenêtres sont gérés par la commande @@ScreenWindowEvent.
  
 @SeeAlso
-  @@CloseScreenWindow, @@ScreenWindowEvent
+  @@CloseScreenWindow, @@ScreenWindowEvent, @@HideScreenWindow
 
 @SupportedOS
 
