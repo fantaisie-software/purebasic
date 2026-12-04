@@ -315,6 +315,7 @@
   @@PdfVectorOutput    : Un fichier PDF
   @@SvgVectorOutput    : Un fichier SVG
   @@SpriteVectorOutput : Un sprite (voir @@CreateSprite)
+  @@TextureVectorOutput: Une texture (voir @@CreateTexture)
 @EndFixedFont
 
 @ReturnValue
