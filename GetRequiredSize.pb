@@ -17,7 +17,7 @@
 ;
 
 ; Also in Common.pb, repeated here for the standalone debugger
-CompilerIf Defined(Max, #PB_Procedure) = 0
+CompilerIf Defined(Max, #PB_Procedure) = 0 And #PB_Compiler_Version < 660 ; a command since 6.60
   Procedure Max(a, b)
     If a > b
       ProcedureReturn a

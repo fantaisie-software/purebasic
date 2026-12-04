@@ -2940,7 +2940,7 @@ Global BlockSelectionUpdated
 
 ; useful mini procedures
 
-CompilerIf Defined(Max, #PB_Procedure) = 0
+CompilerIf Defined(Max, #PB_Procedure) = 0 And #PB_Compiler_Version < 660 ; a command since 6.60
   Procedure Max(a, b)
     If a > b
       ProcedureReturn a
@@ -2950,7 +2950,7 @@ CompilerIf Defined(Max, #PB_Procedure) = 0
   EndProcedure
 CompilerEndIf
 
-CompilerIf Defined(Min, #PB_Procedure) = 0
+CompilerIf Defined(Min, #PB_Procedure) = 0 And #PB_Compiler_Version < 660 ; a command since 6.60
   Procedure Min(a, b)
     If a < b
       ProcedureReturn a
