@@ -682,6 +682,58 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function Resultat = TextureVectorOutput(#Texture [, Options])
+
+@Description
+  Renvoie l'identifiant de sortie de la texture sur laquelle effectuer des opérations de dessin vectoriel 2D
+  (@LibraryLink "vectordrawing").
+  Le dessin est réalisé dans une mémoire tampon intermédiaire, puis recopié sur la texture par @@StopVectorDrawing.
+
+@Parameter "#Texture"
+  La texture sur laquelle dessiner.
+
+@OptionalParameter "Options"
+  Spécifie l'unité de mesure des distances sur le dessin. L'unité par défaut pour les textures est @#PB_Unit_Pixel.
+@FixedFont
+  @#PB_Unit_Pixel      : Les valeurs sont mesurées en pixels.
+  @#PB_Unit_Point      : Les valeurs sont mesurées en points (1/72 pouce).
+  @#PB_Unit_Inch       : Les valeurs sont mesurées en pouces.
+  @#PB_Unit_Millimeter : Les valeurs sont mesurées en millimètres.
+@EndFixedFont
+  Peut être combiné avec l'option suivante à l'aide de l'opérateur OU binaire "|" :
+@FixedFont
+  @#PB_Texture_Overwrite : Le contenu précédent de la texture n'est pas relu depuis la carte graphique ; le dessin commence
+                          sur une sortie entièrement transparente. Plus rapide lorsque la texture entière est redessinée.
+@EndFixedFont
+
+@ReturnValue
+  Renvoie l'ID de sortie ou zéro si le dessin est impossible. Cette valeur doit être passée directement à la fonction
+  @@StartVectorDrawing pour démarrer l'opération de dessin. Elle est valide pour une seule opération de dessin
+  et ne peut pas être réutilisée.
+
+@Remarks
+  Les textures créées avec @@CreateRenderTexture ne sont pas prises en charge.
+@LineBreak
+@LineBreak
+  Cette commande n'est pas prise en charge sous Linux avec le sous-système Qt (elle renvoie zéro).
+
+@Example
+@Code
+  If StartVectorDrawing(TextureVectorOutput(#Texture, #PB_Texture_Overwrite))
+    AddPathCircle(128, 128, 100)
+    VectorSourceColor(RGBA(255, 128, 0, 255))
+    FillPath()
+    StopVectorDrawing()
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@StartVectorDrawing, @@TextureOutput, @@CreateTexture
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function Resultat = TextureWidth(#Texture)
 
 @Description
