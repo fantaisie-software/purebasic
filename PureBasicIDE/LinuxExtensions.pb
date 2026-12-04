@@ -28,6 +28,8 @@ CompilerIf #CompileLinux
   CompilerIf #CompileLinuxGtk
     ImportC ""
       gtk_widget_get_window_(window) As "gtk_widget_get_window" ; Gtk 2.14 or newer
+      gdk_x11_get_server_time.l(*GdkWindow)
+      gdk_x11_window_set_user_time(*GdkWindow, timestamp.l)
     EndImport
   CompilerEndIf
   

@@ -308,6 +308,15 @@ EndProcedure
 
 Procedure OpenDebugWindow(*Debugger.DebuggerData, ActivateWindow)
   
+  CompilerIf #CompileLinuxGtk
+    ; If the user clicked elsewhere (another program, a title bar) since the last input GTK knows about, GNOME
+    ; displays a '"Debug Output" is ready' notification. The window is shown without the focus, so use the current time
+    ;
+    gtk_widget_realize_(WindowID(*Debugger\Windows[#DEBUGGER_WINDOW_Debug]))
+    *GdkWindow = gtk_widget_get_window_(WindowID(*Debugger\Windows[#DEBUGGER_WINDOW_Debug]))
+    gdk_x11_window_set_user_time(*GdkWindow, gdk_x11_get_server_time(*GdkWindow))
+  CompilerEndIf
+  
   HideWindow(*Debugger\Windows[#DEBUGGER_WINDOW_Debug], 0, #PB_Window_NoActivate)  ; Don't steal the focus from the main app
   EnsureWindowOnDesktop(*Debugger\Windows[#DEBUGGER_WINDOW_Debug])
   
