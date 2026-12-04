@@ -38,7 +38,7 @@ EndStructure
 
 ; Settings here are also in Global variables because they are needed elsewhere
 
-Procedure WebView_Callback(JsonParameters$)
+Procedure WebView_ProcessMessage(JsonParameters$)
   Debug JsonParameters$
   
   ; The callback always returns an array of parameters. In our case, we always have only one parameter, with a specific object
@@ -177,6 +177,34 @@ Procedure WebView_Callback(JsonParameters$)
       DebugOutput_DebuggerEvent(*WebViewDebugger)
      
   EndSelect
+  
+EndProcedure
+
+
+; Processing a message can process events (CloseWindow(), activating a window, a requester...), which
+; calls this callback again before the previous message is done. On Linux, a 'Debug' received while
+; #COMMAND_Init was closing the previous debug window was added to its destroyed gadget and crashed the IDE.
+; So the messages are queued, and processed one after the other, in order.
+;
+Procedure WebView_Callback(JsonParameters$)
+  Static NewList Messages.s()
+  Static IsProcessing
+  
+  LastElement(Messages())
+  AddElement(Messages())
+  Messages() = JsonParameters$
+  
+  If IsProcessing = #False
+    IsProcessing = #True
+    
+    While FirstElement(Messages())
+      Message$ = Messages()
+      DeleteElement(Messages())
+      WebView_ProcessMessage(Message$)
+    Wend
+    
+    IsProcessing = #False
+  EndIf
   
   ProcedureReturn UTF8("")
 EndProcedure
