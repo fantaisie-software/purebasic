@@ -34,11 +34,16 @@ Structure WebViewControlDebugOutputParameter Extends WebViewBaseParameter
   filename.s
 EndStructure
 
+Structure WebViewMessage
+  JsonParameters$
+  TimeStamp.i
+EndStructure
+
 
 
 ; Settings here are also in Global variables because they are needed elsewhere
 
-Procedure WebView_ProcessMessage(JsonParameters$)
+Procedure WebView_ProcessMessage(JsonParameters$, TimeStamp)
   Debug JsonParameters$
   
   ; The callback always returns an array of parameters. In our case, we always have only one parameter, with a specific object
@@ -55,7 +60,7 @@ Procedure WebView_ProcessMessage(JsonParameters$)
   
   ; Update the debugger structure
   *WebViewDebugger\Command\Command = BaseParameter\command
-  *WebViewDebugger\Command\TimeStamp = Date()
+  *WebViewDebugger\Command\TimeStamp = TimeStamp
     
   Select BaseParameter\command
       
@@ -151,8 +156,8 @@ Procedure WebView_ProcessMessage(JsonParameters$)
       UpdateDebugOutputWindow(*WebViewDebugger)
       
       ; show the debug window if needed.
-      ; Warning it needs to be the very last command of the 'Debug' block or the callback can recurse of HideWindow() and the message will be displayed out of order: https://forums.spiderbasic.com/viewtopic.php?t=2675
-      ; It looks like activating a window process some event and the WebView callback is called again.
+      ; Activating a window processes some events, so the WebView callback can be called again here. The queue in
+      ; WebView_Callback() keeps the messages in order: https://forums.spiderbasic.com/viewtopic.php?t=2675
       ;
       If *WebViewDebugger\OutputFirstVisible
         OpenDebugWindow(*WebViewDebugger, #True)
@@ -168,7 +173,7 @@ Procedure WebView_ProcessMessage(JsonParameters$)
       
       *WebViewDebugger\Command\Value1 = ControlDebugOutputParameter\value
       
-      ; Use a dynamic allocated memory for 'CommandData' as it could be automatically freed
+      ; Use a dynamic allocated memory for 'CommandData' as it is freed below
       *WebViewDebugger\CommandData = AllocateMemory((Len(ControlDebugOutputParameter\filename)+1)*SizeOf(Character))
       PokeS(*WebViewDebugger\CommandData, ControlDebugOutputParameter\filename)
       
@@ -177,6 +182,13 @@ Procedure WebView_ProcessMessage(JsonParameters$)
       DebugOutput_DebuggerEvent(*WebViewDebugger)
      
   EndSelect
+  
+  ; There is no 'Communication' object, so Debugger_ProcessIncomingCommands() doesn't free it
+  ;
+  If *WebViewDebugger\CommandData
+    FreeMemory(*WebViewDebugger\CommandData)
+    *WebViewDebugger\CommandData = 0
+  EndIf
   
 EndProcedure
 
@@ -187,20 +199,21 @@ EndProcedure
 ; So the messages are queued, and processed one after the other, in order.
 ;
 Procedure WebView_Callback(JsonParameters$)
-  Static NewList Messages.s()
+  Static NewList Messages.WebViewMessage()
   Static IsProcessing
   
   LastElement(Messages())
   AddElement(Messages())
-  Messages() = JsonParameters$
+  Messages()\JsonParameters$ = JsonParameters$
+  Messages()\TimeStamp       = Date() ; when the message arrived, as it can wait in the queue
   
   If IsProcessing = #False
     IsProcessing = #True
     
     While FirstElement(Messages())
-      Message$ = Messages()
+      Message.WebViewMessage = Messages()
       DeleteElement(Messages())
-      WebView_ProcessMessage(Message$)
+      WebView_ProcessMessage(Message\JsonParameters$, Message\TimeStamp)
     Wend
     
     IsProcessing = #False

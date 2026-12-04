@@ -1799,7 +1799,11 @@ Procedure Debugger_ProcessShortcuts(EventWindowID, EventID)
               Debugger_StepOver(@RunningDebuggers())
               
             Case #MENU_Debugger_Kill
-              Debugger_Kill(@RunningDebuggers())
+              CompilerIf #SpiderBasic
+                SetWebViewUrl("") ; Like #MENU_Kill: stops the JS program. The debugger has to stay, as the WebView callback uses it
+              CompilerElse
+                Debugger_Kill(@RunningDebuggers())
+              CompilerEndIf
               
             Case #MENU_Debugger_DebugOutput
               OpenDebugWindow(@RunningDebuggers(), #True)
