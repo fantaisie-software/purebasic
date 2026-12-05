@@ -317,11 +317,13 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
     AddTools_SetEnvVar(EnvVars(), "Language", CurrentLanguage$)
     
     FileList$ = ""
+    EditorList$ = ""
     current = ListIndex(FileList()) ; does not need to be *ActiveSource!
     ForEach FileList()
       If @FileList() <> *ProjectInfo
         If FileList()\FileName$ <> ""
           FileList$ + FileList()\FileName$ + Chr(10)
+          EditorList$ + Str(GadgetID(FileList()\EditorGadget)) + Chr(10)
         EndIf
       EndIf
     Next FileList()
@@ -330,9 +332,11 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
     If Right(FileList$, 1) = Chr(10)
       FileList$ = Left(FileList$, Len(FileList$)-1)
     EndIf
+    If Right(EditorList$, 1) = Chr(10)
+      EditorList$ = Left(EditorList$, Len(EditorList$)-1)
+    EndIf    
     AddTools_SetEnvVar(EnvVars(), "FileList", FileList$)
-    
-    
+    AddTools_SetEnvVar(EnvVars(), "EditorList", EditorList$)
     
     If Trim(ToolsList()\WorkingDir$) = "" ; no working dir set, lets use the current source path
       If *Target = 0
