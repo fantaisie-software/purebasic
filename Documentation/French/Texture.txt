@@ -641,10 +641,10 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Resultat = TextureOutput(#Texturee [, Options])
+@Function Resultat = TextureOutput(#Texture [, Options])
 
 @Description
-  Renvoie le numéro d'une texture.
+  Renvoie l'identifiant d'une texture nécessaire à la bibliothèque  @LibraryLink "2ddrawing" "2DDrawing". 
 
 @Parameter "#Texture"
   La texture à utiliser.
@@ -685,9 +685,7 @@
 @Function Resultat = TextureVectorOutput(#Texture [, Options])
 
 @Description
-  Renvoie l'identifiant de sortie de la texture sur laquelle effectuer des opérations de dessin vectoriel 2D
-  (@LibraryLink "vectordrawing").
-  Le dessin est réalisé dans une mémoire tampon intermédiaire, puis recopié sur la texture par @@StopVectorDrawing.
+  Renvoie l'identifiant d'une texture nécessaire à la bibliothèque @LibraryLink "vectordrawing" "VectorDrawing".
 
 @Parameter "#Texture"
   La texture sur laquelle dessiner.
@@ -712,6 +710,9 @@
   et ne peut pas être réutilisée.
 
 @Remarks
+  Le dessin est réalisé dans une mémoire tampon intermédiaire, puis recopié sur la texture par @@StopVectorDrawing.
+@LineBreak
+@LineBreak
   Les textures créées avec @@CreateRenderTexture ne sont pas prises en charge.
 @LineBreak
 @LineBreak
