@@ -18,7 +18,7 @@ DataSection
   BasicFunctionConstants:
   
   ;- A
-  Data$ "Add3DArchive,2,#PB_3DArchive_FileSystem,#PB_3DArchive_Zip"
+  Data$ "Add3DArchive,2,#PB_3DArchive_FileSystem,#PB_3DArchive_Zip,#PB_3DArchive_Recursive"
   Data$ "AddDate,2,#PB_Date_Year,#PB_Date_Month,#PB_Date_Week,#PB_Date_Day,#PB_Date_Hour,#PB_Date_Minute,#PB_Date_Second"
   Data$ "AddGadgetColumn,3,#PB_Explorer_Name,#PB_Explorer_Size,#PB_Explorer_Type,#PB_Explorer_Attributes,#PB_Explorer_Created,#PB_Explorer_Modified,#PB_Explorer_Accessed"
   Data$ "AddGadgetItem,5,#PB_Window_SystemMenu,#PB_Window_MinimizeGadget,#PB_Window_MaximizeGadget,#PB_Window_SizeGadget,#PB_Window_Invisible,#PB_Window_TitleBar,#PB_Window_Tool,#PB_Window_Maximize,#PB_Window_Minimize,#PB_Window_NoGadgets,#PB_Window_NoActivate"
@@ -382,7 +382,7 @@ DataSection
   Data$ "GetSoundPosition,2,#PB_Sound_Frame,#PB_Sound_Millisecond"
   Data$ "GetURLPart,2,#PB_URL_Protocol,#PB_URL_Site,#PB_URL_Port,#PB_URL_Parameters,#PB_URL_Path,#PB_URL_User,#PB_URL_Password"
   Data$ "GetUserDirectory,1,#PB_Directory_Desktop,#PB_Directory_Downloads,#PB_Directory_Documents,#PB_Directory_Videos,#PB_Directory_Musics,#PB_Directory_Pictures,#PB_Directory_Public,#PB_Directory_ProgramData,#PB_Directory_AllUserData,#PB_Directory_Programs"
-  Data$ "GetVehicleAttribute,2,#PB_Vehicle_Friction,#PB_Vehicle_MaxSuspensionForce,#PB_Vehicle_SuspensionStiffness,#PB_Vehicle_MaxSuspensionCompression,#PB_Vehicle_MaxSuspensionLength,#PB_Vehicle_WheelDampingCompression,#PB_Vehicle_WheelDampingRelaxation,#PB_Vehicle_RollInfluence,#PB_Vehicle_IsInContact,#PB_Vehicle_CurrentSpeedKmHour,#PB_Vehicle_ContactPointX,#PB_Vehicle_ContactPointY,#PB_Vehicle_ContactPointZ,#PB_Vehicle_ContactPointNormalX,#PB_Vehicle_ContactPointNormalY,#PB_Vehicle_ContactPointNormalZ,#PB_Vehicle_ForwardVectorX,#PB_Vehicle_ForwardVectorY,#PB_Vehicle_ForwardVectorZ"
+  Data$ "GetVehicleAttribute,2,#PB_Vehicle_Friction,#PB_Vehicle_MaxSuspensionForce,#PB_Vehicle_SuspensionStiffness,#PB_Vehicle_MaxSuspensionCompression,#PB_Vehicle_MaxSuspensionLength,#PB_Vehicle_WheelDampingCompression,#PB_Vehicle_WheelDampingRelaxation,#PB_Vehicle_RollInfluence,#PB_Vehicle_IsInContact,#PB_Vehicle_CurrentSpeed,#PB_Vehicle_ContactPointX,#PB_Vehicle_ContactPointY,#PB_Vehicle_ContactPointZ,#PB_Vehicle_ContactPointNormalX,#PB_Vehicle_ContactPointNormalY,#PB_Vehicle_ContactPointNormalZ,#PB_Vehicle_ForwardVectorX,#PB_Vehicle_ForwardVectorY,#PB_Vehicle_ForwardVectorZ,#PB_Vehicle_Skid,#PB_Vehicle_SuspensionLength"
   Data$ "GrabImage,2,#PB_Any"
   Data$ "GrabSprite,1,#PB_Any"
   Data$ "GrabSprite,6,#PB_Sprite_PixelCollision,#PB_Sprite_AlphaBlending"
@@ -463,7 +463,7 @@ DataSection
   Data$ "LoadSound,1,#PB_Any"
   Data$ "LoadSound,3,#PB_Sound_Streaming"
   Data$ "LoadSound3D,1,#PB_Any"
-  Data$ "LoadSound3D,3,#PB_Sound_Streaming"
+  Data$ "LoadSound3D,3,#PB_Sound3D_Streaming,#PB_Sound3D_IgnorePosition"
   Data$ "LoadSprite,1,#PB_Any"
   Data$ "LoadSprite,3,#PB_Sprite_PixelCollision,#PB_Sprite_AlphaBlending"
   Data$ "LoadTexture,1,#PB_Any"
