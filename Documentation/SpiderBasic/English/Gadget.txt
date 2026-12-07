@@ -1188,7 +1188,8 @@
 @FixedFont
   @#PB_Editor_ReadOnly: the user cannot edit the text in the gadget.
   @#PB_Editor_WordWrap: the lines too long to be displayed will be wrapped still displayed completely
-@EndFixedFont  
+  @#PB_Editor_Centered: the text is centered in the gadget
+@EndFixedFont
 
 @ReturnValue
   Returns nonzero on success and zero on failure. If @#PB_Any was used as the #Gadget parameter
