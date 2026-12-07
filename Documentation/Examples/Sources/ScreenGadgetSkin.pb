@@ -58,10 +58,3 @@ Repeat
   RenderScreenGadgets()
   FlipBuffers()
 Until KeyboardReleased(#PB_Key_Escape) Or MouseButton(3)
-
-; IDE Options = PureBasic 6.50 beta 7 (Windows - x64)
-; CursorPosition = 34
-; FirstLine = 7
-; Folding = -
-; EnableXP
-; DPIAware
