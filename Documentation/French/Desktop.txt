@@ -108,16 +108,16 @@ possibilité d'utiliser plusieurs écrans
 @NoParameters
 
 @ReturnValue
-  Renvoie le facteur de résolution DPI du bureau sur l'axe 'x'.@LineBreak 
-  Si la valeur est '1', aucun facteur DPI n'a été appliqué sur l'axe 'x'.@LineBreak
-  Si la valeur est '1.25', un facteur de 125% a été appliqué sur l'axe 'x'.
+  Renvoie le facteur de résolution DPI du bureau sur l'axe X.@LineBreak 
+  Si la valeur est 1, aucun facteur DPI n'a été appliqué sur l'axe X.@LineBreak
+  Si la valeur est 1.25, un facteur de 125% a été appliqué sur l'axe X.
    
 @Remarks
   L'application doit être compilée avec le commutateur @ReferenceLink "ide_compiler" "'DPI'" 
-  pour que cette commande renvoie le facteur de résolution DPI réel. Sinon, le résultat sera toujours '1'.
+  pour que cette commande renvoie le facteur de résolution DPI réel. Sinon, le résultat sera toujours 1.
   @LineBreak
   Sous Linux (GTK3), le facteur est toujours un entier, car GTK ne prend en charge que la mise à l'échelle 
-  entière : Avec une mise à l'échelle de bureau de 150 %, il renvoie '2'.
+  entière : Avec une mise à l'échelle de bureau de 150 %, il renvoie 2.
   
 @Example
 @Code
@@ -139,16 +139,16 @@ possibilité d'utiliser plusieurs écrans
 @NoParameters
 
 @ReturnValue
-  Renvoie le facteur de résolution DPI du bureau sur l'axe 'y'.@LineBreak 
-  Si la valeur est '1', aucun facteur DPI n'a été appliqué sur l'axe 'y'.@LineBreak
-  Si la valeur est '1.25', un facteur de 125% a été appliqué sur l'axe 'y'.
+  Renvoie le facteur de résolution DPI du bureau sur l'axe Y.@LineBreak 
+  Si la valeur est 1, aucun facteur DPI n'a été appliqué sur l'axe Y.@LineBreak
+  Si la valeur est 1.25, un facteur de 125% a été appliqué sur l'axe Y.
    
 @Remarks
   L'application doit être compilée avec le commutateur @ReferenceLink "ide_compiler" "'DPI'" 
-  pour que cette commande renvoie le facteur de résolution DPI réel. Sinon, le résultat sera toujours '1'.
+  pour que cette commande renvoie le facteur de résolution DPI réel. Sinon, le résultat sera toujours 1.
   @LineBreak
   Sous Linux (GTK3), le facteur est toujours un entier, car GTK ne prend en charge que la mise à l'échelle 
-  entière : Avec une mise à l'échelle de bureau de 150 %, il renvoie '2'.
+  entière : Avec une mise à l'échelle de bureau de 150 %, il renvoie 2.
  
 @Example
 @Code
@@ -171,7 +171,7 @@ possibilité d'utiliser plusieurs écrans
   La valeur avec un DPI de 1.
 
 @ReturnValue
-  Renvoie la valeur mise à l'échelle en fonction de l'affichage actuel du DPI sur l'axe 'x'.@LineBreak 
+  Renvoie la valeur mise à l'échelle en fonction de l'affichage actuel du DPI sur l'axe X.@LineBreak 
   Par exemple, sur un affichage avec une résolution de 125%, une valeur de 100 correspond à 125.
   
 @Remarks
@@ -204,7 +204,7 @@ possibilité d'utiliser plusieurs écrans
   La valeur avec un DPI de 1.
 
 @ReturnValue
-  Renvoie la valeur mise à l'échelle en fonction de l'affichage actuel du DPI sur l'axe 'y'.@LineBreak 
+  Renvoie la valeur mise à l'échelle en fonction de l'affichage actuel du DPI sur l'axe Y.@LineBreak 
   Par exemple, sur un affichage avec une résolution de 125%, une valeur de 100 correspond à 125.
   
 @Remarks
@@ -237,7 +237,7 @@ possibilité d'utiliser plusieurs écrans
   La valeur avec le DPI en cours.
 
 @ReturnValue
-  Renvoie la valeur non mise à l'échelle en fonction du DPI actuel sur l'axe 'x'.@LineBreak 
+  Renvoie la valeur non mise à l'échelle en fonction du DPI actuel sur l'axe X.@LineBreak 
   Par exemple, sur un affichage avec une résolution de 125%, une valeur de 125 correspond à 100.
   
 @Remarks
@@ -246,7 +246,7 @@ possibilité d'utiliser plusieurs écrans
 @LineBreak
   L'application doit être compilée avec le commutateur @ReferenceLink "ide_compiler" "'DPI'" pour que cette commande 
   renvoie la valeur redimensionnée. Sinon, le résultat sera toujours le même que celui 
-  du paramètre "Valeur".
+  du paramètre 'Valeur'.
 
 @Example
 @Code
@@ -269,7 +269,7 @@ possibilité d'utiliser plusieurs écrans
   La valeur avec le DPI en cours.
 
 @ReturnValue
-  Renvoie la valeur non mise à l'échelle en fonction du DPI actuel sur l'axe 'y'.@LineBreak 
+  Renvoie la valeur non mise à l'échelle en fonction du DPI actuel sur l'axe Y.@LineBreak 
   Par exemple, sur un affichage avec une résolution de 125%, une valeur de 125 correspond à 100.
   
 @Remarks
@@ -278,7 +278,7 @@ possibilité d'utiliser plusieurs écrans
 @LineBreak
   L'application doit être compilée avec le commutateur @ReferenceLink "ide_compiler" "'DPI'" pour que cette commande 
   renvoie la valeur redimensionnée. Sinon, le résultat sera toujours le même que celui 
-  du paramètre "Valeur".
+  du paramètre 'Valeur'.
 
 @Example
 @Code
@@ -378,7 +378,7 @@ possibilité d'utiliser plusieurs écrans
 @Function Resultat = DesktopX(#Bureau)
 
 @Description
-  Renvoie la position 'X' d'un bureau. 
+  Renvoie la position en X d'un bureau. 
   
 @Parameter "#Bureau"
   Le numéro du bureau à tester.
@@ -387,7 +387,7 @@ possibilité d'utiliser plusieurs écrans
   Le bureau principal a toujours la valeur 0.
   
 @ReturnValue
-  Renvoie la position 'X' en pixels, à partir 
+  Renvoie la position X en pixels, à partir 
   du coin supérieur gauche du bureau.
 @LineBreak
 @LineBreak
@@ -419,7 +419,7 @@ possibilité d'utiliser plusieurs écrans
 @Function Resultat = DesktopY(#Bureau)
 
 @Description
-  Renvoie la position 'Y' d'un bureau. 
+  Renvoie la position en Y d'un bureau. 
   
 
 @Parameter "#Bureau"
@@ -429,7 +429,7 @@ possibilité d'utiliser plusieurs écrans
   Le bureau principal a toujours la valeur 0.
   
 @ReturnValue
-  Renvoie la position 'Y' en pixels, à partir 
+  Renvoie la position Y en pixels, à partir 
   du coin supérieur gauche du bureau.
 @LineBreak
 @LineBreak

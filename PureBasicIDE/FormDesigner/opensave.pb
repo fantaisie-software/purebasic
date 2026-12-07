@@ -81,6 +81,17 @@ Procedure FD_Save(Filename$)
   MessageRequester(#ProductName$, Language("FileStuff","SaveError")+#NewLine+Filename$, #FLAG_Error)
 EndProcedure
 
+; Trim() only removes spaces, but the code of a form can be indented with tabs
+; https://www.purebasic.fr/english/viewtopic.php?t=90049
+Procedure.s OpenReadTrim(string.s)
+  Repeat
+    previous.s = string
+    string = Trim(Trim(string), #TAB$)
+  Until string = previous
+  
+  ProcedureReturn string
+EndProcedure
+
 Procedure OpenReadNextParam(line.s,pos,includeequal = 0)
   If includeequal
     pos = FindString(line,"=",pos)
@@ -167,19 +178,19 @@ Procedure OpenReadGadgetParams(line.s)
   
   ; only treat as "var = Proc(...)" if '=' is before '('
   If pbany And pbany < start
-    FormWindows()\FormGadgets()\variable = Trim(Left(line,pbany - 1))
+    FormWindows()\FormGadgets()\variable = OpenReadTrim(Left(line,pbany - 1))
     FormWindows()\FormGadgets()\pbany = 1
     start = OpenReadNextParam(line,start) + 1
   Else
     startnext = OpenReadNextParam(line,start)
     
-    tmp.s = Trim(Mid(line, start, startnext - start)) ; e.g. "#ID13310" or "#ID13310=13310"
+    tmp.s = OpenReadTrim(Mid(line, start, startnext - start)) ; e.g. "#ID13310" or "#ID13310=13310"
     tmp = Right(tmp, Len(tmp) - 1)                    ; remove '#'
     
     eq = FindString(tmp, "=")
     If eq
-      FormWindows()\FormGadgets()\variable   = Trim(Left(tmp, eq - 1))
-      FormWindows()\FormGadgets()\explicitId = Val(Trim(Mid(tmp, eq + 1)))
+      FormWindows()\FormGadgets()\variable   = OpenReadTrim(Left(tmp, eq - 1))
+      FormWindows()\FormGadgets()\explicitId = Val(OpenReadTrim(Mid(tmp, eq + 1)))
     Else
       FormWindows()\FormGadgets()\variable = tmp
     EndIf
@@ -625,7 +636,7 @@ Procedure.s OpenReadProcName(line.s)
     start = equal + 1
   EndIf
   
-  proc.s = Trim(Mid(line,start,pos - start))
+  proc.s = OpenReadTrim(Mid(line,start,pos - start))
   
   ProcedureReturn proc
 EndProcedure
@@ -715,11 +726,11 @@ Procedure FD_Open(file.s,update = 0)
 
     Repeat
       If update
-        line.s = Trim(StringField(content, line_num, #LF$))
+        line.s = OpenReadTrim(StringField(content, line_num, #LF$))
         line_num + 1
         
       Else
-        line.s = Trim(ReadString(handle))
+        line.s = OpenReadTrim(ReadString(handle))
       EndIf
       
       If update
@@ -794,11 +805,11 @@ Procedure FD_Open(file.s,update = 0)
         ; Parse only gadget and window enum lines, ignore others
         If enumMode > 0
           If Left(line, 1) = "#"
-            tmp.s = Trim(Mid(line, 2)) ; remove leading '#'
+            tmp.s = OpenReadTrim(Mid(line, 2)) ; remove leading '#'
             eq = FindString(tmp, "=")
             If eq
-              name.s = Trim(Left(tmp, eq - 1))
-              enumVal.i = Val(Trim(Mid(tmp, eq + 1)))
+              name.s = OpenReadTrim(Left(tmp, eq - 1))
+              enumVal.i = Val(OpenReadTrim(Mid(tmp, eq + 1)))
               If name <> "" And enumVal <> 0
                 If enumMode = 1 
                   enumGadgetIds(name) = enumVal 
@@ -1219,13 +1230,13 @@ Procedure FD_Open(file.s,update = 0)
 
         ; only treat as "var = OpenWindow(...)" if '=' is before '(' (the caption can contain a '=')
         If pbany And pbany < start
-          FormWindows()\variable = Trim(Left(line,pbany - 1))
+          FormWindows()\variable = OpenReadTrim(Left(line,pbany - 1))
           FormWindows()\pbany = 1
           start = FindString(line,",",start) + 1
           
         Else
           startnext = OpenReadNextParam(line,start)
-          FormWindows()\variable = Trim(Mid(line,start,startnext-start))
+          FormWindows()\variable = OpenReadTrim(Mid(line,start,startnext-start))
           FormWindows()\variable = Right(FormWindows()\variable,Len(FormWindows()\variable) -1)
           FormWindows()\pbany = 0
           
@@ -1894,12 +1905,12 @@ Procedure FD_Open(file.s,update = 0)
         pbany = FindString(line, "=")
         start = FindString(line, "(") + 1
         If pbany And pbany < start ; the filename can contain a '='
-          OpenTempImg()\id = Trim(Left(line,pbany - 1))
+          OpenTempImg()\id = OpenReadTrim(Left(line,pbany - 1))
           start = FindString(line,",",start + 1) + 1
           OpenTempImg()\pbany = 1
         Else
           startnext = FindString(line,",",start + 1)
-          OpenTempImg()\id = Trim(Mid(line,start,startnext-start))
+          OpenTempImg()\id = OpenReadTrim(Mid(line,start,startnext-start))
           start = startnext + 1
         EndIf
         startnext = OpenReadNextParam(line,start)
@@ -1916,12 +1927,12 @@ Procedure FD_Open(file.s,update = 0)
         pbany = FindString(line, "=")
         start = FindString(line, "(") + 1
         If pbany And pbany < start
-          OpenTempImg()\id = Trim(Left(line,pbany - 1))
+          OpenTempImg()\id = OpenReadTrim(Left(line,pbany - 1))
           start = FindString(line,",",start + 1) + 1
           OpenTempImg()\pbany = 1
         Else
           startnext = FindString(line,",",start + 1)
-          OpenTempImg()\id = Trim(Mid(line,start,startnext-start))
+          OpenTempImg()\id = OpenReadTrim(Mid(line,start,startnext-start))
           start = startnext + 1
         EndIf
         startnext = OpenReadNextParam(line,start)

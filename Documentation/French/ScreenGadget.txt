@@ -2091,6 +2091,9 @@ Peut être une des valeurs suivantes:
 
 @NoReturnValue
 
+@SeeAlso
+  @@OpenScreenWindow
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -2140,7 +2143,12 @@ Peut être une des valeurs suivantes:
   Le titre de la fenêtre.
   
 @OptionalParameter "Options"
-  @#PB_Window_NoTitle : affiche une fenêtre sans barre de titre.
+  Peut être une combinaison des constantes suivantes (en utilisant '|') :
+@FixedFont 
+  @#PB_ScreenWindow_BorderLess : Fenêtre sans bordure
+  @#PB_ScreenWindow_Invisible  : Fenêtre invisible
+  @#PB_ScreenWindow_SizeGadget : Fenêtre redimensionnable
+@EndFixedFont 
   
 @ReturnValue
   Renvoie une valeur non nulle si la fenêtre est ouverte dans l'@Link "Screen/OpenScreen" "écran" 
@@ -2150,7 +2158,7 @@ Peut être une des valeurs suivantes:
   Tous les évènements possibles des fenêtres sont gérés par la commande @@ScreenWindowEvent.
  
 @SeeAlso
-  @@CloseScreenWindow, @@ScreenWindowEvent
+  @@CloseScreenWindow, @@ScreenWindowEvent, @@HideScreenWindow
 
 @SupportedOS
 

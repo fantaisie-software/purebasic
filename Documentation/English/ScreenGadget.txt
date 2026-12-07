@@ -1883,6 +1883,9 @@
 
 @NoReturnValue
 
+@SeeAlso
+  @@OpenScreenWindow
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -1928,13 +1931,18 @@
   decorations).
 
 @OptionalParameter "Flags"
-  Not supported yet.
+  This can be a combination (using '|') of the following constants:
+@FixedFont 
+  @#PB_ScreenWindow_BorderLess : Window without borders
+  @#PB_ScreenWindow_Invisible  : Invisible window
+  @#PB_ScreenWindow_SizeGadget : Resizable window
+@EndFixedFont 
 
 @ReturnValue
   Nonzero if the window has been successfully opened, zero otherwise.
 
 @SeeAlso
-  @@CloseScreenWindow, @@ScreenWindowEvent
+  @@CloseScreenWindow, @@ScreenWindowEvent, @@HideScreenWindow
 
 @SupportedOS
 

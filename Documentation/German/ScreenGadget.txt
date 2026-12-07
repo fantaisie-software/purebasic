@@ -2056,6 +2056,9 @@
 
 @NoReturnValue
 
+@SeeAlso
+  @@OpenScreenWindow
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -2108,18 +2111,18 @@
   Fensterdekorationen).
 
 @OptionalParameter "Flags"
-  Dies kann eine Kombination der folgenden Werte sein:
+  Dies kann eine Kombination (mittels '|') der folgenden Werte sein:
 @FixedFont
-  @#PB_ScreenWindow_SizeGadget : Fügt das Größenänderungs-Gadget zum Fenster hinzu.
-  @#PB_ScreenWindow_Invisible  : Erstellt ein Fenster, zeigt es aber nicht an.
   @#PB_ScreenWindow_BorderLess : Erstellt ein Fenster ohne jegliche Ränder.
+  @#PB_ScreenWindow_Invisible  : Erstellt ein Fenster, zeigt es aber nicht an.
+  @#PB_ScreenWindow_SizeGadget : Fügt das Größenänderungs-Gadget zum Fenster hinzu.
 @EndFixedFont
 
 @ReturnValue
   Ein Wert ungleich Null, wenn das Fenster erfolgreich geöffnet wurde, andernfalls Null.
   
 @SeeAlso
-  @@CloseScreenWindow, @@ScreenWindowEvent
+  @@CloseScreenWindow, @@ScreenWindowEvent, @@HideScreenWindow
 
 @SupportedOS
 

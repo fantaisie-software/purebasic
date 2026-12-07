@@ -714,7 +714,7 @@ Bouton à bascule: Option @#PB_Button_Toggle
   
   @#PB_Canvas_NoTabNavigation : Lors de l’utilisation de la touche TAB ou de la combinaison SHIFT+TAB dans le gadget, 
                         les touches seront interprétées comme des événements @#PB_EventType_KeyDown classiques, sans 
-						navigation entre les gadgets. L’option @#PB_Canvas_Keyboard est nécessaire à son fonctionnement.
+                        navigation entre les gadgets. L’option @#PB_Canvas_Keyboard est nécessaire à son fonctionnement.
 @EndFixedFont
   
 @LineBreak
@@ -2012,10 +2012,10 @@ EndIf
 @NoReturnValue
 
 @Remarks
-  Lorsqu'un grand nombre d'éléments sont ajoutés à un gadget tel que @@ListIconGadget, @@TreeGadget 
-  ou @@ListViewGadget, chaque insertion déclenche normalement un rafraîchissement, ce qui peut rendre 
-  la mise à jour lente et saccadée. Désactiver le rafraîchissement avant la mise à jour groupée, puis
-  le réactiver ensuite, permet d'effectuer un seul rafraîchissement une fois tous les éléments en place.
+  Lorsqu'un grand nombre d'éléments sont ajoutés à un gadget tel que @@ListIconGadget, @@TreeGadget,  
+  @@ComboBoxGadget ou @@ListViewGadget, chaque insertion déclenche normalement un rafraîchissement, 
+  ce qui peut rendre la mise à jour lente et saccadée. Désactiver le rafraîchissement avant la mise à 
+  jour groupée, puis le réactiver ensuite, permet d'effectuer un seul rafraîchissement une fois tous les éléments en place.
 @LineBreak
 @LineBreak
   Tout appel désactivant le rafraîchissement doit être suivi d'un appel le réactivant. 
@@ -2023,7 +2023,7 @@ EndIf
   La sélection et la position de défilement actuelles sont conservées pendant l'opération.
 @LineBreak
 @LineBreak 
-  Sous Linux, l'optimisation s'applique à @@ListIconGadget, @@ListViewGadget et @@TreeGadget. 
+  Sous Linux, l'optimisation s'applique à @@ListIconGadget, @@ListViewGadget, ComboBoxGadget() et @@TreeGadget. 
   Pour tout autre gadget, et sous macOS, le kit d'outils graphiques effectue déjà des opérations 
   de rendu par lots ; cette commande est donc sans effet et n'est fournie que pour assurer la 
   compatibilité du code source.
@@ -2075,6 +2075,7 @@ EndIf
   @#PB_Editor_ReadOnly      : Gadget en lecture seule.
   @#PB_Editor_WordWrap      : Retour à la ligne automatique.
   @#PB_Editor_TabNavigation : Lorsque vous utilisez TAB dans le gadget, il passera au gadget suivant au lieu d'insérer un caractère TAB.
+  @#PB_Editor_Centered      : Le texte est aligné au centre du gadget.
 @EndFixedFont
 
 @ReturnValue
