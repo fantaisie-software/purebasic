@@ -59,6 +59,7 @@
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_scrollareagadget.png"> <a href="../gadget/scrollareagadget.html"><u>ScrollAreaGadget</u></a></td>   
       </tr>
   <tr>
+    <td vAlign="center" nowrap><img src="../HelpPictures/vd_shortcutgadget.png"> <a href="../gadget/shortcutgadget.html"><u>ShortcutGadget</u></a></td>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_spingadget.png"> <a href="../gadget/spingadget.html"><u>SpinGadget</u></a></td>
       </tr>
   <tr>
@@ -1505,6 +1506,7 @@
   @#PB_GadgetType_Panel         : @@PanelGadget
   @#PB_GadgetType_ProgressBar   : @@ProgressBarGadget
   @#PB_GadgetType_ScrollArea    : @@ScrollAreaGadget
+  @#PB_GadgetType_Shortcut      : @@ShortcutGadget
   @#PB_GadgetType_Spin          : @@SpinGadget
   @#PB_GadgetType_Splitter      : @@SplitterGadget
   @#PB_GadgetType_String        : @@StringGadget
@@ -1811,6 +1813,8 @@
   - @@PanelGadget: returns the current panel index, -1 if no panel.
 @LineBreak
   - @@ProgressBarGadget: returns the current value of the ProgressBar.
+@LineBreak
+  - @@ShortcutGadget: returns the currently selected keyboard shortcut.
 @LineBreak
   - @@SpinGadget: returns the current value of the SpinGadget.
 @LineBreak
@@ -3419,6 +3423,8 @@
 @LineBreak
   - @@ProgressBarGadget: change progress bar value.
 @LineBreak
+  - @@ShortcutGadget: Change the current shortcut.
+@LineBreak
   - @@SpinGadget: change the current value.
 @LineBreak
   - @@SplitterGadget: change the current splitter position, in pixels.
@@ -3477,6 +3483,58 @@
 
 @SeeAlso
   @@GetGadgetText, @@GetGadgetItemText, @@SetGadgetItemText
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = ShortcutGadget(#Gadget, x, y, Width, Height, Shortcut)
+
+@Description
+  Creates a gadget for keyboard shortcut selection in the current GadgetList. The user can select it
+  and hold down a keyboard combination to select a new shortcut.
+
+@Parameter "#Gadget"
+  A number to identify the new gadget. @ReferenceLink "spiderbasic_objects" "#PB_Any" can
+  be used to auto-generate this number.
+
+@Parameter "x, y, Width, Height"
+  The position and dimensions of the new gadget.
+
+@Parameter "Shortcut"
+  The initial shortcut to display. The possible values are the same as in the
+  @@AddKeyboardShortcut function. A value of 0 can be used to
+  indicate that no shortcut is currently set.
+
+@ReturnValue
+  Returns nonzero on success and zero on failure. If @#PB_Any was used as the #Gadget parameter
+  then the return-value is the auto-generated gadget number on success.
+
+@Remarks
+  A 'mini help' can be added to this gadget using @@GadgetToolTip.
+@LineBreak
+@LineBreak
+  The Backspace key alone clears the gadget. A #PB_EventType_Change event is sent when the user releases the key
+  of the shortcut, and when the gadget is cleared. The keyboard shortcuts added to the window with
+  @@AddKeyboardShortcut are not triggered while the gadget has the focus.
+@LineBreak
+@LineBreak
+  The following functions can be used to act on a ShortcutGadget:
+@LineBreak
+@LineBreak
+ - @@GetGadgetState: Get the currently selected keyboard shortcut.
+@LineBreak
+ - @@SetGadgetState: Change the currently selected keyboard shortcut.
+
+@Example
+@Code
+  If OpenWindow(0, 0, 0, 240, 70, "ShortcutGadget", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    ShortcutGadget(0, 20, 20, 200, 25, #PB_Shortcut_Control | #PB_Shortcut_A)
+  EndIf
+@EndCode
+
+@Seealso
+  @@GetGadgetState, @@SetGadgetState, @@AddKeyboardShortcut
 
 @SupportedOS
 
