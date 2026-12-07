@@ -25,6 +25,7 @@
 
 @ExampleFile All ScreenGadget.pb
 @ExampleFile All ScreenGadgetMultipleWindow.pb
+@ExampleFile All ScreenGadgetSkin.pb
 
 @SupportedOS
 
@@ -35,6 +36,40 @@
 @Description
   Initializes the ScreenGadget library.
  
+@NoReturnValue
+  
+@Remarks  
+  Must be placed after @@OpenScreen / @@OpenWindowedScreen.
+
+@SupportedOS
+
+;------------------------------------------------------------------------------------
+
+@Function ScreenGadgetsOption(Option, Value)
+
+@Description
+  Sets the options of the screen gadgets.
+ 
+@Parameter "Option"
+  It can be one of the following values:
+@FixedFont
+  @#PB_ScreenGadgetsOption_Oncolor           : Highlight color when the mouse pointer is over a gadget.
+  @#PB_ScreenGadgetsOption_Selectioncolor    : Selection color (StringScreenGadget, EditorScreenGadget, ListViewScreenGadget, ComboBoxScreenGadget).
+  @#PB_ScreenGadgetsOption_Cursorcolor       : Text cursor color (StringScreenGadget, EditorScreenGadget).
+  @#PB_ScreenGadgetsOption_ControleMode      : 0: mouse, 1: joystick (moves the mouse pointer), 2: joystick (moves from gadget to gadget).
+  @#PB_ScreenGadgetsOption_TitleFrontColor   : Text color of the window titles.
+  @#PB_ScreenGadgetsOption_TitleBackColor    : Background color of the window titles.
+  @#PB_ScreenGadgetsOption_ButtonTextColor   : Text color of the button type gadgets (ButtonScreenGadget, ComboBoxScreenGadget, ...).
+  @#PB_ScreenGadgetsOption_StringTextColor   : Text color of the string type gadgets (StringScreenGadget, EditorScreenGadget, ...).
+  @#PB_ScreenGadgetsOption_DefaultIconsSize  : Size of the default icons. The default value is 1.0.
+  @#PB_ScreenGadgetsOption_DefaultIconColor1 : Color 1 of the default icons.
+  @#PB_ScreenGadgetsOption_DefaultIconColor2 : Color 2 of the default icons.
+  @#PB_ScreenGadgetsOption_DefaultIconColor3 : Color 3 of the default icons.
+@EndFixedFont
+
+@Parameter "Value"
+  The value to set. It can be a float value.
+  
 @NoReturnValue
   
 @Remarks  
@@ -59,14 +94,14 @@
 
 ;------------------------------------------------------------------------------------
 
-@Function ScreenWindowAnimation(#ScreenWindow, Meaning, Duration [, Fading [, Zoom, [,x [,y [, Rotation]]]])
+@Function ScreenWindowAnimation(#ScreenWindow, Direction, Duration [, Fading [, Zoom, [,x [,y [, Rotation]]]])
 
 @Description
   Makes the window appear/disappear with an animation.
  
 @Parameter "#ScreenWindow"
   The window to be animated.
-@Parameter "Meaning"
+@Parameter "Direction"
   1: appearance
   2: disappearance
   3: Appearance and disappearance
@@ -77,7 +112,7 @@
 @OptionalParameter "Zoom"
   0 or 1.
 @OptionalParameter "x"
-  -1: the window appears/disappears from the left, 1: from the left, 0: no horizontal movement.
+  -1: the window appears/disappears from the left, 1: from the right, 0: no horizontal movement.
 @OptionalParameter "y"
   -1: the window appears/disappears from the top, 1: from the bottom, 0: no vertical movement.
 @OptionalParameter "Rotation"
@@ -111,6 +146,7 @@
   #PB_ScreenGadget_FramePanel
   #PB_ScreenGadget_FrameSplitter
   #PB_ScreenGadget_FrameToolTip
+  #PB_ScreenGadget_FrameContainer
   #PB_ScreenGadget_CheckBox0
   #PB_ScreenGadget_CheckBox1
   #PB_ScreenGadget_Option0
@@ -121,7 +157,7 @@
   #PB_ScreenGadget_ScrollUp
   #PB_ScreenGadget_ScrollDown
   #PB_ScreenGadget_FrameTrackBar
-  #PB_ScreenGadget_HorizontalTrackBar
+  #PB_ScreenGadget_TrackBarH
   #PB_ScreenGadget_TrackBarV
   @EndFixedFont
 @Parameter "#Image"
@@ -171,7 +207,7 @@
 @Parameter "ImageID"
   The gadget image identification number. Use @@ImageID to get this ID from an image.
 @OptionalParameter "Flags"
-  Not supported.
+  @#PB_Button_Toggle: creates a toggle button (it keeps its ON/OFF state), which switches between the 'pushed' and 'normal' states.
  
 @ReturnValue
   Returns a non-zero value on success, zero otherwise.
@@ -305,7 +341,7 @@
 
 ;-------------------------------------------------------------------------------------------------------
 
-@Function Result = ButtonScreenGadget(#ScreenGadget, x, y, Width, Height, Text$)
+@Function Result = ButtonScreenGadget(#ScreenGadget, x, y, Width, Height, Text$ [, Flags])
 
 @Description
   Creates a button gadget in the current GadgetList.
@@ -319,6 +355,9 @@
 
 @Parameter "Text$"
   The text to display on the button.
+
+@OptionalParameter "Flags"
+  @#PB_Button_Toggle: creates a toggle button (it keeps its ON/OFF state), which switches between the 'pushed' and 'normal' states.
 
 @ReturnValue
   Nonzero on success, zero otherwise. If @#PB_Any was used as the #ScreenGadget parameter
@@ -594,21 +633,6 @@
 
 @Remarks
   All remaining gadgets are automatically freed when the program ends.
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
-@Function GadgetID = ScreenGadgetID(#ScreenGadget)
-
-@Description
-  Returns the unique system identifier of the gadget.
-
-@Parameter "#ScreenGadget"
-  The gadget to use.
-
-@ReturnValue
-  The unique system identifier of the gadget.
 
 @SupportedOS
 
@@ -1543,6 +1567,7 @@
   - @@CheckBoxScreenGadget: 1 to check it, 0 otherwise. @LineBreak
   - @@ComboBoxScreenGadget: change the currently selected item. @LineBreak
   - @@ImageScreenGadget: change the current image of the gadget. @LineBreak
+  - @@ButtonImageScreenGadget: change the current image of the gadget. @LineBreak
   - @@ListViewScreenGadget: change the currently selected item. If -1 is specified, it will remove the selection. @LineBreak
   - @@OptionScreenGadget: 1 to activate it, 0 otherwise. @LineBreak
   - @@PanelScreenGadget: change the current panel. @LineBreak
@@ -1795,57 +1820,6 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function InputEvent(MouseX, MouseY, LeftMouseButton [, Text$, SpecialKey])
-
-@Description
-  Send an event to the GUI system. It is required to have @@ScreenWindowEvent working.
-
-@Parameter "MouseX, MouseY"
-  The new mouse coordinate to use.
-
-@Parameter "LeftMouseButton"
-  Left mouse button state. It can be one of the following values:
-@FixedFont 
-  0: left mouse button is released.
-  1: left mouse button is pushed.
-@EndFixedFont
-
-@OptionalParameter "Text$"
-  The text to use as input.
-
-@OptionalParameter "SpecialKey"
-  The special key to use as key press. It can be one of the following values:
-@FixedFont
-  @#PB_Key_Back
-  @#PB_Key_Delete
-  @#PB_Key_Return
-  @#PB_Key_Up
-  @#PB_Key_Down
-  @#PB_Key_Left
-  @#PB_Key_Right
-@EndFixedFont
-
-@NoReturnValue
-
-@Example
-@Code
-  ;
-  ; Typical code to use to send to the GUI system with actual mouse and keyboard events
-  ;
-  If ExamineKeyboard() And ExamineMouse()
-    Input$ = KeyboardInkey()
-    
-    InputEvent(MouseX(), MouseY(), MouseButton(#PB_MouseButton_Left), Input$, 0)
-  EndIf
-@EndCode
-
-@SeeAlso
-  @@ScreenWindowEvent
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
 ; @Function Result = GetActiveScreenWindow()
 ; 
 ; @Description
@@ -2040,8 +2014,7 @@
 @Function Result = ScreenWindowEvent()  
 
 @Description
-  Checks if an event has occurred on any of the opened windows. @@InputEvent needs to be used to 
-  send events to the GUI system to be able to have window events.
+  Checks if an event has occurred on any of the opened windows.
 @LineBreak 
 @LineBreak 
   ScreenWindowEvent() returns the next event from the event queue and returns zero when there are no more events.
@@ -2052,15 +2025,9 @@
 @ReturnValue
   Possible Events are:
 @FixedFont
-  @#PB_Event_Gadget         : a @LibraryLink "screengadget" "ScreenGadget" has been used
-  @#PB_Event_CloseWindow    : the window close gadget has been pushed
-  @#PB_Event_SizeWindow     : the window has been resized
-  @#PB_Event_MoveWindow     : the window has been moved
-  @#PB_Event_ActivateWindow : the window has been activated (got the focus)
+  @#PB_Event_Gadget   : a @LibraryLink "screengadget" "ScreenGadget" has been used
+  @#PB_Event_ClickOut : a click has been done outside of any gadget or window
 @EndFixedFont
-
-@SeeAlso
-  @@InputEvent
 
 @SupportedOS
 
@@ -2081,21 +2048,6 @@
 ; 
 ; @SeeAlso
 ;   @@ScreenWindowWidth
-; 
-; @SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
-; @Function Result = ScreenWindowID(#ScreenWindow)
-; 
-; @Description
-;   Returns the unique system identifier of the window.
-; 
-; @Parameter "#ScreenWindow"
-;   The window to use.
-; 
-; @ReturnValue
-;   The unique system identifier of the window.
 ; 
 ; @SupportedOS
 
