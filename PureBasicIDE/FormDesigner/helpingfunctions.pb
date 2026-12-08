@@ -76,6 +76,40 @@ Procedure OpenDoc(doc.s)
   CompilerEndIf
 EndProcedure
 
+; Column widths of the properties grid, in pixels: the fold icons, the property names,
+; and the values, which always keep a part of the width even when the panel is narrow
+Procedure FD_PropGridColumnWidths()
+  Protected available, namewidth, valuewidth, minvaluewidth
+  
+  grid_SetColumnWidth(propgrid, 0, DesktopScaledX(20))
+  
+  ; the value column always fits the button of the combobox and spin cells, even if the
+  ; grid then scrolls horizontally: a narrower cell can't be drawn
+  minvaluewidth = DesktopScaledX(40)
+  If minvaluewidth < grid_ComboButtonWidth() + DesktopScaledX(8)
+    minvaluewidth = grid_ComboButtonWidth() + DesktopScaledX(8)
+  EndIf
+  
+  ; the grid draws 1 pixel before the first column, and 1 pixel after each column for its separator
+  available = grid_GadgetInnerWidth(propgrid) - grid_GetColumnWidth(propgrid, 0) - 4
+  If available < 0
+    available = 0
+  EndIf
+  
+  grid_SetColumnWidth(propgrid, 1)
+  namewidth = grid_GetColumnWidth(propgrid, 1)
+  If namewidth > available * 60 / 100
+    namewidth = available * 60 / 100
+    grid_SetColumnWidth(propgrid, 1, namewidth)
+  EndIf
+  
+  valuewidth = available - namewidth
+  If valuewidth < minvaluewidth
+    valuewidth = minvaluewidth
+  EndIf
+  grid_SetColumnWidth(propgrid, 2, valuewidth)
+EndProcedure
+
 ; Drawing functions for special cells in grid gadget
 Procedure DrawFileRequester(x,y,width,height,col,row)
   height - 1
@@ -91,21 +125,21 @@ Procedure DrawFileRequester(x,y,width,height,col,row)
     DrawText(x,y,text, ToolsPanelFrontColor)
   EndIf
   
-  x1 = x + TextWidth(text) + 3
+  x1 = x + TextWidth(text) + DesktopScaledX(3)
   y1 = y
   width = width + x - x1
   DrawingMode(#PB_2DDrawing_Gradient)
   BackColor(RGB(255,255,255))
   FrontColor(RGB(244,244,244))
-  LinearGradient(x1+1,y1+1,x1+1, y1+9)
-  Box(x1+1,y1+1,width-2, 10)
+  LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
+  Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+11,width-2, 9,RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, 18,3,3,RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(18),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   x = x1 + (width - TextWidth("...")) / 2
-  y = y1 -2
+  y = y1 - DesktopScaledY(2)
   DrawingFont(FontID(#Form_Font))
   DrawText(x,y,"...",RGB(0,0,0))
 EndProcedure
@@ -123,21 +157,21 @@ Procedure DrawFontPicker(x,y,width,height,col,row)
     DrawText(x,y,text, ToolsPanelFrontColor)
   EndIf
   
-  x1 = x + TextWidth(text) + 3
+  x1 = x + TextWidth(text) + DesktopScaledX(3)
   y1 = y
   width = width + x - x1
   DrawingMode(#PB_2DDrawing_Gradient)
   BackColor(RGB(255,255,255))
   FrontColor(RGB(244,244,244))
-  LinearGradient(x1+1,y1+1,x1+1, y1+9)
-  Box(x1+1,y1+1,width-2, 10)
+  LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
+  Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+11,width-2, 9,RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, height,3,3,RGB(144,144,144))
+  RoundBox(x1,y1,width, height,DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   x = x1 + (width - TextWidth("...")) / 2
-  y = y1 -2
+  y = y1 - DesktopScaledY(2)
   DrawingFont(FontID(#Form_Font))
   DrawText(x,y,"...",RGB(0,0,0))
 EndProcedure
@@ -149,28 +183,28 @@ Procedure DrawColorPicker(x,y,width,height,col,row)
   
   If color > -1
     DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-    Box(x,y,32,height,color)
+    Box(x,y,DesktopScaledX(32),height,color)
   Else
     DrawingMode(#PB_2DDrawing_Outlined)
   EndIf
   DrawingMode(#PB_2DDrawing_Outlined)
-  Box(x,y,32,height,RGB(0,0,0))
+  Box(x,y,DesktopScaledX(32),height,RGB(0,0,0))
   
-  x1 = x + 34
+  x1 = x + DesktopScaledX(34)
   y1 = y
-  width = width - 34
+  width = width - DesktopScaledX(34)
   DrawingMode(#PB_2DDrawing_Gradient)
   BackColor(RGB(255,255,255))
   FrontColor(RGB(244,244,244))
-  LinearGradient(x1+1,y1+1,x1+1, y1+9)
-  Box(x1+1,y1+1,width-2, 10)
+  LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
+  Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+11,width-2, 9,RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, height,3,3,RGB(144,144,144))
+  RoundBox(x1,y1,width, height,DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   x = x1 + (width - TextWidth("...")) / 2
-  y = y1 -2
+  y = y1 - DesktopScaledY(2)
   DrawingFont(FontID(#Form_Font))
   DrawText(x,y,"...",RGB(0,0,0))
 EndProcedure
@@ -181,17 +215,17 @@ Procedure DrawButton(x1,y1,width,height,col,row)
   DrawingMode(#PB_2DDrawing_Gradient)
   BackColor(RGB(255,255,255))
   FrontColor(RGB(244,244,244))
-  LinearGradient(x1+1,y1+1,x1+1, x1+9)
-  Box(x1+1,y1+1,width-2, 8)
+  LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
+  Box(x1+1,y1+1,width-2, DesktopScaledY(8))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+9,width-2, 7,RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(9),width-2, DesktopScaledY(7),RGB(236,236,236))
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, 18,3,3,RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(18),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   DrawingFont(FontID(#Form_Font))
   caption.s = Language("Form", "Select")
   x = x1 + (width- TextWidth(caption)) / 2
-  y = y1 + (18 - TextHeight(caption)) / 2
+  y = y1 + (DesktopScaledY(18) - TextHeight(caption)) / 2
   DrawText(x,y,caption,RGB(0,0,0))
 EndProcedure
 Procedure DrawButtonB(x1,y1,width,height,col,row)
@@ -200,17 +234,17 @@ Procedure DrawButtonB(x1,y1,width,height,col,row)
   DrawingMode(#PB_2DDrawing_Gradient)
   BackColor(RGB(255,255,255))
   FrontColor(RGB(244,244,244))
-  LinearGradient(x1+1,y1+1,x1+1, x1+9)
-  Box(x1+1,y1+1,width-2, 10)
+  LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
+  Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+11,width-2, 9,RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, 22,3,3,RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   DrawingFont(FontID(#Form_Font))
   caption.s = Language("Form", "Select")
   x = x1 + (width- TextWidth(caption)) / 2
-  y = y1 + (22 - TextHeight(caption)) / 2
+  y = y1 + (DesktopScaledY(22) - TextHeight(caption)) / 2
   DrawText(x,y,caption,RGB(0,0,0))
 EndProcedure
 Procedure DrawButtonC(x1,y1,width,height,col,row)
@@ -219,62 +253,62 @@ Procedure DrawButtonC(x1,y1,width,height,col,row)
   DrawingMode(#PB_2DDrawing_Gradient)
   BackColor(RGB(255,255,255))
   FrontColor(RGB(244,244,244))
-  LinearGradient(x1+1,y1+1,x1+1, x1+9)
-  Box(x1+1,y1+1,width-2, 10)
+  LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
+  Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+11,width-2, 9,RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, 22,3,3,RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   DrawingFont(FontID(#Form_Font))
   caption.s = Language("Form", "SetRelativePath")
   x = x1 + (width- TextWidth(caption)) / 2
-  y = y1 + (22 - TextHeight(caption)) / 2
+  y = y1 + (DesktopScaledY(22) - TextHeight(caption)) / 2
   DrawText(x,y,caption,RGB(0,0,0))
 EndProcedure
 Procedure DrawUp(x1,y1,width,height,col,row)
   DrawingMode(#PB_2DDrawing_Gradient)
   BackColor(RGB(255,255,255))
   FrontColor(RGB(244,244,244))
-  LinearGradient(x1+1,y1+1,x1+1, y1+9)
-  Box(x1+1,y1+1,width-2, 10)
+  LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
+  Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+11,width-2, 9,RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, 22,3,3,RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   x = x1 + (width - ImageWidth(#Img_Up)) / 2
-  y = y1 + (22 - ImageHeight(#Img_Up)) / 2
+  y = y1 + (DesktopScaledY(22) - ImageHeight(#Img_Up)) / 2
   DrawAlphaImage(ImageID(#Img_Up),x,y)
 EndProcedure
 Procedure DrawDown(x1,y1,width,height,col,row)
   DrawingMode(#PB_2DDrawing_Gradient)
   BackColor(RGB(255,255,255))
   FrontColor(RGB(244,244,244))
-  LinearGradient(x1+1,y1+1,x1+1, y1+9)
-  Box(x1+1,y1+1,width-2, 10)
+  LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
+  Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+11,width-2, 9,RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, 22,3,3,RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   x = x1 + (width - ImageWidth(#Img_Down)) / 2
-  y = y1 + (22 - ImageHeight(#Img_Down)) / 2
+  y = y1 + (DesktopScaledY(22) - ImageHeight(#Img_Down)) / 2
   DrawAlphaImage(ImageID(#Img_Down),x,y)
 EndProcedure
 Procedure DrawDelete(x1,y1,width,height,col,row)
   DrawingMode(#PB_2DDrawing_Gradient)
   BackColor(RGB(255,255,255))
   FrontColor(RGB(244,244,244))
-  LinearGradient(x1+1,y1+1,x1+1, y1+9)
-  Box(x1+1,y1+1,width-2, 10)
+  LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
+  Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+11,width-2, 9,RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, 22,3,3,RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   x = x1 + (width - ImageWidth(#Img_Delete)) / 2
-  y = y1 + (22 - ImageHeight(#Img_Delete)) / 2
+  y = y1 + (DesktopScaledY(22) - ImageHeight(#Img_Delete)) / 2
   DrawAlphaImage(ImageID(#Img_Delete),x,y)
 EndProcedure
 
