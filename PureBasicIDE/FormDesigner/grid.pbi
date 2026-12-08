@@ -4141,8 +4141,9 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
         height2 = grid_GetCellTextHeight2( *grid,  *grid\edit_col,*grid\edit_row)
         height = grid_GetCellTextHeight( *grid,  *grid\edit_col,*grid\edit_row)
         
+        ; no text yet: the cursor takes the height of a line in the grid font (scaled with the DPI)
         If height = 0
-          height = 16 ;Int(12.0 / 0.75)
+          height = TextHeight("Wg")
         EndIf
         
         If *grid\cells()\valign = #Grid_Align_Top
@@ -4274,7 +4275,8 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
         EndIf
       Else
         xcursor = 0
-        height = Int(12.0 / 0.75) ;TODO: put the max font size of the line instead of 12
+        DrawingFont(FontID(*grid\font))
+        height = TextHeight("Wg")
         
         ; Draw Cursor
         If *grid\timer_edit2
