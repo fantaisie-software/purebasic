@@ -184,18 +184,26 @@ Declare Form_Scrollbars()
 
 Global form_node1, form_node2, form_node3
 Procedure PropGridFoldImgProc(x,y,width,height,column,row)
+  Protected size, thickness, sign, signpos, center
+  
+  ; 11x11 box with a 5 pixels sign at 100%, in real pixels (odd sizes keep the sign centered)
+  size = DesktopScaledX(11) | 1
+  thickness = DesktopScaledX(1)
+  sign = DesktopScaledX(5) | 1
+  signpos = (size - sign) / 2
+  center = (size - thickness) / 2
+  
   type = grid_GetCellData(propgrid, 0, row)
-  xpos = x + (width - 11) / 2
-  ypos = y + (height - 11) / 2
-  Box(xpos, ypos, 11, 11, RGB(255, 255, 255))
-  DrawingMode(#PB_2DDrawing_Outlined)
-  Box(xpos, ypos, 11, 11, RGB(0, 0, 0))
-  DrawingMode(#PB_2DDrawing_Transparent)
+  xpos = x + (width - size) / 2
+  ypos = y + (height - size) / 2
+  Box(xpos, ypos, size, size, RGB(0, 0, 0))
+  Box(xpos + thickness, ypos + thickness, size - thickness * 2, size - thickness * 2, RGB(255, 255, 255))
   If type = 1
-    Line(xpos + 5, ypos + 3, 1, 5, RGB(0, 0, 0))
+    Box(xpos + center, ypos + signpos, thickness, sign, RGB(0, 0, 0))
   EndIf
   
-  Line(xpos + 3, ypos + 5, 5, 1, RGB(0, 0, 0))
+  Box(xpos + signpos, ypos + center, sign, thickness, RGB(0, 0, 0))
+  DrawingMode(#PB_2DDrawing_Transparent)
 EndProcedure
 Procedure PropGridAddNode(grid, row, title.s)
   grid_InsertRow(grid, row)
@@ -632,13 +640,7 @@ Procedure FD_SelectGadget(gadget)
       EndIf
     Next
     
-    grid_SetColumnWidth(propgrid, 0, 20)
-    grid_SetColumnWidth(propgrid, 1)
-    width = grid_GadgetInnerWidth(propgrid) - grid_GetColumnWidth(propgrid, 0) - grid_GetColumnWidth(propgrid, 1)
-    If width < 40
-      width = 40
-    EndIf
-    grid_SetColumnWidth(propgrid, 2, width)
+    FD_PropGridColumnWidths()
     
     PopListPosition(FormWindows()\FormGadgets())
   EndIf
@@ -765,13 +767,7 @@ Procedure FD_SelectWindow(window)
       EndIf
     Next
     
-    grid_SetColumnWidth(propgrid, 0, 20)
-    grid_SetColumnWidth(propgrid,1)
-    width = grid_GadgetInnerWidth(propgrid) - grid_GetColumnWidth(propgrid, 0) - grid_GetColumnWidth(propgrid, 1)
-    If width < 40
-      width = 40
-    EndIf
-    grid_SetColumnWidth(propgrid, 2, width)
+    FD_PropGridColumnWidths()
     
   EndIf
   FD_UpdateScrollbars()
@@ -834,13 +830,7 @@ Procedure FD_SelectToolbar(toolbar)
     
     FD_ReadProcedureList()
     
-    grid_SetColumnWidth(propgrid, 0, 20)
-    grid_SetColumnWidth(propgrid, 1)
-    width = grid_GadgetInnerWidth(propgrid) - grid_GetColumnWidth(propgrid, 0) - grid_GetColumnWidth(propgrid, 1)
-    If width < 40
-      width = 40
-    EndIf
-    grid_SetColumnWidth(propgrid, 2, width)
+    FD_PropGridColumnWidths()
     
     PopListPosition(FormWindows()\FormToolbars())
   EndIf
@@ -909,13 +899,7 @@ Procedure FD_SelectStatusBar(statusbar)
       EndIf
     Next
     
-    grid_SetColumnWidth(propgrid, 0, 20)
-    grid_SetColumnWidth(propgrid,1)
-    width = grid_GadgetInnerWidth(propgrid) - grid_GetColumnWidth(propgrid, 0) - grid_GetColumnWidth(propgrid, 1)
-    If width < 40
-      width = 40
-    EndIf
-    grid_SetColumnWidth(propgrid, 2, width)
+    FD_PropGridColumnWidths()
     
     PopListPosition(FormWindows()\FormStatusbars())
   EndIf
@@ -976,13 +960,7 @@ Procedure FD_SelectMenu(menu)
     
     FD_ReadProcedureList()
     
-    grid_SetColumnWidth(propgrid, 0, 20)
-    grid_SetColumnWidth(propgrid,1)
-    width = grid_GadgetInnerWidth(propgrid) - grid_GetColumnWidth(propgrid, 0) - grid_GetColumnWidth(propgrid, 1)
-    If width < 40
-      width = 40
-    EndIf
-    grid_SetColumnWidth(propgrid, 2, width)
+    FD_PropGridColumnWidths()
     
     PopListPosition(FormWindows()\FormMenus())
   EndIf
