@@ -1394,8 +1394,11 @@ Procedure InitVars()
       Panel_Height = 29
   EndSelect
   
-  ; the form is drawn in screen pixels (its coordinates are scaled when it's loaded), so is its title bar
+  ; the form is drawn in screen pixels (its coordinates are scaled when it's loaded), so are its bars
   P_WinHeight = DesktopScaledY(P_WinHeight)
+  P_Status = DesktopScaledY(P_Status)
+  P_Menu = DesktopScaledY(P_Menu)
+  P_Toolbar = DesktopScaledY(P_Toolbar)
 
   CompilerIf #PB_Compiler_OS = #PB_OS_MacOS
     P_FontSize + 3

@@ -3170,7 +3170,7 @@ Procedure FD_LeftDown(x,y)
       EndIf
     Next
     
-    If x >= FormWindows()\status_buttonx And x <= FormWindows()\status_buttonx + 16 And y >= FormWindows()\status_buttony And y <= FormWindows()\status_buttony + bottompaddingsb
+    If x >= FormWindows()\status_buttonx And x <= FormWindows()\status_buttonx + DesktopScaledX(16) And y >= FormWindows()\status_buttony And y <= FormWindows()\status_buttony + bottompaddingsb
       DisplayPopupMenu(#Form_Menu11,WindowID(#WINDOW_Main))
       ProcedureReturn
     EndIf
@@ -3208,7 +3208,7 @@ Procedure FD_LeftDown(x,y)
     Next
     
     
-    If x >= FormWindows()\menu_buttonx And x <= FormWindows()\menu_buttonx + 16 And y >= FormWindows()\menu_buttony And y <= FormWindows()\menu_buttony + 16
+    If x >= FormWindows()\menu_buttonx And x <= FormWindows()\menu_buttonx + DesktopScaledX(16) And y >= FormWindows()\menu_buttony And y <= FormWindows()\menu_buttony + DesktopScaledY(16)
       FormAddUndoAction(1,FormWindows(),-1,0,0,-1,-1,1)
       LastElement(FormWindows()\FormMenus())
       AddElement(FormWindows()\FormMenus())
@@ -3225,7 +3225,7 @@ Procedure FD_LeftDown(x,y)
   toolselected = 0
   If ListSize(FormWindows()\FormToolbars()) Or FormWindows()\toolbar_visible
     ForEach FormWindows()\FormToolbars()
-      If x >= FormWindows()\FormToolbars()\x1 And x <= FormWindows()\FormToolbars()\x2 And y >= FormWindows()\FormToolbars()\y And y <= FormWindows()\FormToolbars()\y + 16
+      If x >= FormWindows()\FormToolbars()\x1 And x <= FormWindows()\FormToolbars()\x2 And y >= FormWindows()\FormToolbars()\y And y <= FormWindows()\FormToolbars()\y + DesktopScaledY(16)
         FD_SelectToolbar(FormWindows()\FormToolbars())
         toolselected = 1
         
@@ -3237,7 +3237,7 @@ Procedure FD_LeftDown(x,y)
       EndIf
     Next
     
-    If x >= FormWindows()\toolbar_buttonx And x <= FormWindows()\toolbar_buttonx + 16 And y >= FormWindows()\toolbar_buttony And y <= FormWindows()\toolbar_buttony + 16
+    If x >= FormWindows()\toolbar_buttonx And x <= FormWindows()\toolbar_buttonx + DesktopScaledX(16) And y >= FormWindows()\toolbar_buttony And y <= FormWindows()\toolbar_buttony + DesktopScaledY(16)
       DisplayPopupMenu(#Form_Menu8,WindowID(#WINDOW_Main))
       ProcedureReturn
     EndIf
@@ -5245,60 +5245,64 @@ Procedure FD_Redraw()
           DrawingMode(#PB_2DDrawing_Gradient)
           BackColor(RGB(228,228,228))
           FrontColor(RGB(175,175,175))
-          LinearGradient(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy + topmenupadding,#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy + topmenupadding + 90)
+          LinearGradient(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy + topmenupadding,#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy + topmenupadding + DesktopScaledY(90))
           Box(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding,FormWindows()\width,toptoolpadding)
           
           DrawingMode(#PB_2DDrawing_Transparent)
           Line(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy + topmenupadding+ topwinpadding + toptoolpadding,FormWindows()\width,1,RGB(105,105,105))
           
-          toolx = #Page_Padding - FormWindows()\paddingx + 7
-          tooly = #Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding + 3
+          toolx = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(7)
+          tooly = #Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding + DesktopScaledY(3)
         Case #PB_OS_Windows
           DrawingMode(#PB_2DDrawing_Transparent)
           Box(#Page_Padding - FormWindows()\paddingx +8,#Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding,FormWindows()\width,toptoolpadding,RGB(240, 240, 240))
           
-          toolx = #Page_Padding - FormWindows()\paddingx + 8 + 5
-          tooly = #Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding + 3
+          toolx = #Page_Padding - FormWindows()\paddingx + 8 + DesktopScaledX(5)
+          tooly = #Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding + DesktopScaledY(3)
         Case #PB_OS_Linux
           DrawingMode(#PB_2DDrawing_Transparent)
           Box(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding,FormWindows()\width,toptoolpadding,RGB(242, 241, 240))
           
-          toolx = #Page_Padding - FormWindows()\paddingx + 8 + 5
-          tooly = #Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding + 3
+          toolx = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(8 + 5)
+          tooly = #Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding + DesktopScaledY(3)
       EndSelect ;}
+      
+      ; size of the toolbar icons
+      iconwidth = DesktopScaledX(16)
+      iconheight = DesktopScaledY(16)
       
       ForEach FormWindows()\FormToolbars()
         If tooldragpos
-          diff = 5
+          diff = DesktopScaledX(5)
           
           If tooldragpos > toolx - diff And tooldragpos < toolx + diff
-            Line(toolx - 3, tooly, 1, 16, RGB(0,0,255))
-            Line(toolx - 2, tooly, 1, 16, RGB(0,0,255))
+            Line(toolx - 3, tooly, 1, iconheight, RGB(0,0,255))
+            Line(toolx - 2, tooly, 1, iconheight, RGB(0,0,255))
           ElseIf ListIndex(FormWindows()\FormToolbars()) = ListSize(FormWindows()\FormToolbars()) -1 And tooldragpos > toolx + diff
-            Line(toolx + 16, tooly, 1, 16, RGB(0,0,255))
-            Line(toolx + 17, tooly, 1, 16, RGB(0,0,255))
+            Line(toolx + iconwidth, tooly, 1, iconheight, RGB(0,0,255))
+            Line(toolx + iconwidth + 1, tooly, 1, iconheight, RGB(0,0,255))
           EndIf
         EndIf
         
         If FormWindows()\FormToolbars()\separator = 1
           If propgrid_toolbar = FormWindows()\FormToolbars()
             DrawingMode(#PB_2DDrawing_Outlined)
-            Box(toolx - 1, tooly - 1, 8, 18, RGB(0,0,0))
+            Box(toolx - 1, tooly - 1, DesktopScaledX(8), iconheight + 2, RGB(0,0,0))
             DrawingMode(#PB_2DDrawing_Transparent)
           EndIf
           
           Select FormSkin
             Case #PB_OS_Windows, #PB_OS_Linux
-              Line(toolx + 2,tooly + 1, 1, 14, RGB(132,132,132))
+              Line(toolx + DesktopScaledX(2),tooly + 1, 1, iconheight - 2, RGB(132,132,132))
               FormWindows()\FormToolbars()\x1 = toolx
-              FormWindows()\FormToolbars()\x2 = toolx + 10
+              FormWindows()\FormToolbars()\x2 = toolx + DesktopScaledX(10)
               FormWindows()\FormToolbars()\y = tooly
-              toolx + 10
+              toolx + DesktopScaledX(10)
             Case #PB_OS_MacOS
               FormWindows()\FormToolbars()\x1 = toolx
-              FormWindows()\FormToolbars()\x2 = toolx + 10
+              FormWindows()\FormToolbars()\x2 = toolx + DesktopScaledX(10)
               FormWindows()\FormToolbars()\y = tooly
-              toolx + 10
+              toolx + DesktopScaledX(10)
           EndSelect
         Else
           If FormWindows()\FormToolbars()\img
@@ -5315,21 +5319,21 @@ Procedure FD_Redraw()
               DrawingMode(#PB_2DDrawing_Transparent)
             EndIf
             
-            DrawImage(ImageID(img),toolx,tooly,16,16)
+            DrawImage(ImageID(img),toolx,tooly,iconwidth,iconheight)
             DrawingMode(#PB_2DDrawing_Transparent)
           EndIf
           
           If propgrid_toolbar = FormWindows()\FormToolbars()
             DrawingMode(#PB_2DDrawing_Outlined)
-            Box(toolx - 1, tooly - 1, 18, 18, RGB(0,0,0))
+            Box(toolx - 1, tooly - 1, iconwidth + 2, iconheight + 2, RGB(0,0,0))
             DrawingMode(#PB_2DDrawing_Transparent)
           EndIf
           
           FormWindows()\FormToolbars()\x1 = toolx
-          FormWindows()\FormToolbars()\x2 = toolx + 16
+          FormWindows()\FormToolbars()\x2 = toolx + iconwidth
           FormWindows()\FormToolbars()\y = tooly
           
-          toolx + 16 + 6
+          toolx + iconwidth + DesktopScaledX(6)
         EndIf
       Next
       FormWindows()\toolbar_buttonx = toolx
@@ -5344,34 +5348,34 @@ Procedure FD_Redraw()
     If bottompaddingsb
       Select FormSkin ;{
         Case #PB_OS_MacOS
-          sbx = #Page_Padding - FormWindows()\paddingx + 7
+          sbx = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(7)
           sby = #Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding + toptoolpadding + FormWindows()\height - bottompaddingsb
           
           DrawingMode(#PB_2DDrawing_Transparent)
-          Line(sbx - 7,sby,FormWindows()\width,1,RGB(184,184,184))
+          Line(sbx - DesktopScaledX(7),sby,FormWindows()\width,1,RGB(184,184,184))
           
           DrawingMode(#PB_2DDrawing_Gradient)
           BackColor(RGB(211,211,211))
           FrontColor(RGB(1171,171,171))
-          LinearGradient(sbx,sby,sbx,sby+23)
+          LinearGradient(sbx,sby,sbx,sby + bottompaddingsb - 1)
           
-          RoundBox(#Page_Padding,sby,FormWindows()\width,bottompaddingsb,3,3)
+          RoundBox(#Page_Padding,sby,FormWindows()\width,bottompaddingsb,DesktopScaledX(3),DesktopScaledY(3))
           
           DrawingMode(#PB_2DDrawing_Transparent)
-          Line(sbx - 7,sby,FormWindows()\width,1,RGB(118,118,118))
+          Line(sbx - DesktopScaledX(7),sby,FormWindows()\width,1,RGB(118,118,118))
           DrawingFont(FontID(#Form_Font))
         Case #PB_OS_Windows
-          sbx = #Page_Padding - FormWindows()\paddingx + 8 + 7
+          sbx = #Page_Padding - FormWindows()\paddingx + 8 + DesktopScaledX(7)
           sby = #Page_Padding - FormWindows()\paddingy + topwinpadding + FormWindows()\height - bottompaddingsb
           
           DrawingMode(#PB_2DDrawing_Transparent)
-          Line(sbx - 7,sby,FormWindows()\width,1,RGB(145,145,145))
+          Line(sbx - DesktopScaledX(7),sby,FormWindows()\width,1,RGB(145,145,145))
         Case #PB_OS_Linux
-          sbx = #Page_Padding - FormWindows()\paddingx + 8 + 7
+          sbx = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(8 + 7)
           sby = #Page_Padding - FormWindows()\paddingy + topwinpadding + FormWindows()\height - bottompaddingsb
           
           DrawingMode(#PB_2DDrawing_Transparent)
-          Line(sbx - 8 - 7,sby,FormWindows()\width,1,RGB(145,145,145))
+          Line(sbx - DesktopScaledX(8 + 7),sby,FormWindows()\width,1,RGB(145,145,145))
       EndSelect ;}
       
       ; if #pb_ignore is used, calculate the width of those fields
@@ -5384,11 +5388,11 @@ Procedure FD_Redraw()
           sbcountwidth + FormWindows()\FormStatusbars()\width
         EndIf
       Next
-      sbremainingwidth = FormWindows()\width - 14 - sbcountwidth
+      sbremainingwidth = FormWindows()\width - DesktopScaledX(14 + sbcountwidth)
       
       ForEach FormWindows()\FormStatusbars()
         If FormWindows()\FormStatusbars()\width > -1
-          sbwidth = FormWindows()\FormStatusbars()\width
+          sbwidth = DesktopScaledX(FormWindows()\FormStatusbars()\width)
         Else
           sbwidth = sbremainingwidth / sbcountignore
         EndIf
@@ -5401,11 +5405,11 @@ Procedure FD_Redraw()
         
         If statusdragpos
           If statusdragpos > FormWindows()\FormStatusbars()\x1 - 5 And statusdragpos < (FormWindows()\FormStatusbars()\x2 - 5)
-            Line(sbx - 1, sby, 1, 16, RGB(0,0,255))
-            Line(sbx, sby, 1, 16, RGB(0,0,255))
+            Line(sbx - 1, sby, 1, bottompaddingsb, RGB(0,0,255))
+            Line(sbx, sby, 1, bottompaddingsb, RGB(0,0,255))
           ElseIf ListIndex(FormWindows()\FormStatusbars()) = ListSize(FormWindows()\FormStatusbars()) -1 And statusdragpos > FormWindows()\FormStatusbars()\x1
-            Line(sbx + sbwidth, sby, 1, 16, RGB(0,0,255))
-            Line(sbx + sbwidth + 1, sby, 1, 16, RGB(0,0,255))
+            Line(sbx + sbwidth, sby, 1, bottompaddingsb, RGB(0,0,255))
+            Line(sbx + sbwidth + 1, sby, 1, bottompaddingsb, RGB(0,0,255))
           EndIf
         EndIf
         
@@ -5413,17 +5417,17 @@ Procedure FD_Redraw()
           DrawingMode(#PB_2DDrawing_Transparent)
           
           If FormWindows()\FormStatusbars()\flags & FlagValue("#PB_StatusBar_Center")
-            DrawText(sbx + (sbwidth - TextWidth(FormWindows()\FormStatusbars()\text))/2,sby+4,FormWindows()\FormStatusbars()\text,RGB(0,0,0))
+            DrawText(sbx + (sbwidth - TextWidth(FormWindows()\FormStatusbars()\text))/2,sby + DesktopScaledY(4),FormWindows()\FormStatusbars()\text,RGB(0,0,0))
           ElseIf FormWindows()\FormStatusbars()\flags & FlagValue("#PB_StatusBar_Right")
-            DrawText(sbx + sbwidth - TextWidth(FormWindows()\FormStatusbars()\text),sby+4,FormWindows()\FormStatusbars()\text,RGB(0,0,0))
+            DrawText(sbx + sbwidth - TextWidth(FormWindows()\FormStatusbars()\text),sby + DesktopScaledY(4),FormWindows()\FormStatusbars()\text,RGB(0,0,0))
           Else
-            DrawText(sbx,sby+4,FormWindows()\FormStatusbars()\text,RGB(0,0,0))
+            DrawText(sbx,sby + DesktopScaledY(4),FormWindows()\FormStatusbars()\text,RGB(0,0,0))
           EndIf
         ElseIf FormWindows()\FormStatusbars()\progressbar
           x1 = sbx
-          y1 = sby + 5
+          y1 = sby + DesktopScaledY(5)
           x2 = sbx + sbwidth
-          y2 = sby + 23 - 5
+          y2 = sby + DesktopScaledY(23 - 5)
           
           DrawingMode(#PB_2DDrawing_Transparent)
           If FormSkin = #PB_OS_Windows And FormSkinVersion = 8
@@ -5435,7 +5439,7 @@ Procedure FD_Redraw()
           If FormSkin = #PB_OS_Windows And FormSkinVersion = 8
             Box(x1,y1,x2 - x1, y2 - y1,color)
           Else
-            RoundBox(x1,y1,x2 - x1, y2 - y1,3,3,color)
+            RoundBox(x1,y1,x2 - x1, y2 - y1,DesktopScaledX(3),DesktopScaledY(3),color)
           EndIf
           
           If FormSkin = #PB_OS_Windows And FormSkinVersion = 8
@@ -5450,7 +5454,7 @@ Procedure FD_Redraw()
           If FormSkin = #PB_OS_Windows And FormSkinVersion = 8
             Box(x1,y1,x2 - x1, y2 - y1,RGB(188,188,188))
           Else
-            RoundBox(x1,y1,x2 - x1, y2 - y1,3,3,RGB(152,152,152))
+            RoundBox(x1,y1,x2 - x1, y2 - y1,DesktopScaledX(3),DesktopScaledY(3),RGB(152,152,152))
           EndIf
         Else
           If FormWindows()\FormStatusbars()\img
@@ -5463,13 +5467,13 @@ Procedure FD_Redraw()
           If IsImage(img)
             If FormWindows()\FormStatusbars()\flags & FlagValue("#PB_StatusBar_Center")
               toolx = sbx + (sbwidth - ImageWidth(img))/2
-              tooly = sby + 4
+              tooly = sby + DesktopScaledY(4)
             ElseIf FormWindows()\FormStatusbars()\flags & FlagValue("#PB_StatusBar_Right")
               toolx = sbx + sbwidth - ImageWidth(img)
-              tooly = sby + 4
+              tooly = sby + DesktopScaledY(4)
             Else
               toolx = sbx
-              tooly = sby + 4
+              tooly = sby + DesktopScaledY(4)
             EndIf
             
             If ImageDepth(img) = 32
@@ -5502,7 +5506,7 @@ Procedure FD_Redraw()
       Next
       
       DrawingMode(#PB_2DDrawing_AlphaBlend | #PB_2DDrawing_Transparent)
-      DrawImage(ImageID(#Img_Plus),sbx,sby + 4)
+      DrawImage(ImageID(#Img_Plus),sbx,sby + DesktopScaledY(4))
       DrawingMode(#PB_2DDrawing_Transparent)
       FormWindows()\status_buttonx = sbx
       FormWindows()\status_buttony = sby
@@ -5697,32 +5701,32 @@ Procedure FD_Redraw()
           DrawingMode(#PB_2DDrawing_Gradient)
           BackColor(RGB(251,251,251))
           FrontColor(RGB(218,218,218))
-          LinearGradient(0,1,0,22)
-          Box(0,1,OutputWidth(),21)
+          LinearGradient(0,1,0,P_Menu - 1)
+          Box(0,1,OutputWidth(),P_Menu - 2)
           DrawingMode(#PB_2DDrawing_Transparent)
-          Line(0,22,OutputWidth(),1,RGB(118,118,118))
-          menux = 20
-          menuy = 4
-          menuspace = 20
+          Line(0,P_Menu - 1,OutputWidth(),1,RGB(118,118,118))
+          menux = DesktopScaledX(20)
+          menuy = DesktopScaledY(4)
+          menuspace = DesktopScaledX(20)
         EndIf
       Case #PB_OS_Windows
         If ListSize(FormWindows()\FormMenus()) Or FormWindows()\menu_visible
           DrawingMode(#PB_2DDrawing_Transparent)
           Select FormSkinVersion
             Case 7
-              Box(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding,FormWindows()\width,7,RGB(245,245,245))
-              Box(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + 7,FormWindows()\width,11,RGB(218,224,241))
-              Line(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + 19,FormWindows()\width,1,RGB(182,188,204))
-              Line(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + 20,FormWindows()\width,1,RGB(240,240,240))
-              Line(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + 21,FormWindows()\width,1,RGB(160,160,160))
+              Box(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding,FormWindows()\width,DesktopScaledY(7),RGB(245,245,245))
+              Box(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(7),FormWindows()\width,DesktopScaledY(11),RGB(218,224,241))
+              Line(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(19),FormWindows()\width,1,RGB(182,188,204))
+              Line(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(20),FormWindows()\width,1,RGB(240,240,240))
+              Line(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(21),FormWindows()\width,1,RGB(160,160,160))
             Case 8
-              Box(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding,FormWindows()\width,21,RGB(245,246,247))
-              Line(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + 21,FormWindows()\width,1,RGB(232,233,234))
+              Box(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding,FormWindows()\width,DesktopScaledY(21),RGB(245,246,247))
+              Line(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(21),FormWindows()\width,1,RGB(232,233,234))
           EndSelect
           
-          menux = #Page_Padding - FormWindows()\paddingx + 8 + 7
-          menuy = #Page_Padding - FormWindows()\paddingy + topwinpadding + 2
-          menuspace = 7
+          menux = #Page_Padding - FormWindows()\paddingx + 8 + DesktopScaledX(7)
+          menuy = #Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(2)
+          menuspace = DesktopScaledX(7)
         EndIf
         
       Case #PB_OS_Linux
@@ -5731,9 +5735,9 @@ Procedure FD_Redraw()
           Box(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy + topwinpadding,FormWindows()\width,topmenupadding - 1,RGB(245,246,247))
           Line(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy + topwinpadding + topmenupadding - 1,FormWindows()\width,1,RGB(232,233,234))
           
-          menux = #Page_Padding - FormWindows()\paddingx + 8 + 7
-          menuy = #Page_Padding - FormWindows()\paddingy + topwinpadding + 2
-          menuspace = 7
+          menux = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(8 + 7)
+          menuy = #Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(2)
+          menuspace = DesktopScaledX(7)
         EndIf
         
     EndSelect ;}
@@ -5797,7 +5801,7 @@ Procedure FD_Redraw()
       Repeat
         ChangeCurrentElement(FormWindows()\FormMenus(),items())
         level = FormWindows()\FormMenus()\level + 1
-        height = 20
+        height = DesktopScaledY(20)
         width = 0
         
         Repeat
@@ -5814,35 +5818,35 @@ Procedure FD_Redraw()
               textwidth + TextWidth(FormWindows()\FormMenus()\shortcut)
             EndIf
             
-            textwidth + 16 + 8 ; icon
+            textwidth + DesktopScaledX(16 + 8) ; icon
             
             If textwidth > width
               width = textwidth
             EndIf
             
             If FormWindows()\FormMenus()\separator
-              height + 12
+              height + DesktopScaledY(12)
             Else
-              height + 20
+              height + DesktopScaledY(20)
             EndIf
             
           EndIf
           
         Until FormWindows()\FormMenus()\level < level
         
-        width + 40
+        width + DesktopScaledX(40)
         
-        If width < 100
-          width = 100
+        If width < DesktopScaledX(100)
+          width = DesktopScaledX(100)
         EndIf
         
         ChangeCurrentElement(FormWindows()\FormMenus(),items())
         If ListIndex(items()) = ListSize(items()) - 1
           submenux = FormWindows()\FormMenus()\x1
           If FormSkin = #PB_OS_MacOS
-            submenuy = menuy - 4 + topmenupadding
+            submenuy = menuy - DesktopScaledY(4) + topmenupadding
           Else
-            submenuy = menuy - 2 + topmenupadding
+            submenuy = menuy - DesktopScaledY(2) + topmenupadding
           EndIf
         Else
           submenux = nextmenux
@@ -5885,19 +5889,19 @@ Procedure FD_Redraw()
             nextmenuy = posy
             
             If Not finish
-              nextmenuy - 20
+              nextmenuy - DesktopScaledY(20)
             EndIf
           EndIf
           
           If finish
             If FormWindows()\FormMenus()\level = level
               If FormWindows()\FormMenus()\separator
-                Line(submenux,posy + 6,width ,1,RGB(200,200,200))
+                Line(submenux,posy + DesktopScaledY(6),width ,1,RGB(200,200,200))
                 FormWindows()\FormMenus()\x1 = submenux
                 FormWindows()\FormMenus()\x2 = submenux + width
                 FormWindows()\FormMenus()\y1 = posy
-                FormWindows()\FormMenus()\y2 = posy + 12
-                posy + 12
+                FormWindows()\FormMenus()\y2 = posy + DesktopScaledY(12)
+                posy + DesktopScaledY(12)
               Else
                 If FormWindows()\FormMenus()\icon
                   ChangeCurrentElement(FormWindows()\FormImg(),FormWindows()\FormMenus()\icon)
@@ -5910,21 +5914,21 @@ Procedure FD_Redraw()
                       DrawingMode(#PB_2DDrawing_Transparent)
                     EndIf
                     
-                    DrawImage(ImageID(img),submenux + 3,posy + 2,16,16)
+                    DrawImage(ImageID(img),submenux + DesktopScaledX(3),posy + DesktopScaledY(2),DesktopScaledX(16),DesktopScaledY(16))
                     DrawingMode(#PB_2DDrawing_Transparent)
                   EndIf
                 EndIf
                 
-                DrawText(submenux + 24, posy, FormWindows()\FormMenus()\item,RGB(0,0,0))
+                DrawText(submenux + DesktopScaledX(24), posy, FormWindows()\FormMenus()\item,RGB(0,0,0))
                 
                 If FormWindows()\FormMenus()\shortcut
-                  DrawText(submenux + width - 10 - TextWidth(FormWindows()\FormMenus()\shortcut),posy, FormWindows()\FormMenus()\shortcut, RGB(0,0,0))
+                  DrawText(submenux + width - DesktopScaledX(10) - TextWidth(FormWindows()\FormMenus()\shortcut),posy, FormWindows()\FormMenus()\shortcut, RGB(0,0,0))
                 EndIf
                 
                 FormWindows()\FormMenus()\x1 = submenux
                 FormWindows()\FormMenus()\x2 = submenux + width
                 FormWindows()\FormMenus()\y1 = posy
-                FormWindows()\FormMenus()\y2 = posy + 20
+                FormWindows()\FormMenus()\y2 = posy + DesktopScaledY(20)
                 
                 sub = 0
                 PushListPosition(FormWindows()\FormMenus())
@@ -5937,11 +5941,11 @@ Procedure FD_Redraw()
                 
                 If sub
                   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_AlphaBlend)
-                  DrawImage(ImageID(#Img_MacSubMenu),submenux + width - 20,posy + 4)
+                  DrawImage(ImageID(#Img_MacSubMenu),submenux + width - DesktopScaledX(20),posy + DesktopScaledY(4))
                   DrawingMode(#PB_2DDrawing_Transparent)
                 EndIf
                 
-                posy + 20
+                posy + DesktopScaledY(20)
               EndIf
               
               If propgrid_menu = FormWindows()\FormMenus()
@@ -5960,7 +5964,7 @@ Procedure FD_Redraw()
         FormWindows()\FormMenuButtons()\x1 = submenux
         FormWindows()\FormMenuButtons()\x2 = submenux + width
         FormWindows()\FormMenuButtons()\y1 = posy
-        FormWindows()\FormMenuButtons()\y2 = posy + 20
+        FormWindows()\FormMenuButtons()\y2 = posy + DesktopScaledY(20)
         FormWindows()\FormMenuButtons()\level = ListSize(items()) - ListIndex(items())
         
         If FormWindows()\FormMenus()\level > 0 And count = 0
@@ -5968,7 +5972,7 @@ Procedure FD_Redraw()
         EndIf
         
         FormWindows()\FormMenuButtons()\previous_el = previous_el
-        DrawText(submenux + 5, posy, "Add Item...",RGB(0,0,0))
+        DrawText(submenux + DesktopScaledX(5), posy, "Add Item...",RGB(0,0,0))
       Until PreviousElement(items()) = 0
     EndIf
     
@@ -5980,8 +5984,8 @@ Procedure FD_Redraw()
       ForEach FormWindows()\FormMenus()
         ; drag before the first menu title
         If ListIndex(FormWindows()\FormMenus()) = 0 And menudragposx <= FormWindows()\FormMenus()\x1 And menudragposy >= FormWindows()\FormMenus()\y1 And menudragposy < FormWindows()\FormMenus()\y2
-          Line(FormWindows()\FormMenus()\x1 - 1, FormWindows()\FormMenus()\y1, 1, 16, RGB(0,0,255))
-          Line(FormWindows()\FormMenus()\x1, FormWindows()\FormMenus()\y1, 1, 16, RGB(0,0,255))
+          Line(FormWindows()\FormMenus()\x1 - 1, FormWindows()\FormMenus()\y1, 1, DesktopScaledY(16), RGB(0,0,255))
+          Line(FormWindows()\FormMenus()\x1, FormWindows()\FormMenus()\y1, 1, DesktopScaledY(16), RGB(0,0,255))
         EndIf
         
         ; drag before the first menu item
@@ -5992,8 +5996,8 @@ Procedure FD_Redraw()
         
         If menudragposx > FormWindows()\FormMenus()\x1 And menudragposx <= FormWindows()\FormMenus()\x2 And menudragposy > FormWindows()\FormMenus()\y1 + 1 And menudragposy <= FormWindows()\FormMenus()\y2
           If FormWindows()\FormMenus()\level = 0
-            Line(FormWindows()\FormMenus()\x2, FormWindows()\FormMenus()\y1, 1, 16, RGB(0,0,255))
-            Line(FormWindows()\FormMenus()\x2 + 1, FormWindows()\FormMenus()\y1, 1, 16, RGB(0,0,255))
+            Line(FormWindows()\FormMenus()\x2, FormWindows()\FormMenus()\y1, 1, DesktopScaledY(16), RGB(0,0,255))
+            Line(FormWindows()\FormMenus()\x2 + 1, FormWindows()\FormMenus()\y1, 1, DesktopScaledY(16), RGB(0,0,255))
           Else
             Line(FormWindows()\FormMenus()\x1, FormWindows()\FormMenus()\y2, FormWindows()\FormMenus()\x2 - FormWindows()\FormMenus()\x1, 1, RGB(0,0,255))
             Line(FormWindows()\FormMenus()\x1, FormWindows()\FormMenus()\y2 + 1, FormWindows()\FormMenus()\x2 - FormWindows()\FormMenus()\x1, 1, RGB(0,0,255))
@@ -6013,8 +6017,8 @@ Procedure FD_Redraw()
           
           ; move to an empty opened submenu
           If check And menudragposx > FormWindows()\FormMenus()\x2 And menudragposy > menuy2
-            Line(FormWindows()\FormMenus()\x2, FormWindows()\FormMenus()\y1, 100, 1, RGB(0,0,255))
-            Line(FormWindows()\FormMenus()\x2, FormWindows()\FormMenus()\y1 + 1, 100, 1, RGB(0,0,255))
+            Line(FormWindows()\FormMenus()\x2, FormWindows()\FormMenus()\y1, DesktopScaledX(100), 1, RGB(0,0,255))
+            Line(FormWindows()\FormMenus()\x2, FormWindows()\FormMenus()\y1 + 1, DesktopScaledX(100), 1, RGB(0,0,255))
           EndIf
           PopListPosition(FormWindows()\FormMenus())
         EndIf
@@ -6156,7 +6160,7 @@ Procedure FD_KeyDown(key, modifier)
   
 EndProcedure
 Procedure FD_RightClick(x, y)
-  If y >= FormWindows()\toolbar_buttony And y <= FormWindows()\toolbar_buttony + 16
+  If y >= FormWindows()\toolbar_buttony And y <= FormWindows()\toolbar_buttony + DesktopScaledY(16)
     menu_el = 0
     
     ForEach FormWindows()\FormToolbars()

@@ -741,17 +741,17 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
                 value = DesktopUnscaledY(FormWindows()\height - (FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1))
                 If FormSkin = #PB_OS_Windows
 
-                  value - bottompaddingsb - toptoolpadding
+                  value - DesktopUnscaledY(bottompaddingsb) - DesktopUnscaledY(toptoolpadding)
                   If ListSize(FormWindows()\FormMenus())
-                    value - P_Menu
+                    value - DesktopUnscaledY(P_Menu)
                   EndIf
                 ElseIf FormSkin = #PB_OS_Linux
-                  value - bottompaddingsb
+                  value - DesktopUnscaledY(bottompaddingsb)
                   If ListSize(FormWindows()\FormMenus())
-                    value - P_Menu
+                    value - DesktopUnscaledY(P_Menu)
                   EndIf
                 Else
-                  value - bottompaddingsb
+                  value - DesktopUnscaledY(bottompaddingsb)
                 EndIf
                 
                 If codepaddingheight <> ""
