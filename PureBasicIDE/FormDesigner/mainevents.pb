@@ -1156,8 +1156,17 @@ Procedure FD_CheckPoint(x,y,x1,y1,precision = 4)
   EndIf
 EndProcedure
 
+; The grid size is in form units, like the generated code, while the form is drawn in screen pixels
+Procedure FD_GridSizeX()
+  ProcedureReturn DesktopScaledX(FormGridSize)
+EndProcedure
+
+Procedure FD_GridSizeY()
+  ProcedureReturn DesktopScaledY(FormGridSize)
+EndProcedure
+
 Procedure FD_AlignPoint(x)
-  point = Int(x / FormGridSize) * FormGridSize
+  point = DesktopScaledX(Int(DesktopUnscaledX(x) / FormGridSize) * FormGridSize)
   
   ProcedureReturn point
 EndProcedure
@@ -3937,17 +3946,17 @@ Procedure FD_Move(x,y)
         FormWindows()\FormGadgets()\y1 = py - y1
         
         If FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1 <= 0
-          FormWindows()\FormGadgets()\x1 = FormWindows()\FormGadgets()\x2 - FormGridSize
+          FormWindows()\FormGadgets()\x1 = FormWindows()\FormGadgets()\x2 - FD_GridSizeX()
         EndIf
         If FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1 <= 0
-          FormWindows()\FormGadgets()\y1 = FormWindows()\FormGadgets()\y2 - FormGridSize
+          FormWindows()\FormGadgets()\y1 = FormWindows()\FormGadgets()\y2 - FD_GridSizeY()
         EndIf
         
       Case #Form_Resize_TopMiddle
         FormWindows()\FormGadgets()\y1 = py - y1
         
         If FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1 <= 0
-          FormWindows()\FormGadgets()\y1 = FormWindows()\FormGadgets()\y2 - FormGridSize
+          FormWindows()\FormGadgets()\y1 = FormWindows()\FormGadgets()\y2 - FD_GridSizeY()
         EndIf
         
       Case #Form_Resize_TopRight
@@ -3955,10 +3964,10 @@ Procedure FD_Move(x,y)
         FormWindows()\FormGadgets()\y1 = py - y1
         
         If FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1 <= 0
-          FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + FormGridSize
+          FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + FD_GridSizeX()
         EndIf
         If FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1 <= 0
-          FormWindows()\FormGadgets()\y1 = FormWindows()\FormGadgets()\y2 - FormGridSize
+          FormWindows()\FormGadgets()\y1 = FormWindows()\FormGadgets()\y2 - FD_GridSizeY()
         EndIf
         
       Case #Form_Resize_BottomLeft
@@ -3966,17 +3975,17 @@ Procedure FD_Move(x,y)
         FormWindows()\FormGadgets()\y2 = py - y1
         
         If FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1 <= 0
-          FormWindows()\FormGadgets()\x1 = FormWindows()\FormGadgets()\x2 - FormGridSize
+          FormWindows()\FormGadgets()\x1 = FormWindows()\FormGadgets()\x2 - FD_GridSizeX()
         EndIf
         If FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1 <= 0
-          FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + FormGridSize
+          FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + FD_GridSizeY()
         EndIf
         
       Case #Form_Resize_BottomMiddle
         FormWindows()\FormGadgets()\y2 = py - y1
         
         If FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1 <= 0
-          FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + FormGridSize
+          FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + FD_GridSizeY()
         EndIf
         
       Case #Form_Resize_BottomRight
@@ -3984,24 +3993,24 @@ Procedure FD_Move(x,y)
         FormWindows()\FormGadgets()\y2 = py - y1
         
         If FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1 <= 0
-          FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + FormGridSize
+          FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + FD_GridSizeX()
         EndIf
         If FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1 <= 0
-          FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + FormGridSize
+          FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + FD_GridSizeY()
         EndIf
         
       Case #Form_Resize_MiddleLeft
         FormWindows()\FormGadgets()\x1 = px - x1
         
         If FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1 <= 0
-          FormWindows()\FormGadgets()\x1 = FormWindows()\FormGadgets()\x2 - FormGridSize
+          FormWindows()\FormGadgets()\x1 = FormWindows()\FormGadgets()\x2 - FD_GridSizeX()
         EndIf
         
       Case #Form_Resize_MiddleRight
         FormWindows()\FormGadgets()\x2 = px - x1
         
         If FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1 <= 0
-          FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + FormGridSize
+          FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + FD_GridSizeX()
         EndIf
     EndSelect
     
@@ -4032,17 +4041,17 @@ Procedure FD_Move(x,y)
             FormWindows()\FormGadgets()\y1 + resizey1
             
             If FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1 <= 0
-              FormWindows()\FormGadgets()\x1 = FormWindows()\FormGadgets()\x2 - FormGridSize
+              FormWindows()\FormGadgets()\x1 = FormWindows()\FormGadgets()\x2 - FD_GridSizeX()
             EndIf
             If FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1 <= 0
-              FormWindows()\FormGadgets()\y1 = FormWindows()\FormGadgets()\y2 - FormGridSize
+              FormWindows()\FormGadgets()\y1 = FormWindows()\FormGadgets()\y2 - FD_GridSizeY()
             EndIf
             
           Case #Form_Resize_TopMiddle
             FormWindows()\FormGadgets()\y1 + resizey1
             
             If FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1 <= 0
-              FormWindows()\FormGadgets()\y1 = FormWindows()\FormGadgets()\y2 - FormGridSize
+              FormWindows()\FormGadgets()\y1 = FormWindows()\FormGadgets()\y2 - FD_GridSizeY()
             EndIf
             
           Case #Form_Resize_TopRight
@@ -4050,10 +4059,10 @@ Procedure FD_Move(x,y)
             FormWindows()\FormGadgets()\y1 + resizey1
             
             If FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1 <= 0
-              FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + FormGridSize
+              FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + FD_GridSizeX()
             EndIf
             If FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1 <= 0
-              FormWindows()\FormGadgets()\y1 = FormWindows()\FormGadgets()\y2 - FormGridSize
+              FormWindows()\FormGadgets()\y1 = FormWindows()\FormGadgets()\y2 - FD_GridSizeY()
             EndIf
             
           Case #Form_Resize_BottomLeft
@@ -4061,17 +4070,17 @@ Procedure FD_Move(x,y)
             FormWindows()\FormGadgets()\y2 + resizey2
             
             If FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1 <= 0
-              FormWindows()\FormGadgets()\x1 = FormWindows()\FormGadgets()\x2 - FormGridSize
+              FormWindows()\FormGadgets()\x1 = FormWindows()\FormGadgets()\x2 - FD_GridSizeX()
             EndIf
             If FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1 <= 0
-              FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + FormGridSize
+              FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + FD_GridSizeY()
             EndIf
             
           Case #Form_Resize_BottomMiddle
             FormWindows()\FormGadgets()\y2 + resizey2
             
             If FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1 <= 0
-              FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + FormGridSize
+              FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + FD_GridSizeY()
             EndIf
             
           Case #Form_Resize_BottomRight
@@ -4079,24 +4088,24 @@ Procedure FD_Move(x,y)
             FormWindows()\FormGadgets()\y2 + resizey2
             
             If FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1 <= 0
-              FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + FormGridSize
+              FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + FD_GridSizeX()
             EndIf
             If FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1 <= 0
-              FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + FormGridSize
+              FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + FD_GridSizeY()
             EndIf
             
           Case #Form_Resize_MiddleLeft
             FormWindows()\FormGadgets()\x1 + resizex1
             
             If FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1 <= 0
-              FormWindows()\FormGadgets()\x1 = FormWindows()\FormGadgets()\x2 - FormGridSize
+              FormWindows()\FormGadgets()\x1 = FormWindows()\FormGadgets()\x2 - FD_GridSizeX()
             EndIf
             
           Case #Form_Resize_MiddleRight
             FormWindows()\FormGadgets()\x2 + resizex2
             
             If FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1 <= 0
-              FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + FormGridSize
+              FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + FD_GridSizeX()
             EndIf
         EndSelect
       EndIf
@@ -5033,9 +5042,9 @@ Procedure FD_Redraw()
           color = FormWindows()\color
         EndIf
         
-        RoundBox(#Page_Padding - FormWindows()\paddingx - 1,#Page_Padding - FormWindows()\paddingy - 1 + topmenupadding,FormWindows()\width + 2,FormWindows()\height + 2 + topwinpadding + toptoolpadding, 4,4, color)
+        RoundBox(#Page_Padding - FormWindows()\paddingx - 1,#Page_Padding - FormWindows()\paddingy - 1 + topmenupadding,FormWindows()\width + 2,FormWindows()\height + 2 + topwinpadding + toptoolpadding, DesktopScaledX(4), DesktopScaledY(4), color)
         DrawingMode(#PB_2DDrawing_Outlined)
-        RoundBox(#Page_Padding - FormWindows()\paddingx - 1,#Page_Padding - FormWindows()\paddingy - 1 + topmenupadding,FormWindows()\width + 2,FormWindows()\height + 2 + topwinpadding + toptoolpadding, 4,4, RGB(184,184,184))
+        RoundBox(#Page_Padding - FormWindows()\paddingx - 1,#Page_Padding - FormWindows()\paddingy - 1 + topmenupadding,FormWindows()\width + 2,FormWindows()\height + 2 + topwinpadding + toptoolpadding, DesktopScaledX(4), DesktopScaledY(4), RGB(184,184,184))
         
         FD_DrawResizeButton(#Page_Padding - FormWindows()\paddingx + FormWindows()\width + 2,#Page_Padding - FormWindows()\paddingy + FormWindows()\height + topmenupadding + toptoolpadding + topwinpadding + 2)
       Case #PB_OS_Windows
@@ -5081,7 +5090,7 @@ Procedure FD_Redraw()
         EndIf
         
         If topwinpadding
-          RoundBox(#Page_Padding - FormWindows()\paddingx - 1,#Page_Padding - 1 - FormWindows()\paddingy,FormWindows()\width + 2,FormWindows()\height + 1 + topwinpadding, 6,6, color)
+          RoundBox(#Page_Padding - FormWindows()\paddingx - 1,#Page_Padding - 1 - FormWindows()\paddingy,FormWindows()\width + 2,FormWindows()\height + 1 + topwinpadding, DesktopScaledX(6), DesktopScaledY(6), color)
         EndIf
         Box(#Page_Padding - 1 - FormWindows()\paddingx,#Page_Padding - 1 - FormWindows()\paddingy + topwinpadding,FormWindows()\width + 2,FormWindows()\height + 1, color)
         
@@ -5108,10 +5117,13 @@ Procedure FD_Redraw()
           gridyend = FormWindows()\height - (topmenupadding + toptoolpadding)
       EndSelect
       
-      While i < FormWindows()\width
+      ; i and j are in form units, like the grid size, to land on the same points as FD_AlignPoint()
+      dotwidth = DesktopScaledX(1)
+      dotheight = DesktopScaledY(1)
+      While DesktopScaledX(i) < FormWindows()\width
         j = 0
-        While j < gridyend
-          Box(#Page_Padding - FormWindows()\paddingx + leftpadding + i,gridpadding + j,1,1,RGB(30,30,30))
+        While DesktopScaledY(j) < gridyend
+          Box(#Page_Padding - FormWindows()\paddingx + leftpadding + DesktopScaledX(i), gridpadding + DesktopScaledY(j), dotwidth, dotheight, RGB(30,30,30))
           j + FormGridSize
         Wend
         i + FormGridSize
@@ -5123,67 +5135,67 @@ Procedure FD_Redraw()
       Select FormSkin
         Case #PB_OS_MacOS
           DrawingMode(#PB_2DDrawing_Outlined)
-          Line(#Page_Padding - FormWindows()\paddingx - 1,#Page_Padding - 1 + topmenupadding - FormWindows()\paddingy+22,FormWindows()\width + 2,1,RGB(184,184,184))
+          Line(#Page_Padding - FormWindows()\paddingx - 1,#Page_Padding - 1 + topmenupadding - FormWindows()\paddingy + P_WinHeight,FormWindows()\width + 2,1,RGB(184,184,184))
           
           DrawingMode(#PB_2DDrawing_Gradient)
           BackColor(RGB(228,228,228))
           
           If toptoolpadding = 0
             FrontColor(RGB(183,183,183))
-            LinearGradient(#Page_Padding - FormWindows()\paddingx,#Page_Padding - 1 - FormWindows()\paddingy + topmenupadding,#Page_Padding - FormWindows()\paddingx,#Page_Padding - 1 - FormWindows()\paddingy + topmenupadding + 21)
+            LinearGradient(#Page_Padding - FormWindows()\paddingx,#Page_Padding - 1 - FormWindows()\paddingy + topmenupadding,#Page_Padding - FormWindows()\paddingx,#Page_Padding - 1 - FormWindows()\paddingy + topmenupadding + P_WinHeight - 1)
           Else
             FrontColor(RGB(175,175,175))
-            LinearGradient(#Page_Padding - FormWindows()\paddingx,#Page_Padding - 1 - FormWindows()\paddingy + topmenupadding,#Page_Padding - FormWindows()\paddingx,#Page_Padding - 1 - FormWindows()\paddingy + topmenupadding + 90)
+            LinearGradient(#Page_Padding - FormWindows()\paddingx,#Page_Padding - 1 - FormWindows()\paddingy + topmenupadding,#Page_Padding - FormWindows()\paddingx,#Page_Padding - 1 - FormWindows()\paddingy + topmenupadding + DesktopScaledY(90))
           EndIf
           
-          FillArea(#Page_Padding - FormWindows()\paddingx + 3,#Page_Padding - FormWindows()\paddingy + topmenupadding + 20,RGB(184,184,184))
+          FillArea(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(3),#Page_Padding - FormWindows()\paddingy + topmenupadding + P_WinHeight - 2,RGB(184,184,184))
           DrawingMode(#PB_2DDrawing_Transparent)
           
           If toptoolpadding = 0
-            Line(#Page_Padding - FormWindows()\paddingx - 1,#Page_Padding - 1 - FormWindows()\paddingy + topmenupadding+22,FormWindows()\width + 2,1,RGB(105,105,105))
+            Line(#Page_Padding - FormWindows()\paddingx - 1,#Page_Padding - 1 - FormWindows()\paddingy + topmenupadding + P_WinHeight,FormWindows()\width + 2,1,RGB(105,105,105))
           EndIf
           
-          DrawAlphaImage(ImageID(#Img_MacClose),#Page_Padding - FormWindows()\paddingx + 9,#Page_Padding - FormWindows()\paddingy + topmenupadding+5)
+          DrawAlphaImage(ImageID(#Img_MacClose),#Page_Padding - FormWindows()\paddingx + DesktopScaledX(9),#Page_Padding - FormWindows()\paddingy + topmenupadding + DesktopScaledY(5))
           
           If FormWindows()\flags & FlagValue("#PB_Window_MinimizeGadget")
-            DrawAlphaImage(ImageID(#Img_MacMin),#Page_Padding - FormWindows()\paddingx + 9 + 12 + 9,#Page_Padding - FormWindows()\paddingy + topmenupadding+5)
+            DrawAlphaImage(ImageID(#Img_MacMin),#Page_Padding - FormWindows()\paddingx + DesktopScaledX(9 + 12 + 9),#Page_Padding - FormWindows()\paddingy + topmenupadding + DesktopScaledY(5))
           Else
-            DrawAlphaImage(ImageID(#Img_MacDis),#Page_Padding - FormWindows()\paddingx + 9 + 12 + 9,#Page_Padding - FormWindows()\paddingy + topmenupadding+5)
+            DrawAlphaImage(ImageID(#Img_MacDis),#Page_Padding - FormWindows()\paddingx + DesktopScaledX(9 + 12 + 9),#Page_Padding - FormWindows()\paddingy + topmenupadding + DesktopScaledY(5))
           EndIf
           
           If FormWindows()\flags & FlagValue("#PB_Window_MaximizeGadget")
-            DrawAlphaImage(ImageID(#Img_MacMax),#Page_Padding - FormWindows()\paddingx + 9 + 12 + 9 + 12 + 9,#Page_Padding - FormWindows()\paddingy + topmenupadding+5)
+            DrawAlphaImage(ImageID(#Img_MacMax),#Page_Padding - FormWindows()\paddingx + DesktopScaledX(9 + 12 + 9 + 12 + 9),#Page_Padding - FormWindows()\paddingy + topmenupadding + DesktopScaledY(5))
           Else
-            DrawAlphaImage(ImageID(#Img_MacDis),#Page_Padding - FormWindows()\paddingx + 9 + 12 + 9 + 12 + 9,#Page_Padding - FormWindows()\paddingy + topmenupadding+5)
+            DrawAlphaImage(ImageID(#Img_MacDis),#Page_Padding - FormWindows()\paddingx + DesktopScaledX(9 + 12 + 9 + 12 + 9),#Page_Padding - FormWindows()\paddingy + topmenupadding + DesktopScaledY(5))
           EndIf
           
           ; Drawing title twice to get the shadow effect
           DrawingFont(FontID(#Form_Font))
-          DrawText(#Page_Padding - FormWindows()\paddingx + (FormWindows()\width - TextWidth(FormWindows()\caption))/2,#Page_Padding - FormWindows()\paddingy + topmenupadding+5,FormWindows()\caption,RGB(255,255,255))
-          DrawText(#Page_Padding - FormWindows()\paddingx + (FormWindows()\width - TextWidth(FormWindows()\caption))/2,#Page_Padding - FormWindows()\paddingy + topmenupadding+4,FormWindows()\caption,RGB(54,54,54))
+          DrawText(#Page_Padding - FormWindows()\paddingx + (FormWindows()\width - TextWidth(FormWindows()\caption))/2,#Page_Padding - FormWindows()\paddingy + topmenupadding + DesktopScaledY(5),FormWindows()\caption,RGB(255,255,255))
+          DrawText(#Page_Padding - FormWindows()\paddingx + (FormWindows()\width - TextWidth(FormWindows()\caption))/2,#Page_Padding - FormWindows()\paddingy + topmenupadding + DesktopScaledY(4),FormWindows()\caption,RGB(54,54,54))
         Case #PB_OS_Windows
           Select FormSkinVersion
             Case 7
-              DrawAlphaImage(ImageID(#Img_WindowsIcon),#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + 8)
+              DrawAlphaImage(ImageID(#Img_WindowsIcon),#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + DesktopScaledY(8))
               
-              DrawAlphaImage(ImageID(#Img_Win7Close),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - 47,#Page_Padding - FormWindows()\paddingy - 1)
+              DrawAlphaImage(ImageID(#Img_Win7Close),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - DesktopScaledX(47),#Page_Padding - FormWindows()\paddingy - 1)
               
               If FormWindows()\flags & FlagValue("#PB_Window_MinimizeGadget")
-                DrawAlphaImage(ImageID(#Img_Win7Min),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - 47 - 26 - 29,#Page_Padding - FormWindows()\paddingy - 1)
+                DrawAlphaImage(ImageID(#Img_Win7Min),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - DesktopScaledX(47 + 26 + 29),#Page_Padding - FormWindows()\paddingy - 1)
               ElseIf FormWindows()\flags & FlagValue("#PB_Window_MaximizeGadget")
-                DrawAlphaImage(ImageID(#Img_Win7MinDis),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - 47 - 26 - 29,#Page_Padding - FormWindows()\paddingy - 1)
+                DrawAlphaImage(ImageID(#Img_Win7MinDis),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - DesktopScaledX(47 + 26 + 29),#Page_Padding - FormWindows()\paddingy - 1)
               EndIf
               
               If FormWindows()\flags & FlagValue("#PB_Window_MaximizeGadget")
-                DrawAlphaImage(ImageID(#Img_Win7Max),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - 47 - 26,#Page_Padding - FormWindows()\paddingy - 1)
+                DrawAlphaImage(ImageID(#Img_Win7Max),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - DesktopScaledX(47 + 26),#Page_Padding - FormWindows()\paddingy - 1)
               ElseIf FormWindows()\flags & FlagValue("#PB_Window_MinimizeGadget")
-                DrawAlphaImage(ImageID(#Img_Win7MaxDis),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - 47 - 26,#Page_Padding - FormWindows()\paddingy - 1)
+                DrawAlphaImage(ImageID(#Img_Win7MaxDis),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - DesktopScaledX(47 + 26),#Page_Padding - FormWindows()\paddingy - 1)
               EndIf
               
               DrawingFont(FontID(#Form_Font))
-              DrawText(#Page_Padding - FormWindows()\paddingx + 8 + 21,#Page_Padding - FormWindows()\paddingy + 8,FormWindows()\caption,RGB(0,0,0))
+              DrawText(#Page_Padding - FormWindows()\paddingx + 8 + DesktopScaledX(21),#Page_Padding - FormWindows()\paddingy + DesktopScaledY(8),FormWindows()\caption,RGB(0,0,0))
             Case 8
-              DrawAlphaImage(ImageID(#Img_WindowsIcon),#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + 8)
+              DrawAlphaImage(ImageID(#Img_WindowsIcon),#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + DesktopScaledY(8))
               endpos = #Page_Padding - FormWindows()\paddingx + 8 + ImageWidth(#Img_WindowsIcon)
               
               pos = #Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - ImageWidth(#Img_Win8Close)
@@ -5201,28 +5213,28 @@ Procedure FD_Redraw()
               
               DrawingFont(FontID(#Form_Font))
               pos = endpos + (pos - endpos - TextWidth(FormWindows()\caption)) / 2
-              DrawText(pos,#Page_Padding - FormWindows()\paddingy + 8,FormWindows()\caption,RGB(0,0,0))
+              DrawText(pos,#Page_Padding - FormWindows()\paddingy + DesktopScaledY(8),FormWindows()\caption,RGB(0,0,0))
           EndSelect
         Case #PB_OS_Linux
           DrawingMode(#PB_2DDrawing_Transparent)
           color = RGB(70,70,70)
-          RoundBox(#Page_Padding - 1 - FormWindows()\paddingx,#Page_Padding - 1 - FormWindows()\paddingy,FormWindows()\width + 2,P_WinHeight, 6,6, color)
-          Box(#Page_Padding - 1 - FormWindows()\paddingx,#Page_Padding - 1 - FormWindows()\paddingy + 6,FormWindows()\width + 2,P_WinHeight -6, color)
+          RoundBox(#Page_Padding - 1 - FormWindows()\paddingx,#Page_Padding - 1 - FormWindows()\paddingy,FormWindows()\width + 2,P_WinHeight, DesktopScaledX(6), DesktopScaledY(6), color)
+          Box(#Page_Padding - 1 - FormWindows()\paddingx,#Page_Padding - 1 - FormWindows()\paddingy + DesktopScaledY(6),FormWindows()\width + 2,P_WinHeight - DesktopScaledY(6), color)
           
-          DrawAlphaImage(ImageID(#Img_LinuxClose),#Page_Padding - FormWindows()\paddingx + 11,#Page_Padding - FormWindows()\paddingy + 4)
-          pos = #Page_Padding - FormWindows()\paddingx + 11 + ImageWidth(#Img_LinuxClose)
+          DrawAlphaImage(ImageID(#Img_LinuxClose),#Page_Padding - FormWindows()\paddingx + DesktopScaledX(11),#Page_Padding - FormWindows()\paddingy + DesktopScaledY(4))
+          pos = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(11) + ImageWidth(#Img_LinuxClose)
           If FormWindows()\flags & FlagValue("#PB_Window_MinimizeGadget")
-            DrawAlphaImage(ImageID(#Img_LinuxMin),pos,#Page_Padding - FormWindows()\paddingy + 4)
+            DrawAlphaImage(ImageID(#Img_LinuxMin),pos,#Page_Padding - FormWindows()\paddingy + DesktopScaledY(4))
             pos + ImageWidth(#Img_LinuxMin)
           EndIf
           
           If FormWindows()\flags & FlagValue("#PB_Window_MaximizeGadget")
-            DrawAlphaImage(ImageID(#Img_LinuxMax),pos,#Page_Padding - FormWindows()\paddingy + 4)
+            DrawAlphaImage(ImageID(#Img_LinuxMax),pos,#Page_Padding - FormWindows()\paddingy + DesktopScaledY(4))
             pos + ImageWidth(#Img_LinuxMax)
           EndIf
           
           DrawingFont(FontID(#Form_Font))
-          DrawText(pos + 12,#Page_Padding - FormWindows()\paddingy + 6,FormWindows()\caption,RGB(255,255,255))
+          DrawText(pos + DesktopScaledX(12),#Page_Padding - FormWindows()\paddingy + DesktopScaledY(6),FormWindows()\caption,RGB(255,255,255))
       EndSelect
     EndIf ;}
     
@@ -6041,21 +6053,21 @@ Procedure FD_KeyDown(key, modifier)
           
         Case #PB_Shortcut_Left
           If modifier & #PB_Canvas_Shift
-            If FD_AlignPoint(FormWindows()\FormGadgets()\x2 - FormGridSize) > FormWindows()\FormGadgets()\x1
+            If FD_AlignPoint(FormWindows()\FormGadgets()\x2 - FD_GridSizeX()) > FormWindows()\FormGadgets()\x1
               FormAddUndoAction(addaction,FormWindows(),FormWindows()\FormGadgets(),0,1)
               addaction = 0
               width = FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1
-              FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + width - FormGridSize
+              FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + width - FD_GridSizeX()
               FD_UpdateSplitter()
               FormChanges(1)
               FormAddUndoAction(addaction,FormWindows(),FormWindows()\FormGadgets(),0,0)
             EndIf
           Else
-            If FD_AlignPoint(FormWindows()\FormGadgets()\x1 - FormGridSize) >= 0 And FD_AlignPoint(FormWindows()\FormGadgets()\x2 - FormGridSize) <= FormWindows()\width
+            If FD_AlignPoint(FormWindows()\FormGadgets()\x1 - FD_GridSizeX()) >= 0 And FD_AlignPoint(FormWindows()\FormGadgets()\x2 - FD_GridSizeX()) <= FormWindows()\width
               FormAddUndoAction(addaction,FormWindows(),FormWindows()\FormGadgets(),0,1)
               addaction = 0
               width = FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1
-              FormWindows()\FormGadgets()\x1 = FD_AlignPoint(FormWindows()\FormGadgets()\x1 - FormGridSize)
+              FormWindows()\FormGadgets()\x1 = FD_AlignPoint(FormWindows()\FormGadgets()\x1 - FD_GridSizeX())
               FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + width
               FD_UpdateSplitter()
               FormChanges(1)
@@ -6065,22 +6077,22 @@ Procedure FD_KeyDown(key, modifier)
           FD_SelectGadget(FormWindows()\FormGadgets())
         Case #PB_Shortcut_Right
           If modifier & #PB_Canvas_Shift
-            If FD_AlignPoint(FormWindows()\FormGadgets()\x2 + FormGridSize) <= FormWindows()\width
+            If FD_AlignPoint(FormWindows()\FormGadgets()\x2 + FD_GridSizeX()) <= FormWindows()\width
               FormAddUndoAction(addaction,FormWindows(),FormWindows()\FormGadgets(),0,1)
               addaction = 0
               width = FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1
-              FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + width + FormGridSize
+              FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + width + FD_GridSizeX()
               FD_UpdateSplitter()
               FormChanges(1)
               FormAddUndoAction(addaction,FormWindows(),FormWindows()\FormGadgets(),0)
             EndIf
           Else
             
-            If FD_AlignPoint(FormWindows()\FormGadgets()\x1 + FormGridSize) >= 0 And FD_AlignPoint(FormWindows()\FormGadgets()\x2 + FormGridSize) <= FormWindows()\width
+            If FD_AlignPoint(FormWindows()\FormGadgets()\x1 + FD_GridSizeX()) >= 0 And FD_AlignPoint(FormWindows()\FormGadgets()\x2 + FD_GridSizeX()) <= FormWindows()\width
               FormAddUndoAction(addaction,FormWindows(),FormWindows()\FormGadgets(),0,1)
               addaction = 0
               width = FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1
-              FormWindows()\FormGadgets()\x1 = FD_AlignPoint(FormWindows()\FormGadgets()\x1 + FormGridSize)
+              FormWindows()\FormGadgets()\x1 = FD_AlignPoint(FormWindows()\FormGadgets()\x1 + FD_GridSizeX())
               FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + width
               FD_UpdateSplitter()
               FormChanges(1)
@@ -6090,21 +6102,21 @@ Procedure FD_KeyDown(key, modifier)
           FD_SelectGadget(FormWindows()\FormGadgets())
         Case #PB_Shortcut_Up
           If modifier & #PB_Canvas_Shift
-            If FD_AlignPoint(FormWindows()\FormGadgets()\y2 - FormGridSize) > FormWindows()\FormGadgets()\y1
+            If FD_AlignPoint(FormWindows()\FormGadgets()\y2 - FD_GridSizeY()) > FormWindows()\FormGadgets()\y1
               FormAddUndoAction(addaction,FormWindows(),FormWindows()\FormGadgets(),0,1)
               addaction = 0
               height = FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1
-              FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + height - FormGridSize
+              FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + height - FD_GridSizeY()
               FD_UpdateSplitter()
               FormChanges(1)
               FormAddUndoAction(addaction,FormWindows(),FormWindows()\FormGadgets(),0)
             EndIf
           Else
-            If FD_AlignPoint(FormWindows()\FormGadgets()\y1 - FormGridSize) >= 0 And FD_AlignPoint(FormWindows()\FormGadgets()\y2 - FormGridSize) <= FormWindows()\height
+            If FD_AlignPoint(FormWindows()\FormGadgets()\y1 - FD_GridSizeY()) >= 0 And FD_AlignPoint(FormWindows()\FormGadgets()\y2 - FD_GridSizeY()) <= FormWindows()\height
               FormAddUndoAction(addaction,FormWindows(),FormWindows()\FormGadgets(),0,1)
               addaction = 0
               height = FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1
-              FormWindows()\FormGadgets()\y1 = FD_AlignPoint(FormWindows()\FormGadgets()\y1 - FormGridSize)
+              FormWindows()\FormGadgets()\y1 = FD_AlignPoint(FormWindows()\FormGadgets()\y1 - FD_GridSizeY())
               FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + height
               FD_UpdateSplitter()
               FormChanges(1)
@@ -6115,21 +6127,21 @@ Procedure FD_KeyDown(key, modifier)
           FD_SelectGadget(FormWindows()\FormGadgets())
         Case #PB_Shortcut_Down
           If modifier & #PB_Canvas_Shift
-            If FD_AlignPoint(FormWindows()\FormGadgets()\y2 + FormGridSize) <= FormWindows()\height
+            If FD_AlignPoint(FormWindows()\FormGadgets()\y2 + FD_GridSizeY()) <= FormWindows()\height
               FormAddUndoAction(addaction,FormWindows(),FormWindows()\FormGadgets(),0,1)
               addaction = 0
               height = FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1
-              FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + height + FormGridSize
+              FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + height + FD_GridSizeY()
               FD_UpdateSplitter()
               FormChanges(1)
               FormAddUndoAction(addaction,FormWindows(),FormWindows()\FormGadgets(),0)
             EndIf
           Else
-            If FD_AlignPoint(FormWindows()\FormGadgets()\y1 + FormGridSize) >= 0 And FD_AlignPoint(FormWindows()\FormGadgets()\y2 + FormGridSize) <= FormWindows()\height
+            If FD_AlignPoint(FormWindows()\FormGadgets()\y1 + FD_GridSizeY()) >= 0 And FD_AlignPoint(FormWindows()\FormGadgets()\y2 + FD_GridSizeY()) <= FormWindows()\height
               FormAddUndoAction(addaction,FormWindows(),FormWindows()\FormGadgets(),0,1)
               addaction = 0
               height = FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1
-              FormWindows()\FormGadgets()\y1 = FD_AlignPoint(FormWindows()\FormGadgets()\y1 + FormGridSize)
+              FormWindows()\FormGadgets()\y1 = FD_AlignPoint(FormWindows()\FormGadgets()\y1 + FD_GridSizeY())
               FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + height
               FD_UpdateSplitter()
               FormChanges(1)
