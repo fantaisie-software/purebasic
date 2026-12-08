@@ -299,8 +299,7 @@ Procedure FD_UpdateScrollbars(resizewin = 0)
     EndIf
     
     If ListSize(FormWindows()\FormToolbars()) Or FormWindows()\toolbar_visible
-      toptoolpadding = 16
-      toptoolpadding + 8 ; top3, bottom5
+      toptoolpadding = DesktopScaledY(16 + 8) ; icon, top3, bottom5
     Else
       toptoolpadding = 0
     EndIf
@@ -310,8 +309,8 @@ Procedure FD_UpdateScrollbars(resizewin = 0)
         h = FormWindows()\width + #Page_Padding*2
         v = FormWindows()\height + topwinpadding + topmenupadding + toptoolpadding + #Page_Padding*2
       Case #PB_OS_Windows
-        h = FormWindows()\width + #Page_Padding*2 + 16
-        v = FormWindows()\height + topwinpadding + 8 + #Page_Padding*2
+        h = FormWindows()\width + #Page_Padding*2 + DesktopScaledX(16)
+        v = FormWindows()\height + topwinpadding + DesktopScaledY(8) + #Page_Padding*2
       Case #PB_OS_Linux
         h = FormWindows()\width + #Page_Padding*2
         v = FormWindows()\height + topwinpadding + #Page_Padding*2
@@ -3581,8 +3580,8 @@ Procedure FD_LeftDown(x,y)
         winx = FormWindows()\width + 2
         winy =  FormWindows()\height + 2
       Case #PB_OS_Windows
-        winx = FormWindows()\width + 8 + 2
-        winy = FormWindows()\height + 8 + 2
+        winx = FormWindows()\width + DesktopScaledX(8) + 2
+        winy = FormWindows()\height + DesktopScaledY(8) + 2
       Case #PB_OS_Linux
         winx = FormWindows()\width + 2
         winy =  FormWindows()\height + 2
@@ -4262,8 +4261,8 @@ Procedure FD_Move(x,y)
       winy =  FormWindows()\height + 2 - toptoolpadding - topmenupadding
       
     Case #PB_OS_Windows
-      winx = FormWindows()\width + 8 + 2
-      winy = FormWindows()\height + 8 + 2 - toptoolpadding - topmenupadding
+      winx = FormWindows()\width + DesktopScaledX(8) + 2
+      winy = FormWindows()\height + DesktopScaledY(8) + 2 - toptoolpadding - topmenupadding
   EndSelect
   
   ; mouse hover win resize?
@@ -4800,19 +4799,20 @@ Procedure FD_LeftUp(x,y)
   If tooldragpos And propgrid_toolbar
     Select FormSkin ;{
       Case #PB_OS_MacOS
-        toolx = #Page_Padding - FormWindows()\paddingx + 7
+        toolx = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(7)
       Case #PB_OS_Windows
-        toolx = #Page_Padding - FormWindows()\paddingx + 8 + 5
+        toolx = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) + DesktopScaledX(5)
       Case #PB_OS_Linux
-        toolx = #Page_Padding - FormWindows()\paddingx + 8 + 5
+        toolx = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(8 + 5)
     EndSelect ;}
     
+    diff = DesktopScaledX(5)
     before = 0 : after = 0
     ForEach FormWindows()\FormToolbars()
-      If tooldragpos > toolx - 5 And tooldragpos < toolx + 5
+      If tooldragpos > toolx - diff And tooldragpos < toolx + diff
         before = FormWindows()\FormToolbars()
         Break
-      ElseIf ListIndex(FormWindows()\FormToolbars()) = ListSize(FormWindows()\FormToolbars()) -1 And tooldragpos > toolx + 5
+      ElseIf ListIndex(FormWindows()\FormToolbars()) = ListSize(FormWindows()\FormToolbars()) -1 And tooldragpos > toolx + diff
         after = FormWindows()\FormToolbars()
         Break
       EndIf
@@ -4820,12 +4820,12 @@ Procedure FD_LeftUp(x,y)
       If FormWindows()\FormToolbars()\separator = 1
         Select FormSkin
           Case #PB_OS_Windows, #PB_OS_Linux
-            toolx + 10
+            toolx + DesktopScaledX(10)
           Case #PB_OS_MacOS
-            toolx + 10
+            toolx + DesktopScaledX(10)
         EndSelect
       Else
-        toolx + 16 + 6
+        toolx + DesktopScaledX(16) + DesktopScaledX(6)
       EndIf
     Next
     
@@ -4994,7 +4994,7 @@ Procedure FD_Redraw()
     ChangeCurrentElement(FormWindows(),currentwindow)
     
     If FormSkin = #PB_OS_Windows ; take the window border into account on Windows
-      leftpadding = 8
+      leftpadding = DesktopScaledX(8)
     Else
       leftpadding = 0
     EndIf
@@ -5003,7 +5003,7 @@ Procedure FD_Redraw()
       topwinpadding = P_WinHeight
     Else
       If FormSkin = #PB_OS_Windows
-        topwinpadding = 8
+        topwinpadding = DesktopScaledY(8)
       Else
         topwinpadding = 0
       EndIf
@@ -5062,25 +5062,25 @@ Procedure FD_Redraw()
             BackColor(RGB(210, 232, 232))
             GradientColor(0.5, RGB(184,220,250))
             FrontColor(RGB(210, 232, 232))
-            LinearGradient(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy - 1, #Page_Padding - FormWindows()\paddingx + (FormWindows()\width + 16),#Page_Padding - FormWindows()\paddingy - 1)
+            LinearGradient(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy - 1, #Page_Padding - FormWindows()\paddingx + (FormWindows()\width + DesktopScaledX(16)),#Page_Padding - FormWindows()\paddingy - 1)
             
-            RoundBox(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy - 1,FormWindows()\width + 16,FormWindows()\height + topwinpadding + 8, 4,4) ; , RGB(210, 232, 232))
+            RoundBox(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy - 1,FormWindows()\width + DesktopScaledX(16),FormWindows()\height + topwinpadding + DesktopScaledY(8), 4,4) ; , RGB(210, 232, 232))
             DrawingMode(#PB_2DDrawing_Outlined)
-            RoundBox(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy - 1,FormWindows()\width + 16,FormWindows()\height + topwinpadding + 8, 4,4, RGB(37, 37, 37))
-            Box(#Page_Padding - FormWindows()\paddingx + 7, #Page_Padding - FormWindows()\paddingy + topwinpadding - 1, FormWindows()\width + 2, FormWindows()\height + 2, RGB(93, 108, 122))
+            RoundBox(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy - 1,FormWindows()\width + DesktopScaledX(16),FormWindows()\height + topwinpadding + DesktopScaledY(8), 4,4, RGB(37, 37, 37))
+            Box(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) - 1, #Page_Padding - FormWindows()\paddingy + topwinpadding - 1, FormWindows()\width + 2, FormWindows()\height + 2, RGB(93, 108, 122))
             DrawingMode(#PB_2DDrawing_Transparent)
-            Box(#Page_Padding - FormWindows()\paddingx + 8, #Page_Padding - FormWindows()\paddingy + topwinpadding , FormWindows()\width, FormWindows()\height, color)
+            Box(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8), #Page_Padding - FormWindows()\paddingy + topwinpadding , FormWindows()\width, FormWindows()\height, color)
             
           Case 8
-            Box(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy - 1,FormWindows()\width + 16,FormWindows()\height + topwinpadding + 8, RGB(107,173,246))
+            Box(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy - 1,FormWindows()\width + DesktopScaledX(16),FormWindows()\height + topwinpadding + DesktopScaledY(8), RGB(107,173,246))
             DrawingMode(#PB_2DDrawing_Outlined)
-            Box(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy - 1,FormWindows()\width + 16,FormWindows()\height + topwinpadding + 8, RGB(82,132,188))
-            Box(#Page_Padding - FormWindows()\paddingx + 7, #Page_Padding - FormWindows()\paddingy + topwinpadding - 1, FormWindows()\width + 2, FormWindows()\height + 2, RGB(91, 147, 209))
+            Box(#Page_Padding - FormWindows()\paddingx,#Page_Padding - FormWindows()\paddingy - 1,FormWindows()\width + DesktopScaledX(16),FormWindows()\height + topwinpadding + DesktopScaledY(8), RGB(82,132,188))
+            Box(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) - 1, #Page_Padding - FormWindows()\paddingy + topwinpadding - 1, FormWindows()\width + 2, FormWindows()\height + 2, RGB(91, 147, 209))
             DrawingMode(#PB_2DDrawing_Transparent)
-            Box(#Page_Padding - FormWindows()\paddingx + 8, #Page_Padding - FormWindows()\paddingy + topwinpadding , FormWindows()\width, FormWindows()\height, color)
+            Box(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8), #Page_Padding - FormWindows()\paddingy + topwinpadding , FormWindows()\width, FormWindows()\height, color)
         EndSelect
         
-        FD_DrawResizeButton(#Page_Padding - FormWindows()\paddingx + FormWindows()\width + 16 + 2,#Page_Padding - FormWindows()\paddingy + FormWindows()\height + topwinpadding + 8 + 2)
+        FD_DrawResizeButton(#Page_Padding - FormWindows()\paddingx + FormWindows()\width + DesktopScaledX(16) + 2,#Page_Padding - FormWindows()\paddingy + FormWindows()\height + topwinpadding + DesktopScaledY(8) + 2)
       Case #PB_OS_Linux
         DrawingMode(#PB_2DDrawing_Transparent)
         color = RGB(242,241,240)
@@ -5176,29 +5176,29 @@ Procedure FD_Redraw()
         Case #PB_OS_Windows
           Select FormSkinVersion
             Case 7
-              DrawAlphaImage(ImageID(#Img_WindowsIcon),#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + DesktopScaledY(8))
+              DrawAlphaImage(ImageID(#Img_WindowsIcon),#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8),#Page_Padding - FormWindows()\paddingy + DesktopScaledY(8))
               
-              DrawAlphaImage(ImageID(#Img_Win7Close),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - DesktopScaledX(47),#Page_Padding - FormWindows()\paddingy - 1)
+              DrawAlphaImage(ImageID(#Img_Win7Close),#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) + FormWindows()\width - DesktopScaledX(47),#Page_Padding - FormWindows()\paddingy - 1)
               
               If FormWindows()\flags & FlagValue("#PB_Window_MinimizeGadget")
-                DrawAlphaImage(ImageID(#Img_Win7Min),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - DesktopScaledX(47 + 26 + 29),#Page_Padding - FormWindows()\paddingy - 1)
+                DrawAlphaImage(ImageID(#Img_Win7Min),#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) + FormWindows()\width - DesktopScaledX(47 + 26 + 29),#Page_Padding - FormWindows()\paddingy - 1)
               ElseIf FormWindows()\flags & FlagValue("#PB_Window_MaximizeGadget")
-                DrawAlphaImage(ImageID(#Img_Win7MinDis),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - DesktopScaledX(47 + 26 + 29),#Page_Padding - FormWindows()\paddingy - 1)
+                DrawAlphaImage(ImageID(#Img_Win7MinDis),#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) + FormWindows()\width - DesktopScaledX(47 + 26 + 29),#Page_Padding - FormWindows()\paddingy - 1)
               EndIf
               
               If FormWindows()\flags & FlagValue("#PB_Window_MaximizeGadget")
-                DrawAlphaImage(ImageID(#Img_Win7Max),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - DesktopScaledX(47 + 26),#Page_Padding - FormWindows()\paddingy - 1)
+                DrawAlphaImage(ImageID(#Img_Win7Max),#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) + FormWindows()\width - DesktopScaledX(47 + 26),#Page_Padding - FormWindows()\paddingy - 1)
               ElseIf FormWindows()\flags & FlagValue("#PB_Window_MinimizeGadget")
-                DrawAlphaImage(ImageID(#Img_Win7MaxDis),#Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - DesktopScaledX(47 + 26),#Page_Padding - FormWindows()\paddingy - 1)
+                DrawAlphaImage(ImageID(#Img_Win7MaxDis),#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) + FormWindows()\width - DesktopScaledX(47 + 26),#Page_Padding - FormWindows()\paddingy - 1)
               EndIf
               
               DrawingFont(FontID(#Form_Font))
-              DrawText(#Page_Padding - FormWindows()\paddingx + 8 + DesktopScaledX(21),#Page_Padding - FormWindows()\paddingy + DesktopScaledY(8),FormWindows()\caption,RGB(0,0,0))
+              DrawText(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) + DesktopScaledX(21),#Page_Padding - FormWindows()\paddingy + DesktopScaledY(8),FormWindows()\caption,RGB(0,0,0))
             Case 8
-              DrawAlphaImage(ImageID(#Img_WindowsIcon),#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + DesktopScaledY(8))
-              endpos = #Page_Padding - FormWindows()\paddingx + 8 + ImageWidth(#Img_WindowsIcon)
+              DrawAlphaImage(ImageID(#Img_WindowsIcon),#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8),#Page_Padding - FormWindows()\paddingy + DesktopScaledY(8))
+              endpos = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) + ImageWidth(#Img_WindowsIcon)
               
-              pos = #Page_Padding - FormWindows()\paddingx + 8 + FormWindows()\width - ImageWidth(#Img_Win8Close)
+              pos = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) + FormWindows()\width - ImageWidth(#Img_Win8Close)
               DrawAlphaImage(ImageID(#Img_Win8Close),pos,#Page_Padding - FormWindows()\paddingy )
               
               If FormWindows()\flags & FlagValue("#PB_Window_MaximizeGadget")
@@ -5255,9 +5255,9 @@ Procedure FD_Redraw()
           tooly = #Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding + DesktopScaledY(3)
         Case #PB_OS_Windows
           DrawingMode(#PB_2DDrawing_Transparent)
-          Box(#Page_Padding - FormWindows()\paddingx +8,#Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding,FormWindows()\width,toptoolpadding,RGB(240, 240, 240))
+          Box(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8),#Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding,FormWindows()\width,toptoolpadding,RGB(240, 240, 240))
           
-          toolx = #Page_Padding - FormWindows()\paddingx + 8 + DesktopScaledX(5)
+          toolx = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) + DesktopScaledX(5)
           tooly = #Page_Padding - FormWindows()\paddingy + topmenupadding + topwinpadding + DesktopScaledY(3)
         Case #PB_OS_Linux
           DrawingMode(#PB_2DDrawing_Transparent)
@@ -5365,7 +5365,7 @@ Procedure FD_Redraw()
           Line(sbx - DesktopScaledX(7),sby,FormWindows()\width,1,RGB(118,118,118))
           DrawingFont(FontID(#Form_Font))
         Case #PB_OS_Windows
-          sbx = #Page_Padding - FormWindows()\paddingx + 8 + DesktopScaledX(7)
+          sbx = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) + DesktopScaledX(7)
           sby = #Page_Padding - FormWindows()\paddingy + topwinpadding + FormWindows()\height - bottompaddingsb
           
           DrawingMode(#PB_2DDrawing_Transparent)
@@ -5714,17 +5714,17 @@ Procedure FD_Redraw()
           DrawingMode(#PB_2DDrawing_Transparent)
           Select FormSkinVersion
             Case 7
-              Box(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding,FormWindows()\width,DesktopScaledY(7),RGB(245,245,245))
-              Box(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(7),FormWindows()\width,DesktopScaledY(11),RGB(218,224,241))
-              Line(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(19),FormWindows()\width,1,RGB(182,188,204))
-              Line(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(20),FormWindows()\width,1,RGB(240,240,240))
-              Line(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(21),FormWindows()\width,1,RGB(160,160,160))
+              Box(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8),#Page_Padding - FormWindows()\paddingy + topwinpadding,FormWindows()\width,DesktopScaledY(7),RGB(245,245,245))
+              Box(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8),#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(7),FormWindows()\width,DesktopScaledY(11),RGB(218,224,241))
+              Line(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8),#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(19),FormWindows()\width,1,RGB(182,188,204))
+              Line(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8),#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(20),FormWindows()\width,1,RGB(240,240,240))
+              Line(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8),#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(21),FormWindows()\width,1,RGB(160,160,160))
             Case 8
-              Box(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding,FormWindows()\width,DesktopScaledY(21),RGB(245,246,247))
-              Line(#Page_Padding - FormWindows()\paddingx + 8,#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(21),FormWindows()\width,1,RGB(232,233,234))
+              Box(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8),#Page_Padding - FormWindows()\paddingy + topwinpadding,FormWindows()\width,DesktopScaledY(21),RGB(245,246,247))
+              Line(#Page_Padding - FormWindows()\paddingx + DesktopScaledX(8),#Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(21),FormWindows()\width,1,RGB(232,233,234))
           EndSelect
           
-          menux = #Page_Padding - FormWindows()\paddingx + 8 + DesktopScaledX(7)
+          menux = #Page_Padding - FormWindows()\paddingx + DesktopScaledX(8) + DesktopScaledX(7)
           menuy = #Page_Padding - FormWindows()\paddingy + topwinpadding + DesktopScaledY(2)
           menuspace = DesktopScaledX(7)
         EndIf
