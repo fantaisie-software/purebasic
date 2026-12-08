@@ -3732,9 +3732,9 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
                       
                     Case #Grid_Cell_Checkbox ;{- Draw check box
                       If *grid\cells()\state = 0
-                        DrawImage(ImageID(*grid\checkboximgno), drawing_x + (drawing_x2 - drawing_x - 16) / 2, drawing_y + (drawing_y2 - drawing_y - 16) / 2)
+                        DrawImage(ImageID(*grid\checkboximgno), drawing_x + (drawing_x2 - drawing_x - ImageWidth(*grid\checkboximgno)) / 2, drawing_y + (drawing_y2 - drawing_y - ImageHeight(*grid\checkboximgno)) / 2)
                       Else
-                        DrawImage(ImageID(*grid\checkboximgyes), drawing_x + (drawing_x2 - drawing_x - 16) / 2, drawing_y + (drawing_y2 - drawing_y - 16) / 2)
+                        DrawImage(ImageID(*grid\checkboximgyes), drawing_x + (drawing_x2 - drawing_x - ImageWidth(*grid\checkboximgyes)) / 2, drawing_y + (drawing_y2 - drawing_y - ImageHeight(*grid\checkboximgyes)) / 2)
                       EndIf
                       ;}
                       
