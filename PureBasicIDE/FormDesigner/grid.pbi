@@ -555,12 +555,15 @@ Procedure grid_ComboButtonWidth()
   ProcedureReturn grid_Scaled(22)
 EndProcedure
 
-; Small arrow of the combobox and spin cells, centered in the button which ends at x2
+; Small arrow of the combobox and spin cells, centered in the button drawn by grid_DrawCombo(),
+; whose outline spans x2 - grid_ComboButtonWidth() - 1 to x2 - 3
 Procedure grid_DrawComboArrow(x2, y, down)
-  Protected i, rows, cx
+  Protected i, rows, cx, bx1, bx2
   
   rows = grid_Scaled(5)
-  cx = x2 - 1 - grid_ComboButtonWidth() / 2
+  bx1 = x2 - grid_ComboButtonWidth() - 1
+  bx2 = x2 - 3
+  cx = bx1 + (bx2 - bx1) / 2
   For i = 0 To rows - 1
     If down
       Line(cx - (rows - 1 - i), y + i, (rows - 1 - i) * 2 + 1, 1, RGB(40,40,40))
@@ -1256,7 +1259,7 @@ Procedure grid_SetColumnWidth(*grid.Grid_Struct, index, width = -1, padding = 0)
     width = TextWidth(caption)
     
     If *grid\cols()\buttonid
-      width + 17*2
+      width + grid_Scaled(17) * 2
     EndIf
     
     For i = 0 To *grid\maxnumrows - 1
@@ -3440,8 +3443,8 @@ Procedure grid_DrawCombo(drawing_x, drawing_x2, drawing_y,drawing_y2, *grid)
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   Box(x1 + 1, y1 + 1, x2 - x1 - 2, (y2 - y1) -2,RGB(235,235,235))
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2,3,3,RGB(250,250,250))
-  RoundBox(x1, y1, x2 - x1, y2 - y1,3,3,RGB(111,111,111))
+  RoundBox(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2, grid_Scaled(3), grid_Scaled(3), RGB(250,250,250))
+  RoundBox(x1, y1, x2 - x1, y2 - y1, grid_Scaled(3), grid_Scaled(3), RGB(111,111,111))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   grid_DrawComboArrow(drawing_x2, drawing_y + (drawing_y2 - drawing_y - grid_Scaled(5)) / 2, #True)
 EndProcedure
@@ -3577,7 +3580,7 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
               DrawText(drawing_x + (*grid\cols()\wh - *grid\cols()\wtext) / 2 ,4,caption)
               
               If *grid\cols()\buttonid
-                DrawAlphaImage(*grid\cols()\buttonid,drawing_x + *grid\cols()\wh - 17,(*grid\header_col_height - 16)/2)
+                DrawAlphaImage(*grid\cols()\buttonid, drawing_x + *grid\cols()\wh - grid_Scaled(17), (*grid\header_col_height - grid_Scaled(16)) / 2)
               EndIf
               
               LineXY(drawing_x + *grid\cols()\wh,0,drawing_x + *grid\cols()\wh, *grid\header_col_height,*grid\color_linedark)
@@ -5576,7 +5579,7 @@ Procedure grid_DoLeftButtonUpEvent(*grid.Grid_Struct, mousex, mousey)
       If *grid\cols()\buttonid
         colx = Val(StringField(cell, 3, "x"))
         
-        If mousex > colx + (*grid\cols()\wh - 17)
+        If mousex > colx + (*grid\cols()\wh - grid_Scaled(17))
           AddElement(*grid\events())
           *grid\events()\event = #Grid_Event_Column_ButtonClick
           *grid\events()\event_column = col

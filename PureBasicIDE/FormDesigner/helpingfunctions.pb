@@ -79,12 +79,22 @@ EndProcedure
 ; Column widths of the properties grid, in pixels: the fold icons, the property names,
 ; and the values, which always keep a part of the width even when the panel is narrow
 Procedure FD_PropGridColumnWidths()
-  Protected available, namewidth
+  Protected available, namewidth, valuewidth, minvaluewidth
   
   grid_SetColumnWidth(propgrid, 0, DesktopScaledX(20))
   
+  ; the value column always fits the button of the combobox and spin cells, even if the
+  ; grid then scrolls horizontally: a narrower cell can't be drawn
+  minvaluewidth = DesktopScaledX(40)
+  If minvaluewidth < grid_ComboButtonWidth() + DesktopScaledX(8)
+    minvaluewidth = grid_ComboButtonWidth() + DesktopScaledX(8)
+  EndIf
+  
   ; the grid draws 1 pixel before the first column, and 1 pixel after each column for its separator
   available = grid_GadgetInnerWidth(propgrid) - grid_GetColumnWidth(propgrid, 0) - 4
+  If available < 0
+    available = 0
+  EndIf
   
   grid_SetColumnWidth(propgrid, 1)
   namewidth = grid_GetColumnWidth(propgrid, 1)
@@ -93,7 +103,11 @@ Procedure FD_PropGridColumnWidths()
     grid_SetColumnWidth(propgrid, 1, namewidth)
   EndIf
   
-  grid_SetColumnWidth(propgrid, 2, available - namewidth)
+  valuewidth = available - namewidth
+  If valuewidth < minvaluewidth
+    valuewidth = minvaluewidth
+  EndIf
+  grid_SetColumnWidth(propgrid, 2, valuewidth)
 EndProcedure
 
 ; Drawing functions for special cells in grid gadget

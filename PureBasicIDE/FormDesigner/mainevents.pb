@@ -262,13 +262,7 @@ Procedure PropGridFoldNode(grid, row, fold = -1)
     Next
     
     ; resize in case the V scrollbar appears or disappears
-    grid_SetColumnWidth(grid, 0, 20)
-    grid_SetColumnWidth(grid, 1)
-    width = grid_GadgetInnerWidth(grid) - grid_GetColumnWidth(grid, 0) - grid_GetColumnWidth(grid, 1)
-    If width < 40
-      width = 40
-    EndIf
-    grid_SetColumnWidth(grid, 2, width)
+    FD_PropGridColumnWidths()
   EndIf
   
   ; dirty way to remember which node is closed (fine as there's only 3 nodes anyway)
