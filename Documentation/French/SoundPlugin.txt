@@ -103,8 +103,8 @@
 @NoReturnValue 
 
 @Remarks
-  Le format de compression OGG est dit 
-  'destructif', ce qui veut dire que de 
+  Le format de compression OGG est  
+  destructif, ce qui veut dire que de 
   l'information (non essentielle) est 
   perdue lors du processus de compression, 
   permettant par la même occasion de diminuer 
@@ -187,12 +187,12 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function UseMP3SoundEncoder([Bibliothèque$])
+@Function UseMP3SoundEncoder([Bibliotheque$])
 
 @Description
  Active le support du format MP3 pour @@SaveSound et @@EncodeSound.
 
-@OptionalParameter "Bibliothèque$"
+@OptionalParameter "Bibliotheque$"
   Le nom (ou le chemin complet) de la bibliothèque LAME à charger, si ce n'est pas celle utilisée par 
   défaut par PureBasic.
 
@@ -202,7 +202,7 @@
   Seuls les sons mono/stéréo 16 bits sont pris en charge. 
 @LineBreak
 @LineBreak
-  Contrairement aux autres encodeurs audio, celui-ci n'est pas intégré à PureBasic : l'encodage MP3 
+  Contrairement aux autres encodeurs audio, celui-ci n'est pas intégré à PureBasic : L'encodage MP3 
   est assuré par la bibliothèque LAME (sous licence LGPL), chargée dynamiquement à l'exécution depuis 
   libmp3lame.dll / libmp3lame.so / libmp3lame.dylib. Si la bibliothèque est introuvable ou ne peut être 
   chargée, @@SaveSound et @@EncodeSound échouent simplement et renvoie zéro pour le format MP3.

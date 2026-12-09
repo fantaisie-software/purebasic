@@ -5,12 +5,14 @@ ifeq ($(PB_JAVASCRIPT),1)
 	ICOFILE=data/SpiderBasic/Logo.ico
 	ICOSOURCEFILE=data/SpiderBasic/Logo.ico
 	OSXICOFILE=data/SpiderBasic/Logo.icns
+	HELPSOURCE=$(CURDIR)/../Documentation/SpiderBasic
 else
 	HOME=$(PUREBASIC_HOME)
 	IDENAME=PureBasic
 	ICOFILE=data/PBLogoBig.ico
 	ICOSOURCEFILE=data/PBSourceFile.ico
 	OSXICOFILE=data/logo/PB3D_MacIcon.icns
+	HELPSOURCE=$(CURDIR)/../Documentation
 endif
 
 
@@ -255,13 +257,13 @@ $(HELPTOOL) : HelpTool.pb $(BUILD)/dummy
 # build the help folder used by the help tool from the documentation sources
 #
 help : $(HELPTOOL)
-	$(HELPTOOLRUN) --init "$(CURDIR)/../Documentation" "$(HOME)/Help"
+	$(HELPTOOLRUN) --init "$(HELPSOURCE)" "$(HOME)/Help"
 
 #
 # same, but packed into Help/Help.zip (the default help source of the IDE)
 #
 helpzip : $(HELPTOOL)
-	$(HELPTOOLRUN) --initzip "$(CURDIR)/../Documentation" "$(HOME)/Help/Help.zip"
+	$(HELPTOOLRUN) --initzip "$(HELPSOURCE)" "$(HOME)/Help/Help.zip"
 
 #
 # required other targets

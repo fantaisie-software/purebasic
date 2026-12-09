@@ -1962,9 +1962,17 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
         Debug "Mongoose document_root: " + RootPath$
         Debug "Mongoose spiderbasic_root: " + PureBasicPath$
         
+        ; sbmongoose quits by itself when this process doesn't exist anymore (IDE crashed or killed)
+        CompilerIf #CompileWindows
+          ProcessID = GetCurrentProcessId_()
+        CompilerElse
+          ProcessID = getpid_()
+        CompilerEndIf
+        
         MongooseProgram = RunProgram(PureBasicPath$ + "compilers/sbmongoose", " -listening_ports " + MongooseAddress$ +
                                                                               " -document_root "+#DQUOTE$+RootPath$+#DQUOTE$ +
-                                                                              " -spiderbasic_root "+#DQUOTE$+ReplaceString(PureBasicPath$, "\", "/")+#DQUOTE$, "", #PB_Program_Open | #PB_Program_Hide | #PB_Program_Read | #PB_Program_Ascii)
+                                                                              " -spiderbasic_root "+#DQUOTE$+ReplaceString(PureBasicPath$, "\", "/")+#DQUOTE$ +
+                                                                              " -parent_pid " + Str(ProcessID), "", #PB_Program_Open | #PB_Program_Hide | #PB_Program_Read | #PB_Program_Ascii)
         ; Ensures mongoose is properly started
         MongooseStarted = #False        
         If ProgramRunning(MongooseProgram)

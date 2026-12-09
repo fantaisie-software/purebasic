@@ -3429,7 +3429,8 @@ CompilerElse
     FreeMemory(*Tag)
   EndProcedure
 
-  ; The buffer is UTF-8, written byte by byte, so a token can't split a multi-byte character
+  ; The buffer is UTF-8: the engine reports each byte of an accented letter in a name (ie: 'Höhe') separately, with
+  ; an empty token in between. No tag for the empty tokens, as it would split the character.
   ;
   Procedure HelpTool_ColorCodeCallback(*StringStart, Length, *Color, IsBold, TextChanged)
     Protected Style
@@ -3439,7 +3440,7 @@ CompilerElse
       Style = 3
     EndIf
 
-    If Style > 1 And Style <= 16
+    If Length > 0 And Style > 1 And Style <= 16
       HelpTool_HtmlWriteTag("<span class='s" + Str(Style) + "'>")
       HelpTool_HtmlWrite(*StringStart, Length, #True)
       HelpTool_HtmlWriteTag("</span>")

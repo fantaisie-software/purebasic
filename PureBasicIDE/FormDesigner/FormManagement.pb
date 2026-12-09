@@ -283,9 +283,7 @@ Procedure FormPanel_CreateFunction(*Entry.ToolsPanelEntry)
   propgrid_combo = grid_CreateComboBox(propgrid)
   propgrid_proccombo = grid_CreateComboBox(propgrid)
   
-  grid_SetColumnWidth(propgrid, 0, 20)
-  grid_SetColumnWidth(propgrid, 1)
-  grid_SetColumnWidth(propgrid, 2, grid_GadgetWidth(propgrid) - grid_GetColumnWidth(propgrid, 0) - grid_GetColumnWidth(propgrid, 1))
+  FD_PropGridColumnWidths()
   
   CloseGadgetList() ; Close the container
   
@@ -326,14 +324,7 @@ Procedure FormPanel_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeigh
   ResizeGadget(#Form_PropObjList, 0, 0, GetGadgetAttribute(#Form_Prop, #PB_Panel_ItemWidth), GetGadgetAttribute(#Form_Prop, #PB_Panel_ItemHeight))
   grid_ResizeGadget(propgrid, 0, 0, GadgetWidth(#Form_GridContainer), GadgetHeight(#Form_GridContainer))
   
-  grid_SetColumnWidth(propgrid, 0, 20)
-  
-  grid_SetColumnWidth(propgrid,1)
-  width = grid_GadgetInnerWidth(propgrid) - grid_GetColumnWidth(propgrid, 0) - grid_GetColumnWidth(propgrid, 1)
-  If width < 40
-    width = 40
-  EndIf
-  grid_SetColumnWidth(propgrid, 2, width)
+  FD_PropGridColumnWidths()
   
 EndProcedure
 
