@@ -215,12 +215,16 @@ Else
   ErrorLogHeight_Hidden = ErrorLogHeight ; simply set the "hidden" value to the prefs one
 EndIf
 
+ToolsPanelWidthsReady = #True ; the events dispatched before this point must not store a width
+
 If ToolsPanelVisible
   If ToolsPanelSide = 0
     SetGadgetState(#GADGET_ToolsSplitter, GadgetWidth(#GADGET_ToolsSplitter)-ToolsPanelWidth)
   Else
     SetGadgetState(#GADGET_ToolsSplitter, ToolsPanelWidth)
   EndIf
+  
+  ApplyToolWidth() ; width of the first tool, if it has one
   
   CompilerIf #CompileMac
     ; SetGadgetState() doesn't send a splitter event on OS X, so resize the current tool here,
@@ -566,15 +570,10 @@ Procedure ShutdownIDE()
     ErrorLogHeight = ErrorLogHeight_Hidden
   EndIf
   
-  If ToolsPanelVisible
-    If ToolsPanelSide = 0
-      ToolsPanelWidth = GadgetWidth(#GADGET_ToolsSplitter) - GetGadgetState(#GADGET_ToolsSplitter)
-    Else
-      ToolsPanelWidth = GetGadgetState(#GADGET_ToolsSplitter)
-    EndIf
-  Else
-    ToolsPanelWidth = ToolsPanelWidth_Hidden
-  EndIf
+  RememberToolWidth() ; width of the displayed tool, saved by SavePreferences()
+  
+  ; ToolsPanelWidth is not updated from the panel: each tool has its own width, and ToolsPanelWidth
+  ; stays the width given to the tools that have none (else it would be the last displayed tool's width)
   
   ; Close main window, macOS hide window (Fix IDE Crash)
   CompilerIf #CompileMac
