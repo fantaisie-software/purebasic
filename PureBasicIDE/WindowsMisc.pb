@@ -625,10 +625,21 @@ CompilerIf #CompileWindows
     Mutex$ = #ProductName$ + "_" + StringFingerprint(File$, #PB_Cipher_MD5)
     Debug "RunOnce Mutex: " + Mutex$
     
+    ; Identifies this installation in the 'STRT' message (see below)
+    InstallationID = Val("$" + StringFingerprint(File$, #PB_Cipher_CRC32))
+    
     RunOnceMutex = CreateMutex_(0, 0, Mutex$)
     
     If GetLastError_() = #ERROR_ALREADY_EXISTS
       Result = #True ; close IDE after this
+      ;
+      ; We now handle the communication with the old instance here as well,
+      ; so we can make use of Message based communication instead of the old
+      ; file routine.
+      ;
+      ; The problem with the file routine is that if many files are opened at once,
+      ; different instances will overwrite the file, causing files to be ignored.
+      ; (This happens when opening many files from the explorer for example)
       
       ; Release the mutex handle right away. Holding it while waiting for an answer (up to 10 s)
       ; kept the mutex alive for the next start: while the old IDE was closing, each new click
@@ -636,15 +647,6 @@ CompilerIf #CompileWindows
       ; IDE did not start until nobody clicked for ~10 s.
       CloseHandle_(RunOnceMutex)
       RunOnceMutex = 0
-      Answered = #False
-                     ;
-                     ; We now handle the communication with the old instance here as well,
-                     ; so we can make use of Message based communication instead of the old
-                     ; file routine.
-                     ;
-                     ; The problem with the file routine is that if many files are opened at once,
-                     ; different instances will overwrite the file, causing files to be ignored.
-                     ; (This happens when opening many files from the explorer for example)
       
       ; we need a window for communication
       If OpenWindow(0, 0, 0, 0, 0, "", #PB_Window_Invisible)
@@ -654,67 +656,76 @@ CompilerIf #CompileWindows
         ;   so we use a new ID here ('OPEN' instead of 'LOOK' before)
         ;   This way old IDE versions will not react to this.
         ;
-        ; Ask again (about every 1.5 s) until an instance answers or the mutex is free:
-        ; - an instance that answers gets the files, and this one quits
-        ; - nobody answers but the mutex is free (the old IDE has now closed): start normally
-        ; - nobody answers and the mutex is still held (the old IDE is closing, or a new one
-        ;   is not answering yet): ask again. Give up after 20 s.
+        ; Ask again (about every 1.5 s) until the right instance takes the files or the mutex is free:
+        ; - the instance of this installation takes the files ('DONE'), and this one quits
+        ; - nobody took them but the mutex is free (the old IDE has now closed): start normally
+        ; - nobody took them and the mutex is still held (the old IDE is closing, or a new one
+        ;   is not answering yet): ask again.
+        ; Give up after 20 s, counted again each time a new IDE of this installation starts ('STRT'),
+        ; as it does not answer until its main window is open.
+        ;
+        ; Note: an 'HWND' answer alone does not mean the files are taken: the IDEs of the other
+        ;   installations answer too, but ignore the files.
+        ;
+        NewMap SentTo()
+        Done = #False
         GiveUp.q = ElapsedMilliseconds() + 20000
         
         Repeat
           Debug "broadcast"
           PostMessage_(#HWND_BROADCAST, RunOnceMessageID, AsciiConst('O', 'P', 'E', 'N'), WindowID(0))
           
-          ; wait for a response
-          Timeout.q = ElapsedMilliseconds() + 10000 ; since it is a hidden process, we can afford a bigger timeout
-          NoAnswer.q = ElapsedMilliseconds() + 1500 ; a running instance answers at once
+          ; wait for a response (a running instance answers at once)
+          NoAnswer.q = ElapsedMilliseconds() + 1500
           
-          While Timeout > ElapsedMilliseconds()
-            If Answered = #False And ElapsedMilliseconds() > NoAnswer
-              Break
-            EndIf
-            
+          While ElapsedMilliseconds() < NoAnswer
             If WaitWindowEvent(100) = RunOnceMessageID
               If EventwParam() = AsciiConst('H', 'W', 'N', 'D') ; response from an older instance
                 Target = EventlParam()                          ; target HWND
-                Answered = #True
-              
-                ; allow the target window to grab the keyboard focus.
-                ; this avoids the ugly taskbar blinking when we steal the focus with SetWindowForeground_Real()
-                AllowSetForeground = GetProcAddress_(GetModuleHandle_("User32.dll"), "AllowSetForegroundWindow")
-                If AllowSetForeground
-                  GetWindowThreadProcessId_(Target, @TargetPID)
-                  CallFunctionFast(AllowSetForeground, TargetPID)
+                
+                ; A busy instance answers each 'OPEN' broadcast late, all at once: send the files
+                ; only once to each window, or they would be opened several times
+                If FindMapElement(SentTo(), Str(Target)) = 0
+                  AddMapElement(SentTo(), Str(Target))
+                  
+                  ; allow the target window to grab the keyboard focus.
+                  ; this avoids the ugly taskbar blinking when we steal the focus with SetWindowForeground_Real()
+                  AllowSetForeground = GetProcAddress_(GetModuleHandle_("User32.dll"), "AllowSetForegroundWindow")
+                  If AllowSetForeground
+                    GetWindowThreadProcessId_(Target, @TargetPID)
+                    CallFunctionFast(AllowSetForeground, TargetPID)
+                  EndIf
+                  
+                  ; Note: We send this to all responding windows (which could be multiple)
+                  ;   but we include the ProgramFilename() so only the right instance will open the files
+                  ;
+                  ; Data: ProgramFilename()
+                  ;       FilenameCount
+                  ;       InitialSourceLine
+                  ;       File1
+                  ;       File2
+                  ;       ...
+                  ;
+                  List$ = ProgramFilename() + Chr(10) + Str(ListSize(OpenFilesCommandline())) + Chr(10) + Str(InitialSourceLine)
+                  ForEach OpenFilesCommandline()
+                    List$ + Chr(10) + OpenFilesCommandline()
+                  Next OpenFilesCommandline()
+                  
+                  copydata.COPYDATASTRUCT
+                  copydata\dwData = AsciiConst('O', 'N', 'C', 'E') ; to identify the kind of data ('LOG' is used to access the error log)
+                  copydata\cbData = (Len(List$) + 1)*#CharSize     ; include null
+                  copydata\lpData = @List$
+                  SendMessage_(Target, #WM_COPYDATA, WindowID(0), @copydata)
+                  
+                  Debug "Sending #WM_COPYDATA: " + List$
+                  
+                  ; No more loop quitting, as there could be multiple instances answering,
+                  ; and we have to send the WM_COPYDATA to all (the right one will react to it)
+                  ;
+                  ; To not wait the full timeout, the (correct) target will send a 'DONE'
+                  ; Message, on which we quit
                 EndIf
-              
-                ; Note: We send this to all responding windows (which could be multiple)
-                ;   but we include the ProgramFilename() so only the right instance will open the files
-                ;
-                ; Data: ProgramFilename()
-                ;       FilenameCount
-                ;       InitialSourceLine
-                ;       File1
-                ;       File2
-                ;       ...
-                ;
-                List$ = ProgramFilename() + Chr(10) + Str(ListSize(OpenFilesCommandline())) + Chr(10) + Str(InitialSourceLine)
-                ForEach OpenFilesCommandline()
-                  List$ + Chr(10) + OpenFilesCommandline()
-                Next OpenFilesCommandline()
-              
-                copydata.COPYDATASTRUCT
-                copydata\dwData = AsciiConst('O', 'N', 'C', 'E') ; to identify the kind of data ('LOG' is used to access the error log)
-                copydata\cbData = (Len(List$) + 1)*#CharSize     ; include null
-                copydata\lpData = @List$
-                SendMessage_(Target, #WM_COPYDATA, WindowID(0), @copydata)
-              
-                Debug "Sending #WM_COPYDATA: " + List$
-              
-                ; No more loop quitting, as there could be multiple instances answering,
-                ; and we have to send the WM_COPYDATA to all (the right one will react to it)
-                ;
-                ; To not wait the full timeout, the (correct) target will send a 'DONE'
-                ; Message, on which we quit
+                
               ElseIf EventwParam() = AsciiConst('D', 'O', 'N', 'E')
                 ; This instance was started by the foreground program (like Explorer), so it can give the foreground to the
                 ; running IDE. AllowSetForegroundWindow() above is not enough on recent Windows, the running IDE can't take it
@@ -723,17 +734,22 @@ CompilerIf #CompileWindows
                   ShowWindow_(Target, #SW_RESTORE)
                 EndIf
                 SetForegroundWindow_(Target)
+                Done = #True
                 Break
-              
+                
+              ElseIf EventwParam() = AsciiConst('S', 'T', 'R', 'T') And EventlParam() = InstallationID
+                ; a new IDE of this installation got the mutex: give it time to open its main window
+                GiveUp = ElapsedMilliseconds() + 20000
+                
               EndIf
             EndIf
           Wend
           
-          If Answered
+          If Done
             Break
           EndIf
           
-          ; nobody answered: if the mutex is free now, it is ours and this instance starts
+          ; nobody took the files: if the mutex is free now, it is ours and this instance starts
           RunOnceMutex = CreateMutex_(0, 0, Mutex$)
           If RunOnceMutex And GetLastError_() <> #ERROR_ALREADY_EXISTS
             Result = #False
@@ -749,6 +765,11 @@ CompilerIf #CompileWindows
         CloseWindow(0)
       EndIf
       
+    EndIf
+    
+    If Result = #False And RunOnceMutex
+      ; Tell the instances still waiting for the old IDE to close that a new one is starting
+      PostMessage_(#HWND_BROADCAST, RunOnceMessageID, AsciiConst('S', 'T', 'R', 'T'), InstallationID)
     EndIf
     
     ProcedureReturn Result
