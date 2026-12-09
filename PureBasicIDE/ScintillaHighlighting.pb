@@ -2963,6 +2963,53 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     ProcedureReturn #False
   EndProcedure
   
+  ; Called on a double-click, after Scintilla selected the word under the mouse. As '*' and '%' are word chars,
+  ; 'a*b' or 'a%b' is a single scintilla word: reduce the selection to the operand at the given position
+  ;
+  Procedure SelectOperandOnDoubleClick(Position)
+    Protected selStart, selEnd, OperandStart, OperandEnd, i
+    
+    If SendEditorMessage(#SCI_GETSELECTIONS) <> 1 Or SendEditorMessage(#SCI_SELECTIONISRECTANGLE)
+      ProcedureReturn
+    EndIf
+    
+    ; only change a selected word (not a line selected with a double-click in the margin)
+    selStart = SendEditorMessage(#SCI_GETSELECTIONSTART)
+    selEnd = SendEditorMessage(#SCI_GETSELECTIONEND)
+    If selStart = selEnd Or SendEditorMessage(#SCI_WORDENDPOSITION, selStart, #True) <> selEnd Or Position < selStart Or Position > selEnd
+      ProcedureReturn
+    EndIf
+    
+    ; the position is between 2 chars: use the char after it, or the one before it at the end of the word or on an operator
+    If Position = selEnd Or IsOperatorAt(Position)
+      If Position > selStart
+        Position - 1
+      Else
+        Position + 1 ; operator at the word start ('Price *Quantity')
+      EndIf
+    EndIf
+    If Position >= selEnd Or IsOperatorAt(Position)
+      ProcedureReturn
+    EndIf
+    
+    OperandStart = selStart
+    OperandEnd = selEnd
+    For i = selStart To selEnd-1
+      If IsOperatorAt(i)
+        If i < Position
+          OperandStart = i+1
+        Else
+          OperandEnd = i
+          Break
+        EndIf
+      EndIf
+    Next i
+    
+    If OperandStart <> selStart Or OperandEnd <> selEnd
+      SendEditorMessage(#SCI_SETSEL, OperandStart, OperandEnd)
+    EndIf
+  EndProcedure
+  
   Procedure UpdateSelectionRepeat(selStart=-1, selEnd=-1)
     Protected *BufferStart, *BufferEnd, *Pointer.Ascii, *Selection, SelectionLength, FirstLower
     Protected FirstUpper, Position
@@ -3221,14 +3268,16 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
       Case #SCN_SAVEPOINTREACHED
         UpdateSourceStatus(-1)
         
-        ; Note: This check is done in a separate event callback for linux,
-        ;   as we have no way of knowing the modifier keys here in the
-        ;   scintilla callback
-        ;
-        CompilerIf #CompileLinuxGtk = 0
+      Case #SCN_DOUBLECLICK
+        If *ActiveSource And EditorGadget = *ActiveSource\EditorGadget And *ActiveSource\IsCode
+          ; select only the operand under the mouse, not the whole 'a*b'
+          SelectOperandOnDoubleClick(*scinotify\position)
           
-        Case #SCN_DOUBLECLICK
-          If *ActiveSource And EditorGadget = *ActiveSource\EditorGadget And *ActiveSource\IsCode
+          ; Note: This check is done in a separate event callback for linux,
+          ;   as we have no way of knowing the modifier keys here in the
+          ;   scintilla callback
+          ;
+          CompilerIf #CompileLinuxGtk = 0
             AutoCompleteKeywordInserted = 0
             
             ; Note: there is a focus problem when switching the active source from here
@@ -3236,9 +3285,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
             ;       To prevent this, defer the actual action to the main loop
             ;       See EventLoopCallback() in UserInterface.pb
             CtrlDoubleClickHappened = #True
-          EndIf
-          
-        CompilerEndIf
+          CompilerEndIf
+        EndIf
         
       Case #SCN_UPDATEUI
         ; This is also sent when the view only scrolls (#SC_UPDATE_V_SCROLL / #SC_UPDATE_H_SCROLL),

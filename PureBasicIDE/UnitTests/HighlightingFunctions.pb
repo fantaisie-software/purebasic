@@ -129,10 +129,25 @@ Procedure SetEditorText(Gadget, Text$)
   FreeMemory(*Text)
 EndProcedure
 
+; Double-click at Offset chars into the Occurrence-th Match$ in Line$: Scintilla selects the whole word, then the IDE reduces it.
+; Returns the selection with the chars around it: "prev|selection|next"
+Procedure.s DoubleClickAt(Gadget, Line$, Match$, Offset, Occurrence = 1)
+  Protected Position = 0, i, selStart, selEnd
+  For i = 1 To Occurrence
+    Position = FindString(Line$, Match$, Position + 1)
+  Next i
+  Position - 1 + Offset
+  ScintillaSendMessage(Gadget, #SCI_SETSEL, ScintillaSendMessage(Gadget, #SCI_WORDSTARTPOSITION, Position, #True), ScintillaSendMessage(Gadget, #SCI_WORDENDPOSITION, Position, #True))
+  SelectOperandOnDoubleClick(Position)
+  selStart = ScintillaSendMessage(Gadget, #SCI_GETSELECTIONSTART)
+  selEnd = ScintillaSendMessage(Gadget, #SCI_GETSELECTIONEND)
+  ProcedureReturn Mid(Line$, selStart, 1) + "|" + Mid(Line$, selStart + 1, selEnd - selStart) + "|" + Mid(Line$, selEnd + 1, 1)
+EndProcedure
+
 ; '*' is a Scintilla word char (for pointer names), so a multiplication like 'a*b' is a single Scintilla word
 ; https://www.purebasic.fr/english/viewtopic.php?t=65191
 ProcedureUnit SelectionRepeat_Multiplication()
-  Protected Source.SourceFile, *OldActiveSource = *ActiveSource, Window, *Text
+  Protected Source.SourceFile, *OldActiveSource = *ActiveSource, Window, *Text, Result$
   Protected Line$ = "NewVariable + Variable*Variable*2 + (Variable)*Variable + *Variable"
   
   Window = OpenWindow(#PB_Any, 0, 0, 400, 200, "", #PB_Window_Invisible)
@@ -179,6 +194,28 @@ ProcedureUnit SelectionRepeat_Multiplication()
   Assert(WholeWordRangeAt(Line$, "*Quantity", 2), "a pointer after a keyword")
   Assert(WholeWordRangeAt(Line$, "Quantity", 2) = #False, "the name of the pointer after a keyword")
   Assert(WholeWordRangeAt(Line$, "*Index"), "a pointer after a typed keyword")
+  
+  ; double-click: only select the operand under the mouse
+  Line$ = "NewVariable + Variable*Variable*2 + *Variable : x = Index%Count + %1010 + Price *Quantity : Debug *Quantity"
+  SetEditorText(Source\EditorGadget, Line$)
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "Variable*Variable", 2)
+  AssertString(Result$, " |Variable|*", "before a multiplication")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "Variable*Variable", 12)
+  AssertString(Result$, "*|Variable|*", "between 2 multiplications")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "Variable*2", 9)
+  AssertString(Result$, "*|2| ", "after a multiplication")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "Variable*Variable", 8)
+  AssertString(Result$, " |Variable|*", "right before the '*'")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "*Variable", 3, 2)
+  AssertString(Result$, " |*Variable| ", "a pointer")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "Count", 2)
+  AssertString(Result$, "%|Count| ", "after a modulo")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "%1010", 2)
+  AssertString(Result$, " |%1010| ", "a binary number")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "*Quantity", 0)
+  AssertString(Result$, "*|Quantity| ", "on the '*' of ' *'")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "*Quantity", 3, 2)
+  AssertString(Result$, " |*Quantity|", "a pointer after a keyword")
   
   *ActiveSource = *OldActiveSource
   CloseWindow(Window)
