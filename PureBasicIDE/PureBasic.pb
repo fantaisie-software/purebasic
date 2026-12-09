@@ -4,153 +4,7 @@
 ;  See LICENSE and LICENSE-FANTAISIE in the project root for license information.
 ; --------------------------------------------------------------------------------------------
 
-; Change: Now *every* file in the source tree is included from this main file
-; This will reduce the number of XIncludeFile's in each file, and there is no more need to check dependencies.
-; Even platform specific files are always included. Whether their code is compiled
-; is decided in each file.
-
-XIncludeFile "CompilerFlags.pb"
-XIncludeFile #BuildDirectory + "BuildInfo.pb"
-XIncludeFile "Common.pb"                                                    ; must be before DebuggerCommon.pb
-XIncludeFile "DialogLibrary.pb"                                             ; dialogs (with the Dialog library)
-XIncludeFile #DEFAULT_DebuggerSource + "DebuggerCommon.pb"                  ; must be before Declarations.pb
-XIncludeFile "Declarations.pb"
-XIncludeFile "Macro.pb"
-XIncludeFile ".." + #Separator + "PureBasicConfigPath.pb" ; for the config directory
-XIncludeFile "FormDesigner/declare.pb"
-; must be here to affect all OpenWindow() calls with a macro
-XIncludeFile "LinuxWindowIcon.pb"
-
-; include the TabBarGadget. Note: It has an EnableExplicit inside
-XIncludeFile "TabBarGadget.pbi"
-DisableExplicit
-
-; debugging functions and macros (mostly active in debug mode only)
-XIncludeFile "WindowsDebugging.pb"
-XIncludeFile "LinuxDebugging.pb"
-
-; should be before the debugger files, as they need some of this
-XIncludeFile "WindowsExtensions.pb"
-XIncludeFile "LinuxExtensions.pb"
-XIncludeFile "MacExtensions.pb"
-
-; debugger external files
-XIncludeFile #DEFAULT_DebuggerSource + "Misc.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "VariableGadget.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "Communication_PipeWindows.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "Communication_PipeUnix.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "Communication.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "DebugOutput.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "AsmDebug.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "MemoryViewer.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "VariableDebug.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "History.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "WatchList.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "DataBreakPoints.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "Profiler.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "LibraryViewer.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "Purifier.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "DebuggerGUI.pb"
-
-
-; Plugins for the LibraryViewer
-XIncludeFile #DEFAULT_DebuggerSource + "Plugin_Image.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "Plugin_Xml.pb"
-
-
-; debugger ide-files
-XIncludeFile "IDEDebugger.pb"
-
-XIncludeFile "CompilerInterface.pb"
-XIncludeFile "Language.pb"
-XIncludeFile "ToolbarManagement.pb"
-XIncludeFile "ThemeManagement.pb"
-XIncludeFile "HighlightingEngine.pb"
-XIncludeFile "HighlightingFunctions.pb"
-XIncludeFile "ShortcutManagement.pb"
-XIncludeFile "ProjectManagement.pb"
-XIncludeFile "FormDesigner/grid.pbi"
-XIncludeFile "FormDesigner/undoredo.pb"
-XIncludeFile "FormDesigner/helpingfunctions.pb"
-XIncludeFile "FormDesigner/gadgetitemswindow.pb"
-XIncludeFile "FormDesigner/imageslistwindow.pb"
-XIncludeFile "FormDesigner/splitterwindow.pb"
-XIncludeFile "FormDesigner/codeviewer.pb"
-XIncludeFile "FormDesigner/mainevents.pb"
-XIncludeFile "FormDesigner/copypaste.pb"
-XIncludeFile "FormDesigner/opensave.pb"
-XIncludeFile "FormDesigner/mainwindow.pb"
-XIncludeFile "FormDesigner/FormManagement.pb"
-XIncludeFile "SourceManagement.pb"
-XIncludeFile "SourceParser.pb"
-XIncludeFile "UserInterface.pb"
-XIncludeFile "Misc.pb"
-XIncludeFile "FileSystem.pb"
-XIncludeFile "IDEMisc.pb"
-XIncludeFile "RecentFiles.pb"
-XIncludeFile "AddTools.pb"
-XIncludeFile "AboutWindow.pb"
-XIncludeFile "FileViewer.pb"
-XIncludeFile "GotoWindow.pb"
-XIncludeFile "StructureViewer.pb"
-XIncludeFile "StructureFunctions.pb"
-XIncludeFile "FindWindow.pb"
-XIncludeFile "GrepWindow.pb"
-XIncludeFile "CompilerWindow.pb"
-XIncludeFile "CompilerWarnings.pb"
-XIncludeFile "CompilerOptions.pb"
-XIncludeFile "AddHelpFiles.pb"
-XIncludeFile "ColorSchemes.pb"
-XIncludeFile "AutoComplete.pb"
-XIncludeFile "Preferences.pb"
-XIncludeFile "Preferences.pb"
-XIncludeFile "StandaloneDebuggerControl.pb"
-XIncludeFile "ErrorHandler.pb"
-XIncludeFile "Commandline.pb"
-XIncludeFile "DiffAlgorithm.pb"
-XIncludeFile "DiffWindow.pb"
-XIncludeFile "EditHistory.pb"
-XIncludeFile "UpdateCheck.pb"
-XIncludeFile "RadixTree.pb"
-
-CompilerIf #SpiderBasic
-  XIncludeFile "CreateApp.pb"
-CompilerEndIf
-
-; toolspanel plugins
-XIncludeFile "AsciiTable.pb"
-XIncludeFile "Explorer.pb"
-XIncludeFile "ProjectPanel.pb"
-XIncludeFile "ColorPicker.pb"
-XIncludeFile "ProcedureBrowser.pb"
-XIncludeFile "VariableViewer.pb"
-CompilerIf #CompileLinuxGtk2 = 0 ; WebViewGadget needs webkit2gtk, which is GTK3 only and aborts a GTK2 process at startup
-  XIncludeFile "HelpTool.pb"
-CompilerEndIf
-XIncludeFile "Issues.pb"
-CompilerIf #SpiderBasic
-  XIncludeFile "WebView.pb"
-CompilerEndIf
-
-; windows specific
-XIncludeFile "WindowsMisc.pb"
-XIncludeFile "WindowsHelp.pb"
-
-; linux specific
-XIncludeFile "LinuxMisc.pb"
-
-; macos specific
-XIncludeFile "MacMisc.pb"
-
-; highlighting files
-XIncludeFile "ScintillaHighlighting.pb"
-XIncludeFile "CodeViewer.pb"
-XIncludeFile "DisplayMacroError.pb"
-XIncludeFile "Templates.pb"
-XIncludeFile "ToolsPanel.pb"
-
-; crossplatform debugging helpers
-XIncludeFile "Debugging.pb"
+XIncludeFile "PureBasicIncludes.pb" ; all the source files, see there
 
 ;W__time.q = ElapsedMilliseconds()
 
@@ -186,6 +40,7 @@ CompilerIf #CompileMac
   If OSVersion() >= #PB_OS_MacOSX_10_14
     ; Force Appearance Aqua
     If Not DisplayDarkMode
+      Define NSApp.i, NSAppearanceAqua
       NSApp.i = CocoaMessage(0, 0, "NSApplication sharedApplication")
       NSAppearanceAqua = CocoaMessage(0, 0, "NSAppearance appearanceNamed:$", @"NSAppearanceNameAqua")
       CocoaMessage(0, NSApp, "setAppearance:", NSAppearanceAqua)
@@ -242,6 +97,8 @@ If CommandlineBuild = 0 And NoSplashScreen = 0
       If StartDrawing(ImageOutput(#IMAGE_Startup))
         DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
         
+        Define OffsetX, Version$, CopyRight$
+
         CompilerIf #SpiderBasic
           FrontColor($777777) ; SpiderBasic splash screen background is white, so change the font color to a dark one
           OffsetX = DesktopScaledX(130) ; Spider has a logo at the left of the window, so shift the text display
@@ -341,6 +198,7 @@ CompilerIf #CompileLinux
   CompilerIf #CompileLinuxGtk
     ; The vertical tabs of the hidden panel can need more width than the horizontal tab height (GTK3),
     ; else they are pushed outside of the window and their labels can't be seen
+    Define FakePanelSize.GtkRequisition
     gtk_widget_size_request_(GadgetID(#GADGET_ToolsPanelFake), @FakePanelSize.GtkRequisition)
     ToolsPanelHiddenWidth = Max(ToolsPanelHiddenWidth, FakePanelSize\width)
   CompilerEndIf
@@ -392,6 +250,7 @@ CompilerEndIf
 ; First try to load a project if provided on the commandline
 ; Do this before opening the last open project!
 ; Note: if there are multiple projects, only open the last one (we can only have one project open at a time)
+Define CommandLineProject$
 CommandLineProject$ = ""
 ForEach OpenFilesCommandLine()
   If IsProjectFile(OpenFilesCommandLine())
@@ -402,6 +261,8 @@ Next OpenFilesCommandLine()
 If CommandLineProject$ <> ""
   LoadProject(CommandLineProject$)
 EndIf
+
+Define *LastLoadedSource
 
 ; Now load the default project (or LastOpen one) (only if there was not a project loaded from commandline)
 ; Always load the project first, so it does look better as all project files are also saved as opened file
@@ -474,6 +335,7 @@ CloseSplashScreen()
 FlushEvents()
 
 CompilerIf #Demo
+  Define DemoText$
   DemoText$ = "This is the free version of "+DefaultCompiler\VersionString$+#NewLine
   DemoText$ + "Please have a look at the 'Examples' folder for test programs."+#NewLine+#NewLine
   DemoText$ + "Free version limitations:"+#NewLine
@@ -530,6 +392,7 @@ Repeat
   CompilerIf #CompileLinux | #CompileMacCocoa
     If ListSize(OpenFilesCommandLine()) > 0
       ForEach OpenFilesCommandLine()
+        Define FileName$
         FileName$ = OpenFilesCommandLine()
         
         If Left(FileName$, 7) = "--LINE "
@@ -569,6 +432,8 @@ End
 
 
 Procedure ShutdownIDE()
+  Protected *PanelToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface, Tool.ToolsPanelInterface
+  Protected Window
   ; This is now packed in a procedure, so the #WM_ENDSESSION message
   ; can call it as well for an orderly shutdown.
   ; (maybe this can be implemented for #SIGTERM on unix as well)

@@ -230,6 +230,8 @@
   @@SvgVectorOutput: Drawing will be rendered to an SVG file
 @LineBreak
   @@SpriteVectorOutput: Drawing will be rendered directly on a sprite (see @@CreateSprite)
+@LineBreak
+  @@TextureVectorOutput: Drawing will be rendered directly on a texture (see @@CreateTexture)
 
 @ReturnValue
   Returns nonzero if drawing is possible or zero if the operation failed.

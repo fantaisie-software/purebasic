@@ -339,6 +339,7 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Preferences_VistaAdmin
   #GADGET_Preferences_VistaUser
   #GADGET_Preferences_DPIAware
+  #GADGET_Preferences_DPIAwareMode
   #GADGET_Preferences_DllProtection
   #GADGET_Preferences_SharedUCRT
   #GADGET_Preferences_Thread
@@ -2281,6 +2282,11 @@ Structure SourceFile Extends CompileTarget
   ; procedure list and parser data
   ModifiedSinceUpdate.l
   
+  ; Text changes (insert/delete) counted in #SCN_MODIFIED, and that count at the last full scan done by a
+  ; tab change or a load (-1 = never scanned). A tab change only scans the whole source again when they differ.
+  TextChangeCount.i
+  ScannedTextChangeCount.i
+  
   ToggleFolds.l ; last state of the "toggle folds" menu command
   
   LineHistory.l[#MAX_LineHistory] ; history of recently edited lines
@@ -2682,7 +2688,7 @@ CompilerIf #SpiderBasic
 CompilerEndIf
 
 Global OptionWindowDialog.DialogWindow, OptionWindowPosition.DialogPosition, ProjectOptionWindowPosition.DialogPosition
-Global OptionDebugger, OptionPurifier, OptionOptimizer, OptionInlineASM, OptionXPSkin, OptionWayland, OptionVistaAdmin, OptionVistaUser, OptionDPIAware, OptionDllProtection, OptionSharedUCRT, OptionThread, OptionOnError, OptionExeFormat, OptionCPU
+Global OptionDebugger, OptionPurifier, OptionOptimizer, OptionInlineASM, OptionXPSkin, OptionWayland, OptionVistaAdmin, OptionVistaUser, OptionDPIAware, OptionDPIAwareMode, OptionDllProtection, OptionSharedUCRT, OptionThread, OptionOnError, OptionExeFormat, OptionCPU
 Global OptionNewLineType, OptionSubSystem$, OptionErrorLog, OptionEncoding
 Global OptionUseCompileCount, OptionUseBuildCount, OptionUseCreateExe, OptionTemporaryExe
 Global OptionCustomCompiler, OptionCompilerVersion$

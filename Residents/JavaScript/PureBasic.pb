@@ -238,6 +238,7 @@ IncludeFile "../Common.pb"
 #PB_Window_Background     = 1 << 12
 #PB_Window_AllowSelection = 1 << 13
 #PB_Window_NoMove         = 1 << 14
+#PB_Window_Modal          = 1 << 15 ; disable the 'ParentID' window until this one is closed
 
 ; For WindowX/Y/Width/Height()
 ;

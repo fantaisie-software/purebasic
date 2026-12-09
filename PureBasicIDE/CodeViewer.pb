@@ -16,6 +16,7 @@ Procedure CodeViewer_HighlightCallback(*StringStart.BYTE, Length, *Color, IsBold
 EndProcedure
 
 Procedure CodeViewer_UpdateHighlight(Gadget)
+  Protected Size, *Buffer, NbLines, Lines$
   
   HighlightCodeViewer = Gadget
   
@@ -46,6 +47,7 @@ EndProcedure
 
 
 Procedure UpdateCodeViewer(Gadget)
+  Protected LineNumbers, FontName$
   
   If ScintillaSendMessage(Gadget, #SCI_GETMARGINWIDTHN, 0) > 0
     LineNumbers = #True
@@ -202,6 +204,8 @@ EndProcedure
 
 
 Procedure CreateCodeViewer(Gadget, x, y, width, height, LineNumbers)
+  Protected GadgetID
+  
   GadgetID = ScintillaGadget(Gadget, x, y, width, height, @EmptyScintillaCallback())
   If Gadget = #PB_Any
     Gadget = GadgetID

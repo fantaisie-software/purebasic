@@ -1,0 +1,40 @@
+﻿@Title Migration from PureBasic 6.40 to 6.50
+
+@Section Engine3D library
+
+@LineBreak
+@@RayCast and @@RayPick: the second point is now the destination of the ray, as documented. It was a direction before, so
+the ray had no end. Only the objects between the two points are now reported.
+@Code
+  ; Old: (DirX, DirY, DirZ) is a direction
+  Entity = RayPick(x, y, z, DirX, DirY, DirZ)
+
+  ; New: pass the end point of the ray, for example 'Length' units away in the same direction
+  Entity = RayPick(x, y, z, x + DirX * Length, y + DirY * Length, z + DirZ * Length)
+@EndCode
+
+@LineBreak
+@@BodyPick: the first parameter is now a #Camera number. A @@CameraID is no more accepted.
+@Code
+  ; Old
+  BodyPick(CameraID(#Camera), MouseButton(#PB_MouseButton_Left), MouseX(), MouseY(), 1)
+
+  ; New
+  BodyPick(#Camera, MouseButton(#PB_MouseButton_Left), MouseX(), MouseY(), 1)
+@EndCode
+
+@LineBreak
+@Section Others
+
+@LineBreak
+- Linux (GTK3): when DPI awareness is enabled, @@DesktopWidth, @@DesktopHeight, @@DesktopX, @@DesktopY, @@DesktopMouseX
+  and @@DesktopMouseY now return real pixels like on Windows. The position and size of @@OpenWindowedScreen are also
+  in real pixels. Without DPI awareness, nothing changes. @LineBreak
+- @@OpenXMLDialog now centers the dialog when 'x' or 'y' is @#PB_Ignore. @LineBreak
+- @@SaveJSON, @@SaveXML, @@SaveImage, the sound encoders and the Preference library now write a temporary file first
+  when the destination already exists, then replace it, so a
+  failed write keeps the original file. @LineBreak
+- @@FlushFileBuffers now really returns zero when the data could not be written (for example when the disk is full). @LineBreak
+
+@LineBreak
+@LineBreak

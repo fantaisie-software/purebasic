@@ -1,7 +1,7 @@
 ﻿;
 ;     Network library documentation
 ;
-;      (c) 2025 - Fantaisie Software
+;      (c) 2026 - Fantaisie Software
 ;
 
 @Library Network
@@ -596,11 +596,38 @@
   @#PB_Network_TLSv1_2: das TLS v1.2 Protokoll wird unterstützt
   @#PB_Network_TLSv1_3: das TLS v1.3 Protokoll wird unterstützt
 @EndFixedFont
+  Bei Verwendung von TLS kann es zudem mit dem folgenden Wert kombiniert werden (unter Verwendung des '|' Operanden):
+@FixedFont
+  @#PB_Network_NoTLSCheck: Serverzertifikat nicht prüfen
+@EndFixedFont
+  Standardmäßig muss das Serverzertifikat gültig sein: Es muss von einer vertrauenswürdigen Zertifizierungsstelle
+  signiert sein, darf nicht abgelaufen sein und muss mit 'ServerName$' übereinstimmen. Andernfalls schlägt die
+  Verbindung fehl. Als vertrauenswürdige Zertifizierungsstellen dienen entweder die im System hinterlegten Stellen
+  oder – sofern angegeben – ausschließlich das unter @@UseNetworkTLS definierte 'CaZertifikat$'. Unter Linux und
+  macOS werden die systemseitigen Zertifikate aus der entsprechenden Zertifikatsdatei (beispielsweise
+  "/etc/ssl/certs/ca-certificates.crt" bzw. "/etc/ssl/cert.pem") geladen - wird eine solche Datei nicht gefunden,
+  schlägt die Verbindung fehl. Unter macOS werden Zertifikate, die dem Schlüsselbund (Keychain) hinzugefügt wurden,
+  nicht berücksichtigt. Es findet keine Überprüfung auf Zertifikatswiderrufe statt.
+@LineBreak
+@LineBreak
+  Bei Verwendung von @#PB_Network_NoTLSCheck bleiben die Daten zwar verschlüsselt, doch es gibt keine Gewissheit
+  darüber, wer sich auf der Gegenseite befindet: jemand, der die Verbindung abfängt, kann diese mitlesen und verändern.
+  Diese Option sollte daher nur zu Testzwecken oder bei der Verbindung zu einem bekannten Server mit einem
+  selbstsignierten Zertifikat in einem vertrauenswürdigen Netzwerk verwendet werden. Um eine sichere Verbindung zu
+  einem solchen Server herzustellen, geben Sie stattdessen dessen Zertifikat als 'CaZertifikat$' bei @@UseNetworkTLS an.
+@LineBreak
+@LineBreak
+  Aufgrund dieser Überprüfung erfolgt die TLS-Aushandlung (englisch "TLS negotiation") mit dem Server durch
+  @@OpenNetworkConnection. Daher kann ein Programm von demselben Thread aus keine solche Verbindung zu seinem eigenen
+  TLS-Server aufbauen, da der Server während der Aushandlung bereits laufen muss. Mit @#PB_Network_NoTLSCheck findet
+  die Aushandlung erst dann statt, wenn die ersten Daten gesendet oder empfangen werden.
 
 @OptionalParameter "TimeOut"
   Die maximale Zeit (in Millisekunden), bevor der Verbindungsversuch abgebrochen wird.
   Normalerweise sollte diese nicht auf einen zu niedrigen Wert (weniger als 5000 Millisekunden)
   gesetzt werden, da die Initialisierung einer Verbindung über das Netz einige Zeit dauern kann.
+  Bei TLS ist der Aushandlungsprozess zur Überprüfung des Serverzertifikats inbegriffen; dieser ist auf 30 Sekunden
+  begrenzt, sofern kein Timeout festgelegt wurde.
 
 @OptionalParameter "LokaleIP$"
   Die lokale IP-Adresse, an die die Verbindung gebunden werden soll.
@@ -748,7 +775,7 @@
   "-----END PRIVATE KEY-----"
 @EndCode
 
-@OptionalParameter "Certificate$"
+@OptionalParameter "Zertifikat$"
   Das für TLS zu verwendende Zertifikat bei Verwendung von @@CreateNetworkServer. Bei Verwendung von TLS nur
   mit @@OpenNetworkConnection wird dieser Parameter nicht benötigt. Es sollte das folgende Format haben:
 @Code  
@@ -757,9 +784,12 @@
 @EndCode
 
 @OptionalParameter "CaZertifikat$"
-  Das Zertifikat der Zwischenstelle ("intermediate authority"), die das für TLS zu verwendende "Zertifikat$"
-  ausgestellt hat, wenn @@CreateNetworkServer verwendet wird. Wenn TLS nur mit @@OpenNetworkConnection verwendet
-  wird, ist dieser Parameter nicht erforderlich. Es sollte dasselbe Format wie "Zertifikat$" haben.
+  Das Zertifikat der Zwischenstelle (Intermediate Authority), die das für TLS zu verwendende "Zertifikat$"
+  ausgestellt hat, wenn @@CreateNetworkServer verwendet wird. Bei @@OpenNetworkConnection handelt es sich um das
+  Stammzertifikat (Root Certificate), das zur Überprüfung des Serverzertifikats anstelle der im System hinterlegten
+  Zertifikate verwendet wird. Es wird nur für Verbindungen zu Servern benötigt, deren Zertifikat nicht von einer
+  vertrauenswürdigen Zertifizierungsstelle signiert wurde – etwa bei einem selbstsignierten Zertifikat. Es können
+  mehrere Zertifikate hintereinander angegeben werden. Das Zertifikat muss im selben Format vorliegen wie „Zertifikat$“.
 
 @NoReturnValue
 
@@ -817,7 +847,8 @@
 
   UseNetworkTLS()
 
-  Connection = OpenNetworkConnection("127.0.0.1", 20252, #PB_Network_TCP | #PB_Network_IPv4 | #PB_Network_TLSv1)
+  ; Das Zertifikat des obigen Test-Servers ist selbstsigniert und kann daher nicht überprüft werden
+  Connection = OpenNetworkConnection("127.0.0.1", 20252, #PB_Network_TCP | #PB_Network_IPv4 | #PB_Network_TLSv1 | #PB_Network_NoTLSCheck)
   If Connection
     
     ; Sendet einen String zum Testen an den Server

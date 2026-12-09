@@ -58,7 +58,6 @@ ProcedureDLL AttachProcess(Instance)
   EnableColoring = 1
   EnableCaseCorrection = 0
   EnableKeywordBolding = 0
-  LoadHighlightingFiles = 0
   
   ; This is to enable InlineAsm parsing
   ;

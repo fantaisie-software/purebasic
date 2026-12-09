@@ -14,6 +14,17 @@
 DeclareModule HelpTool
   #Standalone = #PB_Compiler_IsMainFile
 
+  ; SpiderBasic IDE (compiled with '/CONSTANT SpiderBasic=1', which is visible in the module)
+  CompilerIf Defined(SpiderBasic, #PB_Constant)
+    CompilerIf #SpiderBasic
+      #HelpProduct$ = "SpiderBasic"
+    CompilerElse
+      #HelpProduct$ = "PureBasic"
+    CompilerEndIf
+  CompilerElse
+    #HelpProduct$ = "PureBasic"
+  CompilerEndIf
+
   ; Callbacks used by the IDE to load/run the examples and edit the help sources
   Prototype ProtoOpenCode(File$, Code$, Run) ; File$ is a real file to load, or Code$ is the code to put in a new tab
   Prototype ProtoEditFile(File$, Line)
@@ -237,7 +248,7 @@ Module HelpTool
                                      "Cette fonction est dépréciée et sera peut-être supprimée dans une future version. Elle ne doit pas être utilisée dans du nouveau code.",
                                      "Diese Funktion ist veraltet und könnte in späteren Versionen entfernt werden. Sie sollte in neuem Code nicht mehr verwendet werden.")
     Text_CommandIndex$   = Translate("Commands Index", "Index des commandes", "Befehlsindex")
-    Text_Constants$      = Translate("PureBasic Constants", "Constantes PureBasic", "PureBasic-Konstanten")
+    Text_Constants$      = Translate(#HelpProduct$ + " Constants", "Constantes " + #HelpProduct$, #HelpProduct$ + "-Konstanten")
     Text_OSFunctions$    = Translate("Platform-dependant Functions", "Fonctions dépendantes de la plateforme", "Plattformabhängige Funktionen")
 
     ; User interface
@@ -321,13 +332,15 @@ Module HelpTool
   EndProcedure
 
 
+  ; The text is returned with #LF$ line endings only: the parsing splits the lines on #LF$, and a file
+  ; edited on Windows (ie: a user library help) can use #CRLF$ (https://www.purebasic.fr/english/viewtopic.php?t=89946)
+  ;
   Procedure.s ReadTextFile(FileName$, ShowError = #True)
     Protected File, Text$
 
-    File = ReadFile(#PB_Any, FileName$, #PB_UTF8 | #PB_File_SharedRead)
+    File = ReadFile(#PB_Any, FileName$, #PB_UTF8 | #PB_File_SharedRead | #PB_File_BOM) ; BOM: skipped and format set (UTF-8 or UTF-16), else UTF-8
     If File
-      ReadStringFormat(File) ; skip the BOM
-      Text$ = ReadString(File, #PB_UTF8 | #PB_File_IgnoreEOL)
+      Text$ = RemoveString(ReadString(File, #PB_File_IgnoreEOL), #CR$) ; no format: the file one
       CloseFile(File)
     ElseIf ShowError
       MessageRequester(Text_Help$, "Can't load the file: " + FileName$)
@@ -463,6 +476,7 @@ Module HelpTool
       If Left(Text$, 1) = Chr($FEFF) ; skip the BOM, like ReadStringFormat() does for the files
         Text$ = Mid(Text$, 2)
       EndIf
+      Text$ = RemoveString(Text$, #CR$) ; #LF$ line endings only, like ReadTextFile()
       FreeMemory(*Buffer)
     EndIf
 
@@ -595,11 +609,12 @@ Module HelpTool
     AddTag("noparameters",      3, 1, "")
 
     AddTag("internetlink",  0, 0, "<a href='$p1'>$p2</a>")
-    AddTag("link",          0, 0, "<a href='#' onclick='" + JsCall("lk:$p1") + "'>$p2</a>")
-    AddTag("librarylink",   0, 0, "<a href='#' onclick='" + JsCall("lk:lib_$p1") + "'>$p2 </a>")
-    AddTag("fastlink",      0, 0, "<a href='#' onclick='" + JsCall("lk:$p1") + "'>$p1 </a>")
-    AddTag("referencelink", 0, 0, "<a href='#' onclick='" + JsCall("lk:$p1") + "'>$p2 </a>")
-    AddTag("mainguidelink", 0, 0, "<a href='#' onclick='" + JsCall("lk:$p1") + "'>$p2 </a>")
+    ; $lk: page of the link, from the first parameter (see LinkPageName())
+    AddTag("link",          0, 0, "<a href='#' onclick='" + JsCall("lk:$lk") + "'>$p2</a>")
+    AddTag("librarylink",   0, 0, "<a href='#' onclick='" + JsCall("lk:$lk") + "'>$p2 </a>")
+    AddTag("fastlink",      0, 0, "<a href='#' onclick='" + JsCall("lk:$lk") + "'>$p1 </a>")
+    AddTag("referencelink", 0, 0, "<a href='#' onclick='" + JsCall("lk:$lk") + "'>$p2 </a>")
+    AddTag("mainguidelink", 0, 0, "<a href='#' onclick='" + JsCall("lk:$lk") + "'>$p2 </a>")
   EndProcedure
 
 
@@ -608,6 +623,41 @@ Module HelpTool
       ProcedureReturn *PageMap()
     EndIf
     ProcedureReturn 0
+  EndProcedure
+
+
+  ; Reference pages which have the name of a function (Ascii(), Unicode()) are renamed by BuildHelp()
+  ;
+  Procedure.s ReferencePageName(Name$)
+    Select LCase(Name$)
+      Case "ascii"
+        ProcedureReturn "asciitable"
+      Case "unicode"
+        ProcedureReturn "unicodetopic"
+    EndSelect
+    ProcedureReturn LCase(Name$)
+  EndProcedure
+
+
+  ; Page of a link target. Like DocMaker, a link to a function can name its library ('@Link "Screen/OpenScreen"')
+  ; and end with '()' ('@FastLink "FreeArray()"')
+  ;
+  Procedure.s LinkPageName(Tag$, Target$)
+    Protected Name$ = LCase(Trim(Target$))
+
+    Name$ = StringField(Name$, CountString(Name$, "/") + 1, "/")
+    If Right(Name$, 2) = "()"
+      Name$ = Left(Name$, Len(Name$) - 2)
+    EndIf
+
+    Select LCase(Tag$)
+      Case "librarylink"
+        Name$ = "lib_" + Name$
+      Case "referencelink"
+        Name$ = ReferencePageName(Name$)
+    EndSelect
+
+    ProcedureReturn Name$
   EndProcedure
 
 
@@ -674,10 +724,12 @@ Module HelpTool
 
     Repeat
       PageStart = PageEnd
-      PageEnd = FindString(Text$, "@Function ", PageStart + 1)
+      PageEnd = FindString(Text$, #LF$ + "@Function ", PageStart) ; at a line start: not in a comment (ie: '; @Function' of a function not supported yet)
       If PageEnd = 0
         PageEnd = Len(Text$) + 1
         IsLastPage = #True
+      Else
+        PageEnd + 1
       EndIf
       Page$ = Mid(Text$, PageStart, PageEnd - PageStart)
 
@@ -1467,6 +1519,15 @@ Module HelpTool
                   Position = FindString(Text$, #LF$, Position)
                 EndIf
               EndIf
+              If FindString(TagHtml$, "$lk") ; link to a page
+                Parameter$ = ReadTagParameter(@Text$, @Position)
+                LinkName$ = LinkPageName(Tag$, Parameter$)
+                If FindPage(LinkName$) = 0
+                  AddError("link not found: " + Parameter$)
+                EndIf
+                TagHtml$ = ReplaceString(TagHtml$, "$lk", EscapeHtml(LinkName$))
+                TagHtml$ = ReplaceString(TagHtml$, "$p1", EscapeHtml(Parameter$)) ; @FastLink: the target is the text
+              EndIf
               If FindString(TagHtml$, "$p1")
                 TagHtml$ = ReplaceString(TagHtml$, "$p1", EscapeHtml(ReadTagParameter(@Text$, @Position)))
               EndIf
@@ -1661,22 +1722,17 @@ Module HelpTool
   ; @FormatIf blocks become @HTML blocks (without their @FormatElse part)
   ;
   Procedure ConvertSourceFile(Source$, Destination$)
-    Protected File, Format, IsPreformatted, IsText, WasText, IsEnabled, Position
+    Protected File, IsPreformatted, IsText, WasText, IsEnabled, Position
     Protected Line$, FirstChar$, Char$, Tag$, Result$
 
-    File = ReadFile(#PB_Any, Source$)
+    File = ReadFile(#PB_Any, Source$, #PB_UTF8 | #PB_File_BOM) ; sources without BOM: UTF-8
     If File = 0
       ProcedureReturn #False
     EndIf
 
-    Format = ReadStringFormat(File)
-    If Format = #PB_Ascii ; sources without BOM: UTF-8
-      Format = #PB_UTF8
-    EndIf
-
     IsEnabled = #True
     Repeat
-      Line$ = ReadString(File, Format)
+      Line$ = ReadString(File)
       FirstChar$ = Left(Line$, 1)
       If IsPreformatted = #False And LCase(Left(LTrim(Line$), 13)) = "@examplefile " ; often indented: stays on its own line (read up to the end of the line)
         Line$ = LTrim(Line$)
@@ -1783,12 +1839,12 @@ Module HelpTool
       EndIf
       InitLanguage()
 
-      ; Source files (ascii.txt is renamed asciitable.txt)
+      ; Source files (ascii.txt is renamed asciitable.txt, unicode.txt unicodetopic.txt: see ReferencePageName())
       ListFiles(Files$(), Source$ + Language$, "txt")
       ForEach Files$()
         File$ = Files$()
-        If LCase(File$) = "reference/ascii.txt"
-          File$ = GetPathPart(File$) + "asciitable.txt"
+        If LCase(GetPathPart(File$)) = "reference/"
+          File$ = GetPathPart(File$) + ReferencePageName(GetFilePart(File$, #PB_FileSystem_NoExtension)) + ".txt"
         EndIf
         MakePath(GetPathPart(Destination$ + Language$ + "/" + File$))
         If ConvertSourceFile(Source$ + Language$ + "/" + Files$(), Destination$ + Language$ + "/" + File$) = 0
@@ -1802,7 +1858,8 @@ Module HelpTool
         Text$ = "@Title " + Text_Home$ + #LF$ + ContentsHtmlToSource(ReadTextFile(Path$, #False))
         Text$ = InsertString(Text$, "@Section User library" + #LF$ + "$userlib" + #LF$, FindString(Text$, "@Section", FindString(Text$, "lib_texture")))
         Text$ = InsertString(Text$, MainGuideContents(), FindString(Text$, "@Section"))
-        Text$ = ReplaceString(Text$, "@Link ascii", "@Link asciitable")
+        Text$ = ReplaceString(Text$, "@Link ascii ", "@Link asciitable ")
+        Text$ = ReplaceString(Text$, "@Link unicode ", "@Link unicodetopic ")
         If WriteTextFile(Destination$ + Language$ + "/Reference/reference.txt", Text$) = 0
           Errors$ + "Can't write: " + Destination$ + Language$ + "/Reference/reference.txt" + #LF$
         EndIf
@@ -2040,7 +2097,13 @@ Module HelpTool
       If FileSize(Path$ + "Examples/3D/" + Name$) > 0
         ProcedureReturn Path$ + "Examples/3D/" + Name$
       EndIf
+      If FileSize(Path$ + "Examples/" + Name$) > 0 ; SpiderBasic: the examples aren't in sub-folders
+        ProcedureReturn Path$ + "Examples/" + Name$
+      EndIf
       If i = 2
+        If FileSize(Path$ + Name$) > 0 ; SpiderBasic install
+          ProcedureReturn Path$ + Name$
+        EndIf
         If FileSize(Path$ + "sources/" + Name$) > 0 ; lowercase: the Linux install (Windows and macOS are not case sensitive)
           ProcedureReturn Path$ + "sources/" + Name$
         EndIf
@@ -2071,6 +2134,9 @@ Module HelpTool
         Code$ = ReadHelpFile("Examples/Sources/" + Name$, #False)
         If Code$ = ""
           Code$ = ReadHelpFile("Examples/3D/" + Name$, #False)
+        EndIf
+        If Code$ = ""
+          Code$ = ReadHelpFile("Examples/" + Name$, #False) ; SpiderBasic
         EndIf
       EndIf
       If Code$ = ""
@@ -2155,6 +2221,9 @@ Module HelpTool
           Code$ = ReadHelpFile("Examples/Sources/" + Value$, #False)
           If Code$ = ""
             Code$ = ReadHelpFile("Examples/3D/" + Value$, #False)
+          EndIf
+          If Code$ = ""
+            Code$ = ReadHelpFile("Examples/" + Value$, #False) ; SpiderBasic
           EndIf
         EndIf
         FileName$ = Value$
@@ -2774,6 +2843,12 @@ Module HelpTool
     EndIf
     File$ = PageDirectory(*CurrentPage) + *CurrentPage\File$
 
+    CompilerIf #PB_Compiler_OS = #PB_OS_Windows
+      File$ = ReplaceString(File$, "/", "\")
+    CompilerElse
+      File$ = ReplaceString(File$, "\", "/")
+    CompilerEndIf
+
     CompilerIf #Standalone
       RunProgram("notepad++.exe", #DQUOTE$ + File$ + #DQUOTE$ + " -p" + *CurrentPage\Position, "")
     CompilerElse ; IDE: opens the file in a tab, at the page line
@@ -3261,6 +3336,8 @@ CompilerElse
 
 
   Procedure.s HelpTool_Language(Source$)
+    Protected Language$
+    
     Select HelpToolLanguage$
       Case "English", "German", "French" ; language forced in the preferences
         Language$ = HelpToolLanguage$
@@ -3310,6 +3387,8 @@ CompilerElse
 
 
   Procedure.s HelpTool_ImageBase64(Image)
+    Protected *Buffer, Result$
+    
     If IsImage(Image)
       *Buffer = EncodeImage(Image, #PB_ImagePlugin_PNG)
       If *Buffer
@@ -3341,6 +3420,8 @@ CompilerElse
   Global *HelpTool_HtmlBuffer, HelpTool_HtmlSize, HelpTool_HtmlLength
 
   Procedure HelpTool_HtmlWrite(*Text.Ascii, Length, Escape)
+    Protected *Output, *TextEnd
+    
     If HelpTool_HtmlLength + Length * 5 > HelpTool_HtmlSize ; worst case: every char escaped as "&amp;"
       HelpTool_HtmlSize = (HelpTool_HtmlLength + Length * 5) * 2
       *HelpTool_HtmlBuffer = ReAllocateMemory(*HelpTool_HtmlBuffer, HelpTool_HtmlSize, #PB_Memory_NoClear)
@@ -3364,20 +3445,25 @@ CompilerElse
   EndProcedure
 
   Procedure HelpTool_HtmlWriteTag(Tag$)
+    Protected *Tag
+    
     *Tag = Ascii(Tag$)
     HelpTool_HtmlWrite(*Tag, MemorySize(*Tag) - 1, #False)
     FreeMemory(*Tag)
   EndProcedure
 
-  ; The buffer is UTF-8, written byte by byte, so a token can't split a multi-byte character
+  ; The buffer is UTF-8: the engine reports each byte of an accented letter in a name (ie: 'Höhe') separately, with
+  ; an empty token in between. No tag for the empty tokens, as it would split the character.
   ;
   Procedure HelpTool_ColorCodeCallback(*StringStart, Length, *Color, IsBold, TextChanged)
+    Protected Style
+    
     Style = *Color
     If Style >= #STYLE_FirstIssue ; issue highlighting in comments (ie: 'TODO')
       Style = 3
     EndIf
 
-    If Style > 1 And Style <= 16
+    If Length > 0 And Style > 1 And Style <= 16
       HelpTool_HtmlWriteTag("<span class='s" + Str(Style) + "'>")
       HelpTool_HtmlWrite(*StringStart, Length, #True)
       HelpTool_HtmlWriteTag("</span>")
@@ -3387,6 +3473,8 @@ CompilerElse
   EndProcedure
 
   Procedure.s HelpTool_ColorCode(Code$)
+    Protected *Buffer, Result$
+    
     *Buffer = UTF8(Code$)
     If *Buffer
       HelpTool_HtmlLength = 0
@@ -3428,6 +3516,9 @@ CompilerElse
   ; Build the help page colors (CSS variables) from the current editor color scheme
   ;
   Procedure.s HelpTool_ThemeColors()
+    Protected Background, Text, TitleBackground, TableBackground, ColorScheme$, Css$, Style
+    Protected ColorIndex
+    
     Background = Colors(#COLOR_GlobalBackground)\DisplayValue
     Text       = Colors(#COLOR_NormalText)\DisplayValue
 
@@ -3483,6 +3574,7 @@ CompilerElse
   ; Called by the help when 'Load' or 'Run' is clicked on an example
   ;
   Procedure HelpTool_OpenCode(File$, Code$, Run)
+    Protected TempFile$, File
 
     If File$ ; Real example file: load it directly, so relative paths to its data are working
       If LoadSourceFile(File$) = 0
@@ -3531,6 +3623,8 @@ CompilerElse
   Declare Help_FinishCreation()
 
   Procedure HelpTool_ShowPage(Page$)
+    Protected Name$
+    
     Page$ = ReplaceString(Page$, "\", "/")
     Name$ = LCase(GetFilePart(Page$, #PB_FileSystem_NoExtension))
     If Name$ = ""
@@ -3578,6 +3672,8 @@ CompilerElse
   CompilerIf #CompileWindows = 0 ; Windows has its own version, which also handles the API, ASM and user libraries help (WindowsHelp.pb)
 
     Procedure DisplayHelp(CurrentWord$)
+      Protected Page$
+      
       If CurrentWord$ = ""
         Page$ = ""
       ElseIf CheckPureBasicKeyWords(CurrentWord$) <> ""
@@ -3630,6 +3726,7 @@ CompilerElse
 
 
   Procedure Help_CreateTool(*Entry.ToolsPanelEntry)
+    Protected Source$, OS$, UserLibColor, UserLibraries$, Examples$
 
     Source$ = HelpToolSource$
     If Source$ = ""
@@ -3667,7 +3764,19 @@ CompilerElse
       HelpTool::EnableDarkMode(HelpTool_IsDarkAppearance())
     CompilerEndIf
     HelpTool::SetImages(#IMAGE_Help_Back, #IMAGE_Help_Forward, #IMAGE_Help_Home, #IMAGE_Help_Favorite, #IMAGE_Help_Edit, #IMAGE_Help_Index, #IMAGE_Help_Branch, #IMAGE_Help_Leaf, HelpTool_ImageBase64(#IMAGE_Help_LoadCode), HelpTool_ImageBase64(#IMAGE_Help_RunCode))
-    HelpTool::Setup(HelpTool_Language(Source$), OS$, Source$, PureBasicPath$ + "purelibraries/userlibraries/", PureBasicPath$ + "examples/") ; lowercase: the Linux install (Windows and macOS are not case sensitive)
+    ; Lowercase paths: the Linux install (Windows and macOS are not case sensitive)
+    CompilerIf #SpiderBasic
+      UserLibraries$ = PureBasicPath$ + "libraries/userlibraries/"
+    CompilerElse
+      UserLibraries$ = PureBasicPath$ + "purelibraries/userlibraries/"
+    CompilerEndIf
+    Examples$ = PureBasicPath$ + "examples/"
+    CompilerIf #CompileWindows ; the installer puts the examples in ProgramData (ie: C:\ProgramData\SpiderBasic\Examples)
+      If FileSize(PureBasicPath$ + "Examples") <> -2 And FileSize(GetEnvironmentVariable("ProgramData") + "\" + #ProductName$ + "\Examples") = -2
+        Examples$ = GetEnvironmentVariable("ProgramData") + "\" + #ProductName$ + "\Examples\"
+      EndIf
+    CompilerEndIf
+    HelpTool::Setup(HelpTool_Language(Source$), OS$, Source$, UserLibraries$, Examples$)
 
     If *Entry\IsSeparateWindow
       HelpTool::Create(*Entry\ToolWindowID)
@@ -3700,6 +3809,8 @@ CompilerElse
 
 
   Procedure Help_OpenToolPanelItem(*Entry.ToolsPanelEntry) ; returns the previous gadget list
+    Protected PanelItem, OldGadgetList
+    
     PushListPosition(UsedPanelTools())
     ForEach UsedPanelTools()
       If UsedPanelTools() = *Entry
@@ -3719,6 +3830,7 @@ CompilerElse
   ; by a timer, once the event loop has drawn it (this can be called from a bound event: no FlushEvents() here)
   ;
   Procedure Help_StartCreation()
+    Protected OldGadgetList
 
     If *HelpToolPendingEntry And HelpToolCreating = #False
       HelpToolCreating = #True
@@ -3736,6 +3848,7 @@ CompilerElse
 
 
   Procedure Help_FinishCreation()
+    Protected *Entry.ToolsPanelEntry, OldGadgetList
 
     RemoveWindowTimer(#WINDOW_Main, #TIMER_HelpTool)
     UnbindEvent(#PB_Event_Timer, @HelpTool_Timer(), #WINDOW_Main, #TIMER_HelpTool)
@@ -3856,6 +3969,7 @@ CompilerElse
 
 
   Procedure Help_PreferenceCreate(*Entry.ToolsPanelEntry)
+    Protected y, Height, Width
 
     y = 10
 
@@ -3898,6 +4012,7 @@ CompilerElse
 
 
   Procedure Help_PreferenceEvents(*Entry.ToolsPanelEntry, EventGadgetID)
+    Protected Path$
 
     If EventGadgetID = #GADGET_Preferences_HelpSourceBrowse
       Path$ = GetGadgetText(#GADGET_Preferences_HelpSource)
@@ -3940,7 +4055,7 @@ CompilerElse
   ;- Initialisation code
   ; This will make this Tool available to the editor
   ;
-  Help_VT.ToolsPanelFunctions
+  Define Help_VT.ToolsPanelFunctions
 
   Help_VT\CreateFunction      = @Help_CreateFunction()
   Help_VT\DestroyFunction     = @Help_DestroyFunction()

@@ -16,6 +16,7 @@ Global Dim ToolbarMenuName$(#NB_ToolbarMenuItems)
 Global Dim ToolbarMenuIcon(#NB_ToolbarMenuItems)
 
 Procedure InitToolbar()
+  Protected i
   
   ; read the possible menu items
   ;
@@ -44,6 +45,8 @@ Procedure InitToolbar()
 EndProcedure
 
 Procedure ToolbarMenuImage(MenuItem)
+  Protected Image, i
+  
   Image = 0
   
   For i = 1 To #NB_ToolbarMenuItems
@@ -58,6 +61,7 @@ EndProcedure
 
 
 Procedure CreateIDEToolBar()
+  Protected flags, NbSpaceButtons, i, MenuID, Flag, ToolTip$, a, Found
   
   CompilerIf #CompileMac
     flags = #PB_ToolBar_Large
@@ -167,6 +171,7 @@ Procedure CreateIDEToolBar()
 EndProcedure
 
 Procedure FreeIDEToolbar()
+  Protected i
   
   If IsToolBar(#TOOLBAR)
     FreeToolBar(#TOOLBAR)
@@ -243,6 +248,7 @@ Procedure.s ConvertToolbarIconName(OldName$)
 EndProcedure
 
 Procedure UpdatePrefsToolbarList()
+  Protected i, Text$
   
   For i = 1 To PreferenceToolbarCount
     
@@ -257,7 +263,7 @@ Procedure UpdatePrefsToolbarList()
         Text$ = Language("Preferences","ThemeIcon") + ": " + StringField(PreferenceToolbar(i)\Name$, 2, ":")
         
       Case "External"
-        Text$ = Language("Preferences","ExternalIcon") + ": " + StringField(PreferenceToolbar(i)\Name$, 2, ":")
+        Text$ = Language("Preferences","ExternalIcon") + ": " + Right(PreferenceToolbar(i)\Name$, Len(PreferenceToolbar(i)\Name$)-9)
         
       Default: Text$ = ""
     EndSelect
@@ -281,6 +287,7 @@ Procedure UpdatePrefsToolbarList()
 EndProcedure
 
 Procedure UpdatePrefsToolbarItem(FirstCall=#False)
+  Protected index, i
   Static SelectedItem
   
   ; StartFlickerFix(#WINDOW_Preferences) ; - Don't use it as it makes the whole window flicker on XP (quite interesting huh ?)

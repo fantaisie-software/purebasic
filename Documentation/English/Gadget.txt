@@ -1618,7 +1618,7 @@
   Disables or enables the redrawing of a gadget.
 @LineBreak
 @LineBreak
-  When a large number of items is added to a gadget such as @@ListIconGadget, @@TreeGadget or
+  When a large number of items is added to a gadget such as @@ListIconGadget, @@ComboBoxGadget, @@TreeGadget or
   @@ListViewGadget, each insertion normally triggers a repaint which can make the update slow and
   flickering. Disabling the redraw before the mass update and enabling it again afterwards performs a
   single repaint once all the items are in place.
@@ -1640,7 +1640,7 @@
 @NoReturnValue
 
 @Remarks
-  On Linux the optimization applies to @@ListIconGadget, @@ListViewGadget and @@TreeGadget. For any
+  On Linux the optimization applies to @@ListIconGadget, @@ListViewGadget,@@ComboBoxGadget and @@TreeGadget. For any
   other gadget, and on OS X, the graphical toolkit already batches its drawing operations, so the
   command has no effect and is only provided for source code compatibility.
 
@@ -1684,6 +1684,7 @@
   @#PB_Editor_ReadOnly     : the user cannot edit the text in the gadget.
   @#PB_Editor_WordWrap     : the lines too long to be displayed will be wrapped still displayed completely
   @#PB_Editor_TabNavigation: when using TAB in the editor gadget it will cycle to the next gadget instead of inserting a TAB character.
+  @#PB_Editor_Centered     : the text is centered on the gadget.
 @EndFixedFont  
 
 @ReturnValue

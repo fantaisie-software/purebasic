@@ -24,6 +24,7 @@
 
 @ExampleFile All ScreenGadget.pb
 @ExampleFile All ScreenGadgetMultipleWindow.pb
+@ExampleFile All ScreenGadgetSkin.pb
 
 @SupportedOS
 
@@ -37,6 +38,41 @@
 @NoReturnValue
   
 @Remarks  
+  Muss nach @@OpenScreen / @@OpenWindowedScreen aufgerufen werden.
+
+@SupportedOS
+
+;------------------------------------------------------------------------------------
+
+@Function ScreenGadgetsOption(Option, Wert)
+
+@Description
+  Legt die Optionen für die Screen-Gadgets fest.
+ 
+@Parameter "Option"
+  Dies kann einer der folgenden Werte sein:
+@FixedFont
+  @#PB_ScreenGadgetsOption_Oncolor           : Hervorhebungsfarbe, wenn sich der Mauszeiger über einem Gadget befindet.
+  @#PB_ScreenGadgetsOption_Selectioncolor    : Auswahlfarbe (StringScreenGadget, EditorScreenGadget, ListViewScreenGadget, ComboBoxScreenGadget).
+  @#PB_ScreenGadgetsOption_Cursorcolor       : Farbe des Textcursors (StringScreenGadget, EditorScreenGadget).
+  @#PB_ScreenGadgetsOption_ControleMode      : 0: Maus, 1: Joystick (bewegt den Mauszeiger), 2: Joystick (bewegt den Fokus von Gadget zu Gadget).
+  @#PB_ScreenGadgetsOption_TitleFrontColor   : Textfarbe der Fenstertitel.
+  @#PB_ScreenGadgetsOption_TitleBackColor    : Hintergrundfarbe der Fenstertitel.
+  @#PB_ScreenGadgetsOption_ButtonTextColor   : Textfarbe von Gadgets des Typs 'Schaltfläche' (ButtonScreenGadget, ComboBoxScreenGadget, ...).
+  @#PB_ScreenGadgetsOption_StringTextColor   : Textfarbe von Gadgets des Typs 'Textfeld' (StringScreenGadget, EditorScreenGadget, ...).
+  @#PB_ScreenGadgetsOption_DefaultIconsSize  : Größe der Standard-Icons. Der Standardwert ist 1.0.
+  @#PB_ScreenGadgetsOption_DefaultIconColor1 : Farbe 1 der Standard-Icons.
+  @#PB_ScreenGadgetsOption_DefaultIconColor2 : Farbe 2 der Standard-Icons.
+  @#PB_ScreenGadgetsOption_DefaultIconColor3 : Farbe 3 der Standard-Icons.
+
+@EndFixedFont
+
+@Parameter "Wert"
+  Der festzulegende Wert. Dies kann ein Gleitkommawert sein.
+  
+@NoReturnValue
+  
+@Remarks
   Muss nach @@OpenScreen / @@OpenWindowedScreen aufgerufen werden.
 
 @SupportedOS
@@ -58,7 +94,7 @@
 
 ;------------------------------------------------------------------------------------
 
-@Function ScreenWindowAnimation(#ScreenWindow, Bedeutung, Dauer [, Fading [, Zoom, [,x [,y [, Rotation]]]])
+@Function ScreenWindowAnimation(#ScreenWindow, Richtung, Dauer [, Fading [, Zoom, [,x [,y [, Rotation]]]])
 
 @Description
   Lässt das Fenster mit einer Animation ein- bzw. ausblenden.
@@ -66,7 +102,7 @@
 @Parameter "#ScreenWindow"
   Das zu animierende Fenster.
 
-@Parameter "Bedeutung"
+@Parameter "Richtung"
   1: Erscheinen
   2: Verschwinden
   3: Erscheinen und Verschwinden
@@ -81,7 +117,7 @@
   0 oder 1.
 
 @OptionalParameter "x"
-  -1: Das Fenster erscheint/verschwindet von links, 1: von links, 0: keine horizontale Bewegung.
+  -1: Das Fenster erscheint/verschwindet von links, 1: von rechts, 0: keine horizontale Bewegung.
 
 @OptionalParameter "y"
   -1: Das Fenster erscheint/verschwindet von oben, 1: von unten, 0: keine vertikale Bewegung.
@@ -117,6 +153,7 @@
   #PB_ScreenGadget_FramePanel
   #PB_ScreenGadget_FrameSplitter
   #PB_ScreenGadget_FrameToolTip
+  #PB_ScreenGadget_FrameContainer
   #PB_ScreenGadget_CheckBox0
   #PB_ScreenGadget_CheckBox1
   #PB_ScreenGadget_Option0
@@ -127,7 +164,7 @@
   #PB_ScreenGadget_ScrollUp
   #PB_ScreenGadget_ScrollDown
   #PB_ScreenGadget_FrameTrackBar
-  #PB_ScreenGadget_HorizontalTrackBar
+  #PB_ScreenGadget_TrackBarH
   #PB_ScreenGadget_TrackBarV
   @EndFixedFont
 
@@ -187,8 +224,8 @@
   ID von einem Bild zu erhalten.
   
 @OptionalParameter "Flags"
-  Nicht unterstützt.
- 
+  @#PB_Button_Toggle: erzeugt einen Umschaltknopf (behält seinen EIN/AUS-Status), der zwischen den Stati 'gedrückt' und 'normal' umschaltet.
+
 @ReturnValue
   Gibt bei Erfolg einen Wert ungleich Null zurück, andernfalls Null.
   Wenn @#PB_Any für den Parameter #ScreenGadget verwendet wurde, dann ist der Rückgabewert die automatisch generierte ID-Nummer des Gadgets.
@@ -226,7 +263,7 @@
 
 ;------------------------------------------------------------------------------------
 
-@Function Ergebnis = SetScreenGadgetFont(#ScreenGadget, FontID)
+@Function SetScreenGadgetFont(#ScreenGadget, FontID)
 
 @Description
   Ändert die Schriftart (englisch "Font") eines Gadgets.
@@ -245,7 +282,7 @@
 
 ;------------------------------------------------------------------------------------
 
-@Function Ergebnis = ScreenMouseVisible(Status)
+@Function ScreenMouseVisible(Status)
 
 @Description
   Zeigt den Mauszeiger oder blendet ihn aus.
@@ -261,7 +298,7 @@
 
 ;------------------------------------------------------------------------------------
 
-@Function Ergebnis = ScreenVirtualSize(VirtuelleBreite, VirtuelleHöhe)
+@Function Ergebnis.f = ScreenVirtualSize(VirtuelleBreite, VirtuelleHöhe)
 
 @Description
   Definiert die virtuellen Bildschirmabmessungen, um die Position von Gadgets automatisch an die Auflösung anzupassen.
@@ -325,7 +362,7 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Ergebnis = ButtonScreenGadget(#ScreenGadget, x, y, Breite, Höhe, Text$)
+@Function Ergebnis = ButtonScreenGadget(#ScreenGadget, x, y, Breite, Höhe, Text$ [, Flags])
 
 @Description
   Erstellt ein Schalter-Gadget innerhalb der aktuellen Gadget-Liste.
@@ -340,6 +377,9 @@
   
 @Parameter "Text$"
   Der auf dem Schalter darzustellende Text.
+
+@OptionalParameter "Flags"
+  @#PB_Button_Toggle: erzeugt einen Umschaltknopf (behält seinen EIN/AUS-Status), der zwischen den Stati 'gedrückt' und 'normal' umschaltet.
 
 @ReturnValue
   Gibt im Erfolgsfall einen Wert ungleich Null zurück, andernfalls Null. Wenn @#PB_Any
@@ -640,21 +680,6 @@
 
 @Remarks
   Alle verbleibenden Gadgets werden automatisch freigegeben, wenn das Programm endet.
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
-@Function GadgetID = ScreenGadgetID(#ScreenGadget)
-
-@Description
-  Gibt den einmaligen System-Bezeichner (Identifier) des #ScreenGadget zurück.
-
-@Parameter "#ScreenGadget"
-  Das zu verwendende Gadget.
-  
-@ReturnValue
-  Der einmalige System-Bezeichner (Identifier) des Gadgets.
 
 @SupportedOS
 
@@ -1666,6 +1691,7 @@
   Diese Funktion wird von den folgenden Gadgets unterstützt:
 @LineBreak
 @LineBreak
+  - @@ButtonImageScreenGadget: ändert das aktuelle Bild des Gadgets. @LineBreak
   - @@CheckBoxScreenGadget: 1 um es abzuhaken, andernfalls 0. @LineBreak
   - @@ComboBoxScreenGadget: ändert den aktuell selektierten Eintrag. @LineBreak
   - @@ImageScreenGadget: ändert das aktuelle Bild des Gadgets. @LineBreak
@@ -1938,59 +1964,6 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function InputEvent(MausX, MausY, LinkeMausTaste [, Text$, SpezialTaste])
-
-@Description
-  Sendet ein Ereignis an das GUI-System.
-  Dies ist erforderlich, damit @@ScreenWindowEvent funktioniert.
-
-@Parameter "MausX, MausY"
-  Die zu verwendenden neuen Maus-Koordinaten.
-
-@Parameter "LinkeMausTaste"
-  Status der linken Maustaste. Dies kann einer der folgenden Werte sein:
-@FixedFont 
-  0: linke Maustaste ist losgelassen.
-  1: linke Maustaste ist gedrückt.
-@EndFixedFont
-
-@OptionalParameter "Text$"
-  Der als Eingabe zu verwendende Text.
-
-@OptionalParameter "SpezialTaste"
-  Die Spezialtaste, die als Tastendruck verwendet werden soll. Dies kann einer
-  der folgenden Werte sein:
-@FixedFont
-  @#PB_Key_Back
-  @#PB_Key_Delete
-  @#PB_Key_Return
-  @#PB_Key_Up
-  @#PB_Key_Down
-  @#PB_Key_Left
-  @#PB_Key_Right
-@EndFixedFont
-
-@NoReturnValue
-
-@Example
-@Code
-  ;
-  ; Typischer Code zum Senden an das GUI-System mit aktuellen Maus- und Tastaturereignissen
-  ;
-  If ExamineKeyboard() And ExamineMouse()
-    Input$ = KeyboardInkey()
-    
-    InputEvent(MouseX(), MouseY(), MouseButton(#PB_MouseButton_Left), Input$, 0)
-  EndIf
-@EndCode
-
-@SeeAlso
-  @@ScreenWindowEvent
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
 ; @Function Ergebnis = GetActiveScreenWindow()
 ; 
 ; @Description
@@ -2056,6 +2029,9 @@
 
 @NoReturnValue
 
+@SeeAlso
+  @@OpenScreenWindow
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -2108,18 +2084,18 @@
   Fensterdekorationen).
 
 @OptionalParameter "Flags"
-  Dies kann eine Kombination der folgenden Werte sein:
+  Dies kann eine Kombination (mittels '|') der folgenden Werte sein:
 @FixedFont
-  @#PB_ScreenWindow_SizeGadget : Fügt das Größenänderungs-Gadget zum Fenster hinzu.
-  @#PB_ScreenWindow_Invisible  : Erstellt ein Fenster, zeigt es aber nicht an.
   @#PB_ScreenWindow_BorderLess : Erstellt ein Fenster ohne jegliche Ränder.
+  @#PB_ScreenWindow_Invisible  : Erstellt ein Fenster, zeigt es aber nicht an.
+  @#PB_ScreenWindow_SizeGadget : Fügt das Größenänderungs-Gadget zum Fenster hinzu.
 @EndFixedFont
 
 @ReturnValue
   Ein Wert ungleich Null, wenn das Fenster erfolgreich geöffnet wurde, andernfalls Null.
   
 @SeeAlso
-  @@CloseScreenWindow, @@ScreenWindowEvent
+  @@CloseScreenWindow, @@ScreenWindowEvent, @@HideScreenWindow
 
 @SupportedOS
 
@@ -2197,8 +2173,6 @@
 
 @Description
   Überprüft, ob in einem der geöffneten Fenster ein Ereignis aufgetreten ist.
-  @@InputEvent muss verwendet werden, um Ereignisse an das GUI-System zu senden,
-  damit Fensterereignisse angezeigt werden können.
 @LineBreak 
 @LineBreak 
   ScreenWindowEvent() gibt das nächste Ereignis aus dem "Ereignis-Queue" (Warteschlange mit Ereignissen)
@@ -2210,15 +2184,9 @@
 @ReturnValue
   Mögliche Ereignisse sind:
 @FixedFont
-  @#PB_Event_Gadget         : ein @LibraryLink "gadget3d" "ScreenGadget" wurde gedrückt
-  @#PB_Event_CloseWindow    : das Schließgadget vom Fenster wurde gedrückt
-  @#PB_Event_SizeWindow     : das Fenster wurde in der Größe verändert
-  @#PB_Event_MoveWindow     : das Fenster wurde verschoben
-  @#PB_Event_ActivateWindow : das Fenster wurde aktiviert (hat den Fokus erhalten)
+  @#PB_Event_Gadget   : ein @LibraryLink "screengadget" "ScreenGadget" wurde verwendet
+  @#PB_Event_ClickOut : es wurde außerhalb eines Gadgets oder Fensters geklickt
 @EndFixedFont
-
-@SeeAlso
-  @@InputEvent
 
 @SupportedOS
 
@@ -2239,21 +2207,6 @@
 ; 
 ; @SeeAlso
 ;   @@ScreenWindowWidth
-; 
-; @SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
-; @Function Ergebnis = ScreenWindowID(#ScreenWindow)
-; 
-; @Description
-;   Ermittelt die einmalige ID, welche das-Fenster im Betriebssystem (OS) identifiziert.
-;   
-; @Parameter "#ScreenWindow"
-;   Das zu verwendende-Fenster.
-; 
-; @ReturnValue
-;   Der einmalige Systembezeichner (ID) des-Fensters.
 ; 
 ; @SupportedOS
 

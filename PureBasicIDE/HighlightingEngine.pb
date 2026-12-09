@@ -409,6 +409,8 @@ CompilerIf Defined(PUREBASIC_IDE, #PB_Constant)
   ; Skip 'Count' characters (not bytes) in Ascii/UTF8 from *Pointer
   ;
   Procedure SkipCharacters(*Pointer.Ascii, Count, StringFormat)
+    Protected i
+    
     If StringFormat = #PB_Ascii
 
       ; simple
@@ -451,6 +453,7 @@ CompilerIf Defined(PUREBASIC_IDE, #PB_Constant)
   EndProcedure
 
   Procedure HighlightCommentIssues(*StringStart, *LineEnd, *StringEnd, StringFormat, Callback.HighlightCallback)
+    Protected Comment$, *Cursor, Position, *Start
     Static NewList Found.FoundIssue() ; static to avoid constant alloc/free
 
     ; scan for issues
@@ -539,6 +542,7 @@ EndProcedure
 
 
 Procedure InitSyntaxCheckArrays()
+  Protected k, CurrentChar, Char
 
   ; Build the ValidCharacter table to have have a faster routine to detect
   ; if the char is a considered as a string or not. Nice improvement :)
@@ -615,6 +619,8 @@ EndProcedure
 
 
 Procedure InitSyntaxHighlighting()
+  Protected Response$, CurrentFunction, space, i, k, *APIFunctionsBuffer, *NameStart, CurrentChar
+  Protected Char
   Static APIFunctionsRead
 
   NbBasicFunctions = 0
@@ -694,6 +700,7 @@ Procedure InitSyntaxHighlighting()
     ; Only load these files when we are inside the IDE or debugger
     ;
     CompilerIf Defined(PUREBASIC_DEBUGGER, #PB_Constant)
+      Protected *Cursor.Byte
 
       If ReadFile(#FILE_LoadAPI, PureBasicPath$ + #DEFAULT_ApiFile)
 
@@ -788,6 +795,7 @@ EndProcedure
 CompilerIf Defined(PUREBASIC_DEBUGGER, #PB_Constant) ; only in IDE and debugger
 
   Procedure BuildCustomKeywordTable()
+    Protected Word$, *Cursor.Character, i, CurrentChar, index, Char
     Protected NewList TempList.s() ; to collect all words first (from file and list)
 
     ; needed for the ValidCharacters!
@@ -869,6 +877,9 @@ CompilerIf Defined(PUREBASIC_DEBUGGER, #PB_Constant) ; only in IDE and debugger
   ; position in the buffer)
   ;
   Procedure GetWordBoundary(*Buffer, BufferLength, Position, *StartIndex.INTEGER, *EndIndex.INTEGER, Mode)
+    Protected *WordStart.Character, *WordEnd.Character, *Cursor.Character, Found
+    Protected *NextCharacter.Character
+    
     *WordStart.Character = *Buffer
     *WordEnd.Character   = *Buffer + BufferLength * #CharSize
 
@@ -937,6 +948,8 @@ CompilerIf Defined(PUREBASIC_DEBUGGER, #PB_Constant) ; only in IDE and debugger
   ; WordStart is the start index of the field name. It is returned unchanged if the word is not a field.
   ;
   Procedure GetStructurePathStart(*Buffer, WordStart)
+    Protected *Cursor.Character, CharClose, CharOpen, Depth, *NameEnd, *Previous.Character
+    
     *Cursor.Character = *Buffer + (WordStart-1) * #CharSize
 
     Repeat
@@ -1002,6 +1015,8 @@ CompilerIf Defined(PUREBASIC_DEBUGGER, #PB_Constant) ; only in IDE and debugger
   ; the word including '*' or '#', a '()' after it, a '$' or '%' before it and its structure path.
   ;
   Procedure.s GetDebuggerTooltipExpression(Line$, Column)
+    Protected WordEnd, WordStart
+    
     If Line$ <> "" And GetWordBoundary(@Line$, Len(Line$), Column, @WordStart, @WordEnd, 1) ; include * or #
       If Mid(Line$, WordEnd+2, 2) = "()"
         WordEnd + 2
@@ -1021,6 +1036,8 @@ CompilerEndIf
 ; do no longer work on strings but only on buffers, to avoid unneeded ascii-unicode conversions
 ;
 Procedure IsAPIFunction(*Word, length)
+  Protected Result, k, Quit, Compare
+  
   Result = -1
 
   If length > 2 And PeekB(*Word+length-1) = '_'
@@ -1061,6 +1078,7 @@ EndProcedure
 
 
 Procedure IsASMKeyword(Word$)
+  Protected k, Quit, Result
 
   Word$ = UCase(Word$)
   k = ASMKeywordsHT(Asc(Word$))  ; We use an HashTable to get access to the index very quickly
@@ -1085,6 +1103,7 @@ Procedure IsASMKeyword(Word$)
 EndProcedure
 
 Procedure IsCustomKeyword(Word$)
+  Protected k, Quit, Compare, Result
 
   k = CustomKeywordsHT(Asc(UCase(Word$)))  ; We use an HashTable to get access to the index very quickly
   If k
@@ -1111,6 +1130,7 @@ EndProcedure
 
 
 Procedure IsKnownConstant(Word$)
+  Protected Match
   
   CompilerIf Defined(PUREBASIC_IDE, #PB_Constant)
     
@@ -1134,6 +1154,7 @@ Global *KeywordExtends   = Ascii("Extends")
 ; a structure or interface keyword
 ;
 Procedure IsAfterStructure(Keyword, *LineStart, *Cursor.HighlightPTR)
+  Protected *WordEnd, Length
 
   ; move away from word start char
   *Cursor - 1
@@ -1183,6 +1204,7 @@ EndProcedure
 ; Supply *LineStart and *WordStart to check 'Align' and 'Extends' after structures
 ;
 Procedure IsBasicKeyword(Word$, *LineStart = 0, *WordStart = 0)
+  Protected AddDollar, k, Quit, Result
 
   If Right(Word$, 1) = "$"
     Word$ = Left(Word$, Len(Word$)-1)
@@ -1255,6 +1277,8 @@ Procedure IsStructureBlockKeyword(Word$, *LineStart, *WordStart)
 EndProcedure
 
 Procedure IsDecNumber(*string.BYTE, length)
+  Protected *bufferend
+  
   If length < 0 Or ByteUcase(*string\b) = 'E' ; prevent variablenames like e1, e, e1225 from highlighting as numbers
     ProcedureReturn 0
   EndIf
@@ -1331,6 +1355,11 @@ EndProcedure
 #ModuleSeparator = -2
 
 Procedure HighlightingEngine(*InBuffer, InBufferLength, CursorPosition, Callback.HighlightCallback, IsSourceCode, DisableFormatting = 0, InsideStructure = 0)
+  Protected *Cursor.HighlightPTR, *InBufferEnd, *LineStart, ASMEnabled, SeparatorChar
+  Protected OldSeparatorChar, OlderSeparatorChar, *StringStart, *WordStart, *WordEnd.BYTE
+  Protected AfterSpaces, WordLength, WordStart$, SeparatorUsed, NewLine, TextChanged
+  Protected FunctionPosition, *ForwardCursor.HighlightPTR, NextWord$, IsModulePrefix, EscapeLength
+  Protected WhiteOnly, *LineEnd, *BackCursor.HighlightPTR, IsPointer, *CheckEnd
 
   *Cursor.HighlightPTR = *InBuffer
   *InBufferEnd = *InBuffer + InBufferLength
@@ -1396,7 +1425,6 @@ Procedure HighlightingEngine(*InBuffer, InBufferLength, CursorPosition, Callback
     WordStart$ = PeekAsciiLength(*WordStart, WordLength)
 
     SeparatorUsed = 0
-    IgnoreSeparator = 0
 
     ; Here we got our separator: (, ', ;....). If it's a valid character, then the separator was spaces..
 
@@ -1776,7 +1804,7 @@ Procedure HighlightingEngine(*InBuffer, InBufferLength, CursorPosition, Callback
                     If *Cursor > *StringStart
                       Callback(*StringStart, *Cursor-*StringStart, *StringColor, 0, 0)
                     EndIf
-                    Callback(*StringStart, EscapeLength, *BadEscapeColor, 0, 0)
+                    Callback(*Cursor, EscapeLength, *BadEscapeColor, 0, 0)
                     *Cursor + EscapeLength
                     *StringStart = *Cursor
 
@@ -1883,8 +1911,12 @@ Procedure HighlightingEngine(*InBuffer, InBufferLength, CursorPosition, Callback
           EndIf
         EndIf
 
-        Callback(*StringStart, *Cursor-*StringStart+1, *ConstantColor, 0, 0) ; include the second ' !
-        *Cursor + 1
+        If *Cursor < *InBufferEnd
+          Callback(*StringStart, *Cursor-*StringStart+1, *ConstantColor, 0, 0) ; include the second ' !
+          *Cursor + 1
+        Else
+          Callback(*StringStart, *Cursor-*StringStart, *ConstantColor, 0, 0) ; unclosed ' at the end of the buffer
+        EndIf
         SeparatorChar = #SkipSeparator
 
 
@@ -1928,7 +1960,6 @@ Procedure HighlightingEngine(*InBuffer, InBufferLength, CursorPosition, Callback
 
         ; ------------------------------ Pointer @ or ? --------------------
 
-        IsNumber = 0
         *StringStart = *Cursor
         *Cursor + 1
 

@@ -52,6 +52,7 @@ CompilerIf #CompileWindows
   ;   (currently used only by AddTools.pb and by the Commiunication.pb in the Debugger)
   ;
   Procedure SetWindowForeground_Real(Window)
+    Protected hWnd, foregroundThreadID, ourThreadID
     
     hWnd = WindowID(Window)
     
@@ -154,6 +155,8 @@ CompilerIf #CompileWindows
   EndStructure
   
   Procedure RichEdit_StreamCallback_2(*StreamInfo.AdditionalStreamInfo_2, *Buffer, BufferLength.l, *Result.LONG)
+    Protected Result
+    
     Result = 0
     
     If *StreamInfo\Action = 0  ; stream in
@@ -202,6 +205,7 @@ CompilerIf #CompileWindows
   #HDF_SORTDOWN = $0200
   
   Procedure SetSortArrow_NoTheme(Gadget, Column, Direction)
+    Protected y, x, Pixel
     Static UpImage, DownImage
     
     If UpImage = 0
@@ -288,6 +292,8 @@ CompilerIf #CompileWindows
   EndDataSection
   
   Procedure SetSortArrow_Theme(Gadget, Column, Direction)
+    Protected Header, Columns, item.HD_ITEM, i
+    
     Header = SendMessage_(GadgetID(Gadget), #LVM_GETHEADER, 0, 0)
     
     If Header
@@ -364,6 +370,8 @@ CompilerIf #CompileWindows
   EndProcedure
   
   Procedure ModifierKeyPressed(Key)
+    Protected vKey
+    
     Select Key
       Case #PB_Shortcut_Shift:   vKey = #VK_SHIFT
       Case #PB_Shortcut_Control: vKey = #VK_CONTROL

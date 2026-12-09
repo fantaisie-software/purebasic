@@ -13,7 +13,8 @@
 
 UseNetworkTLS()
 
-Connection = OpenNetworkConnection("127.0.0.1", 20252, #PB_Network_TCP | #PB_Network_IPv4 | #PB_Network_TLSv1_3)
+; The test server certificate is self-signed, so it can't be checked
+Connection = OpenNetworkConnection("127.0.0.1", 20252, #PB_Network_TCP | #PB_Network_IPv4 | #PB_Network_TLSv1_3 | #PB_Network_NoTLSCheck)
 If Connection
   *Buffer = AllocateMemory($FFFF, #PB_Memory_NoClear)
   If *Buffer

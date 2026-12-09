@@ -6,6 +6,7 @@
 
 
 Procedure Standalone_LoadPreferences()
+  Protected EditorFontStyle$, DebugOutFontStyle$, Count, i
   Protected NewList TempList.s()
   
   ; we only load those preferences that we need from the
@@ -299,8 +300,8 @@ Procedure Standalone_LoadPreferences()
   LibraryViewerY             = ReadPreferenceLong("LibraryViewerY", 20)
   LibraryViewerWidth         = ReadPreferenceLong("LibraryViewerWidth", 600)
   LibraryViewerHeight        = ReadPreferenceLong("LibraryViewerHeight", 440)
-  LibraryViewerSplitter2     = ReadPreferenceLong("LibraryViewerSplitter1", 300)
-  LibraryViewerSplitter3     = ReadPreferenceLong("LibraryViewerSplitter2", 130)
+  LibraryViewerSplitter1     = ReadPreferenceLong("LibraryViewerSplitter1", 300)
+  LibraryViewerSplitter2     = ReadPreferenceLong("LibraryViewerSplitter2", 130)
   LibraryViewerMaximize      = ReadPreferenceLong("LibraryViewerMaximize", 0)
   
   IsMiniDebugger             = ReadPreferenceLong("IsMiniDebugger", 0)

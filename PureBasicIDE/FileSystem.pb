@@ -41,6 +41,7 @@ CompilerEndIf
 ; Returns "" if the path contains more "../" than directories!
 ;
 Procedure.s UniqueFilename(FileName$)
+  Protected *Cursor.Character, *BackCursor.Character
   
   ; Got a 0-pointer here on Linux once.
   If FileName$ = ""
@@ -152,6 +153,7 @@ EndProcedure
 ; would be too many "../../" involved.
 ;
 Procedure.s CreateRelativePath(BasePath$, FileName$)
+  Protected FullFileName$, x, count, i
   
   If FileName$ = "" ; otherwise this gives an ugly "../../"
     ProcedureReturn ""
@@ -276,6 +278,8 @@ Procedure.s ResolveRelativePath(BasePath$, FileName$)
 EndProcedure
 
 Procedure CreateDirectoryRecursive(Directory$)
+  Protected Parent$
+  
   If Directory$ <> ""
     Select FileSize(Directory$)
       Case -2 ; already exists - OK!

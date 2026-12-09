@@ -25,6 +25,8 @@ Global ProjectPanelFilter
 ; Delete a file entry and all its parents if empty (recursive)
 ;
 Procedure ProjectPanel_RemoveFile(Index)
+  Protected Sublevel, Last, i, Level, ParentIndex
+  
   Sublevel = GetGadgetItemAttribute(#GADGET_ProjectPanel, Index, #PB_Tree_SubLevel)
   
   ; Only empty Items can be removed
@@ -62,6 +64,9 @@ EndProcedure
 ; Add all directories for a file, and the file entry itself (recursive)
 ;
 Procedure ProjectPanel_AddFile(Filename$, ParentIndex, *File.ProjectFile)
+  Protected NewLevel, Count, NewItem$, Separator, FoundIndex, InsertIndex, Index, Level, *NewFile
+  Protected Item$, ImageID
+  
   NewLevel  = GetGadgetItemAttribute(#GADGET_ProjectPanel, ParentIndex, #PB_Tree_SubLevel)+1
   Count     = CountGadgetItems(#GADGET_ProjectPanel)
   NewItem$  = StringField(Filename$, 1, #Separator)
@@ -156,6 +161,8 @@ EndProcedure
 
 ; Get the full path from a panel item
 Procedure.s ProjectPanel_FullPath(Index)
+  Protected *File.ProjectFile, ParentLevel, ParentIndex
+  
   *File.ProjectFile = GetGadgetItemData(#GADGET_ProjectPanel, Index)
   
   Select *File
@@ -197,6 +204,7 @@ Procedure ProjectPanel_IsFile(*File.ProjectFile)
 EndProcedure
 
 Procedure StoreProjectPanelStates()
+  Protected State$, Count, Level, i, NewLevel, *File.ProjectFile
   
   If ProjectPanelVisible
     
@@ -239,6 +247,8 @@ Procedure StoreProjectPanelStates()
 EndProcedure
 
 Procedure UpdateProjectPanel()
+  Protected Base$, BaseLength, BaseIndex, BaseNew, last, i, found, BaseState$, Directory$
+  Protected FoundIndex, InsertIndex, *File, Count
   
   If ProjectPanelVisible
     
@@ -497,6 +507,7 @@ Procedure ProjectPanel_DestroyFunction(*Entry.ToolsPanelEntry)
 EndProcedure
 
 Procedure ProjectPanel_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight)
+  Protected Height.l, Width.l
   
   GetRequiredSize(#GADGET_ProjectPanel_DummyButton, @Width.l, @Height.l)
   
@@ -513,6 +524,8 @@ EndProcedure
 ; *Entry is 0 in this case
 ;
 Procedure DisplayProjectPanelMenu(*Entry.ToolsPanelEntry, SourceGadget)
+  Protected Index, *File.ProjectFile
+  
   ProjectPanelMenuGadget = SourceGadget
   Index = GetGadgetState(SourceGadget)
   
@@ -559,6 +572,8 @@ Procedure DisplayProjectPanelMenu(*Entry.ToolsPanelEntry, SourceGadget)
 EndProcedure
 
 Procedure ProjectPanelMenuEvent(MenuItemID)
+  Protected SelectedFolder$, Index, *File.ProjectFile, Sublevel, Count, Last, i, FileName$, found
+  Protected NewFile
   ; Make a list of all files that are selected with this entry (subitems)
   ; This handler is only called with real menu events, so there is no slowdown here
   ; (unlike the ProjectPanel_EventHandler() which gets called with other gadget events)
@@ -708,6 +723,7 @@ EndProcedure
 
 
 Procedure ProjectPanel_EventHandler(*Entry.ToolsPanelEntry, EventGadgetID)
+  Protected Index, *File.ProjectFile, Files$, Sublevel, Count
   
   Select EventGadgetID
     Case #GADGET_ProjectPanel_FilterInput
@@ -771,7 +787,7 @@ EndProcedure
 ;- Initialisation code
 ; This will make this Tool available to the editor
 ;
-ProjectPanel_VT.ToolsPanelFunctions
+Define ProjectPanel_VT.ToolsPanelFunctions
 
 ProjectPanel_VT\CreateFunction   = @ProjectPanel_CreateFunction()
 ProjectPanel_VT\DestroyFunction  = @ProjectPanel_DestroyFunction()

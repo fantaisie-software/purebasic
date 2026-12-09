@@ -6,66 +6,7 @@
 
 
 
-; first must of course be the shared compiling flags:
-CompilerSelect #PB_Compiler_OS
-  CompilerCase #PB_OS_Windows
-    XIncludeFile "..\PureBasicIDE\CompilerFlags.pb"
-  CompilerCase #PB_OS_Linux
-    XIncludeFile "../PureBasicIDE/CompilerFlags.pb"
-  CompilerCase #PB_OS_MacOS
-    XIncludeFile "../PureBasicIDE/CompilerFlags.pb"
-CompilerEndSelect
-
-; next must be the debugger common file and the standalone common stuff
-XIncludeFile "DebuggerCommon.pb"
-XIncludeFile "Standalone_Common.pb"
-
-XIncludeFile ".."+#Separator+"PureBasicConfigPath.pb"
-
-; must be here to affect all OpenWindow() calls with a macro
-XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"LinuxWindowIcon.pb"
-
-; Gadget Size file from dialog manager
-;
-XIncludeFile ".." + #Separator + "GetRequiredSize.pb"
-
-; include non-debugger files of the IDE
-;
-XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"Macro.pb"
-XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"LinuxExtensions.pb"
-XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"WindowsExtensions.pb"
-XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"MacExtensions.pb"
-
-XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"WindowsDebugging.pb" ; has IDE dependencies, not really needed anyway
-XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"LinuxDebugging.pb"
-
-XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"FileSystem.pb"
-XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"Misc.pb"
-XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"Language.pb"
-XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"HighlightingEngine.pb"
-
-; include shared debugger files
-;
-XIncludeFile "Misc.pb"
-XIncludeFile "VariableGadget.pb"
-XIncludeFile "Communication_PipeWindows.pb"
-XIncludeFile "Communication_PipeUnix.pb"
-XIncludeFile "Communication.pb"
-XIncludeFile "DebugOutput.pb"
-XIncludeFile "AsmDebug.pb"
-XIncludeFile "MemoryViewer.pb"
-XIncludeFile "VariableDebug.pb"
-XIncludeFile "History.pb"
-XIncludeFile "DataBreakPoints.pb"
-XIncludeFile "WatchList.pb"
-XIncludeFile "LibraryViewer.pb"
-XIncludeFile "Profiler.pb"
-XIncludeFile "Purifier.pb"
-XIncludeFile "DebuggerGUI.pb"
-
-; Plugins for LibraryViewer
-XIncludeFile "Plugin_Image.pb"
-XIncludeFile "Plugin_Xml.pb"
+XIncludeFile "DebuggerIncludes.pb" ; the debugger engine, see there
 
 ; include standalone only files
 ;
@@ -129,6 +70,8 @@ CurrentDirectory$ = GetCurrentDirectory()
 ; Add the Compiler directory to the (library-)path, so the 3D engine and other
 ; libraries can be loaded by the exe
 ;
+Define PreviousPath$
+
 CompilerIf #CompileWindows
   PreviousPath$ = GetEnvironmentVariable("PATH")
   SetEnvironmentVariable("PATH", PureBasicPath$+"Compilers\;"+PreviousPath$)
@@ -214,6 +157,10 @@ CompilerEndIf
 
 
 ;
+; variables of the main code
+Define ExeName$, ExeNameU$, OptionsFile$, CommandLine$, Parameter$
+Define CustomWarningMode, Line$, Option$, Value$
+
 ;- Parse Commandline
 ExeName$  = ProgramParameter()
 ExeNameU$ = UCase(ExeName$)
@@ -243,6 +190,7 @@ CompilerIf #PB_Compiler_Debugger
   ; do this after reading the commandline, so we don't mess up the index
   ;
   Debug "--- Standalone debugger commandline ---"
+  Define i
   For i = 0 To CountProgramParameters()-1
     Debug ProgramParameter(i)
   Next i
@@ -376,6 +324,7 @@ StatusBarText(#STATUSBAR, 0, Language("Debugger","Waiting"))
 ;- Event processing
 
 Procedure ProcessEvent(EventID)
+  Protected Command.CommandInfo, Line
   
   ; process the all-window shortcuts
   If EventID = #PB_Event_Menu
@@ -679,6 +628,8 @@ Procedure FlushEvents()
 EndProcedure
 
 ;- main loop
+Define EventID
+
 Standalone_Quit = 0
 Repeat
   EventID = WindowEvent()
@@ -741,6 +692,11 @@ End
 ; main debugger command callback
 ;
 Procedure DebuggerCallback(*Debugger.DebuggerData)
+  Protected Text$, SourcePath$, RealFileName$, i, x, FileName$, Command.CommandInfo, Index, Format
+  Protected ProcIndex, Variable$, ProcName$, *pointer, Proc$, ModName$, UTF8Length, VariableUTF8$
+  Protected *Point.DataBreakPoint, type, isvalid, ProcedureIndex, name$, Message$, String$, CodePage
+  Protected *Buffer, Type$, Count, DummyWindow, WorkAreaWidth, WorkAreaHeight, MaxLenLine
+  Protected MaxLineTop, TextHeight, MaxLineBottom, MaxLine, sublevel, Line$
   
   Select *Debugger\Command\Command
       
@@ -1274,6 +1230,8 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
             ;
             ; Windows 10, 11 has thin invisible borders on left, right and bottom. It is used to grip the mouse for resizing. Use SPI_GETWORKAREA instead of OpenWindow
             CompilerIf #PB_Compiler_OS = #PB_OS_Windows
+              Protected wr.RECT
+              
               SystemParametersInfo_(#SPI_GETWORKAREA, 0, @wr.RECT, 0)
               WorkAreaWidth  = wr\right - wr\left
               WorkAreaHeight = wr\bottom - wr\top
@@ -1304,7 +1262,7 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
             
             For i = 1 To Count
               type        = PeekB(*Pointer): *Pointer + 1
-              dynamictype = PeekB(*Pointer): *Pointer + 1
+              *Pointer + 1 ; skip the dynamic type
               sublevel    = PeekL(*Pointer): *Pointer + 4
               Name$       = PeekS(*Pointer, -1, #PB_Ascii): *Pointer + Len(Name$) + 1
               Line$       = Chr(10) + Space(sublevel*2 + 1) + "\" + Name$

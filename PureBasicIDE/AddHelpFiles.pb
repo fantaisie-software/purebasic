@@ -6,6 +6,7 @@
 
 
 Procedure AddHelpFiles_Init()
+  Protected Type$
   
   AddHelpFiles_Count = 0
   
@@ -33,6 +34,7 @@ Procedure AddHelpFiles_Init()
 EndProcedure
 
 Procedure AddHelpFiles_AddMenuEntries()
+  Protected i
   
   For i = 0 To AddHelpFiles_Count-1
     MenuItem(#MENU_AddHElpFiles_Start + i, ReplaceString(HelpFiles(i), "&", "&&")) ; escape the "help underline char"
@@ -46,6 +48,7 @@ Procedure AddHelpFiles_AddMenuEntries()
 EndProcedure
 
 Procedure AddHelpFiles_Display(MenuID)
+  Protected File$
   
   File$ = HelpFiles(MenuID - #MENU_AddHelpFiles_Start)
   

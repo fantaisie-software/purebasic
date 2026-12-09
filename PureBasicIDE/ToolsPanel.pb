@@ -8,6 +8,9 @@
 ; PanelOnly: only select the tool if it is in the tools panel (no separate window, and an auto-hidden panel stays hidden)
 ;
 Procedure ActivateTool(Name$, PanelOnly = #False)
+  Protected Opened, *PanelToolData.ToolsPanelEntry, Flags, Title$, WindowWidth, WindowHeight, Window
+  Protected Tool.ToolsPanelInterface, Height
+  
   Opened = 0
   
   If ToolsPanelMode
@@ -130,6 +133,7 @@ EndProcedure
 ;
 CompilerIf #CompileWindows
   Procedure ToolsPanel_CreateFake_Windows()
+    Protected style, FontID, *ToolData.ToolsPanelEntry, Text$, panelitem.TC_ITEM
     
     #TCS_VERTICAL = $80
     #TCS_RIGHT = $2
@@ -196,6 +200,8 @@ CompilerIf #CompileLinuxGtk
   EndImport
   
   Procedure ToolsPanel_CreateFake_Linux(IsUpdate)
+    Protected *ToolData.ToolsPanelEntry, *LabelContainer.GtkWidget, *Children, *Label.GtkWidget
+    
     PanelGadget(#GADGET_ToolsPanelFake, 0, 0, 0, 0)
     
     ; If the gadget is visible (toolspanel update), then we get the same warning as mentioned below
@@ -254,6 +260,7 @@ CompilerEndIf
 
 
 Procedure ToolsPanel_Create(IsUpdate)
+  Protected *ToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface
   
   UseGadgetList(WindowID(#WINDOW_Main))
   
@@ -313,6 +320,8 @@ Procedure ToolsPanel_Create(IsUpdate)
 EndProcedure
 
 Procedure ToolsPanel_Update()
+  Protected *ToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface, Tool.ToolsPanelInterface
+  Protected Window, OldSide, DummyGadget, FirstGadget, SecondGadget
   
   ; because you can also change the order of items in the ToolsPanel completely,
   ; we destroy the whole ToolsPanel and recreate it.
@@ -421,6 +430,8 @@ EndProcedure
 ; to ensure correct updates of this
 ;
 Procedure ToolsPanel_CheckAutoHide()
+  Protected MouseX, Offset
+  
   If ToolsPanelAutoHide And ToolsPanelMode
     MouseX = WindowMouseX(#WINDOW_Main)
     
@@ -465,6 +476,7 @@ Procedure ToolsPanel_CheckAutoHide()
 EndProcedure
 
 Procedure ToolsPanel_Hide()
+  Protected State
   
   CompilerIf #CompileWindows
     If FakeToolsPanelID
@@ -513,6 +525,8 @@ Procedure ToolsPanel_Hide()
 EndProcedure
 
 Procedure ToolsPanel_Show()
+  Protected State, OldGadget
+  
   If ToolsPanelVisible = 0 And ToolsPanelMode
     If ErrorLogVisible
       State = GetGadgetState(#GADGET_LogSplitter) ; somehow the reparenting makes the slider jump in the second splitter on linux, so only reset it after ResizeWindow()

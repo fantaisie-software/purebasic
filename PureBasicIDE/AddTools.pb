@@ -7,6 +7,7 @@
 Global IsNewTool
 
 Procedure AddTools_AddMenuEntries()
+  Protected count
   
   ; do y count of the menu items to add:
   count = 0
@@ -51,6 +52,10 @@ Procedure AddTools_SetEnvVar(List EnvVars.s(), Name$, Value$)
 EndProcedure
 
 Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
+  Protected Filename$
+  Protected *Source.SourceFile, *CompileTarget.CompileTarget, ToolArguments$, Test$, File$
+  Protected *CurrentElement, i, LineEnd, LineStart, RowEnd, RowStart, ToolDebugger, FileList$
+  Protected current, ToolWorkingDir$, Flags, CommandLine$, IsMaximized, Program, Modified, Checksum$
   
   ; If it is not a project target, the *Target is extended by the SourceFile struct
   If CommandlineBuild = 0 And *Target And *Target\IsProject = 0 And *Target <> *ProjectInfo
@@ -317,11 +322,13 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
     AddTools_SetEnvVar(EnvVars(), "Language", CurrentLanguage$)
     
     FileList$ = ""
+    EditorList$ = ""
     current = ListIndex(FileList()) ; does not need to be *ActiveSource!
     ForEach FileList()
       If @FileList() <> *ProjectInfo
         If FileList()\FileName$ <> ""
           FileList$ + FileList()\FileName$ + Chr(10)
+          EditorList$ + Str(GadgetID(FileList()\EditorGadget)) + Chr(10)
         EndIf
       EndIf
     Next FileList()
@@ -330,9 +337,11 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
     If Right(FileList$, 1) = Chr(10)
       FileList$ = Left(FileList$, Len(FileList$)-1)
     EndIf
+    If Right(EditorList$, 1) = Chr(10)
+      EditorList$ = Left(EditorList$, Len(EditorList$)-1)
+    EndIf
     AddTools_SetEnvVar(EnvVars(), "FileList", FileList$)
-    
-    
+    AddTools_SetEnvVar(EnvVars(), "EditorList", EditorList$)
     
     If Trim(ToolsList()\WorkingDir$) = "" ; no working dir set, lets use the current source path
       If *Target = 0
@@ -439,10 +448,6 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
           EndIf
           
         EndIf
-        
-        If IsTempFile = 1
-          DeleteFile(File$)
-        EndIf
       EndIf
       
     Else
@@ -478,6 +483,7 @@ EndProcedure
 
 
 Procedure AddTools_Execute(Trigger, *Target.CompileTarget)
+  Protected MenuID, ext$, i
   
   If Trigger = #TRIGGER_Menu
     
@@ -535,6 +541,7 @@ EndProcedure
 
 
 Procedure AddTools_Init()
+  Protected Count, i, Pattern$
   
   AddTools_PatternStrings$ = ""
   
@@ -594,6 +601,7 @@ EndProcedure
 
 
 Procedure AddTools_SwitchElements(FirstElement, SecondElement)
+  Protected *FirstElement.ToolsData, FirstState, SecondState
   
   SelectElement(ToolsList_Edit(), FirstElement)
   *FirstElement.ToolsData = @ToolsList_Edit()
@@ -623,6 +631,8 @@ EndProcedure
 
 
 Procedure AddTools_UpdateDisabledState()
+  Protected Trigger, Arguments$, DisableShortcut, DisableSourceSpecific, DisableHideEditor
+  Protected DisableReload, DisableConfigLine, DisableReloadNew, DisableReloadOld
   
   Trigger    = GetGadgetState(#GADGET_EditTools_Trigger)
   Arguments$ = GetGadgetText(#GADGET_EditTools_Arguments)
@@ -671,10 +681,6 @@ Procedure AddTools_UpdateDisabledState()
     DisableReloadOld = 1
   EndIf
   
-  CompilerIf #CompileMac = 0
-    DisableShortcutCommand = 1
-  CompilerEndIf
-  
   ; Update all disable states at once
   ;
   ;   AddTools_DisableAndStateGadget(#GADGET_EditTools_ShortcutControl, DisableShortcutControl)
@@ -695,6 +701,7 @@ EndProcedure
 
 
 Procedure AddTools_OpenEditWindow()
+  Protected i
   
   ; this window can't be already open, because the open buttons are disabled when it is, so no check here
   ;
@@ -798,6 +805,8 @@ EndProcedure
 
 
 Procedure AddTools_EditWindowEvents(EventID)
+  Protected EventGadgetID, File$, Path$, Pattern$, Info$, i, Directory$, index, Name$, Shortcut
+  Protected *CurrentTool, error, Quit
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     If GetActiveGadget() = #GADGET_EditTools_Shortcut
@@ -1004,6 +1013,7 @@ EndProcedure
 
 
 Procedure AddTools_OpenWindow()
+  Protected ColumnWidth, item
   
   If IsWindow(#WINDOW_AddTools) = 0
     
@@ -1075,6 +1085,8 @@ EndProcedure
 
 
 Procedure AddTools_WindowEvents(EventID)
+  Protected EventGadgetID, Target, i, index, SavePrefs, Pattern$, Quit, ColumnSize1, ColumnSize2
+  Protected ColumnSize3, Column3Changed
   Static DragItem ; selected item during a d+d
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
