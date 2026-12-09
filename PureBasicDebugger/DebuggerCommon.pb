@@ -919,44 +919,56 @@ Global DebuggerMainWindow ; windowid of the main debugger window (if any. the id
 Global DebuggerMainWindowX, DebuggerMainWindowY, DebuggerMainWindowWidth, DebuggerMainWindowHeight
 Global IsDebuggerMaximized, IsMiniDebugger
 
+; position and size of the debugger windows in the normal state (not maximized or minimized),
+; indexed by #DEBUGGER_WINDOW_ (only the resizable windows use it)
+;
+Structure DebuggerWindowRect
+  X.i
+  Y.i
+  Width.i
+  Height.i
+EndStructure
+
+Global Dim DebuggerWindowRect.DebuggerWindowRect(#DEBUGGER_WINDOW_LAST)
+
+; the 4 values of a window rect, as parameters for OpenWindow()/ResizeWindow()
+Macro DEBUGGER_WINDOW_RECT(WindowIndex)
+  DebuggerWindowRect(WindowIndex)\X, DebuggerWindowRect(WindowIndex)\Y, DebuggerWindowRect(WindowIndex)\Width, DebuggerWindowRect(WindowIndex)\Height
+EndMacro
+
 ; debug output window
 Global DebugIsHex, DebugTimeStamp
-Global DebugWindowX, DebugWindowY, DebugWindowWidth, DebugWindowHeight, DebugWindowMaximize
+Global DebugWindowMaximize
 Global DebugSystemMessages ; windows/linux only
 Global DebugOutputToErrorLog
 
 ; asm debug window
 Global RegisterIsHex, StackIsHex, AutoStackUpdate
-Global AsmWindowX, AsmWindowY, AsmWindowWidth, AsmWindowHeight, AsmWindowMaximize
+Global AsmWindowMaximize
 
 ; memory viewer
 Global MemoryDisplayType, MemoryIsHex, MemoryOneColumnOnly
-Global MemoryViewerX, MemoryViewerY, MemoryViewerWidth, MemoryViewerHeight
 Global MemoryViewerMaximize
 
 ; variable viewer
 Global VariableIsHex
-Global VariableWindowX, VariableWindowY, VariableWindowWidth, VariableWindowHeight
 Global VariableViewerMaximize
 
 ; history window
-Global HistoryWindowX, HistoryWindowY, HistoryWindowWidth, HistoryWindowHeight
 Global HistoryMaximize
 
 ; watchlist window
-Global WatchListWindowX, WatchListWindowY, WatchListWindowWidth, WatchListWindowHeight, WatchListWindowMaximize
+Global WatchListWindowMaximize
 
 ; library viewer
-Global LibraryViewerX, LibraryViewerY, LibraryViewerWidth, LibraryViewerHeight
 Global LibraryViewerSplitter1, LibraryViewerSplitter2
 Global LibraryViewerMaximize
 
 ; profiler
-Global ProfilerX, ProfilerY, ProfilerWidth, ProfilerHeight, ProfilerSplitter
+Global ProfilerSplitter
 Global ProfilerRunAtStart, ProfilerMaximize
 
 ; data breakpoints
-Global DataBreakpointWindowX, DataBreakpointWindowY, DataBreakpointWindowWidth, DataBreakpointWindowHeight
 Global DataBreakpointWindowMaximize
 
 ; purifier config (not resizable)

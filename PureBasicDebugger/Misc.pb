@@ -405,3 +405,38 @@ Procedure ScrollEditorGadgetToEnd(Gadget)
     CompilerEndIf
     
 EndProcedure
+
+; memorize the position and size of a debugger window while it is in the normal state (not maximized or minimized)
+; the windows only memorize these when closed in the normal state, so without this a window moved to another
+; screen and then closed while maximized would open maximized on the old screen
+;
+Procedure Debugger_MemorizeWindowRect(WindowIndex, Window)
+  If DebuggerMemorizeWindows And IsWindowMaximized(Window) = 0 And IsWindowMinimized(Window) = 0
+    With DebuggerWindowRect(WindowIndex)
+      \X      = WindowX(Window)
+      \Y      = WindowY(Window)
+      \Width  = WindowWidth(Window)
+      \Height = WindowHeight(Window)
+    EndWith
+  EndIf
+EndProcedure
+
+; read/write the rect of a debugger window from/to the opened preferences, as <Key$>X, <Key$>Y, <Key$>Width and <Key$>Height
+;
+Procedure Debugger_ReadWindowRect(WindowIndex, Key$, X, Y, Width, Height)
+  With DebuggerWindowRect(WindowIndex)
+    \X      = ReadPreferenceLong(Key$ + "X", X)
+    \Y      = ReadPreferenceLong(Key$ + "Y", Y)
+    \Width  = ReadPreferenceLong(Key$ + "Width", Width)
+    \Height = ReadPreferenceLong(Key$ + "Height", Height)
+  EndWith
+EndProcedure
+
+Procedure Debugger_WriteWindowRect(WindowIndex, Key$)
+  With DebuggerWindowRect(WindowIndex)
+    WritePreferenceLong(Key$ + "X",      \X)
+    WritePreferenceLong(Key$ + "Y",      \Y)
+    WritePreferenceLong(Key$ + "Width",  \Width)
+    WritePreferenceLong(Key$ + "Height", \Height)
+  EndWith
+EndProcedure

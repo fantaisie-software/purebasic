@@ -158,12 +158,7 @@ Procedure DataBreakpointWindowEvents(*Debugger.DebuggerData, EventID)
   ElseIf EventID = #PB_Event_CloseWindow
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints]) = 0
       DataBreakpointWindowMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints])
-      If DataBreakpointWindowMaximize = 0
-        DataBreakpointWindowX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints])
-        DataBreakpointWindowY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints])
-        DataBreakpointWindowWidth  = WindowWidth (*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints])
-        DataBreakpointWindowHeight = WindowHeight(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints])
-      EndIf
+      Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_DataBreakPoints, *Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints])
     EndIf
     
     ; do not close window, only hide it
@@ -219,14 +214,16 @@ Procedure OpenDataBreakpointWindow(*Debugger.DebuggerData)
     EnsureWindowOnDesktop(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakpoints])
     HideWindow(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakpoints], 0) ; show the window first.. otherwise sometimes the move/resize does not seem to work !?
     
-    If DataBreakpointWindowWidth = 0 Or DataBreakpointWindowHeight = 0
-      DataBreakpointWindowX           = 75
-      DataBreakpointWindowY           = 75
-      DataBreakpointWindowWidth       = 700
-      DataBreakpointWindowHeight      = 300
-    EndIf
+    With DebuggerWindowRect(#DEBUGGER_WINDOW_DataBreakPoints)
+      If \Width = 0 Or \Height = 0
+        \X           = 75
+        \Y           = 75
+        \Width       = 700
+        \Height      = 300
+      EndIf
+    EndWith
     
-    ResizeWindow(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakpoints], DataBreakpointWindowX, DataBreakpointWindowY, DataBreakpointWindowWidth, DataBreakpointWindowHeight)
+    ResizeWindow(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakpoints], DEBUGGER_WINDOW_RECT(#DEBUGGER_WINDOW_DataBreakPoints))
     DataBreakpointWindowEvents(*Debugger, #PB_Event_SizeWindow)
     
     ; the filename is set after creation, so update it here...

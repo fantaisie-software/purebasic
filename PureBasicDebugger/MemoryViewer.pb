@@ -661,12 +661,7 @@ Procedure MemoryViewerWindowEvents(*Debugger.DebuggerData, EventID)
     
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Memory]) = 0
       MemoryViewerMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Memory])
-      If MemoryViewerMaximize = 0
-        MemoryViewerX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_Memory])
-        MemoryViewerY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_Memory])
-        MemoryViewerWidth  = WindowWidth (*Debugger\Windows[#DEBUGGER_WINDOW_Memory])
-        MemoryViewerHeight = WindowHeight(*Debugger\Windows[#DEBUGGER_WINDOW_Memory])
-      EndIf
+      Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_Memory, *Debugger\Windows[#DEBUGGER_WINDOW_Memory])
     EndIf
     MemoryDisplayType = GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Memory_ViewType])
     
@@ -706,7 +701,7 @@ Procedure OpenMemoryViewerWindow(*Debugger.DebuggerData)
   Else
     MemoryViewTableData = MemoryIsHex ; only when opening, to keep the one chosen in the window when ShowMemoryViewer() is called again
     
-    Window = OpenWindow(#PB_Any, MemoryViewerX, MemoryViewerY, MemoryViewerWidth, MemoryViewerHeight, Language("Debugger","MemoryWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_SizeGadget|#PB_Window_MinimizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget)
+    Window = OpenWindow(#PB_Any, DEBUGGER_WINDOW_RECT(#DEBUGGER_WINDOW_Memory), Language("Debugger","MemoryWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_SizeGadget|#PB_Window_MinimizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget)
     If Window
       *Debugger\Windows[#DEBUGGER_WINDOW_Memory] = Window
       

@@ -165,12 +165,7 @@ Procedure AsmWindowEvents(*Debugger.DebuggerData, EventID)
   ElseIf EventID = #PB_Event_CloseWindow
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Asm]) = 0
       AsmWindowMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])
-      If AsmWindowMaximize = 0
-        AsmWindowX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])
-        AsmWindowY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])
-        AsmWindowWidth  = WindowWidth(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])
-        AsmWindowHeight = WindowHeight(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])
-      EndIf
+      Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_Asm, *Debugger\Windows[#DEBUGGER_WINDOW_Asm])
     EndIf
     
     CloseWindow(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])
@@ -235,7 +230,7 @@ Procedure OpenAsmWindow(*Debugger.DebuggerData)
     
   Else
     
-    Window = OpenWindow(#PB_Any, AsmWindowX, AsmWindowY, AsmWindowWidth, AsmWindowHeight, Language("Debugger","AsmWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_SizeGadget|#PB_Window_MinimizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget)
+    Window = OpenWindow(#PB_Any, DEBUGGER_WINDOW_RECT(#DEBUGGER_WINDOW_Asm), Language("Debugger","AsmWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_SizeGadget|#PB_Window_MinimizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget)
     If Window
       *Debugger\Windows[#DEBUGGER_WINDOW_Asm] = Window
       

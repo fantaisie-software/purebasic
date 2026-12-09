@@ -243,12 +243,7 @@ Procedure DebugWindowEvents(*Debugger.DebuggerData, EventID)
     
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Debug]) = 0
       DebugWindowMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Debug])
-      If DebugWindowMaximize = 0
-        DebugWindowX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_Debug])
-        DebugWindowY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_Debug])
-        DebugWindowWidth  = WindowWidth (*Debugger\Windows[#DEBUGGER_WINDOW_Debug])
-        DebugWindowHeight = WindowHeight(*Debugger\Windows[#DEBUGGER_WINDOW_Debug])
-      EndIf
+      Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_Debug, *Debugger\Windows[#DEBUGGER_WINDOW_Debug])
     EndIf
     
     *Debugger\IsDebugOutputVisible = 0  ; special case: only hide the window so it can still receive debug data
@@ -269,7 +264,7 @@ Procedure CreateDebugWindow(*Debugger.DebuggerData)
     Flags | #PB_Window_Maximize
   EndIf
   
-  Window = OpenWindow(#PB_Any, DebugWindowX, DebugWindowY, DebugWindowWidth, DebugWindowHeight, Language("Debugger","DebugWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), Flags)
+  Window = OpenWindow(#PB_Any, DEBUGGER_WINDOW_RECT(#DEBUGGER_WINDOW_Debug), Language("Debugger","DebugWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), Flags)
   If Window
     *Debugger\Windows[#DEBUGGER_WINDOW_Debug] = Window
     
