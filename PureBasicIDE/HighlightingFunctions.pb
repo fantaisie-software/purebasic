@@ -524,35 +524,72 @@ Procedure AutoIndent()
   SetSelection(LineStart, 1, LineEnd, -1)
 EndProcedure
 
-Procedure FormatSourceIndentation()
+; Column of a position relative to the indentation of its line: the number of characters after the
+; indentation, or -1 - Column (counted from the line start) when the position is inside the indentation.
+; A position kept this way stays on the same character when the line is re-indented.
+;
+Procedure GetIndentRelativeColumn(Line, Position)
+  Protected IndentPosition = SendEditorMessage(#SCI_GETLINEINDENTPOSITION, Line, 0)
+  
+  If Position >= IndentPosition
+    ProcedureReturn CountCharacters(*ActiveSource\EditorGadget, IndentPosition, Position)
+  Else
+    ProcedureReturn -1 - CountCharacters(*ActiveSource\EditorGadget, SendEditorMessage(#SCI_POSITIONFROMLINE, Line, 0), Position)
+  EndIf
+EndProcedure
+
+Procedure GetIndentRelativePosition(Line, Column)
+  Protected IndentPosition = SendEditorMessage(#SCI_GETLINEINDENTPOSITION, Line, 0)
+  Protected LineStart, LineEnd
+  
+  If Column >= 0
+    LineEnd = SendEditorMessage(#SCI_GETLINEENDPOSITION, Line, 0)
+    Column  = Min(Column, CountCharacters(*ActiveSource\EditorGadget, IndentPosition, LineEnd))
+    ProcedureReturn SendEditorMessage(#SCI_POSITIONRELATIVE, IndentPosition, Column)
+  Else
+    LineStart = SendEditorMessage(#SCI_POSITIONFROMLINE, Line, 0)
+    Column    = Min(-1 - Column, CountCharacters(*ActiveSource\EditorGadget, LineStart, IndentPosition))
+    ProcedureReturn SendEditorMessage(#SCI_POSITIONRELATIVE, LineStart, Column)
+  EndIf
+EndProcedure
+
+; Re-indents the whole source (the 'Format indentation' option on save). Returns #True if the source was changed.
+; UpdateToolPanels is #False when *ActiveSource is not the displayed source (autosave of a background tab):
+; the Procedure Browser and the Variable Viewer always show the displayed source.
+;
+Procedure FormatSourceIndentation(UpdateToolPanels)
   Protected Anchor, Current, AnchorLine, CurrentLine, AnchorColumn, CurrentColumn, LastLine
   
   If *ActiveSource\IsCode = 0
-    ProcedureReturn
+    ProcedureReturn #False
   EndIf
-
-  Anchor = SendEditorMessage(#SCI_GETANCHOR, 0, 0)
-  Current = SendEditorMessage(#SCI_GETCURRENTPOS, 0, 0)
-  AnchorLine = SendEditorMessage(#SCI_LINEFROMPOSITION, Anchor, 0)
-  CurrentLine = SendEditorMessage(#SCI_LINEFROMPOSITION, Current, 0)
-  AnchorColumn = CountCharacters(*ActiveSource\EditorGadget, SendEditorMessage(#SCI_POSITIONFROMLINE, AnchorLine, 0), Anchor)
-  CurrentColumn = CountCharacters(*ActiveSource\EditorGadget, SendEditorMessage(#SCI_POSITIONFROMLINE, CurrentLine, 0), Current)
-  LastLine = SendEditorMessage(#SCI_GETLINECOUNT, 0, 0) - 1
-
-  If UpdateIndent(0, LastLine)
-    If PartialSourceScan(*ActiveSource, 0, LastLine)
-      UpdateFolding(*ActiveSource, 0, LastLine)
+  
+  Anchor        = SendEditorMessage(#SCI_GETANCHOR, 0, 0)
+  Current       = SendEditorMessage(#SCI_GETCURRENTPOS, 0, 0)
+  AnchorLine    = SendEditorMessage(#SCI_LINEFROMPOSITION, Anchor, 0)
+  CurrentLine   = SendEditorMessage(#SCI_LINEFROMPOSITION, Current, 0)
+  AnchorColumn  = GetIndentRelativeColumn(AnchorLine, Anchor)
+  CurrentColumn = GetIndentRelativeColumn(CurrentLine, Current)
+  LastLine      = SendEditorMessage(#SCI_GETLINECOUNT, 0, 0) - 1
+  
+  If UpdateIndent(0, LastLine) = #False
+    ProcedureReturn #False
+  EndIf
+  
+  If PartialSourceScan(*ActiveSource, 0, LastLine)
+    UpdateFolding(*ActiveSource, 0, LastLine)
+    If UpdateToolPanels
       UpdateProcedureList()
       UpdateVariableViewer()
     EndIf
-
-    ; Restore character columns without flushing events during Save All or Auto-save.
-    AnchorColumn = Min(AnchorColumn, Len(GetLine(AnchorLine)))
-    CurrentColumn = Min(CurrentColumn, Len(GetLine(CurrentLine)))
-    Anchor = SendEditorMessage(#SCI_POSITIONRELATIVE, SendEditorMessage(#SCI_POSITIONFROMLINE, AnchorLine, 0), AnchorColumn)
-    Current = SendEditorMessage(#SCI_POSITIONRELATIVE, SendEditorMessage(#SCI_POSITIONFROMLINE, CurrentLine, 0), CurrentColumn)
-    SendEditorMessage(#SCI_SETSEL, Anchor, Current)
   EndIf
+  
+  ; Put the selection back on the same characters (without flushing events during Save All or Auto-save)
+  Anchor  = GetIndentRelativePosition(AnchorLine, AnchorColumn)
+  Current = GetIndentRelativePosition(CurrentLine, CurrentColumn)
+  SendEditorMessage(#SCI_SETSEL, Anchor, Current)
+  
+  ProcedureReturn #True
 EndProcedure
 
 Procedure ShiftComments(IsRight)
@@ -1829,4 +1866,5 @@ Procedure ApplyFoldingInformation(Folding$)
   EndIf
   
 EndProcedure
+
 

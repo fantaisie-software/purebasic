@@ -143,8 +143,8 @@ Declare.s GetLine(Index, *Source.SourceFile = 0)                                
 Declare HasLineContinuation(Index, *Source.SourceFile = 0)                                     ; Returns true if the given line (0 based) ends with a line continuation
 Declare.s GetContinuationLine(Index, *Offset.INTEGER = 0, *Source.SourceFile = 0)              ; Return the line with given index (0 based) including any continued lines before or after)
 Declare SetLine(Index, NewLine$)                                                               ; replace the indexed line with the given text (and highlight it again)
-Declare RemoveTrailingWhitespace()                                                             ; remove trailing spaces and tabs from all source lines
-Declare NormalizeSourceFileEnd()                                                               ; normalize non-empty sources to one final newline
+Declare RemoveTrailingWhitespace()                                                             ; remove trailing spaces and tabs from all source lines (not before the caret), returns true if changed
+Declare NormalizeSourceFileEnd()                                                               ; normalize non-empty sources to one final newline, returns true if changed
 Declare IsInsideStructureBlock(Line)                                                           ; returns true if the given line (0 based) starts inside a Structure or Interface block
 Declare CreateEditorGadget()                                                                   ; create the editing gadget for this source (must call ChangeActiveSource() right after creating the gadget!)
 Declare SetReadOnly(Gadget, State)                                                             ; set the editing gadget to readonly
@@ -406,7 +406,7 @@ Declare RemoveComments()                                                        
 Declare InsertTab()                                                                                      ; tab intend a block
 Declare RemoveTab()                                                                                      ; tab unintend a block
 Declare AutoIndent()
-Declare FormatSourceIndentation()
+Declare FormatSourceIndentation(UpdateToolPanels)                                                        ; re-indent the whole source (format indentation on save), returns true if changed
 Declare SelectBlock()
 Declare DeselectBlock()
 Declare ShiftComments(IsRight)
