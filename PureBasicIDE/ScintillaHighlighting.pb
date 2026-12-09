@@ -2862,7 +2862,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     
   EndProcedure
   
-  ; Checks if the char at the given position ends an operand (so a following '*' is a multiplication)
+  ; Checks if the char at the given position ends an operand (so a following '*' or '%' is an operator)
   ;
   Procedure IsOperandEndAt(Position)
     Protected Char
@@ -2875,30 +2875,92 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     ProcedureReturn Bool((Char >= 'a' And Char <= 'z') Or (Char >= 'A' And Char <= 'Z') Or (Char >= '0' And Char <= '9') Or Char = '_' Or Char = ')' Or Char = ']' Or Char >= 128)
   EndProcedure
   
-  ; Checks if the given range is a whole word, using the scintilla definition of a word.
-  ; As '*' is a word char (for pointers), a multiplication like 'a*b' is a single scintilla word,
-  ; so a '*' directly following an operand or directly following the range is considered a word boundary too
+  ; Checks if the scintilla word ending at the given position is a keyword, or a keyword with a type ('Protected.i')
   ;
-  Procedure IsWholeWordRange(Position, Length)
-    If SendEditorMessage(#SCI_GETCHARAT, Position) = '*'
-      ; a pointer name, unless the '*' is actually a multiplication
-      If IsOperandEndAt(Position-1) Or SendEditorMessage(#SCI_WORDSTARTPOSITION, Position, #True) <> Position
-        ProcedureReturn #False
-      EndIf
-      
-    ElseIf SendEditorMessage(#SCI_WORDSTARTPOSITION, Position, #True) <> Position
-      ; only a word start after a multiplication '*'
-      If Position < 1 Or SendEditorMessage(#SCI_GETCHARAT, Position-1) <> '*' Or IsOperandEndAt(Position-2) = #False
-        ProcedureReturn #False
-      EndIf
-      
+  Procedure IsKeywordEndAt(Position)
+    Protected WordStart, Word$, i
+    
+    WordStart = SendEditorMessage(#SCI_WORDSTARTPOSITION, Position+1, #True)
+    For i = WordStart To Position
+      Word$ + Chr(SendEditorMessage(#SCI_GETCHARAT, i) & $FF)
+    Next i
+    
+    If IsBasicKeyword(Word$)
+      ProcedureReturn #True
+    ElseIf WordStart > 0 And SendEditorMessage(#SCI_GETCHARAT, WordStart-1) = '.' And IsOperandEndAt(WordStart-2)
+      ProcedureReturn IsKeywordEndAt(WordStart-2)
     EndIf
     
-    If SendEditorMessage(#SCI_WORDENDPOSITION, Position, #True) <> Position + Length And SendEditorMessage(#SCI_GETCHARAT, Position + Length) <> '*'
+    ProcedureReturn #False
+  EndProcedure
+  
+  ; Checks if the '*' or '%' at the given position is an operator (multiplication, modulo) and not the prefix of
+  ; a pointer name or binary number: it is one if it follows an operand, spaces allowed, but not a keyword ('ProcedureReturn *Buffer')
+  ;
+  Procedure IsOperatorAt(Position)
+    Protected Char, OperandEnd
+    
+    Char = SendEditorMessage(#SCI_GETCHARAT, Position)
+    If Char <> '*' And Char <> '%'
+      ProcedureReturn #False
+    EndIf
+    
+    OperandEnd = Position-1
+    While OperandEnd >= 0
+      Char = SendEditorMessage(#SCI_GETCHARAT, OperandEnd)
+      If Char <> ' ' And Char <> #TAB
+        Break
+      EndIf
+      OperandEnd-1
+    Wend
+    
+    If IsOperandEndAt(OperandEnd) = #False
+      ProcedureReturn #False
+    EndIf
+    
+    Char = SendEditorMessage(#SCI_GETCHARAT, OperandEnd)
+    If OperandEnd < Position-1 And Char <> ')' And Char <> ']' And IsKeywordEndAt(OperandEnd)
       ProcedureReturn #False
     EndIf
     
     ProcedureReturn #True
+  EndProcedure
+  
+  ; Checks if the given range is a whole word, using the scintilla definition of a word.
+  ; As '*' and '%' are word chars (for pointers and binary numbers), a multiplication like 'a*b' or a modulo like 'a%b'
+  ; is a single scintilla word, so such an operator is considered a word boundary too
+  ;
+  Procedure IsWholeWordRange(Position, Length)
+    Protected Char, WordEnd, OperandEnd
+    
+    Char = SendEditorMessage(#SCI_GETCHARAT, Position)
+    If Char = '*' Or Char = '%'
+      ; a pointer name or a binary number, unless it is actually an operator
+      If IsOperatorAt(Position) Or SendEditorMessage(#SCI_WORDSTARTPOSITION, Position, #True) <> Position
+        ProcedureReturn #False
+      EndIf
+      
+    ElseIf SendEditorMessage(#SCI_WORDSTARTPOSITION, Position, #True) <> Position
+      ; only a word start after an operator
+      If Position < 1 Or IsOperatorAt(Position-1) = #False
+        ProcedureReturn #False
+      EndIf
+      
+    EndIf
+    
+    ; the range must be the whole scintilla word, or end right before an operator with no other operator in it
+    WordEnd = SendEditorMessage(#SCI_WORDENDPOSITION, Position, #True)
+    If WordEnd = Position + Length
+      ProcedureReturn #True
+    EndIf
+    
+    For OperandEnd = Position+1 To WordEnd-1
+      If IsOperatorAt(OperandEnd)
+        ProcedureReturn Bool(OperandEnd = Position + Length)
+      EndIf
+    Next OperandEnd
+    
+    ProcedureReturn #False
   EndProcedure
   
   Procedure UpdateSelectionRepeat(selStart=-1, selEnd=-1)

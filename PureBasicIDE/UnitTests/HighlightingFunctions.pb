@@ -123,6 +123,12 @@ Procedure WholeWordRangeAt(Line$, Match$, Occurrence = 1)
   ProcedureReturn IsWholeWordRange(Position - 1, Len(Match$))
 EndProcedure
 
+Procedure SetEditorText(Gadget, Text$)
+  Protected *Text = UTF8(Text$)
+  ScintillaSendMessage(Gadget, #SCI_SETTEXT, 0, *Text)
+  FreeMemory(*Text)
+EndProcedure
+
 ; '*' is a Scintilla word char (for pointer names), so a multiplication like 'a*b' is a single Scintilla word
 ; https://www.purebasic.fr/english/viewtopic.php?t=65191
 ProcedureUnit SelectionRepeat_Multiplication()
@@ -135,9 +141,7 @@ ProcedureUnit SelectionRepeat_Multiplication()
   *Text = Ascii("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_" + #WORDCHARS_Default)
   ScintillaSendMessage(Source\EditorGadget, #SCI_SETWORDCHARS, 0, *Text)
   FreeMemory(*Text)
-  *Text = UTF8(Line$)
-  ScintillaSendMessage(Source\EditorGadget, #SCI_SETTEXT, 0, *Text)
-  FreeMemory(*Text)
+  SetEditorText(Source\EditorGadget, Line$)
   *ActiveSource = @Source
   
   Assert(WholeWordRangeAt(Line$, "NewVariable"), "a plain word")
@@ -150,6 +154,31 @@ ProcedureUnit SelectionRepeat_Multiplication()
   Assert(WholeWordRangeAt(Line$, "*Variable") = #False, "'*' after an operand is a multiplication, not a pointer")
   Assert(WholeWordRangeAt(Line$, "*Variable", 2) = #False, "')*Variable' is not a pointer either")
   Assert(WholeWordRangeAt(Line$, "*Variable", 3), "the pointer *Variable")
+  Assert(WholeWordRangeAt(Line$, "Variable*Variable") = #False, "two operands")
+  
+  ; not a single operand, even if a '*' follows
+  Line$ = "Procedure Foo(*p) : a = Foo(*p) + Variable(i)*2"
+  SetEditorText(Source\EditorGadget, Line$)
+  Assert(WholeWordRangeAt(Line$, "Foo(") = #False, "'Foo(' before a pointer")
+  Assert(WholeWordRangeAt(Line$, "*p"), "the pointer *p")
+  Assert(WholeWordRangeAt(Line$, "Variable(i)") = #False, "'Variable(i)' before a multiplication")
+  
+  ; the modulo '%' is a scintilla word char too (for binary numbers)
+  Line$ = "x = Index%Count + %1010"
+  SetEditorText(Source\EditorGadget, Line$)
+  Assert(WholeWordRangeAt(Line$, "Index"), "before a modulo '%'")
+  Assert(WholeWordRangeAt(Line$, "Count"), "after a modulo '%'")
+  Assert(WholeWordRangeAt(Line$, "%Count") = #False, "'%' after an operand is a modulo")
+  Assert(WholeWordRangeAt(Line$, "%1010"), "a binary number")
+  
+  ; spaces before the operator
+  Line$ = "Total = Price *Quantity : ProcedureReturn *Quantity : Protected.i *Index"
+  SetEditorText(Source\EditorGadget, Line$)
+  Assert(WholeWordRangeAt(Line$, "Quantity"), "after ' *'")
+  Assert(WholeWordRangeAt(Line$, "*Quantity") = #False, "' *' after an operand is a multiplication")
+  Assert(WholeWordRangeAt(Line$, "*Quantity", 2), "a pointer after a keyword")
+  Assert(WholeWordRangeAt(Line$, "Quantity", 2) = #False, "the name of the pointer after a keyword")
+  Assert(WholeWordRangeAt(Line$, "*Index"), "a pointer after a typed keyword")
   
   *ActiveSource = *OldActiveSource
   CloseWindow(Window)
