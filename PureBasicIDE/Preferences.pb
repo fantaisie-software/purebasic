@@ -163,7 +163,7 @@ Procedure LoadPreferences()
   Protected IndentKeyword$, PreviousIndentKeyword$, IssueCount, MenuTitle$, MenuItem$
   Protected DefaultShortcut, j, ToolsPanelFontStyle$, ActiveToolsCount, FormPresent, Name$
   Protected PanelTool.ToolsPanelInterface, Count, CompilerExecutable$, Found, OldOptions, ItemName$
-  Protected OpenFilesCount, DebugOutFontStyle$
+  Protected OpenFilesCount, DebugOutFontStyle$, PanelWidth
   
   InitColorSchemes()
   
