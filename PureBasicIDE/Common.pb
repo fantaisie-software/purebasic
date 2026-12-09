@@ -2440,8 +2440,7 @@ EndStructure
 ;- ToolsPanel Plugin Stuff
 ;
 
-#ToolsPanel_DefaultToolWidth = 220 ; width given to a tool that has no stored width when it is selected
-#ToolsPanel_MinStoredWidth   = 60  ; narrower widths are never stored nor loaded (clamped panel or startup artefact)
+#ToolsPanel_MinStoredWidth = 30 ; narrower widths are never stored nor loaded (same as the #GADGET_ToolsSplitter minimum size)
 
 Interface ToolsPanelInterface
   CreateFunction()               ; called when the panelitem was created. The current gadgetlist is the panel item or tool window

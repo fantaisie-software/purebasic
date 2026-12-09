@@ -707,15 +707,8 @@ Procedure ShutdownIDE()
   
   RememberToolWidth() ; width of the displayed tool, saved by SavePreferences()
   
-  If ToolsPanelVisible
-    If ToolsPanelSide = 0
-      ToolsPanelWidth = GadgetWidth(#GADGET_ToolsSplitter) - GetGadgetState(#GADGET_ToolsSplitter)
-    Else
-      ToolsPanelWidth = GetGadgetState(#GADGET_ToolsSplitter)
-    EndIf
-  Else
-    ToolsPanelWidth = ToolsPanelWidth_Hidden
-  EndIf
+  ; ToolsPanelWidth is not updated from the panel: each tool has its own width, and ToolsPanelWidth
+  ; stays the width given to the tools that have none (else it would be the last displayed tool's width)
   
   ; Close main window, macOS hide window (Fix IDE Crash)
   CompilerIf #CompileMac

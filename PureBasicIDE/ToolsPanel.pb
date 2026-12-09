@@ -16,13 +16,32 @@ Procedure GetToolsPanelWidth()
 EndProcedure
 
 ; Set the width of the tools panel (same formula as ToolsPanel_Show)
+; Returns #True if the splitter moved: the current tool and the source container are then resized
+; by the splitter event (or here on OS X, where SetGadgetState() sends no splitter event)
 ;
 Procedure SetToolsPanelWidth(Width)
+  Protected OldState = GetGadgetState(#GADGET_ToolsSplitter)
+  
   If ToolsPanelSide = 0
     SetGadgetState(#GADGET_ToolsSplitter, GadgetWidth(#GADGET_ToolsSplitter) - Width)
   Else
     SetGadgetState(#GADGET_ToolsSplitter, Width)
   EndIf
+  
+  If GetGadgetState(#GADGET_ToolsSplitter) = OldState
+    ProcedureReturn #False ; no change (same width, or clamped by the splitter)
+  EndIf
+  
+  CompilerIf #CompileMac
+    If ToolsPanelVisible And CurrentTool
+      CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))
+    EndIf
+    If ErrorLogVisible = 0
+      UpdateSourceContainer()
+    EndIf
+  CompilerEndIf
+  
+  ProcedureReturn #True
 EndProcedure
 
 ; Store the current panel width in the displayed tool (call BEFORE CurrentTool changes)
@@ -39,17 +58,19 @@ Procedure RememberToolWidth()
 EndProcedure
 
 ; Apply the stored width of the displayed tool (CurrentTool).
-; No stored width: UseDefault = #False keeps the current width, #True sets the default width.
+; No stored width: use the panel width from the preferences (ToolsPanelWidth).
+; Returns #True if the panel width changed (see SetToolsPanelWidth()): the tool is then already resized.
 ;
-Procedure ApplyToolWidth(UseDefault = #False)
+Procedure ApplyToolWidth()
   Protected *Tool.ToolsPanelEntry = CurrentTool
   If *Tool And ToolsPanelWidthsReady And ToolsPanelMode And ToolsPanelVisible
     If *Tool\PanelWidth > 0
-      SetToolsPanelWidth(*Tool\PanelWidth)
-    ElseIf UseDefault
-      SetToolsPanelWidth(#ToolsPanel_DefaultToolWidth)
+      ProcedureReturn SetToolsPanelWidth(*Tool\PanelWidth)
+    Else
+      ProcedureReturn SetToolsPanelWidth(ToolsPanelWidth)
     EndIf
   EndIf
+  ProcedureReturn #False
 EndProcedure
 
 ; PanelOnly: only select the tool if it is in the tools panel (no separate window, and an auto-hidden panel stays hidden)
@@ -68,8 +89,9 @@ Procedure ActivateTool(Name$, PanelOnly = #False)
           RememberToolWidth() ; width of the tool we leave (CurrentTool is still the old one)
           SetGadgetState(#GADGET_ToolsPanel, ListIndex(UsedPanelTools()))
           CurrentTool = UsedPanelTools()
-          ApplyToolWidth(#True)
-          CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))
+          If ApplyToolWidth() = #False ; else the tool is resized by the splitter event
+            CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))
+          EndIf
         EndIf
         Opened = 1
         Break
@@ -356,6 +378,7 @@ Procedure ToolsPanel_Create(IsUpdate)
       CloseGadgetList()
     EndIf
     HideGadget(#GADGET_ToolsPanel, 1)
+    CurrentTool = 0 ; no tool is displayed anymore
     
   EndIf
   
@@ -449,7 +472,7 @@ Procedure ToolsPanel_Update()
     FreeGadget(DummyGadget)
   EndIf
   
-  ApplyToolWidth() ; CurrentTool is the first tool of the new list
+  ApplyToolWidth() ; CurrentTool is the first tool of the new list: its own width, else the preferences one
   
   If ToolsPanelVisible = 0
     HideGadget(#GADGET_ToolsPanelFake, 0)
@@ -490,15 +513,14 @@ Procedure ToolsPanel_CheckAutoHide()
 
       If ToolsPanelSide = 0 ; right side
         Offset = EditorWindowWidth - MouseX
-        ToolsPanelWidth = GadgetWidth(#GADGET_ToolsSplitter) - GetGadgetState(#GADGET_ToolsSplitter)
       Else
         Offset = MouseX
-        ToolsPanelWidth = GetGadgetState(#GADGET_ToolsSplitter)
       EndIf
+      PanelWidth = GetToolsPanelWidth() ; not ToolsPanelWidth, which keeps the preferences width
       
-      ;Debug "Width: " + Str(ToolsPanelWidth) + ", X: "+Str(Offset)
+      ;Debug "Width: " + Str(PanelWidth) + ", X: "+Str(Offset)
       
-      If ToolsPanelVisible And Offset > ToolsPanelWidth + 40
+      If ToolsPanelVisible And Offset > PanelWidth + 40
         If ToolsPanelHideTime = 0 ; first time the panel was left
           ToolsPanelHideTime.q = ElapsedMilliseconds() + ToolsPanelHideDelay
         ElseIf ToolsPanelHideTime < ElapsedMilliseconds() ; the hide timeout has passed

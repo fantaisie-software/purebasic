@@ -728,7 +728,7 @@ Procedure LoadPreferences()
   PreferenceGroup("ToolsPanel")
   ToolsPanelWidth            = ReadPreferenceLong("Width", 220)
   If ToolsPanelWidth < #ToolsPanel_MinStoredWidth
-    ToolsPanelWidth = #ToolsPanel_DefaultToolWidth ; a too small stored width is not valid
+    ToolsPanelWidth = 220 ; a too small stored width is not valid
   EndIf
   ToolsPanelSide             = ReadPreferenceLong("Side", 0) ; Side: 0 = Right, 1 = Left
   ToolsPanelUseFont          = ReadPreferenceLong("UseFont", 0)
@@ -823,6 +823,8 @@ Procedure LoadPreferences()
     PanelWidth = ReadPreferenceLong(AvailablePanelTools()\ToolName$+"_PanelWidth", 0) ; 0 = not set
     If PanelWidth >= #ToolsPanel_MinStoredWidth
       AvailablePanelTools()\PanelWidth = PanelWidth
+    Else
+      AvailablePanelTools()\PanelWidth = 0 ; no valid width: use the ToolsPanel/Width one
     EndIf
   Next AvailablePanelTools()
   
@@ -1515,9 +1517,7 @@ Procedure SavePreferences()
       WritePreferenceLong(AvailablePanelTools()\ToolName$+"_Width", AvailablePanelTools()\ToolWindowWidth)
       WritePreferenceLong(AvailablePanelTools()\ToolName$+"_Height", AvailablePanelTools()\ToolWindowHeight)
       WritePreferenceLong(AvailablePanelTools()\ToolName$+"_Top", AvailablePanelTools()\IsToolStayOnTop)
-      If AvailablePanelTools()\PanelWidth > 0
-        WritePreferenceLong(AvailablePanelTools()\ToolName$+"_PanelWidth", AvailablePanelTools()\PanelWidth)
-      EndIf
+      WritePreferenceLong(AvailablePanelTools()\ToolName$+"_PanelWidth", AvailablePanelTools()\PanelWidth) ; 0 = not set
     Next AvailablePanelTools()
     
     ; save all available tools preferences

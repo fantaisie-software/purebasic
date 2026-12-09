@@ -710,7 +710,7 @@ Declare UpdatePrefsToolbarList()                ; enable/disable the correct gad
 Declare GetToolsPanelWidth()
 Declare SetToolsPanelWidth(Width)
 Declare RememberToolWidth()
-Declare ApplyToolWidth(UseDefault = #False)
+Declare ApplyToolWidth()
 Declare ActivateTool(Name$, PanelOnly = #False) ; used when a toolspanel tool (build in ones) is selected from the menu. (either selects the right tab or opens it in separate window)
 Declare ToolsPanel_Create(IsUpdate)   ; create the initial Panel
 Declare ToolsPanel_Update()           ; toolspanel update after prefs change
