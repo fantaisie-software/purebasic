@@ -334,7 +334,7 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
     EndIf
     If Right(EditorList$, 1) = Chr(10)
       EditorList$ = Left(EditorList$, Len(EditorList$)-1)
-    EndIf    
+    EndIf
     AddTools_SetEnvVar(EnvVars(), "FileList", FileList$)
     AddTools_SetEnvVar(EnvVars(), "EditorList", EditorList$)
     
