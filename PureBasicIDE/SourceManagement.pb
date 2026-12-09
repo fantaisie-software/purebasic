@@ -312,9 +312,17 @@ Procedure ChangeActiveSourcecode(*OldSource.SourceFile = 0)
   UpdateCursorPosition()
   
   ; enabled the folding update again, as strangely the fold mark in first line disappears otherwise !?
+  ; The whole source is only scanned again when its text changed since the last full scan (this was
+  ; done on every tab change, and twice for a loaded file); otherwise only the first lines' folding
+  ; is updated for the fold mark problem above.
   If *ActiveSource <> *ProjectInfo And Not *ActiveSource\IsForm
-    FullSourceScan(*ActiveSource)
-    UpdateFolding(*ActiveSource, 0, -1)
+    If *ActiveSource\ScannedTextChangeCount <> *ActiveSource\TextChangeCount
+      FullSourceScan(*ActiveSource)
+      UpdateFolding(*ActiveSource, 0, -1)
+      *ActiveSource\ScannedTextChangeCount = *ActiveSource\TextChangeCount
+    Else
+      UpdateFolding(*ActiveSource, 0, 2)
+    EndIf
   EndIf
   
   UpdateProcedureList(*ActiveSource\ProcedureBrowserScroll) ; apply previous scroll position (if any)
@@ -1921,6 +1929,7 @@ Procedure LoadSourceFile(FileName$, Activate = 1, AddToRecentFiles = 1)
       AddTools_Execute(#TRIGGER_SourceLoad, *ActiveSource)
       FullSourceScan(*ActiveSource)
       UpdateFolding(*ActiveSource, 0, -1)
+      *ActiveSource\ScannedTextChangeCount = *ActiveSource\TextChangeCount ; just scanned
       UpdateSelectionRepeat()
       
       ; check if the first source was an empty new file and remove that..
@@ -2512,6 +2521,7 @@ Procedure RemoveSource(*Source.SourceFile = 0)
   EndIf
   
   Gadget = *Source\EditorGadget
+  SetGadgetData(Gadget, 0) ; the gadget is freed after this source (see ScintillaCallBack())
   
   FreeSourceItemArray(@*Source\Parser)
   
