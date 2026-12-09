@@ -100,6 +100,7 @@ CompilerEndIf
 
 
 Procedure ColorPicker_LoadPalettes(*Entry.ColorPickerData)
+  Protected Lang$, *Main, *Color, i, index
   
   Select UCase(CurrentLanguage$)
     Case "DEUTSCH":  Lang$ = "de"
@@ -248,6 +249,8 @@ EndProcedure
 ;- ----- RGB picker -----
 
 Procedure ColorPicker_RGB_Update(*Entry.ColorPickerData)
+  Protected r, g, b, w, h, x
+  
   r = Int(*Entry\r * 255.0)
   g = Int(*Entry\g * 255.0)
   b = Int(*Entry\b * 255.0)
@@ -290,6 +293,8 @@ EndProcedure
 
 
 Procedure ColorPicker_RGB_Setup(*Entry.ColorPickerData, CanvasX, CanvasY, CanvasWidth, CanvasHeight)
+  Protected LabelHeight, LabelWidth, Offset
+  
   HideGadget(#GADGET_Color_Canvas1, 0)
   HideGadget(#GADGET_Color_Canvas2, 0)
   HideGadget(#GADGET_Color_Canvas3, 0)
@@ -327,6 +332,8 @@ EndProcedure
 
 
 Procedure ColorPicker_RGB_Event(*Entry.ColorPickerData, Gadget, Type)
+  Protected value.f
+  
   If Gadget = #GADGET_Color_Canvas1 Or Gadget = #GADGET_Color_Canvas2 Or Gadget = #GADGET_Color_Canvas3
     If Type = #PB_EventType_LeftButtonDown Or (Type = #PB_EventType_MouseMove And GetGadgetAttribute(Gadget, #PB_Canvas_Buttons) & #PB_Canvas_LeftButton)
       
@@ -349,6 +356,7 @@ EndProcedure
 ;- ----- HSV picker -----
 
 Procedure ColorPicker_HSV_Update(*Entry.ColorPickerData, DrawAll)
+  Protected w, h, x, y
   
   ; draw the s/v field on a backing image and only
   ; change it if the hue changed as it is quite slow to draw
@@ -388,6 +396,7 @@ EndProcedure
 
 
 Procedure ColorPicker_HSV_Setup(*Entry.ColorPickerData, CanvasX, CanvasY, CanvasWidth, CanvasHeight)
+  Protected ImageWidth, ImageHeight, x
   
   ; Limit the height to a 4/3 ratio to avoid an overly long picker area
   If CanvasHeight*3 > CanvasWidth*4
@@ -437,7 +446,7 @@ Procedure ColorPicker_HSV_Event(*Entry.ColorPickerData, Gadget, Type)
     If Type = #PB_EventType_LeftButtonDown Or (Type = #PB_EventType_MouseMove And GetGadgetAttribute(#GADGET_Color_Canvas1, #PB_Canvas_Buttons) & #PB_Canvas_LeftButton)
       *Entry\h = ((GetGadgetAttribute(#GADGET_Color_Canvas1, #PB_Canvas_MouseX) - 1) * 360.0) / (DesktopScaledX(GadgetWidth(#GADGET_Color_Canvas1)) - 3)
       If *Entry\h < 0: *Entry\h = 0: EndIf
-      If *Entry\h >= 360: value = 360: EndIf
+      If *Entry\h >= 360: *Entry\h = 360: EndIf
       ColorPicker_HSV_Update(*Entry, #True) ; redraw main area
     EndIf
   ElseIf Gadget = #GADGET_Color_Canvas2
@@ -456,6 +465,8 @@ EndProcedure
 ;- ----- HSL picker -----
 
 Procedure ColorPicker_HSL_Update(*Entry.ColorPickerData)
+  Protected w, h, x
+  
   If StartDrawing(CanvasOutput(#GADGET_Color_Canvas1))
     DrawImage(ImageID(#IMAGE_Color_Content1), 0, 0)
     ColorPicker_DrawCross(1 + Int((*Entry\h * (OutputWidth()-3)) / 360.0), 1 + Int((1.0-*Entry\s) * (OutputHeight()-3)))
@@ -467,7 +478,7 @@ Procedure ColorPicker_HSL_Update(*Entry.ColorPickerData)
     h = OutputHeight()
     Box(0, 0, w, h, $000000)
     For x = 0 To w-3
-      Line(1+x, 1+y, 1, h-2, HSLToRGB(*Entry\h, *Entry\s, (x / (w-3))))
+      Line(1+x, 1, 1, h-2, HSLToRGB(*Entry\h, *Entry\s, (x / (w-3))))
     Next x
     ColorPicker_DrawArrow(1 + Int(*Entry\l * (w - 3)), 1, h-2)
     StopDrawing()
@@ -477,6 +488,7 @@ Procedure ColorPicker_HSL_Update(*Entry.ColorPickerData)
 EndProcedure
 
 Procedure ColorPicker_HSL_Setup(*Entry.ColorPickerData, CanvasX, CanvasY, CanvasWidth, CanvasHeight)
+  Protected ImageWidth, ImageHeight, x, y
   
   ; Limit the height to a 4/3 ratio to avoid an overly long picker area
   If CanvasHeight*3 > CanvasWidth*4
@@ -489,7 +501,7 @@ Procedure ColorPicker_HSL_Setup(*Entry.ColorPickerData, CanvasX, CanvasY, Canvas
   
   CreateImage(#IMAGE_Color_Content1, ImageWidth, ImageHeight -35, 24)
   If StartDrawing(ImageOutput(#IMAGE_Color_Content1))
-    Box(0, 0, w, ImageHeight-35, $000000)
+    Box(0, 0, ImageWidth, ImageHeight-35, $000000)
     For x = 0 To ImageWidth-3
       For y = 0 To ImageHeight-38
         Plot(1+x, 1+y, HSLToRGB((x * 360.0) / (ImageWidth-3), 1.0-(y / (ImageHeight-37)), 0.5)) ; divide by h-42, as a value of 0 in s is not allowed
@@ -543,6 +555,8 @@ EndProcedure
 
 ; rotate in degrees
 Procedure Rotate(Angle.f, *x.FLOAT, *y.FLOAT)
+  Protected cos.f, sin.f, x.f, y.f
+  
   cos.f = Cos(Radian(Angle))
   sin.f = Sin(Radian(Angle))
   x.f = *x\f * cos - *y\f * sin
@@ -552,12 +566,16 @@ Procedure Rotate(Angle.f, *x.FLOAT, *y.FLOAT)
 EndProcedure
 
 Procedure ColorPicker_WheelFilter(x, y, SourceColor, TargetColor)
+  Protected Center, Angle.f
+  
   Center  = OutputWidth() / 2
   Angle.f = Mod(Degree(ATan2(x-Center, y-Center)) + 360, 360)
   ProcedureReturn HueToRGB(Angle)
 EndProcedure
 
 Procedure ColorPicker_WheelCenterFilter(x, y, SourceColor, TargetColor)
+  Protected Center, r_x.f, r_y.f, v.f, s.f
+  
   Center = OutputWidth() / 2
   
   ; first rotate the x/y around the center by the negative (hue+30) degrees
@@ -584,13 +602,13 @@ EndProcedure
 
 
 Procedure ColorPicker_Wheel_Update(*Entry.ColorPickerData, DrawAll)
+  Protected w, Center, Radius, linbackcolor, x1, y1, x2, y2, x3, y3, x0, y0, r_x.f, r_y.f
   
   ; draw the triangle on the backing image and only update it when
   ; needed, as it is quite slow
   If DrawAll
     If StartDrawing(ImageOutput(#IMAGE_Color_Content1))
       w = OutputWidth()
-      h = OutputHeight()
       Center = w / 2
       Radius = w / 2 - 10
       
@@ -635,7 +653,6 @@ Procedure ColorPicker_Wheel_Update(*Entry.ColorPickerData, DrawAll)
     DrawImage(ImageID(#IMAGE_Color_Content1), 0, 0)
     
     w = OutputWidth()
-    h = OutputHeight()
     Center = w / 2
     Radius = w / 2 - 10
     
@@ -657,12 +674,11 @@ Procedure ColorPicker_Wheel_Update(*Entry.ColorPickerData, DrawAll)
   EndIf
   
   ColorPicker_UpdateColor(*Entry, HSVToRGB(*Entry\h, *Entry\s, *Entry\v))
-  
-  ProcedureReturn CanvasWidth ; actual height used
 EndProcedure
 
 
 Procedure ColorPicker_Wheel_Setup(*Entry.ColorPickerData, CanvasX, CanvasY, CanvasWidth, CanvasHeight)
+  Protected Size, w, h, linbackcolor, Center, Radius
   
   ; use the smaller one as the size
   If CanvasWidth < CanvasHeight
@@ -731,12 +747,12 @@ Procedure ColorPicker_Wheel_Setup(*Entry.ColorPickerData, CanvasX, CanvasY, Canv
 EndProcedure
 
 Procedure ColorPicker_Wheel_Event(*Entry.ColorPickerData, Gadget, Type)
+  Protected w, x, y, Center, Radius, Distance.f, r_x.f, r_y.f
   Static State
   
   If Gadget = #GADGET_Color_Canvas1
     ; get info
     w = DesktopScaledX(GadgetWidth(#GADGET_Color_Canvas1))
-    h = DesktopScaledY(GadgetHeight(#GADGET_Color_Canvas1))
     x = GetGadgetAttribute(#GADGET_Color_Canvas1, #PB_Canvas_MouseX)
     y = GetGadgetAttribute(#GADGET_Color_Canvas1, #PB_Canvas_MouseY)
     
@@ -791,6 +807,8 @@ EndProcedure
 ;- ----- Palette picker -----
 
 Procedure ColorPicker_Palette_Update(*Entry.ColorPickerData)
+  Protected w, h, linbackcolor, Color, row, col, x, y
+  
   If StartDrawing(CanvasOutput(#GADGET_Color_Canvas1))
     w = OutputWidth()
     h = OutputHeight()
@@ -830,6 +848,7 @@ EndProcedure
 
 
 Procedure ColorPicker_Palette_Setup(*Entry.ColorPickerData, CanvasX, CanvasY, CanvasWidth, CanvasHeight)
+  Protected ComboHeight, width, height, xoffset, yoffset
   ; load the palettes
   ColorPicker_LoadPalettes(*Entry)
   
@@ -878,6 +897,8 @@ Procedure ColorPicker_Palette_Setup(*Entry.ColorPickerData, CanvasX, CanvasY, Ca
 EndProcedure
 
 Procedure ColorPicker_Palette_Event(*Entry.ColorPickerData, Gadget, Type)
+  Protected index, col, row, Color
+  
   Select Gadget
       
     Case #GADGET_Color_Scheme
@@ -917,6 +938,7 @@ EndProcedure
 ;- ----- Name picker -----
 
 Procedure ColorPicker_Name_UpdateFilter(*Entry.ColorPickerData)
+  Protected Filter$, ReadEntry, WriteEntry, Words, Name$, match, i, Word$
   ; make a copy of the real palette and sort it by name
   FilteredPalette\Count = *Palette\Count
   CopyArray(*Palette\Entry(), FilteredPalette\Entry())
@@ -967,6 +989,8 @@ Procedure ColorPicker_Name_UpdateFilter(*Entry.ColorPickerData)
 EndProcedure
 
 Procedure ColorPicker_Name_Update(*Entry.ColorPickerData)
+  Protected w, h, linbackcolor, linbackcolordark, linfgcolor, row, y
+  
   If StartDrawing(CanvasOutput(#GADGET_Color_Canvas1))
     
     DrawingFont(GetGadgetFont(#PB_Default))
@@ -1028,6 +1052,7 @@ EndProcedure
 
 
 Procedure ColorPicker_Name_Setup(*Entry.ColorPickerData, CanvasX, CanvasY, CanvasWidth, CanvasHeight)
+  Protected LabelHeight, LabelWidth, ComboHeight, FilterHeight, max, i, Height
   ; load the palettes
   ColorPicker_LoadPalettes(*Entry)
   
@@ -1093,6 +1118,8 @@ Procedure ColorPicker_Name_Setup(*Entry.ColorPickerData, CanvasX, CanvasY, Canva
 EndProcedure
 
 Procedure ColorPicker_Name_Event(*Entry.ColorPickerData, Gadget, Type)
+  Protected index, row, Color
+  
   Select Gadget
       
     Case #GADGET_Color_Scheme
@@ -1163,6 +1190,7 @@ Procedure ColorPicker_UpdateColorField(*Entry.ColorPickerData, Field, Text$)
 EndProcedure
 
 Procedure ColorPicker_UpdateColor(*Entry.ColorPickerData, Color)
+  Protected w, h, x, c_h.f, c_s.f, c_l.f
   
   ; redraw the alpha slider with the new color
   ;
@@ -1237,6 +1265,8 @@ EndProcedure
 
 
 Procedure ColorPicker_UpdateHistory(*Entry.ColorPickerData)
+  Protected w, h, linbackcolor, cols, i, x, y
+  
   If StartDrawing(CanvasOutput(#GADGET_Color_History))
     w = OutputWidth()
     h = OutputHeight()
@@ -1328,6 +1358,8 @@ EndProcedure
 ;- ----- ToolsPanel interface -----
 
 Procedure ColorPicker_CreateFunction(*Entry.ColorPickerData)
+  Protected Gadget
+  
   *ColorPicker = *Entry
   
   ButtonGadget(#GADGET_Color_RGB,     0, 0, 0, 0, Language("ToolsPanel","Mode_RGB"),     #PB_Button_Toggle)
@@ -1417,6 +1449,9 @@ EndProcedure
 
 
 Procedure ColorPicker_ResizeHandler(*Entry.ColorPickerData, PanelWidth, PanelHeight)
+  Protected y, Total, Gadget, ButtonHeight, Extra, x, i, UseAlphaHeight, TextHeight, TextWidth
+  Protected InputHeight, ColorWidth, cols, rows, RestHeight, MinHeight, StayOnTopHeight, CanvasWidth
+  Protected CanvasHeight, width
   Protected Dim ButtonWidth(#GADGET_Color_Name - #GADGET_Color_RGB)
   
   y = 5
@@ -1625,6 +1660,8 @@ EndProcedure
 
 
 Procedure ColorPicker_EventHandler(*Entry.ColorPickerData, EventGadgetID)
+  Protected Gadget, Mode$, Height, OldMinHeight, x, y, col, row, cols, entry, Component, h.f, l.f
+  Protected s.f, Text$, Color
   
   Select EventGadgetID
       
@@ -1842,6 +1879,7 @@ EndProcedure
 
 
 Procedure ColorPicker_PreferenceLoad(*Entry.ColorPickerData)
+  Protected HistorySize, i
   
   PreferenceGroup("ColorPicker")
   *Entry\Mode$    = ReadPreferenceString("Mode", "RGB")
@@ -1883,6 +1921,7 @@ EndProcedure
 
 
 Procedure ColorPicker_PreferenceSave(*Entry.ColorPickerData)
+  Protected i
   
   PreferenceComment("")
   PreferenceGroup("ColorPicker")
@@ -1909,7 +1948,7 @@ EndProcedure
 ;- Initialisation code
 ; This will make this Tool available to the editor
 ;
-ColorPicker_VT.ToolsPanelFunctions
+Define ColorPicker_VT.ToolsPanelFunctions
 
 ColorPicker_VT\CreateFunction      = @ColorPicker_CreateFunction()
 ColorPicker_VT\DestroyFunction     = @ColorPicker_DestroyFunction()

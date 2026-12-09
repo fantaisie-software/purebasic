@@ -112,6 +112,8 @@ EndProcedure
 
 ; Drawing functions for special cells in grid gadget
 Procedure DrawFileRequester(x,y,width,height,col,row)
+  Protected address, text.s, x1, y1
+  
   height - 1
   width - 2
   
@@ -144,6 +146,8 @@ Procedure DrawFileRequester(x,y,width,height,col,row)
   DrawText(x,y,"...",RGB(0,0,0))
 EndProcedure
 Procedure DrawFontPicker(x,y,width,height,col,row)
+  Protected address, text.s, x1, y1
+  
   height - 1
   width - 2
   
@@ -176,6 +180,8 @@ Procedure DrawFontPicker(x,y,width,height,col,row)
   DrawText(x,y,"...",RGB(0,0,0))
 EndProcedure
 Procedure DrawColorPicker(x,y,width,height,col,row)
+  Protected color, x1, y1
+  
   height - 1
   width - 2
   
@@ -209,6 +215,8 @@ Procedure DrawColorPicker(x,y,width,height,col,row)
   DrawText(x,y,"...",RGB(0,0,0))
 EndProcedure
 Procedure DrawButton(x1,y1,width,height,col,row)
+  Protected caption.s, x, y
+  
   height - 1
   width - 2
   
@@ -229,6 +237,8 @@ Procedure DrawButton(x1,y1,width,height,col,row)
   DrawText(x,y,caption,RGB(0,0,0))
 EndProcedure
 Procedure DrawButtonB(x1,y1,width,height,col,row)
+  Protected caption.s, x, y
+  
   height - 1
   width - 2
   DrawingMode(#PB_2DDrawing_Gradient)
@@ -248,6 +258,8 @@ Procedure DrawButtonB(x1,y1,width,height,col,row)
   DrawText(x,y,caption,RGB(0,0,0))
 EndProcedure
 Procedure DrawButtonC(x1,y1,width,height,col,row)
+  Protected caption.s, x, y
+  
   height - 1
   width - 2
   DrawingMode(#PB_2DDrawing_Gradient)
@@ -267,6 +279,8 @@ Procedure DrawButtonC(x1,y1,width,height,col,row)
   DrawText(x,y,caption,RGB(0,0,0))
 EndProcedure
 Procedure DrawUp(x1,y1,width,height,col,row)
+  Protected x, y
+  
   DrawingMode(#PB_2DDrawing_Gradient)
   BackColor(RGB(255,255,255))
   FrontColor(RGB(244,244,244))
@@ -282,6 +296,8 @@ Procedure DrawUp(x1,y1,width,height,col,row)
   DrawAlphaImage(ImageID(#Img_Up),x,y)
 EndProcedure
 Procedure DrawDown(x1,y1,width,height,col,row)
+  Protected x, y
+  
   DrawingMode(#PB_2DDrawing_Gradient)
   BackColor(RGB(255,255,255))
   FrontColor(RGB(244,244,244))
@@ -297,6 +313,8 @@ Procedure DrawDown(x1,y1,width,height,col,row)
   DrawAlphaImage(ImageID(#Img_Down),x,y)
 EndProcedure
 Procedure DrawDelete(x1,y1,width,height,col,row)
+  Protected x, y
+  
   DrawingMode(#PB_2DDrawing_Gradient)
   BackColor(RGB(255,255,255))
   FrontColor(RGB(244,244,244))
@@ -336,6 +354,8 @@ Procedure AddImage(img.s)
   ProcedureReturn @FormWindows()\FormImg()
 EndProcedure
 Procedure CleanImageList()
+  Protected found
+  
   PushListPosition(FormWindows())
   ForEach FormWindows()
     ForEach FormWindows()\FormImg()

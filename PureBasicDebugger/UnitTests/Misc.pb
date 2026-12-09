@@ -7,6 +7,8 @@
 ; Tests of the misc helpers of the debugger (Misc.pb), used by the variable viewer, watchlist, Debug output...
 
 PureUnitOptions(MainCode)
+
+Global SourcePath$ ; a global of the IDE, which includes the debugger files
 XIncludeFile "DebuggerTestHost.pbi"
 
 ProcedureUnit Misc_GetValueSize()
@@ -103,4 +105,19 @@ ProcedureUnit Misc_DebuggerTitle()
   DisplayFullPath = #True
   AssertString(DebuggerTitle(File$), File$)
   DisplayFullPath = #False
+EndProcedureUnit
+
+ProcedureUnit Misc_GetDebuggerRelativeFile_KeepsSourcePath()
+  Protected Debugger.DebuggerData
+  Protected *Files = AllocateMemory(64)
+  
+  PokeS(*Files, "program", -1, #PB_Ascii) ; the source path of the debugged program
+  Debugger\IncludedFiles = *Files
+  Debugger\FileName$ = "Test.pb"
+  SourcePath$ = "ide"
+  
+  GetDebuggerRelativeFile(@Debugger, 0)
+  AssertString(SourcePath$, "ide", "the default source path of the IDE is not changed")
+  
+  FreeMemory(*Files)
 EndProcedureUnit

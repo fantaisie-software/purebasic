@@ -13,6 +13,9 @@
 ; Even platform specific files are always included. Whether their code is compiled
 ; is decided in each file.
 
+; All the variables of the IDE and the debugger have to be declared
+EnableExplicit
+
 XIncludeFile "CompilerFlags.pb"
 XIncludeFile #BuildDirectory + "BuildInfo.pb"
 XIncludeFile "Common.pb"                                                    ; must be before DebuggerCommon.pb
@@ -25,9 +28,8 @@ XIncludeFile "FormDesigner/declare.pb"
 ; must be here to affect all OpenWindow() calls with a macro
 XIncludeFile "LinuxWindowIcon.pb"
 
-; include the TabBarGadget. Note: It has an EnableExplicit inside
+; include the TabBarGadget
 XIncludeFile "TabBarGadget.pbi"
-DisableExplicit
 
 ; debugging functions and macros (mostly active in debug mode only)
 XIncludeFile "WindowsDebugging.pb"

@@ -56,6 +56,10 @@ CompilerIf #CompileLinux
   ; the result is an empty string
   ;
   Procedure.s GetWindowManager()
+    Protected Result$, xdisplay, _NET_SUPPORTING_WM_CHECK, _NET_WM_NAME, WINDOW_PROPERTY
+    Protected UTF8_PROPERTY, resultdata, retbytes, retformat, retitems, rettype, child, resultdata2
+    Protected resultstring
+    
     Result$ = ""
     
     ; uses the default DISPLAY environment variable
@@ -178,6 +182,8 @@ CompilerIf #CompileLinux
   
   
   Procedure SelectComboBoxText(Gadget)
+    Protected *Entry
+    
     CompilerIf #CompileLinuxGtk
       *Entry = gtk_bin_get_child_(GadgetID(Gadget))
       
@@ -216,6 +222,7 @@ CompilerIf #CompileLinux
   EndProcedure
   
   Procedure ZeroMemory(*Buffer, Size)
+    Protected i
     ;memset_(*Buffer, 0, Size)  ; somehow this causes an assembler error
     For i = 0 To size-1
       PokeB(*Buffer+i, 0)
@@ -237,6 +244,7 @@ CompilerIf #CompileLinux
   Global FileManagerFound
   
   Procedure DetectFileManager()
+    Protected WindowManager$, CommandLine$, file
     Protected NewList Managers.s()
     
     If FileManagerFound = 0
@@ -388,6 +396,7 @@ CompilerIf #CompileLinux
   EndProcedure
   
   Procedure OpenWebBrowser(Url$)
+    Protected browser$
     
     If RunProgram("xdg-open", Url$, "") = #False
       browser$ = Trim(GetEnvironmentVariable("BROWSER"))

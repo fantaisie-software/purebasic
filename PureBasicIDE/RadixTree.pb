@@ -30,6 +30,7 @@ CompilerIf Not Defined(RadixNode, #PB_Structure) ; For local testing. Defined in
 CompilerEndIf
 
 Procedure Radix_FreeNode(*Node.RadixNode)
+  Protected *Next
 
     While *Node
     *Next = *Node\Next
@@ -52,6 +53,7 @@ EndProcedure
 ; Returns RadixNode or null
 ;
 Procedure RadixFindPrefix(*Tree.RadixTree, Prefix$, ExactMatchOnly = #False)
+  Protected PrefixL$, *PrefixCursor.Character, *Node.RadixNode, *NodeCursor.Character
   
   ; The algorithm below expects at least one character to be searched for
   If Prefix$ = ""
@@ -109,6 +111,8 @@ Procedure RadixFindPrefix(*Tree.RadixTree, Prefix$, ExactMatchOnly = #False)
 EndProcedure
 
 Procedure RadixLookupValue(*Tree.RadixTree, Name$)
+  Protected *Result.RadixNode
+  
   *Result.RadixNode = RadixFindPrefix(*Tree, Name$, #True)
   If *Result
     ProcedureReturn *Result\Value
@@ -121,6 +125,8 @@ EndProcedure
 ; This is useful if the underlying data is sorted too and the tree stores indexes rather than pointers
 ;
 Procedure RadixFindRange(*Tree.RadixTree, Prefix$, *First.INTEGER, *Last.INTEGER)
+  Protected *Result.RadixNode, *FirstNode.RadixNode, *LastNode.RadixNode
+  
   *First\i = #Null
   *Last\i = #Null
   
@@ -190,6 +196,7 @@ EndProcedure
 
 
 Procedure RadixEnumeratePrefix(*Tree.RadixTree, Name$, List *Values())
+  Protected *Result.RadixNode
   
   ClearList(*Values())
   *Result.RadixNode = RadixFindPrefix(*Tree, Name$, #False)
@@ -207,6 +214,8 @@ EndProcedure
 
 ; Helper function
 Procedure Radix_AllocNode(*PrefixCursor.Character, *Value)
+  Protected *Node.RadixNode
+  
   *Node.RadixNode = AllocateStructure(RadixNode)
   *Node\Chars$ = PeekS(*PrefixCursor)
   *Node\Value = *Value
@@ -215,6 +224,9 @@ EndProcedure
 
 
 Procedure RadixInsert(*Tree.RadixTree, Name$, *Value)
+  Protected PrefixL$, *PrefixCursor.Character, *Node.RadixNode, *Parent.RadixNode
+  Protected *Previous.RadixNode, *NodeCursor.Character, *SplitNode.RadixNode, NodeChar.c
+  Protected *NewNode.RadixNode
   
   If *Value = 0
     ProcedureReturn

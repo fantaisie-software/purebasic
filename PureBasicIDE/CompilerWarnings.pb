@@ -6,6 +6,7 @@
 
 
 Procedure WarningWindowEvents(EventID)
+  Protected Index, ButtonHeight, ButtonWidth
   Protected Close = 0
   
   If EventID = #PB_Event_Menu And EventMenu() = #MENU_Warnings_Close
@@ -78,6 +79,8 @@ Procedure UpdateWarningWindow()
 EndProcedure
 
 Procedure DisplayCompilerWarnings()
+  Protected Flags, ColumnWidth, Text$
+  
   If IsWindow(#WINDOW_Warnings)
     WarningWindowEvents(#PB_Event_CloseWindow)
   EndIf

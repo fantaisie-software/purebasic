@@ -23,6 +23,7 @@ UseTIFFImageDecoder()
 Global FileViewerOpen
 
 Procedure FileViewer_UpdateButtonStates()
+  Protected count, index
   
   count = ListSize(FileViewer())
   If count = 0
@@ -56,6 +57,7 @@ Procedure FileViewer_UpdateButtonStates()
 EndProcedure
 
 Procedure ResizeFileViewer()
+  Protected PanelWidth, PanelHeight
   
   ResizeGadget(#GADGET_FileViewer_Panel, 0, ToolbarTopOffset, WindowWidth(#WINDOW_FileViewer), WindowHeight(#WINDOW_FileViewer)-ToolbarHeight-StatusBarHeight)
   
@@ -72,6 +74,7 @@ Procedure ResizeFileViewer()
 EndProcedure
 
 Procedure OpenFileViewerWindow()
+  Protected flags
   
   If IsWindow(#WINDOW_FileViewer) = 0
     
@@ -141,6 +144,7 @@ Procedure OpenFileViewerWindow()
 EndProcedure
 
 Procedure IsBinaryFile(*Buffer, Length)
+  Protected BinaryCount, IsBinary, *Pointer.Ascii
   ; Check if the Data is text only or binary (search for bytes <= 30, except cr,lf,tab)
   ; Note: we use a binary count as old PB file used a zero char to separate the bottom options from the real code
   ; Also JaPBe uses some similar trick.
@@ -163,6 +167,8 @@ Procedure IsBinaryFile(*Buffer, Length)
 EndProcedure
 
 Procedure FileViewer_OpenFile(Filename$)
+  Protected Ext$, SizeMB.f, Found, Image, ImageGadget, Length, *Buffer, Text$, *Buffer2, *Pointer2
+  Protected *Pointer.Ascii, HexData$, String$, i
   
   AddTools_RunFileViewer = 1 ; to tell if some tool has been executed
   AddTools_File$ = FileName$
@@ -368,6 +374,7 @@ Procedure FileViewer_OpenFile(Filename$)
 EndProcedure
 
 Procedure FileViewerWindowEvents(EventID)
+  Protected Files$, Count, i, File$, Pattern$, FileName$, index
   
   If EventID = #PB_Event_GadgetDrop Or EventID = #PB_Event_WindowDrop
     Files$ = EventDropFiles()

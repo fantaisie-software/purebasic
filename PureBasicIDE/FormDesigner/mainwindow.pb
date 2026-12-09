@@ -6,6 +6,7 @@
 
 
 Procedure FD_InitBasicPropGridRows(gadget = 0)
+  Protected i
   
   grid_SetGadgetColor(propgrid, #Grid_Color_LineLight, grid_color_light)
   

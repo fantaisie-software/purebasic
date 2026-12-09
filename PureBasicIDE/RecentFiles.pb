@@ -6,6 +6,7 @@
 
 
 Procedure.s RecentFiles_EntryString(Index)
+  Protected Name$
   
   If Index > #MAX_RecentFiles ; its a project
     
@@ -25,6 +26,7 @@ Procedure.s RecentFiles_EntryString(Index)
 EndProcedure
 
 Procedure RecentFiles_AddMenuEntries(IsProject)
+  Protected Offset, Count, i
   
   If IsProject = #False
     Offset = 0
@@ -50,6 +52,7 @@ EndProcedure
 
 
 Procedure RecentFiles_AddFile(FileName$, IsProject)
+  Protected Offset, OldCount, Found, index, i, Count
   
   CompilerIf #CompileWindows
     ; Also notify the OS of the file usage

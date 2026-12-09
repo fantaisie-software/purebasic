@@ -59,6 +59,8 @@ CompilerIf #CompileWindows
   
   
   Procedure.l IsPlatformSDKAvailable()
+    Protected IsAvailable, KeyInfo, NewKey, Index, ValueName$, ValueNameSize, Result, ValueType
+    
     IsAvailable = 0
     
     If RegCreateKeyEx_(#HKEY_CURRENT_USER, "Software\Microsoft\MSDN\7.0\Help", 0, #Null$, #REG_OPTION_NON_VOLATILE, #KEY_READ , 0, @NewKey, @KeyInfo) = #ERROR_SUCCESS
@@ -66,8 +68,6 @@ CompilerIf #CompileWindows
       Repeat
         ValueName$ = Space(260)
         ValueNameSize = 260
-        ValueData$ = Space(260)
-        ValueDataSize = 260
         
         Result = RegEnumValue_(NewKey, Index, @ValueName$, @ValueNameSize, 0, @ValueType, 0, 0)
         
@@ -98,6 +98,9 @@ CompilerIf #CompileWindows
   
   
   Procedure.l DisplayPlatformSDKHelp(Keyword$)
+    Protected Success, CLSID_DExplore.CLSID, HelpSelection$, BSTR_HelpSelection, NullString_UNICODE$
+    Protected BSTR_NullString, BSTR_Keyword
+    
     Success = 0
     
     If PlatformSDKObject = 0
@@ -166,6 +169,7 @@ CompilerIf #CompileWindows
   ; with their own .chm help are still opened with OpenHelp()
   ;
   Procedure DisplayHelp(CurrentWord$)
+    Protected HelpDirectory$
 
     If *ActiveSource\EnableASM And IsASMKeyword(CurrentWord$) And Asc(UCase(CurrentWord$)) = 'F' And FileSize(PureBasicPath$+"Help\ASMFPU.hlp") > 0
       OpenHelp(PureBasicPath$+"Help\ASMFPU.hlp", CurrentWord$)

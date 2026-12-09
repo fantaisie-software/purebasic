@@ -58,7 +58,8 @@ file to test. No `PureUnitOptions()` is needed. Such a file compiles in a fracti
 ### 2. The whole IDE (`SourceParser.pb`, `HighlightingFunctions.pb`)
 
 For the rest of the IDE code: the whole IDE is compiled in the test, without starting it, and initialized like
-the IDE does at startup, with the default preferences:
+the IDE does at startup, with the default preferences. The IDE code uses `EnableExplicit`, so the variables of
+such a test have to be declared too:
 
 ```
 PureUnitOptions(MainCode, ThreadOnly)

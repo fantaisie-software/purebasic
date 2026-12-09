@@ -61,6 +61,7 @@ CompilerIf #DEBUG
     #PROCESS_HEAP_UNCOMMITTED_RANGE = $0002
     
     Procedure.s HeapStats(Heap)
+      Protected Result$
       Protected Entry.PROCESS_HEAP_ENTRY
       Protected Blocks, Size, Overhead
       Protected Uncommitted
@@ -97,6 +98,9 @@ CompilerIf #DEBUG
   CompilerEndIf
   
   Procedure DebuggingWindowEvents(EventID)
+    Protected NumHeaps, Unknown
+    Protected Content$, length, i, *Item.SourceItem, Kind$, Prefix$, Type, Title$
+    Protected *Parser.ParserData, w, h, c
     Static NewList *Items()
     
     If EventID = #PB_Event_Gadget
@@ -304,7 +308,7 @@ CompilerIf #DEBUG
               Unknown  = 1
               
               For i = 0 To NumHeaps-1
-                If AllHeaps(i) <> StringHeap And AllHeaps(i) <> MemoryBase And AllHeaps(i) <> MemoryHeap And AllHeaps(i) <> GetProcessHeap_()
+                If AllHeaps(i) <> MemoryBase And AllHeaps(i) <> MemoryHeap And AllHeaps(i) <> GetProcessHeap_()
                   Content$ + "Unknown Heap #"+Str(Unknown)+#NewLine+"------------------------------"+#NewLine
                   Content$ + HeapStats(AllHeaps(i))+#NewLine+#NewLine
                   Unknown + 1

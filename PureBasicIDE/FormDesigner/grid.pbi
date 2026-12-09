@@ -6230,4 +6230,3 @@ Procedure grid_Event(*grid.Grid_Struct)
   ProcedureReturn event
 EndProcedure
 
-DisableExplicit
