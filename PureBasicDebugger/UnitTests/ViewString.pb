@@ -50,6 +50,7 @@ ProcedureUnitStartup ViewStringStartup()
 
   *ViewStringDebugger = AllocateStructure(DebuggerData)
   *ViewStringDebugger\Gadgets[#DEBUGGER_GADGET_Variable_Global] = VariableGadget_Create(#PB_Any, 0, 0, 400, 100, "Scope", #True, #False)
+  *ViewStringDebugger\Gadgets[#DEBUGGER_GADGET_Variable_Local] = VariableGadget_Create(#PB_Any, 0, 0, 400, 100, "Scope", #True, #False)
   *ViewStringDebugger\Gadgets[#DEBUGGER_GADGET_Variable_StringName] = TextGadget(#PB_Any, 0, 100, 400, 20, "")
   *ViewStringDebugger\Gadgets[#DEBUGGER_GADGET_Variable_StringContent] = ScintillaGadget(#PB_Any, 0, 120, 400, 180, #Null)
   ScintillaSendMessage(*ViewStringDebugger\Gadgets[#DEBUGGER_GADGET_Variable_StringContent], #SCI_SETCODEPAGE, #SC_CP_UTF8)
@@ -66,10 +67,18 @@ ProcedureUnitStartup ViewStringStartup()
   AddStringItem(#TYPE_STRING, 0, "Long$", Space(#DEBUGGER_MaxStringLength)) ; 4: as long as the debugger sends
   AddStringItem(#TYPE_STRING, 0, "Empty$", "")                       ; 5
   VariableGadget_Unlock(Gadget)
+  
+  Gadget = *ViewStringDebugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
+  VariableGadget_Allocate(Gadget, 1)
+  VariableGadget_Lock(Gadget)
+  VariableGadget_Use(Gadget)
+  AddStringItem(#TYPE_STRING, 0, "Local$", "local")
+  VariableGadget_Unlock(Gadget)
 EndProcedureUnit
 
 ProcedureUnitShutdown ViewStringShutdown()
   VariableGadget_Free(*ViewStringDebugger\Gadgets[#DEBUGGER_GADGET_Variable_Global])
+  VariableGadget_Free(*ViewStringDebugger\Gadgets[#DEBUGGER_GADGET_Variable_Local])
   CloseWindow(ViewStringWindow)
   FreeStructure(*ViewStringDebugger)
 EndProcedureUnit
@@ -116,11 +125,50 @@ ProcedureUnit ViewString_Status()
   AssertString(ViewedString(), "", "the old value is not displayed")
 
   ShowItem(Gadget, 2, "Long")
-  Assert(*ViewStringDebugger\StringStatus = #STRINGSTATUS_Missing, "not a string")
+  Assert(*ViewStringDebugger\StringStatus = #STRINGSTATUS_NotString, "not a string")
+  AssertString(GetGadgetText(*ViewStringDebugger\Gadgets[#DEBUGGER_GADGET_Variable_StringName]), Language("Debugger","SelectString"))
 
   ShowItem(Gadget, 6, "Param$")
   Assert(*ViewStringDebugger\StringStatus = #STRINGSTATUS_Missing, "index out of the list")
 
   ShowItem(0, 0, "Param$")
   Assert(*ViewStringDebugger\StringStatus = #STRINGSTATUS_Missing, "no list")
+EndProcedureUnit
+
+; Selects the item with this real index in a VariableGadget, as a click does
+;
+Procedure SelectItem(Gadget, Index)
+  Protected i
+  
+  For i = 0 To CountGadgetItems(Gadget) - 1
+    If GetGadgetItemData(Gadget, i) = Index
+      SetGadgetState(Gadget, i)
+      VariableWindow_SelectionChanged(*ViewStringDebugger, Gadget)
+      Break
+    EndIf
+  Next i
+EndProcedure
+
+ProcedureUnit ViewString_Selection()
+  Protected GlobalList = *ViewStringDebugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
+  Protected LocalList  = *ViewStringDebugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
+  
+  SelectItem(GlobalList, 3)
+  Assert(*ViewStringDebugger\StringSourceGadget = GlobalList And *ViewStringDebugger\StringIndex = 3)
+  AssertString(*ViewStringDebugger\StringName$, "Fixed$")
+  
+  SelectItem(LocalList, 0)
+  AssertString(*ViewStringDebugger\StringName$, "Local$")
+  Assert(GetGadgetState(GlobalList) = -1, "selecting a local unselects the global")
+  
+  SelectItem(GlobalList, 0)
+  AssertString(*ViewStringDebugger\StringName$, "Param$")
+  Assert(GetGadgetState(LocalList) = -1, "selecting a global unselects the local")
+  
+  ; The list is filled again (the update requested by the tab): the selection comes back
+  SetGadgetState(GlobalList, -1)
+  VariableWindow_SelectionChanged(*ViewStringDebugger, GlobalList) ; the event of an empty selection
+  AssertString(*ViewStringDebugger\StringName$, "Param$", "an empty selection keeps the item")
+  VariableWindow_RestoreSelection(*ViewStringDebugger)
+  Assert(VariableGadget_GetState(GlobalList) = 0, "selected again")
 EndProcedureUnit

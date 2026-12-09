@@ -301,6 +301,7 @@ Enumeration
   #STRINGSTATUS_OK
   #STRINGSTATUS_Truncated ; reached the debugger's size limit
   #STRINGSTATUS_Missing   ; no longer in its list after an update
+  #STRINGSTATUS_NotString ; the selected item is not a string
 EndEnumeration
 
 ; Most characters the debugger sends for one string (DBG_MaxStringSize in the debugger library is
@@ -325,7 +326,7 @@ EndProcedure
 Procedure VariableWindow_SetStringLabel(*Debugger.DebuggerData)
   Protected Text$
   
-  If *Debugger\StringName$ = ""
+  If *Debugger\StringName$ = "" Or *Debugger\StringStatus = #STRINGSTATUS_NotString
     Text$ = Language("Debugger","SelectString")
   Else
     Text$ = Language("Debugger","Name") + " : " + *Debugger\StringName$
@@ -354,38 +355,89 @@ EndProcedure
 ; Displays the string item remembered in StringSourceGadget/StringIndex, with the value its list has now
 ;
 Procedure VariableWindow_ShowString(*Debugger.DebuggerData)
-  Protected *items.VariableGadget_ItemList, index, Value$, Found = #False
+  Protected *items.VariableGadget_ItemList, index, Value$
   Shared *VariableGadget_Used.VariableGadget
   
+  *Debugger\StringStatus = #STRINGSTATUS_Missing
   index = *Debugger\StringIndex
   If IsGadget(*Debugger\StringSourceGadget) And index >= 0
     VariableGadget_Use(*Debugger\StringSourceGadget)
     *items = *VariableGadget_Used\Items
     If *items And index < *VariableGadget_Used\ItemCount
-      If *items\item[index]\Name$ = *Debugger\StringName$ And VariableWindow_IsStringItem(*items, index)
-        ; The list displays the string between quotes (see VariableGadget_Set()): remove them
-        ;
-        Value$ = *items\item[index]\Value$
-        If Len(Value$) >= 2 And Left(Value$, 1) = #DQUOTE$ And Right(Value$, 1) = #DQUOTE$
-          Value$ = Mid(Value$, 2, Len(Value$) - 2)
+      If *items\item[index]\Name$ = *Debugger\StringName$
+        If VariableWindow_IsStringItem(*items, index)
+          ; The list displays the string between quotes (see VariableGadget_Set()): remove them
+          ;
+          Value$ = *items\item[index]\Value$
+          If Len(Value$) >= 2 And Left(Value$, 1) = #DQUOTE$ And Right(Value$, 1) = #DQUOTE$
+            Value$ = Mid(Value$, 2, Len(Value$) - 2)
+          EndIf
+          If Len(Value$) >= #DEBUGGER_MaxStringLength
+            *Debugger\StringStatus = #STRINGSTATUS_Truncated
+          Else
+            *Debugger\StringStatus = #STRINGSTATUS_OK
+          EndIf
+        Else
+          *Debugger\StringStatus = #STRINGSTATUS_NotString
         EndIf
-        Found = #True
       EndIf
     EndIf
   EndIf
   
-  If Found
-    If Len(Value$) >= #DEBUGGER_MaxStringLength
-      *Debugger\StringStatus = #STRINGSTATUS_Truncated
-    Else
-      *Debugger\StringStatus = #STRINGSTATUS_OK
-    EndIf
-  Else
-    *Debugger\StringStatus = #STRINGSTATUS_Missing
-  EndIf
-  
   VariableWindow_SetStringLabel(*Debugger)
   VariableWindow_SetStringContent(*Debugger, Value$)
+EndProcedure
+
+; Called when the selection changes in the Global, Local or Viewer list: remembers the selected item,
+; which the 'View String' tab displays
+;
+Procedure VariableWindow_SelectionChanged(*Debugger.DebuggerData, Gadget)
+  Protected index, *items.VariableGadget_ItemList
+  Shared *VariableGadget_Used.VariableGadget
+  
+  index = VariableGadget_GetState(Gadget)
+  If index = -1
+    ; Also received when the selection is removed below, or the list filled again: keep the item
+    ProcedureReturn
+  EndIf
+  
+  ; Only one selection in the 'Variables' tab, as only one string is displayed
+  ;
+  If Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
+    SetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local], -1)
+  ElseIf Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
+    SetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global], -1)
+  EndIf
+  
+  *Debugger\StringSourceGadget = Gadget
+  *Debugger\StringIndex        = index
+  *Debugger\StringName$        = ""
+  VariableGadget_Use(Gadget)
+  *items = *VariableGadget_Used\Items
+  If *items And index < *VariableGadget_Used\ItemCount
+    *Debugger\StringName$ = *items\item[index]\Name$
+  EndIf
+EndProcedure
+
+; Selects the remembered item again in its list, which loses its selection when it is filled again
+;
+Procedure VariableWindow_RestoreSelection(*Debugger.DebuggerData)
+  Protected Gadget = *Debugger\StringSourceGadget, *items.VariableGadget_ItemList, i, Last
+  Shared *VariableGadget_Used.VariableGadget
+  
+  VariableGadget_Use(Gadget)
+  *items = *VariableGadget_Used\Items
+  If *items And *Debugger\StringIndex < *VariableGadget_Used\ItemCount And VariableGadget_GetState(Gadget) = -1
+    If *items\item[*Debugger\StringIndex]\Name$ = *Debugger\StringName$
+      Last = CountGadgetItems(Gadget) - 1
+      For i = 0 To Last
+        If GetGadgetItemData(Gadget, i) = *Debugger\StringIndex
+          SetGadgetState(Gadget, i)
+          Break
+        EndIf
+      Next i
+    EndIf
+  EndIf
 EndProcedure
 
 ; #True if the viewer data being received was requested by the 'View String' tab's Update button:
@@ -447,52 +499,26 @@ EndProcedure
 ; value. Called when the 'View String' tab is shown and by its Update button.
 ;
 Procedure VariableWindow_UpdateString(*Debugger.DebuggerData)
-  Protected index, *items.VariableGadget_ItemList, Command.CommandInfo
-  Shared *VariableGadget_Used.VariableGadget
+  Protected Command.CommandInfo
   
-  index = -1
-  If IsGadget(*Debugger\StringSourceGadget)
-    index = VariableGadget_GetState(*Debugger\StringSourceGadget)
-    VariableGadget_Use(*Debugger\StringSourceGadget)
-    *items = *VariableGadget_Used\Items
-    If index = -1 And *Debugger\StringName$ <> ""
-      ; The list loses its selection when it is filled again (by the previous Update for
-      ; example): take the displayed item again if it is still there
-      index = *Debugger\StringIndex
-      If *items = 0 Or index >= *VariableGadget_Used\ItemCount Or *items\item[index]\Name$ <> *Debugger\StringName$
-        index = -1
-      EndIf
-    EndIf
-    If index <> -1
-      If *items = 0 Or index >= *VariableGadget_Used\ItemCount Or VariableWindow_IsStringItem(*items, index) = #False
-        index = -1
-      EndIf
-    EndIf
-  EndIf
-  
-  If index = -1
-    *Debugger\StringSourceGadget = 0
-    *Debugger\StringName$        = ""
-    *Debugger\StringStatus       = #STRINGSTATUS_OK
-    *Debugger\StringPending      = #False
+  If IsGadget(*Debugger\StringSourceGadget) = 0 Or *Debugger\StringName$ = ""
+    *Debugger\StringStatus  = #STRINGSTATUS_OK
+    *Debugger\StringPending = #False
     VariableWindow_SetStringLabel(*Debugger)
     VariableWindow_SetStringContent(*Debugger, "") ; the label asks to select a string
     
   Else
-    *Debugger\StringIndex = index
-    *Debugger\StringName$ = *items\item[index]\Name$
-    
     ; Ask the program for the current values of the list the string comes from: the
     ; string is displayed again when the answer arrives (see VariableDebug_DebuggerEvent())
     ;
     If *Debugger\ProgramState <> -1
       Select *Debugger\StringSourceGadget
         Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
-          Command.CommandInfo\Command = #COMMAND_GetGlobals
+          Command\Command = #COMMAND_GetGlobals
           SendDebuggerCommand(*Debugger, @Command)
           
         Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
-          Command.CommandInfo\Command = #COMMAND_GetLocals
+          Command\Command = #COMMAND_GetLocals
           SendDebuggerCommand(*Debugger, @Command)
           
         Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]
@@ -675,7 +701,7 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         VariableGadget_Event(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global])
         
         If EventType() = #PB_EventType_Change
-          *Debugger\StringSourceGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
+          VariableWindow_SelectionChanged(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global])
             
         ElseIf EventType() = #PB_EventType_RightClick
           PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
@@ -696,7 +722,7 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         VariableGadget_Event(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local])
         
         If EventType() = #PB_EventType_Change 
-          *Debugger\StringSourceGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
+          VariableWindow_SelectionChanged(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local])
           
         ElseIf EventType() = #PB_EventType_RightClick
           PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
@@ -717,7 +743,7 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         VariableGadget_Event(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer])
         
         If EventType() = #PB_EventType_Change
-          *Debugger\StringSourceGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]
+          VariableWindow_SelectionChanged(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer])
           
         ElseIf EventType() = #PB_EventType_RightClick
           PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]
@@ -2157,22 +2183,24 @@ Procedure VariableDebug_DebuggerEvent(*Debugger.DebuggerData)
       
   EndSelect
   
-  ; Display the new value in the 'View String' tab when it asked for it, or when it is visible (the
-  ; globals and locals are sent again each time the program stops)
+  ; The list of the 'View String' tab's item was filled again: select the item again, and display
+  ; its new value when the tab asked for it or is visible (the globals and locals are sent again
+  ; each time the program stops)
   ;
-  If *Debugger\StringPending Or GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel]) = #VARIABLE_TAB_String
-    Select *Debugger\Command\Command
-      Case #COMMAND_Globals
-        Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
-      Case #COMMAND_Locals
-        Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
-      Case #COMMAND_ListData, #COMMAND_ArrayData, #COMMAND_MapData
-        Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]
-      Default
-        Gadget = 0
-    EndSelect
-    
-    If Gadget And Gadget = *Debugger\StringSourceGadget And *Debugger\StringName$ <> ""
+  Select *Debugger\Command\Command
+    Case #COMMAND_Globals
+      Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
+    Case #COMMAND_Locals
+      Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
+    Case #COMMAND_ListData, #COMMAND_ArrayData, #COMMAND_MapData
+      Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]
+    Default
+      Gadget = 0
+  EndSelect
+  
+  If Gadget And Gadget = *Debugger\StringSourceGadget And *Debugger\StringName$ <> ""
+    VariableWindow_RestoreSelection(*Debugger)
+    If *Debugger\StringPending Or GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel]) = #VARIABLE_TAB_String
       *Debugger\StringPending = #False
       VariableWindow_ShowString(*Debugger)
     EndIf
