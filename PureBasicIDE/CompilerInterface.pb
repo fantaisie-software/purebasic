@@ -2371,8 +2371,7 @@ Procedure Compiler_CompileRun(SourceFileName$, *Source.SourceFile, CheckSyntax)
     *Source\AppFormat = #AppFormatWeb ; Reset the app format to Web to avoid app creation if we use compile/run after creating an app
     
     CompilerWriteStringValue("APPNAME", *Source\WebAppName$)
-    CompilerWriteStringValue("WINDOWTHEME", *Source\WindowTheme$)
-    CompilerWriteStringValue("GADGETTHEME", *Source\GadgetTheme$)
+    CompilerWriteStringValue("THEME", *Source\Theme$)
     
     If *Source\WebAppIcon$
       CompilerWriteStringValue("ICON", ResolveRelativePath(GetPathPart(*Source\FileName$), *Source\WebAppIcon$))
@@ -2537,8 +2536,7 @@ Procedure Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.Compile
       EndIf
     EndIf
     
-    CompilerWriteStringValue("WINDOWTHEME", *Target\WindowTheme$)
-    CompilerWriteStringValue("GADGETTHEME", *Target\GadgetTheme$)
+    CompilerWriteStringValue("THEME", *Target\Theme$)
     
     CompilerWriteStringValue("APPNAME", AppName$)
     CompilerWriteStringValue("ICON", Icon$)

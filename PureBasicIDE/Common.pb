@@ -603,10 +603,8 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Option_DPIAware
   #GADGET_Option_DPIAwareMode
   CompilerIf #SpiderBasic
-    #GADGET_Option_WindowTheme
-    #GADGET_Option_SelectWindowTheme
-    #GADGET_Option_GadgetTheme
-    #GADGET_Option_SelectGadgetTheme
+    #GADGET_Option_Theme
+    #GADGET_Option_SelectTheme
     #GADGET_Option_WebServerAddress
   CompilerElse
     #GADGET_Option_UseIcon
@@ -2108,8 +2106,7 @@ Structure CompileTarget
   CompilerIf #SpiderBasic
     AppFormat.l
     
-    WindowTheme$
-    GadgetTheme$
+    Theme$ ; One theme for the windows and the gadgets (sbui/themes/<name>.css), the old WindowTheme/GadgetTheme options are converted when loaded
     WebServerAddress$
     
     ; Web

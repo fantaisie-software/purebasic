@@ -1176,8 +1176,8 @@ Procedure LoadProject(Filename$)
                     CompilerIf #SpiderBasic
                       ProjectTargets()\Optimizer    | Xml_Boolean(GetXMLAttribute(*Entry, "optimizejs")) ; backward compatibility (now named "optimizer")
                       ProjectTargets()\WebServerAddress$ = Xml_SingleLine(GetXMLAttribute(*Entry, "webserveraddress"))
-                      ProjectTargets()\WindowTheme$  = Xml_SingleLine(GetXMLAttribute(*Entry, "windowtheme"))
-                      ProjectTargets()\GadgetTheme$  = Xml_SingleLine(GetXMLAttribute(*Entry, "gadgettheme"))
+                      ; With the window and gadget themes of 6.50 and before
+                      ProjectTargets()\Theme$        = ConvertOldSpiderTheme(Xml_SingleLine(GetXMLAttribute(*Entry, "theme")), Xml_SingleLine(GetXMLAttribute(*Entry, "windowtheme")), Xml_SingleLine(GetXMLAttribute(*Entry, "gadgettheme")))
                     CompilerEndIf
                     
                     CompilerIf #SpiderBasic
@@ -1660,8 +1660,7 @@ Procedure SaveProject(ShowErrors)
       
       CompilerIf #SpiderBasic
         SetXMLAttribute(*Options, "webserveraddress", ProjectTargets()\WebServerAddress$)
-        SetXMLAttribute(*Options, "windowtheme"  , ProjectTargets()\WindowTheme$)
-        SetXMLAttribute(*Options, "gadgettheme"  , ProjectTargets()\GadgetTheme$)
+        SetXMLAttribute(*Options, "theme"        , ProjectTargets()\Theme$)
         
         ; Add a new "export" section
         ;

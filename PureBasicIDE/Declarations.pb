@@ -262,6 +262,9 @@ Declare OpenOptionWindow(ForceProjectOptions, *InitialTarget.CompileTarget = 0) 
 Declare OptionWindowEvents(EventID)
 Declare UpdateOptionWindow()
 Declare ProjectTargetImage(*Target.CompileTarget)
+CompilerIf #SpiderBasic
+  Declare.s ConvertOldSpiderTheme(Theme$, OldWindowTheme$, OldGadgetTheme$) ; the WindowTheme/GadgetTheme options of 6.50 as one theme
+CompilerEndIf
 
 CompilerIf #SpiderBasic
   

@@ -850,8 +850,7 @@ Procedure SaveProjectSettings(*Target.CompileTarget, IsCodeFile, IsTempFile, Rep
   
   CompilerIf #SpiderBasic
     
-    AddStringConfigLine("WindowTheme", *Target\WindowTheme$)
-    AddStringConfigLine("GadgetTheme", *Target\GadgetTheme$)
+    AddStringConfigLine("Theme", *Target\Theme$)
     AddStringConfigLine("WebServerAddress", *Target\WebServerAddress$)
     
     ; WebApp
@@ -1302,6 +1301,8 @@ Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the Con
   
   ExecutableFormat$   = ""
   MarkerLines$ = ""
+  OldWindowTheme$ = ""
+  OldGadgetTheme$ = ""
   
   *Source\NbResourceFiles = 0
   
@@ -1347,8 +1348,9 @@ Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the Con
         
         CompilerIf #SpiderBasic
         Case "WEBSERVERADDRESS"     : *Source\WebServerAddress$ = Value$
-        Case "WINDOWTHEME"          : *Source\WindowTheme$ = Value$
-        Case "GADGETTHEME"          : *Source\GadgetTheme$ = Value$
+        Case "THEME"                : *Source\Theme$ = Value$
+        Case "WINDOWTHEME"          : OldWindowTheme$ = Value$ ; 6.50 and before, see below
+        Case "GADGETTHEME"          : OldGadgetTheme$ = Value$
           
         Case "OPTIMIZEJS"           : *Source\Optimizer = 1 ; Backward compatibility with older sources (now named "Optimizer")
         Case "WEBAPPNAME"           : *Source\WebAppName$ = Value$
@@ -1530,6 +1532,10 @@ Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the Con
         
     EndSelect
   Next i
+  
+  CompilerIf #SpiderBasic
+    *Source\Theme$ = ConvertOldSpiderTheme(*Source\Theme$, OldWindowTheme$, OldGadgetTheme$)
+  CompilerEndIf
   
   ; The options are read from bottom to top, so reverse this list so it
   ; looks right in the IDE again

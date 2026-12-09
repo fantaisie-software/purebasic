@@ -86,11 +86,8 @@
               <checkbox id="#GADGET_Option_DPIAware"      lang="Compiler:DPIAware"     colspan="2" />
               <checkbox id="#GADGET_Option_Optimizer"     lang="Compiler:Optimizer"    colspan="2" invisible="yes" />
               
-              <text id="#GADGET_Option_WindowTheme"        lang="Compiler:WindowTheme" text=": "/>
-              <combobox id="#GADGET_Option_SelectWindowTheme" width="50" />
-                
-              <text id="#GADGET_Option_GadgetTheme"        lang="Compiler:GadgetTheme" text=": "/>
-              <combobox id="#GADGET_Option_SelectGadgetTheme" width="50" />
+              <text id="#GADGET_Option_Theme"        lang="Compiler:Theme" text=": "/>
+              <combobox id="#GADGET_Option_SelectTheme" width="50" />
               
             <compilerelse/>
               <checkbox id="#GADGET_Option_UseIcon" lang="Compiler:UseIcon" text=": " />

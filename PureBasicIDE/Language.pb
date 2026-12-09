@@ -1327,8 +1327,7 @@ DataSection
   Data$ "Optimizer",      "Optimize generated code"
   
   CompilerIf #SpiderBasic
-    Data$ "WindowTheme",     "Theme for windows"
-    Data$ "GadgetTheme",     "Theme for gadgets"
+    Data$ "Theme",           "Theme"
     Data$ "WebServerAddress",   "Web server address"
     Data$ "ExportHtmlMissingError", "A valid HTML output filename has to be specified in 'Compiler Options/Export'"
     Data$ "ExportSuccess",   "Export successful (%target%)."
