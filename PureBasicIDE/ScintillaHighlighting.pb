@@ -1491,6 +1491,98 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     FreeMemory(*NewLine)
   EndProcedure
   
+  ; Removes the spaces and tabs at the end of every line (the 'Remove trailing whitespace' option on save).
+  ; The whitespace before the caret (and the anchor) is kept: it is typically the indentation that was just
+  ; added on a new line, or a space just typed, and removing it would move the caret.
+  ; Returns #True if the source was changed.
+  ;
+  Procedure RemoveTrailingWhitespace()
+    Protected LineCount, Line, LineStart, LineEnd, TrimStart, Character, Current, Anchor, Changed
+    
+    LineCount = SendEditorMessage(#SCI_GETLINECOUNT, 0, 0)
+    Current   = SendEditorMessage(#SCI_GETCURRENTPOS, 0, 0)
+    Anchor    = SendEditorMessage(#SCI_GETANCHOR, 0, 0)
+    
+    ; Work backwards so later deletions do not invalidate earlier positions (nor the caret position)
+    For Line = LineCount - 1 To 0 Step -1
+      LineStart = SendEditorMessage(#SCI_POSITIONFROMLINE, Line, 0)
+      LineEnd   = SendEditorMessage(#SCI_GETLINEENDPOSITION, Line, 0)
+      TrimStart = LineEnd
+      
+      While TrimStart > LineStart
+        Character = SendEditorMessage(#SCI_GETCHARAT, TrimStart - 1, 0)
+        If Character = ' ' Or Character = 9
+          TrimStart - 1
+        Else
+          Break
+        EndIf
+      Wend
+      
+      If Current > TrimStart And Current <= LineEnd
+        TrimStart = Current
+      EndIf
+      If Anchor > TrimStart And Anchor <= LineEnd
+        TrimStart = Anchor
+      EndIf
+      
+      If TrimStart < LineEnd
+        SendEditorMessage(#SCI_DELETERANGE, TrimStart, LineEnd - TrimStart)
+        Changed = #True
+      EndIf
+    Next Line
+    
+    ProcedureReturn Changed
+  EndProcedure
+  
+  ; Removes the newlines at the end of the source, then adds a single one if the source is not empty
+  ; (the 'Normalize end of source file' option on save). Returns #True if the source was changed.
+  ;
+  Procedure NormalizeSourceFileEnd()
+    Protected SourceLength, TrimStart, Character, *NewLine
+    
+    SourceLength = SendEditorMessage(#SCI_GETLENGTH, 0, 0)
+    TrimStart    = SourceLength
+    
+    While TrimStart > 0
+      Character = SendEditorMessage(#SCI_GETCHARAT, TrimStart - 1, 0)
+      If Character = 10 Or Character = 13
+        TrimStart - 1
+      Else
+        Break
+      EndIf
+    Wend
+    
+    ; Already a single newline at the end: nothing to do
+    If TrimStart > 0 And SourceLength - TrimStart = #NewLineLength
+      CompilerIf #NewLineLength = 1
+        If SendEditorMessage(#SCI_GETCHARAT, TrimStart, 0) = 10
+          ProcedureReturn #False
+        EndIf
+      CompilerElse
+        If SendEditorMessage(#SCI_GETCHARAT, TrimStart, 0) = 13 And SendEditorMessage(#SCI_GETCHARAT, TrimStart + 1, 0) = 10
+          ProcedureReturn #False
+        EndIf
+      CompilerEndIf
+    EndIf
+    
+    If TrimStart = SourceLength And TrimStart = 0
+      ProcedureReturn #False ; empty source
+    EndIf
+    
+    If TrimStart < SourceLength
+      SendEditorMessage(#SCI_DELETERANGE, TrimStart, SourceLength - TrimStart)
+    EndIf
+    
+    If TrimStart > 0
+      ; The save pipeline converts this native newline back to the source's selected format
+      *NewLine = Ascii(#NewLine)
+      SendEditorMessage(#SCI_APPENDTEXT, #NewLineLength, *NewLine)
+      FreeMemory(*NewLine)
+    EndIf
+    
+    ProcedureReturn #True
+  EndProcedure
+  
   Procedure BuildIndentVT()
     Protected i, old, new
     
@@ -2222,7 +2314,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   Procedure UpdateIndent(FirstLine, LastLine)
     Protected line, Line$, Prefix$, InsideStructure, BalanceAfter, BalanceBefore, CommentAnchor$
     Protected *Cursor.Character, *LineStart.Character, FullLine$, Balance, PrefixLength, Cut
-    Protected Previous$, ContinuedPrefix$
+    Protected Previous$, ContinuedPrefix$, Modified
     
     If *ActiveSource\IsCode = 0
       ProcedureReturn
@@ -2322,14 +2414,20 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
       If *LineStart\c = 0
         
         ; Apply the line change (whitespace only line)
-        SetLine(Line, Prefix$)
+        If Line$ <> Prefix$
+          SetLine(Line, Prefix$)
+          Modified = #True
+        EndIf
         CommentAnchor$ = ""
         
       Else
         
         ; Apply the line change and adjust comment position (if needed)
         CommentAnchor$ = AlignLineComments(Prefix$ + PeekS(*LineStart), CommentAnchor$)
-        SetLine(Line, CommentAnchor$)
+        If Line$ <> CommentAnchor$
+          SetLine(Line, CommentAnchor$)
+          Modified = #True
+        EndIf
         
       EndIf
       
@@ -2353,7 +2451,10 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
           
           ; update line and adjust comment position if needed
           CommentAnchor$ = AlignLineComments(ContinuedPrefix$ + PeekS(*Cursor), CommentAnchor$)
-          SetLine(Line, CommentAnchor$)
+          If Line$ <> CommentAnchor$
+            SetLine(Line, CommentAnchor$)
+            Modified = #True
+          EndIf
           Previous$ + Chr(10) + ContinuedPrefix$ + PeekS(*Cursor)
         Until Line = LastLine Or IsContinuedLineStart(Line$) = 0
         
@@ -2362,6 +2463,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
       ; on to next line
       Line + 1
     Wend
+    
+    ProcedureReturn Modified
     
   EndProcedure
   

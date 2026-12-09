@@ -5,6 +5,74 @@
 ; --------------------------------------------------------------------------------------------
 
 
+; Current width of the tools panel (same formula as ToolsPanel_Hide)
+;
+Procedure GetToolsPanelWidth()
+  If ToolsPanelSide = 0
+    ProcedureReturn GadgetWidth(#GADGET_ToolsSplitter) - GetGadgetState(#GADGET_ToolsSplitter)
+  Else
+    ProcedureReturn GetGadgetState(#GADGET_ToolsSplitter)
+  EndIf
+EndProcedure
+
+; Set the width of the tools panel (same formula as ToolsPanel_Show)
+; Returns #True if the splitter moved: the current tool and the source container are then resized
+; by the splitter event (or here on OS X, where SetGadgetState() sends no splitter event)
+;
+Procedure SetToolsPanelWidth(Width)
+  Protected OldState = GetGadgetState(#GADGET_ToolsSplitter)
+  
+  If ToolsPanelSide = 0
+    SetGadgetState(#GADGET_ToolsSplitter, GadgetWidth(#GADGET_ToolsSplitter) - Width)
+  Else
+    SetGadgetState(#GADGET_ToolsSplitter, Width)
+  EndIf
+  
+  If GetGadgetState(#GADGET_ToolsSplitter) = OldState
+    ProcedureReturn #False ; no change (same width, or clamped by the splitter)
+  EndIf
+  
+  CompilerIf #CompileMac
+    If ToolsPanelVisible And CurrentTool
+      CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))
+    EndIf
+    If ErrorLogVisible = 0
+      UpdateSourceContainer()
+    EndIf
+  CompilerEndIf
+  
+  ProcedureReturn #True
+EndProcedure
+
+; Store the current panel width in the displayed tool (call BEFORE CurrentTool changes)
+;
+Procedure RememberToolWidth()
+  Protected *Tool.ToolsPanelEntry = CurrentTool
+  Protected Width
+  If *Tool And ToolsPanelWidthsReady And ToolsPanelMode And ToolsPanelVisible
+    Width = GetToolsPanelWidth()
+    If Width >= #ToolsPanel_MinStoredWidth
+      *Tool\PanelWidth = Width
+    EndIf
+  EndIf
+EndProcedure
+
+; Apply the stored width of the displayed tool (CurrentTool).
+; No stored width: use the panel width from the preferences (ToolsPanelWidth).
+; Returns #True if the panel width changed (see SetToolsPanelWidth()): the tool is then already resized.
+;
+Procedure ApplyToolWidth()
+  Protected *Tool.ToolsPanelEntry = CurrentTool
+  If *Tool And ToolsPanelWidthsReady And ToolsPanelMode And ToolsPanelVisible
+    If *Tool\PanelWidth > 0
+      ProcedureReturn SetToolsPanelWidth(*Tool\PanelWidth)
+    Else
+      ProcedureReturn SetToolsPanelWidth(ToolsPanelWidth)
+    EndIf
+  EndIf
+  ProcedureReturn #False
+EndProcedure
+
 ; PanelOnly: only select the tool if it is in the tools panel (no separate window, and an auto-hidden panel stays hidden)
 ;
 Procedure ActivateTool(Name$, PanelOnly = #False)
@@ -21,9 +89,12 @@ Procedure ActivateTool(Name$, PanelOnly = #False)
       If *PanelToolData\ToolID$ = Name$
         ; Only switch if it's not already the displayed tool, as the resize can force a full redraw of the tool
         If CurrentTool <> UsedPanelTools() Or GetGadgetState(#GADGET_ToolsPanel) <> ListIndex(UsedPanelTools())
+          RememberToolWidth() ; width of the tool we leave (CurrentTool is still the old one)
           SetGadgetState(#GADGET_ToolsPanel, ListIndex(UsedPanelTools()))
           CurrentTool = UsedPanelTools()
-          CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))
+          If ApplyToolWidth() = #False ; else the tool is resized by the splitter event
+            CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))
+          EndIf
         EndIf
         Opened = 1
         Break
@@ -314,6 +385,7 @@ Procedure ToolsPanel_Create(IsUpdate)
       CloseGadgetList()
     EndIf
     HideGadget(#GADGET_ToolsPanel, 1)
+    CurrentTool = 0 ; no tool is displayed anymore
     
   EndIf
   
@@ -326,6 +398,8 @@ Procedure ToolsPanel_Update()
   ; because you can also change the order of items in the ToolsPanel completely,
   ; we destroy the whole ToolsPanel and recreate it.
   ;
+  RememberToolWidth() ; keep the width of the tool shown before the update
+  
   ForEach UsedPanelTools()
     *ToolData.ToolsPanelEntry = UsedPanelTools()
     If *ToolData\NeedDestroyFunction
@@ -407,6 +481,8 @@ Procedure ToolsPanel_Update()
     FreeGadget(DummyGadget)
   EndIf
   
+  ApplyToolWidth() ; CurrentTool is the first tool of the new list: its own width, else the preferences one
+  
   If ToolsPanelVisible = 0
     HideGadget(#GADGET_ToolsPanelFake, 0)
   EndIf
@@ -448,15 +524,14 @@ Procedure ToolsPanel_CheckAutoHide()
 
       If ToolsPanelSide = 0 ; right side
         Offset = EditorWindowWidth - MouseX
-        ToolsPanelWidth = GadgetWidth(#GADGET_ToolsSplitter) - GetGadgetState(#GADGET_ToolsSplitter)
       Else
         Offset = MouseX
-        ToolsPanelWidth = GetGadgetState(#GADGET_ToolsSplitter)
       EndIf
+      PanelWidth = GetToolsPanelWidth() ; not ToolsPanelWidth, which keeps the preferences width
       
-      ;Debug "Width: " + Str(ToolsPanelWidth) + ", X: "+Str(Offset)
+      ;Debug "Width: " + Str(PanelWidth) + ", X: "+Str(Offset)
       
-      If ToolsPanelVisible And Offset > ToolsPanelWidth + 40
+      If ToolsPanelVisible And Offset > PanelWidth + 40
         If ToolsPanelHideTime = 0 ; first time the panel was left
           ToolsPanelHideTime.q = ElapsedMilliseconds() + ToolsPanelHideDelay
         ElseIf ToolsPanelHideTime < ElapsedMilliseconds() ; the hide timeout has passed
@@ -491,6 +566,7 @@ Procedure ToolsPanel_Hide()
   CompilerEndIf
   
   If ToolsPanelVisible ; no check for ToolsPanelMode here, as we call this to hide the panel when ToolsPanelMode = 0
+    RememberToolWidth()
     If ErrorLogVisible
       State = GetGadgetState(#GADGET_LogSplitter) ; somehow the reparenting makes the slider jump in the second splitter on linux, so only reset it after ResizeWindow()
     EndIf
@@ -553,6 +629,7 @@ Procedure ToolsPanel_Show()
     Else
       SetGadgetState(#GADGET_ToolsSplitter, ToolsPanelWidth_Hidden)
     EndIf
+    ApplyToolWidth() ; width of the displayed tool, if it has one
     
     If ErrorLogVisible
       SetGadgetState(#GADGET_LogSplitter, State)

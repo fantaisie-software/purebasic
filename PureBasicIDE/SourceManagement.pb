@@ -2017,7 +2017,7 @@ EndProcedure
 
 
 Procedure SaveSourceFile(FileName$)
-  Protected Saved, FileLength, *Buffer, OldFileName$, OldIsCode, Result
+  Protected Saved, FileLength, *Buffer, OldFileName$, OldIsCode, Result, Changed
   
   If *ActiveSource = *ProjectInfo
     ProcedureReturn 0
@@ -2040,6 +2040,31 @@ Procedure SaveSourceFile(FileName$)
   ChangeStatus(Language("FileStuff","StatusSaving"), -1)
   
   Saved = #False
+  
+  ; Optional changes on save (Preferences ▸ Editor ▸ On Save), in one undo action. They apply only:
+  ; - to code files, as the source is currently scanned: a Save As to another file type is only
+  ;   rescanned after the save (UpdateIsCodeStatus()), so the parser data for the new type isn't there yet
+  ; - to modified sources, so an autosave doesn't process an unchanged source again
+  If *ActiveSource\IsCode And GetSourceModified() And (FormatIndentationOnSave Or RemoveTrailingWhitespaceOnSave Or NormalizeSourceFileEndOnSave)
+    SendEditorMessage(#SCI_BEGINUNDOACTION, 0, 0)
+    If FormatIndentationOnSave
+      ; Autosave can save a source that isn't displayed: only refresh the tool panels for the displayed one
+      If FormatSourceIndentation(Bool(*ActiveSource\EditorGadget = VisibleScintillaGadget))
+        Changed = #True
+      EndIf
+    EndIf
+    If RemoveTrailingWhitespaceOnSave
+      If RemoveTrailingWhitespace()
+        Changed = #True
+      EndIf
+    EndIf
+    If NormalizeSourceFileEndOnSave
+      If NormalizeSourceFileEnd()
+        Changed = #True
+      EndIf
+    EndIf
+    SendEditorMessage(#SCI_ENDUNDOACTION, 0, 0)
+  EndIf
   
   ; The content is prepared first: if this fails, the file on disk is not touched at all
   FileLength = GetSourceLength()
@@ -2105,6 +2130,9 @@ Procedure SaveSourceFile(FileName$)
     AddTools_Execute(#TRIGGER_SourceSave, *ActiveSource)
     
   Else
+    If Changed
+      SendEditorMessage(#SCI_UNDO, 0, 0) ; the file wasn't written: don't leave the on-save changes in the source
+    EndIf
     MessageRequester(#ProductName$, Language("FileStuff","SaveError")+#NewLine+FileName$, #FLAG_Error)
     ChangeStatus(Language("FileStuff","SaveError"), 3000)
     Result = 0

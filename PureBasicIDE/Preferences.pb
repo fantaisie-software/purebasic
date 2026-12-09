@@ -202,6 +202,9 @@ Procedure LoadPreferences()
   AlwaysHideLog               = ReadPreferenceLong  ("AlwaysHideLog"     , 0)
   ShowCompilerProgress        = ReadPreferenceLong  ("ShowCompilerProgress", 0)
   MonitorFileChanges          = ReadPreferenceLong  ("MonitorFileChanges", 1)
+  RemoveTrailingWhitespaceOnSave = ReadPreferenceLong("RemoveTrailingWhitespaceOnSave", 0)
+  NormalizeSourceFileEndOnSave = ReadPreferenceLong("NormalizeSourceFileEndOnSave", 0)
+  FormatIndentationOnSave     = ReadPreferenceLong("FormatIndentationOnSave", 0)
   
   UpdateCheckInterval         = ReadPreferenceLong  ("UpdateCheckInterval", #UPDATE_Interval_Weekly)
   UpdateCheckVersions         = ReadPreferenceLong  ("UpdateCheckVersions", #UPDATE_Version_Final)
@@ -734,6 +737,9 @@ Procedure LoadPreferences()
   ;- - ToolsPanel
   PreferenceGroup("ToolsPanel")
   ToolsPanelWidth            = ReadPreferenceLong("Width", 220)
+  If ToolsPanelWidth < #ToolsPanel_MinStoredWidth
+    ToolsPanelWidth = 220 ; a too small stored width is not valid
+  EndIf
   ToolsPanelSide             = ReadPreferenceLong("Side", 0) ; Side: 0 = Right, 1 = Left
   ToolsPanelUseFont          = ReadPreferenceLong("UseFont", 0)
   ToolsPanelUseColors        = ReadPreferenceLong("UseColors", 1)
@@ -824,6 +830,12 @@ Procedure LoadPreferences()
     AvailablePanelTools()\ToolWindowWidth  = ReadPreferenceLong(AvailablePanelTools()\ToolName$+"_Width", 250)
     AvailablePanelTools()\ToolWindowHeight = ReadPreferenceLong(AvailablePanelTools()\ToolName$+"_Height", 460)
     AvailablePanelTools()\IsToolStayOnTop  = ReadPreferenceLong(AvailablePanelTools()\ToolName$+"_Top", 0)
+    PanelWidth = ReadPreferenceLong(AvailablePanelTools()\ToolName$+"_PanelWidth", 0) ; 0 = not set
+    If PanelWidth >= #ToolsPanel_MinStoredWidth
+      AvailablePanelTools()\PanelWidth = PanelWidth
+    Else
+      AvailablePanelTools()\PanelWidth = 0 ; no valid width: use the ToolsPanel/Width one
+    EndIf
   Next AvailablePanelTools()
   
   If ListSize(UsedPanelTools()) = 0
@@ -1204,6 +1216,9 @@ Procedure SavePreferences()
     WritePreferenceLong  ("AlwaysHideLog",        AlwaysHideLog)
     WritePreferenceLong  ("ShowCompilerProgress", ShowCompilerProgress)
     WritePreferenceLong  ("MonitorFileChanges",   MonitorFileChanges)
+    WritePreferenceLong  ("RemoveTrailingWhitespaceOnSave", RemoveTrailingWhitespaceOnSave)
+    WritePreferenceLong  ("NormalizeSourceFileEndOnSave", NormalizeSourceFileEndOnSave)
+    WritePreferenceLong  ("FormatIndentationOnSave", FormatIndentationOnSave)
     
     WritePreferenceLong  ("UpdateCheckInterval",  UpdateCheckInterval)
     WritePreferenceLong  ("UpdateCheckVersions",  UpdateCheckVersions)
@@ -1519,6 +1534,7 @@ Procedure SavePreferences()
       WritePreferenceLong(AvailablePanelTools()\ToolName$+"_Width", AvailablePanelTools()\ToolWindowWidth)
       WritePreferenceLong(AvailablePanelTools()\ToolName$+"_Height", AvailablePanelTools()\ToolWindowHeight)
       WritePreferenceLong(AvailablePanelTools()\ToolName$+"_Top", AvailablePanelTools()\IsToolStayOnTop)
+      WritePreferenceLong(AvailablePanelTools()\ToolName$+"_PanelWidth", AvailablePanelTools()\PanelWidth) ; 0 = not set
     Next AvailablePanelTools()
     
     ; save all available tools preferences
@@ -1962,6 +1978,9 @@ Procedure IsPreferenceChanged()
   If DisplayErrorWindow        <> GetGadgetState(#GADGET_Preferences_DisplayErrorWindow): ProcedureReturn 1: EndIf
   If ProfilerRunAtStart        <> GetGadgetState(#GADGET_Preferences_ProfilerStartup): ProcedureReturn 1: EndIf
   If MonitorFileChanges        <> GetGadgetState(#GADGET_Preferences_MonitorFileChanges): ProcedureReturn 1: EndIf
+  If RemoveTrailingWhitespaceOnSave <> GetGadgetState(#GADGET_Preferences_RemoveTrailingWhitespace): ProcedureReturn 1: EndIf
+  If NormalizeSourceFileEndOnSave <> GetGadgetState(#GADGET_Preferences_NormalizeSourceFileEnd): ProcedureReturn 1: EndIf
+  If FormatIndentationOnSave <> GetGadgetState(#GADGET_Preferences_FormatIndentation): ProcedureReturn 1: EndIf
   If FormVariable              <> GetGadgetState(#GADGET_Preferences_FormVariable): ProcedureReturn 1: EndIf
   If FormVariableCaption       <> GetGadgetState(#GADGET_Preferences_FormVariableCaption): ProcedureReturn 1: EndIf
   If FormGrid                  <> GetGadgetState(#GADGET_Preferences_FormGrid): ProcedureReturn 1: EndIf
@@ -2355,6 +2374,9 @@ Procedure ApplyPreferences()
   DisplayErrorWindow        = GetGadgetState(#GADGET_Preferences_DisplayErrorWindow)
   ProfilerRunAtStart        = GetGadgetState(#GADGET_Preferences_ProfilerStartup)
   MonitorFileChanges        = GetGadgetState(#GADGET_Preferences_MonitorFileChanges)
+  RemoveTrailingWhitespaceOnSave = GetGadgetState(#GADGET_Preferences_RemoveTrailingWhitespace)
+  NormalizeSourceFileEndOnSave = GetGadgetState(#GADGET_Preferences_NormalizeSourceFileEnd)
+  FormatIndentationOnSave = GetGadgetState(#GADGET_Preferences_FormatIndentation)
   FormVariable              = GetGadgetState(#GADGET_Preferences_FormVariable)
   FormVariableCaption       = GetGadgetState(#GADGET_Preferences_FormVariableCaption)
   FormGrid                  = GetGadgetState(#GADGET_Preferences_FormGrid)
@@ -3029,6 +3051,9 @@ Procedure OpenPreferencesWindow()
   ;- Editor
   ;
   SetGadgetState(#GADGET_Preferences_MonitorFileChanges, MonitorFileChanges)
+  SetGadgetState(#GADGET_Preferences_RemoveTrailingWhitespace, RemoveTrailingWhitespaceOnSave)
+  SetGadgetState(#GADGET_Preferences_NormalizeSourceFileEnd, NormalizeSourceFileEndOnSave)
+  SetGadgetState(#GADGET_Preferences_FormatIndentation, FormatIndentationOnSave)
   SetGadgetState(#GADGET_Preferences_SaveProjectSettings, SaveProjectSettings)
   SetGadgetState(#GADGET_Preferences_AutoSave, AutoSave)
   SetGadgetState(#GADGET_Preferences_AutoSaveAll, AutoSaveAll)

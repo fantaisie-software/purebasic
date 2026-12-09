@@ -2275,9 +2275,12 @@ Procedure MainWindowEvents(EventID)
         
       Case #GADGET_ToolsPanel ; set new current ToolsPanel tool and resize it
         If ToolsPanelMode And GetGadgetState(#GADGET_ToolsPanel) >= 0
+          RememberToolWidth() ; width of the tool we leave (CurrentTool is still the old one)
           SelectElement(UsedPanelTools(), GetGadgetState(#GADGET_ToolsPanel))
           CurrentTool = UsedPanelTools()
-          CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))
+          If ApplyToolWidth() = #False ; else the tool is resized by the splitter event
+            CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))
+          EndIf
         EndIf
         
       Case #GADGET_ErrorLog
