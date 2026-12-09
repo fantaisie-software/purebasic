@@ -406,37 +406,45 @@ Procedure ScrollEditorGadgetToEnd(Gadget)
     
 EndProcedure
 
-; memorize the position and size of a debugger window while it is in the normal state (not maximized or minimized)
+; memorize the position and size of a window while it is in the normal state (not maximized or minimized)
 ; the windows only memorize these when closed in the normal state, so without this a window moved to another
 ; screen and then closed while maximized would open maximized on the old screen
 ;
-Procedure Debugger_MemorizeWindowRect(WindowIndex, Window)
+Procedure Debugger_MemorizeRect(*Rect.DebuggerWindowRect, Window)
   If DebuggerMemorizeWindows And IsWindowMaximized(Window) = 0 And IsWindowMinimized(Window) = 0
-    With DebuggerWindowRect(WindowIndex)
-      \X      = WindowX(Window)
-      \Y      = WindowY(Window)
-      \Width  = WindowWidth(Window)
-      \Height = WindowHeight(Window)
-    EndWith
+    *Rect\X      = WindowX(Window)
+    *Rect\Y      = WindowY(Window)
+    *Rect\Width  = WindowWidth(Window)
+    *Rect\Height = WindowHeight(Window)
   EndIf
 EndProcedure
 
-; read/write the rect of a debugger window from/to the opened preferences, as <Key$>X, <Key$>Y, <Key$>Width and <Key$>Height
+; read/write a window rect from/to the opened preferences, as <Key$>X, <Key$>Y, <Key$>Width and <Key$>Height
 ;
+Procedure Debugger_ReadRect(*Rect.DebuggerWindowRect, Key$, X, Y, Width, Height)
+  *Rect\X      = ReadPreferenceLong(Key$ + "X", X)
+  *Rect\Y      = ReadPreferenceLong(Key$ + "Y", Y)
+  *Rect\Width  = ReadPreferenceLong(Key$ + "Width", Width)
+  *Rect\Height = ReadPreferenceLong(Key$ + "Height", Height)
+EndProcedure
+
+Procedure Debugger_WriteRect(*Rect.DebuggerWindowRect, Key$)
+  WritePreferenceLong(Key$ + "X",      *Rect\X)
+  WritePreferenceLong(Key$ + "Y",      *Rect\Y)
+  WritePreferenceLong(Key$ + "Width",  *Rect\Width)
+  WritePreferenceLong(Key$ + "Height", *Rect\Height)
+EndProcedure
+
+; the same for the #DEBUGGER_WINDOW_ windows, by index in DebuggerWindowRect()
+;
+Procedure Debugger_MemorizeWindowRect(WindowIndex, Window)
+  Debugger_MemorizeRect(@DebuggerWindowRect(WindowIndex), Window)
+EndProcedure
+
 Procedure Debugger_ReadWindowRect(WindowIndex, Key$, X, Y, Width, Height)
-  With DebuggerWindowRect(WindowIndex)
-    \X      = ReadPreferenceLong(Key$ + "X", X)
-    \Y      = ReadPreferenceLong(Key$ + "Y", Y)
-    \Width  = ReadPreferenceLong(Key$ + "Width", Width)
-    \Height = ReadPreferenceLong(Key$ + "Height", Height)
-  EndWith
+  Debugger_ReadRect(@DebuggerWindowRect(WindowIndex), Key$, X, Y, Width, Height)
 EndProcedure
 
 Procedure Debugger_WriteWindowRect(WindowIndex, Key$)
-  With DebuggerWindowRect(WindowIndex)
-    WritePreferenceLong(Key$ + "X",      \X)
-    WritePreferenceLong(Key$ + "Y",      \Y)
-    WritePreferenceLong(Key$ + "Width",  \Width)
-    WritePreferenceLong(Key$ + "Height", \Height)
-  EndWith
+  Debugger_WriteRect(@DebuggerWindowRect(WindowIndex), Key$)
 EndProcedure

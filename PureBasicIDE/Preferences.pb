@@ -113,10 +113,7 @@ Procedure LoadDebuggerWindowPositions()
   LibraryViewerMaximize      = ReadPreferenceLong("LibraryViewerMaximize", 0)
   
   IsMiniDebugger             = ReadPreferenceLong("IsMiniDebugger", 0)
-  DebuggerMainWindowX        = ReadPreferenceLong("DebuggerMainWindowX", 80)
-  DebuggerMainWindowY        = ReadPreferenceLong("DebuggerMainWindowY", 80)
-  DebuggerMainWindowWidth    = ReadPreferenceLong("DebuggerMainWindowWidth", 600)
-  DebuggerMainWindowHeight   = ReadPreferenceLong("DebuggerMainWindowHeight", 500)
+  Debugger_ReadRect(@DebuggerMainWindowRect, "DebuggerMainWindow", 80, 80, 600, 500)
   
   Debugger_ReadWindowRect(#DEBUGGER_WINDOW_Profiler, "Profiler", 50, 50, 600, 400)
   ProfilerSplitter           = ReadPreferenceLong("ProfilerSplitter", 340)
@@ -1746,10 +1743,7 @@ Procedure SavePreferences()
     WritePreferenceLong("LibraryViewerMaximize",  LibraryViewerMaximize)
     
     WritePreferenceLong("IsMiniDebugger",        IsMiniDebugger)
-    WritePreferenceLong("DebuggerMainWindowX",   DebuggerMainWindowX)
-    WritePreferenceLong("DebuggerMainWindowY",   DebuggerMainWindowY)
-    WritePreferenceLong("DebuggerMainWindowWidth",  DebuggerMainWindowWidth)
-    WritePreferenceLong("DebuggerMainWindowHeight", DebuggerMainWindowHeight)
+    Debugger_WriteRect(@DebuggerMainWindowRect, "DebuggerMainWindow")
     
     WritePreferenceLong("AutoOpenDebugOutput",    AutoOpenDebugOutput)
     WritePreferenceLong("AutoOpenAsmWindow",      AutoOpenAsmWindow)

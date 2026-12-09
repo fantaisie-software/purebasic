@@ -284,10 +284,7 @@ Procedure Standalone_LoadPreferences()
   LibraryViewerMaximize      = ReadPreferenceLong("LibraryViewerMaximize", 0)
   
   IsMiniDebugger             = ReadPreferenceLong("IsMiniDebugger", 0)
-  DebuggerMainWindowX        = ReadPreferenceLong("DebuggerMainWindowX", 80)
-  DebuggerMainWindowY        = ReadPreferenceLong("DebuggerMainWindowY", 80)
-  DebuggerMainWindowWidth    = ReadPreferenceLong("DebuggerMainWindowWidth", 600)
-  DebuggerMainWindowHeight   = ReadPreferenceLong("DebuggerMainWindowHeight", 500)
+  Debugger_ReadRect(@DebuggerMainWindowRect, "DebuggerMainWindow", 80, 80, 600, 500)
   
   AutoOpenDebugOutput        = ReadPreferenceLong("AutoOpenDebugOutput", 0)
   AutoOpenAsmWindow          = ReadPreferenceLong("AutoOpenAsmWindow", 0)
@@ -383,10 +380,7 @@ Procedure Standalone_SavePreferences()
     If DebuggerMemorizeWindows ; only modify this value when the memorize option is on
       WritePreferenceLong("IsMiniDebugger", IsMiniDebugger)
     EndIf
-    WritePreferenceLong("DebuggerMainWindowX",   DebuggerMainWindowX)
-    WritePreferenceLong("DebuggerMainWindowY",   DebuggerMainWindowY)
-    WritePreferenceLong("DebuggerMainWindowWidth",  DebuggerMainWindowWidth)
-    WritePreferenceLong("DebuggerMainWindowHeight", DebuggerMainWindowHeight)
+    Debugger_WriteRect(@DebuggerMainWindowRect, "DebuggerMainWindow")
     
     WritePreferenceLong("AutoOpenDebugOutput",    AutoOpenDebugOutput)
     WritePreferenceLong("AutoOpenAsmWindow",      AutoOpenAsmWindow)

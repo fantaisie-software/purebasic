@@ -916,7 +916,6 @@ Global DebuggerTimeout
 Global DebuggerMainWindow ; windowid of the main debugger window (if any. the ide has none)
 
 ; the main window prefs are loaded/saved by the IDE too, so they do not get lost
-Global DebuggerMainWindowX, DebuggerMainWindowY, DebuggerMainWindowWidth, DebuggerMainWindowHeight
 Global IsDebuggerMaximized, IsMiniDebugger
 
 ; position and size of the debugger windows in the normal state (not maximized or minimized),
@@ -931,6 +930,9 @@ Structure DebuggerWindowRect
 EndStructure
 
 Global Dim DebuggerWindowRect.DebuggerWindowRect(#DEBUGGER_WINDOW_LAST-1)
+
+; main window of the standalone debugger (not a #DEBUGGER_WINDOW_ window)
+Global DebuggerMainWindowRect.DebuggerWindowRect
 
 ; the 4 values of a window rect, as parameters for OpenWindow()/ResizeWindow()
 Macro DEBUGGER_WINDOW_RECT(WindowIndex)

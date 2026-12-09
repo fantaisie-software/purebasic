@@ -374,6 +374,11 @@ Procedure ProcessEvent(EventID)
   
   If EventWindow() = #WINDOW_Main
     
+    ; memorize the normal-state rect, so a window closed maximized reopens on the right screen
+    If EventID = #PB_Event_MoveWindow Or EventID = #PB_Event_SizeWindow
+      Debugger_MemorizeRect(@DebuggerMainWindowRect, #WINDOW_Main)
+    EndIf
+    
     If EventID = #PB_Event_CloseWindow
       If *DebuggerData\IsPurifier
         PurifierSettings$ =  GetPurifierOptions(*DebuggerData)
@@ -651,12 +656,7 @@ EndIf
 
 If DebuggerMemorizeWindows And IsWindowMinimized(#WINDOW_Main) = 0
   IsDebuggerMaximized = IsWindowMaximized(#WINDOW_Main)
-  If IsDebuggerMaximized = 0
-    DebuggerMainWindowX = WindowX(#WINDOW_Main)
-    DebuggerMainWindowY = WindowY(#WINDOW_Main)
-    DebuggerMainWindowWidth = WindowWidth(#WINDOW_Main)
-    DebuggerMainWindowHeight = WindowHeight(#WINDOW_Main)
-  EndIf
+  Debugger_MemorizeRect(@DebuggerMainWindowRect, #WINDOW_Main)
 EndIf
 
 Standalone_SavePreferences()
