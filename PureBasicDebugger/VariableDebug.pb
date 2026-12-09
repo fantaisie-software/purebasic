@@ -295,14 +295,146 @@ Procedure.s VariableListElement(*Debugger.DebuggerData, Gadget, index)
   
 EndProcedure
 
+; 'View String' tab
+;
+Enumeration
+  #STRINGSTATUS_OK
+  #STRINGSTATUS_Truncated ; reached the debugger's size limit
+  #STRINGSTATUS_Missing   ; no longer in its list after an update
+EndEnumeration
+
+; Most characters the debugger sends for one string (DBG_MaxStringSize in the debugger library is
+; 512000 bytes). A string can also be cut shorter when the answer buffer is almost full, which the
+; IDE can't detect.
+;
+#DEBUGGER_MaxStringLength = 512000 / 2
+
+Procedure VariableWindow_IsStringItem(*items.VariableGadget_ItemList, index)
+  ; The Kind tells a string array, list or map apart from a string variable
+  ;
+  If *items\item[index]\Kind = 0 And IS_POINTER(*items\item[index]\Type) = 0
+    If IS_STRING(*items\item[index]\Type) Or IS_FIXEDSTRING(*items\item[index]\Type)
+      ProcedureReturn #True
+    EndIf
+  EndIf
+  ProcedureReturn #False
+EndProcedure
+
+Procedure VariableWindow_SetStringLabel(*Debugger.DebuggerData)
+  Protected Text$ = Language("Debugger","Name") + " :"
+  
+  If *Debugger\StringName$ <> ""
+    Text$ + " " + *Debugger\StringName$
+    If *Debugger\StringStatus = #STRINGSTATUS_Truncated
+      Text$ + "   " + LanguagePattern("Debugger", "StringTruncated", "%length%", Str(#DEBUGGER_MaxStringLength))
+    ElseIf *Debugger\StringStatus = #STRINGSTATUS_Missing
+      Text$ + "   " + Language("Debugger","StringMissing")
+    EndIf
+  EndIf
+  
+  SetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_StringName], Text$)
+EndProcedure
+
+Procedure VariableWindow_SetStringContent(*Debugger.DebuggerData, Text$)
+  Protected Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_StringContent]
+  Protected *UTF8 = UTF8(Text$) ; the gadget uses the UTF-8 code page
+  
+  If *UTF8
+    ScintillaSendMessage(Gadget, #SCI_SETREADONLY, 0)
+    ScintillaSendMessage(Gadget, #SCI_SETTEXT, 0, *UTF8)
+    ScintillaSendMessage(Gadget, #SCI_SETREADONLY, 1)
+    FreeMemory(*UTF8)
+  EndIf
+EndProcedure
+
+; Displays the string item remembered in StringSourceGadget/StringIndex, with the value its list has now
+;
+Procedure VariableWindow_ShowString(*Debugger.DebuggerData)
+  Protected *items.VariableGadget_ItemList, index, Value$, Found = #False
+  Shared *VariableGadget_Used.VariableGadget
+  
+  index = *Debugger\StringIndex
+  If IsGadget(*Debugger\StringSourceGadget) And index >= 0
+    VariableGadget_Use(*Debugger\StringSourceGadget)
+    *items = *VariableGadget_Used\Items
+    If *items And index < *VariableGadget_Used\ItemCount
+      If *items\item[index]\Name$ = *Debugger\StringName$ And VariableWindow_IsStringItem(*items, index)
+        ; The list displays the string between quotes (see VariableGadget_Set()): remove them
+        ;
+        Value$ = *items\item[index]\Value$
+        If Len(Value$) >= 2 And Left(Value$, 1) = #DQUOTE$ And Right(Value$, 1) = #DQUOTE$
+          Value$ = Mid(Value$, 2, Len(Value$) - 2)
+        EndIf
+        Found = #True
+      EndIf
+    EndIf
+  EndIf
+  
+  If Found
+    If Len(Value$) >= #DEBUGGER_MaxStringLength
+      *Debugger\StringStatus = #STRINGSTATUS_Truncated
+    Else
+      *Debugger\StringStatus = #STRINGSTATUS_OK
+    EndIf
+  Else
+    *Debugger\StringStatus = #STRINGSTATUS_Missing
+  EndIf
+  
+  VariableWindow_SetStringLabel(*Debugger)
+  VariableWindow_SetStringContent(*Debugger, Value$)
+EndProcedure
+
+; Sends the request for the array, list or map in the viewer tab's name field
+;
+Procedure VariableWindow_RequestViewerData(*Debugger.DebuggerData)
+  Protected Name$, Range$, Command.CommandInfo, size, *Buffer
+  
+  Name$ = Trim(GetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_InputName]))
+  Command.CommandInfo\Command = #COMMAND_GetArrayListData
+  Command\Value2 = 0 ; do not explicitly request a global one
+  
+  ; Until 4.41, Name$ was without a (), but we need it now for the
+  ; expression parser resolving (structure array, list, map), so add it
+  ; if it does not exist to help the user with the transition
+  ;
+  If Right(RemoveString(RemoveString(Name$, " "), Chr(9)), 2) <> "()"
+    Name$ + "()"
+  EndIf
+  
+  If GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_AllItems])
+    Command\Value1 = 0
+    Command\DataSize = StringByteLength(Name$)+#CharSize
+    SendDebuggerCommandWithData(*Debugger, @Command, @Name$) ; now in external format
+    
+  ElseIf GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_NonZeroItems])
+    Command\Value1 = 1
+    Command\DataSize = StringByteLength(Name$)+#CharSize
+    SendDebuggerCommandWithData(*Debugger, @Command, @Name$)
+    
+  Else
+    Range$ = Trim(GetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_InputRange]))
+    
+    ; Range is now also in external format
+    size = StringByteLength(Name$) + StringByteLength(Range$) + #CharSize*2
+    *buffer = AllocateMemory(size)
+    If *buffer
+      PokeS(*Buffer, Name$)
+      PokeS(*Buffer + StringByteLength(Name$)+#CharSize, Range$)
+      Command\Value1 = 2
+      Command\DataSize = size
+      SendDebuggerCommandWithData(*Debugger, @Command, *Buffer)
+      FreeMemory(*Buffer)
+    EndIf
+  EndIf
+  
+EndProcedure
+
 Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
   Protected index, Variable$, Command.CommandInfo, *Buffer, *items.VariableGadget_ItemList, item
   Protected Name$, Range$, size, ContainerWidth, ContainerHeight, Width, Height, ButtonHeight
   Protected ButtonWidth, TextWidth, OptionHeight, OptionWidth, BoxWidth, BoxHeight, Offset
-  Static PopupVariableGadget, StringSourceGadget
+  Static PopupVariableGadget
   Shared *VariableGadget_Used.VariableGadget ; to access the variable gadget data structure
-  Define *UTF8Text
-  Define ShowStringError = #False
   
   If EventID = #PB_Event_Menu
     ;- Menu Events  
@@ -466,7 +598,7 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         VariableGadget_Event(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global])
         
         If EventType() = #PB_EventType_Change
-          StringSourceGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
+          *Debugger\StringSourceGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
             
         ElseIf EventType() = #PB_EventType_RightClick
           PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
@@ -487,7 +619,7 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         VariableGadget_Event(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local])
         
         If EventType() = #PB_EventType_Change 
-          StringSourceGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
+          *Debugger\StringSourceGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
           
         ElseIf EventType() = #PB_EventType_RightClick
           PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
@@ -508,7 +640,7 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         VariableGadget_Event(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer])
         
         If EventType() = #PB_EventType_Change
-          StringSourceGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]
+          *Debugger\StringSourceGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]
           
         ElseIf EventType() = #PB_EventType_RightClick
           PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]
@@ -624,43 +756,7 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         EndIf
         
       Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Display]
-        Name$ = Trim(GetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_InputName]))
-        Command.CommandInfo\Command = #COMMAND_GetArrayListData
-        Command\Value2 = 0 ; do not explicitly request a global one
-        
-        ; Until 4.41, Name$ was without a (), but we need it now for the
-        ; expression parser resolving (structure array, list, map), so add it
-        ; if it does not exist to help the user with the transition
-        ;
-        If Right(RemoveString(RemoveString(Name$, " "), Chr(9)), 2) <> "()"
-          Name$ + "()"
-        EndIf
-        
-        If GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_AllItems])
-          Command\Value1 = 0
-          Command\DataSize = StringByteLength(Name$)+#CharSize
-          SendDebuggerCommandWithData(*Debugger, @Command, @Name$) ; now in external format
-          
-        ElseIf GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_NonZeroItems])
-          Command\Value1 = 1
-          Command\DataSize = StringByteLength(Name$)+#CharSize
-          SendDebuggerCommandWithData(*Debugger, @Command, @Name$)
-          
-        Else
-          Range$ = Trim(GetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_InputRange]))
-          
-          ; Range is now also in external format
-          size = StringByteLength(Name$) + StringByteLength(Range$) + #CharSize*2
-          *buffer = AllocateMemory(size)
-          If *buffer
-            PokeS(*Buffer, Name$)
-            PokeS(*Buffer + StringByteLength(Name$)+#CharSize, Range$)
-            Command\Value1 = 2
-            Command\DataSize = size
-            SendDebuggerCommandWithData(*Debugger, @Command, *Buffer)
-            FreeMemory(*Buffer)
-          EndIf
-        EndIf
+        VariableWindow_RequestViewerData(*Debugger)
         
       Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Copy]
       Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Save]
@@ -675,43 +771,51 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         EndIf
       
       Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateString]
-        If IsGadget(StringSourceGadget)
-          index = VariableGadget_GadgetIndexToReal(StringSourceGadget, GetGadgetState(StringSourceGadget))
+        index = -1
+        If IsGadget(*Debugger\StringSourceGadget)
+          index = VariableGadget_GetState(*Debugger\StringSourceGadget)
           If index <> -1
-            VariableGadget_Use(StringSourceGadget)
-            If *VariableGadget_Used\Items <> 0
-              *items.VariableGadget_ItemList = *VariableGadget_Used\Items
-              If *items\item[index]\Type = #TYPE_STRING Or *items\item[index]\Type = #TYPE_FIXEDSTRING
-                SetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_StringName],
-                              Language("Debugger","Name") + " : " + *items\item[index]\Name$)
-                *UTF8Text = UTF8(*items\item[index]\Value$)
-                ScintillaSendMessage(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_StringContent],
-                                     #SCI_SETTEXT, 0, *UTF8Text)
-                FreeMemory(*UTF8Text)
-                
-              Else
-                ShowStringError = #True
-              EndIf
-              
-            Else
-              ShowStringError = #True
+            VariableGadget_Use(*Debugger\StringSourceGadget)
+            *items = *VariableGadget_Used\Items
+            If *items = 0 Or index >= *VariableGadget_Used\ItemCount Or VariableWindow_IsStringItem(*items, index) = #False
+              index = -1
             EndIf
-            
-          Else
-            ShowStringError = #True
           EndIf
-          
-        Else
-          ShowStringError = #True
         EndIf
         
-        If ShowStringError
-          SetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_StringName], Language("Debugger","Name") + " :")
-          *UTF8Text = UTF8(#Empty$)
-          ScintillaSendMessage(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_StringContent],
-                               #SCI_SETTEXT, 0, *UTF8Text)
-          FreeMemory(*UTF8Text)
+        If index = -1
+          *Debugger\StringSourceGadget = 0
+          *Debugger\StringName$        = ""
+          *Debugger\StringStatus       = #STRINGSTATUS_OK
+          *Debugger\StringPending      = #False
+          VariableWindow_SetStringLabel(*Debugger)
+          VariableWindow_SetStringContent(*Debugger, "")
           MessageRequester(Language("Debugger", "ShowString"), Language("Debugger", "SelectString"), #PB_MessageRequester_Info | #PB_MessageRequester_Ok)
+          
+        Else
+          *Debugger\StringIndex = index
+          *Debugger\StringName$ = *items\item[index]\Name$
+          
+          ; Ask the program for the current values of the list the string comes from: the
+          ; string is displayed again when the answer arrives (see VariableDebug_DebuggerEvent())
+          ;
+          If *Debugger\ProgramState <> -1
+            Select *Debugger\StringSourceGadget
+              Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
+                Command.CommandInfo\Command = #COMMAND_GetGlobals
+                SendDebuggerCommand(*Debugger, @Command)
+                
+              Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
+                Command.CommandInfo\Command = #COMMAND_GetLocals
+                SendDebuggerCommand(*Debugger, @Command)
+                
+              Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]
+                VariableWindow_RequestViewerData(*Debugger)
+            EndSelect
+            *Debugger\StringPending = #True
+          EndIf
+          
+          VariableWindow_ShowString(*Debugger) ; the value known now, until the answer arrives
         EndIf
         
     EndSelect
@@ -761,7 +865,7 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
     ; String viewer
     ResizeGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_StringName], 10, 10, Width-20, ButtonHeight)
     ResizeGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_StringContent], 10, 10+ButtonHeight, Width-20, Height-55-ButtonHeight)
-    ResizeGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ShowNonPrinting], 10, Height-35, 200, ButtonHeight)
+    ResizeGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ShowNonPrinting], 10, Height-35, GetRequiredWidth(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ShowNonPrinting]), ButtonHeight)
     ResizeGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateString], Width-10-ButtonWidth, Height-35, ButtonWidth, ButtonHeight)
     
     ; List/Array viewer
@@ -812,7 +916,9 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
     EndIf
     
     PopupVariableGadget = 0
-    StringSourceGadget = 0
+    *Debugger\StringSourceGadget = 0
+    *Debugger\StringName$ = ""
+    *Debugger\StringPending = #False
     
     HideWindow(*Debugger\Windows[#DEBUGGER_WINDOW_Variable], 1)
     VariableGadget_Free(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global])
@@ -835,6 +941,7 @@ Procedure UpdateVariableWindowState(*Debugger.DebuggerData)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateArray], 1)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateList], 1)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateMap], 1)
+    DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateString], 1)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Display], 1)
     
     DisableMenuItem(#POPUPMENU_VariableViewer, #DEBUGGER_MENU_WatchlistAdd, 1)
@@ -847,6 +954,7 @@ Procedure UpdateVariableWindowState(*Debugger.DebuggerData)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateArray], 0)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateList], 0)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateMap], 0)
+    DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateString], 0)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Display], 0)
     
     DisableMenuItem(#POPUPMENU_VariableViewer, #DEBUGGER_MENU_WatchlistAdd, 0)
@@ -860,6 +968,7 @@ Procedure UpdateVariableWindowState(*Debugger.DebuggerData)
       DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateArray], 1)
       DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateList], 1)
       DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateMap], 1)
+      DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateString], 1)
       
       ; send the update command
       ;
@@ -1009,6 +1118,8 @@ Procedure OpenVariableWindow(*Debugger.DebuggerData)
       ScintillaSendMessage(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_StringContent], #SCI_SETMARGINWIDTHN, 1, 0)
       ScintillaSendMessage(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_StringContent], #SCI_SETMARGINWIDTHN, 2, 0)
       ScintillaSendMessage(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_StringContent], #SCI_STYLECLEARALL)
+      ScintillaSendMessage(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_StringContent], #SCI_SETCODEPAGE, #SC_CP_UTF8)
+      ScintillaSendMessage(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_StringContent], #SCI_SETREADONLY, 1) ; typing in it would not change the variable
       CloseGadgetList()
       
       SetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_AllItems], 1)
@@ -1146,11 +1257,15 @@ Procedure UpdateVariableWindow(*Debugger.DebuggerData)
   SetGadgetItemText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel], 2, Language("Debugger","LinkedLists"), 0)
   SetGadgetItemText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel], 3, Language("Debugger","Maps"), 0)
   SetGadgetItemText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel], 4, Language("Debugger","ViewArrayList"), 0)
+  SetGadgetItemText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel], 5, Language("Debugger","ShowString"), 0)
   
   SetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Update], Language("Debugger","Update"))
   SetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateArray], Language("Debugger","Update"))
   SetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateList], Language("Debugger","Update"))
   SetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateMap], Language("Debugger","Update"))
+  SetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateString], Language("Debugger","Update"))
+  SetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ShowNonPrinting], Language("Debugger","ShowNonPrinting"))
+  VariableWindow_SetStringLabel(*Debugger)
   
   SetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Text], Language("Debugger","ArrayListName")+":")
   SetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_AllItems], Language("Debugger","AllItems"))
@@ -2003,5 +2118,25 @@ Procedure VariableDebug_DebuggerEvent(*Debugger.DebuggerData)
       EndIf
       
   EndSelect
+  
+  ; Display the new value in the 'View String' tab if its Update button asked for it
+  ;
+  If *Debugger\StringPending
+    Select *Debugger\Command\Command
+      Case #COMMAND_Globals
+        Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
+      Case #COMMAND_Locals
+        Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
+      Case #COMMAND_ListData, #COMMAND_ArrayData, #COMMAND_MapData
+        Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]
+      Default
+        Gadget = 0
+    EndSelect
+    
+    If Gadget And Gadget = *Debugger\StringSourceGadget
+      *Debugger\StringPending = #False
+      VariableWindow_ShowString(*Debugger)
+    EndIf
+  EndIf
   
 EndProcedure

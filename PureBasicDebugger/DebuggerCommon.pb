@@ -838,6 +838,14 @@ Structure DebuggerData
   Windows.i[#DEBUGGER_WINDOW_LAST]  ; associated windows
   Gadgets.i[#DEBUGGER_GADGET_LAST]  ; associated gadgets
   
+  ; 'View String' tab of the variable viewer
+  ;
+  StringSourceGadget.i  ; Global, Local or Viewer list where the string was selected (0 if none)
+  StringIndex.i         ; real index of the string item in it
+  StringName$           ; name of the item, to check it is still the same after an update
+  StringStatus.i        ; #STRINGSTATUS_xxx of the displayed string
+  StringPending.i       ; #True if new data was requested for it
+  
 EndStructure
 
 ;- Other Structures

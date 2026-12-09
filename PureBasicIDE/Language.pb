@@ -1921,6 +1921,8 @@ DataSection
   Data$ "ShowString",       "View String"
   Data$ "ShowNonPrinting",  "Show non-printing characters"
   Data$ "SelectString",     "Select a string variable or field first."
+  Data$ "StringTruncated",  "(cut at %length% characters by the debugger)"
+  Data$ "StringMissing",    "(no longer available)"
   Data$ "HistoryWindowTitle", "Procedure Callstack"
   Data$ "History",          "Callstack"
   Data$ "Statistics",       "Statistics"
