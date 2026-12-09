@@ -384,6 +384,16 @@ Procedure VariableWindow_ShowString(*Debugger.DebuggerData)
   VariableWindow_SetStringContent(*Debugger, Value$)
 EndProcedure
 
+; #True if the viewer data being received was requested by the 'View String' tab's Update button:
+; the viewer tab must then not be brought to the front
+;
+Procedure VariableWindow_ViewerDataForString(*Debugger.DebuggerData)
+  If *Debugger\StringPending And *Debugger\StringSourceGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]
+    ProcedureReturn #True
+  EndIf
+  ProcedureReturn #False
+EndProcedure
+
 ; Sends the request for the array, list or map in the viewer tab's name field
 ;
 Procedure VariableWindow_RequestViewerData(*Debugger.DebuggerData)
@@ -774,9 +784,17 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         index = -1
         If IsGadget(*Debugger\StringSourceGadget)
           index = VariableGadget_GetState(*Debugger\StringSourceGadget)
+          VariableGadget_Use(*Debugger\StringSourceGadget)
+          *items = *VariableGadget_Used\Items
+          If index = -1 And *Debugger\StringName$ <> ""
+            ; The list loses its selection when it is filled again (by the previous Update for
+            ; example): take the displayed item again if it is still there
+            index = *Debugger\StringIndex
+            If *items = 0 Or index >= *VariableGadget_Used\ItemCount Or *items\item[index]\Name$ <> *Debugger\StringName$
+              index = -1
+            EndIf
+          EndIf
           If index <> -1
-            VariableGadget_Use(*Debugger\StringSourceGadget)
-            *items = *VariableGadget_Used\Items
             If *items = 0 Or index >= *VariableGadget_Used\ItemCount Or VariableWindow_IsStringItem(*items, index) = #False
               index = -1
             EndIf
@@ -941,7 +959,6 @@ Procedure UpdateVariableWindowState(*Debugger.DebuggerData)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateArray], 1)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateList], 1)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateMap], 1)
-    DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateString], 1)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Display], 1)
     
     DisableMenuItem(#POPUPMENU_VariableViewer, #DEBUGGER_MENU_WatchlistAdd, 1)
@@ -954,7 +971,6 @@ Procedure UpdateVariableWindowState(*Debugger.DebuggerData)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateArray], 0)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateList], 0)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateMap], 0)
-    DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateString], 0)
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Display], 0)
     
     DisableMenuItem(#POPUPMENU_VariableViewer, #DEBUGGER_MENU_WatchlistAdd, 0)
@@ -968,7 +984,6 @@ Procedure UpdateVariableWindowState(*Debugger.DebuggerData)
       DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateArray], 1)
       DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateList], 1)
       DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateMap], 1)
-      DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_UpdateString], 1)
       
       ; send the update command
       ;
@@ -1754,7 +1769,7 @@ Procedure VariableDebug_DebuggerEvent(*Debugger.DebuggerData)
       Else ; no error
            ; switch to the correct tab in case the display was started by contextmenu from
            ; another tab
-        If GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel]) <> 4
+        If GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel]) <> 4 And VariableWindow_ViewerDataForString(*Debugger) = #False
           SetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel], 4)
           
           FlushEvents() ; Note: The FlushEvents() could contain a close event!
@@ -1883,7 +1898,9 @@ Procedure VariableDebug_DebuggerEvent(*Debugger.DebuggerData)
       Else ; no error
            ; switch to the correct tab in case the display was started by contextmenu from
            ; another tab
-        SetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel], 4)
+        If VariableWindow_ViewerDataForString(*Debugger) = #False
+          SetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel], 4)
+        EndIf
         
         
         VariableGadget_Allocate(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer], *Debugger\Command\Value2)
@@ -2004,7 +2021,9 @@ Procedure VariableDebug_DebuggerEvent(*Debugger.DebuggerData)
         
       Else ; no error
            ; switch to the correct tab in case the display was started by contextmenu from another tab
-        SetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel], 4)
+        If VariableWindow_ViewerDataForString(*Debugger) = #False
+          SetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel], 4)
+        EndIf
         
         VariableGadget_Allocate(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer], *Debugger\Command\Value2)
         VariableGadget_Lock(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer])

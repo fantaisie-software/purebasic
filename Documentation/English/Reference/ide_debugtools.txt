@@ -325,7 +325,7 @@ It can also display line breaks, tabs and other non-printable characters, making
 exact contents of a more complex string.
 @LineBreak
 @LineBreak
-Select a string variable or structure field in the "Variables" tab, or a string element in the "View Array/List/Map" tab, then press "Update" in this tab to display it. Each press of "Update" reads the current value from the program again. The tab does not update automatically.
+Select a string variable or structure field in the "Variables" tab, or a string element in the "View Array/List/Map" tab, then press "Update" in this tab to display it. Each press of "Update" reads the current value from the program again (after the program has ended, it displays the last value received). The tab does not update automatically.
 @LineBreak
 @LineBreak
 The displayed text is read-only: it does not change the variable. The debugger sends at most 256000 characters of a string (a note after the name shows when this limit was reached), and can send fewer when the program has many large strings.
