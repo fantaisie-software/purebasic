@@ -5,6 +5,8 @@
 ; --------------------------------------------------------------------------------------------
 
 Procedure FD_CopyGadget(gadget,parent)
+  Protected gadgetnum, oldgadget, newgadget, ok
+  
   ChangeCurrentElement(FormWindows()\FormGadgets(),gadget)
   gadgetnum = FormWindows()\FormGadgets()\itemnumber
   AddElement(duplicates())
@@ -41,6 +43,8 @@ EndProcedure
 
 Global countpaste
 Procedure FD_Copy()
+  Protected ok
+  
   countpaste = 0
   ClearList(clipboard())
   ClearList(duplicates())
@@ -71,6 +75,8 @@ Procedure FD_Cut()
   redraw = 1
 EndProcedure
 Procedure FD_Paste()
+  Protected oldgadget, newgadget, parentfound, addaction
+  
   countpaste + 1
   
   If ListSize(clipboard()) > 0
@@ -80,7 +86,6 @@ Procedure FD_Paste()
     Next
     
     LastElement(FormWindows()\FormGadgets())
-    pos = ListIndex(FormWindows()\FormGadgets())
     ForEach clipboard()
       AddElement(FormWindows()\FormGadgets())
       AddElement(twins())
@@ -141,6 +146,8 @@ EndProcedure
 
 
 Procedure FD_CopyEvent()
+  Protected temp_clipboard, temp_grid
+  
   temp_clipboard = 0
   If grid_EventEditing(propgrid)
     grid_CopyCellCursorSelection(propgrid)
@@ -163,14 +170,6 @@ Procedure FD_CopyEvent()
       temp_clipboard = 1
     EndIf
   EndIf
-  temp_grid = prefs_custgadgets
-  If temp_grid
-    If grid_EventEditing(temp_grid)
-      grid_CopyCellCursorSelection(temp_grid)
-      grid_SetActiveGadget(temp_grid)
-      temp_clipboard = 1
-    EndIf
-  EndIf
   If currentview = 1
     ;     FD_CopyCode()
   ElseIf Not temp_clipboard
@@ -178,6 +177,8 @@ Procedure FD_CopyEvent()
   EndIf
 EndProcedure
 Procedure FD_CutEvent()
+  Protected temp_clipboard, temp_grid
+  
   temp_clipboard = 0
   If grid_EventEditing(propgrid)
     grid_CutCellCursorSelection(propgrid)
@@ -200,19 +201,13 @@ Procedure FD_CutEvent()
       temp_clipboard = 1
     EndIf
   EndIf
-  temp_grid = prefs_custgadgets
-  If temp_grid
-    If grid_EventEditing(temp_grid)
-      grid_CutCellCursorSelection(temp_grid)
-      grid_SetActiveGadget(temp_grid)
-      temp_clipboard = 1
-    EndIf
-  EndIf
   If currentview = 0 And Not temp_clipboard
     FD_Cut()
   EndIf
 EndProcedure
 Procedure FD_PasteEvent()
+  Protected temp_clipboard, temp_grid
+  
   temp_clipboard = 0
   If grid_EventEditing(propgrid)
     grid_PasteCellCursorSelection(propgrid)
@@ -228,14 +223,6 @@ Procedure FD_PasteEvent()
     EndIf
   EndIf
   temp_grid = column_grid
-  If temp_grid
-    If grid_EventEditing(temp_grid)
-      grid_PasteCellCursorSelection(temp_grid)
-      grid_SetActiveGadget(temp_grid)
-      temp_clipboard = 1
-    EndIf
-  EndIf
-  temp_grid = prefs_custgadgets
   If temp_grid
     If grid_EventEditing(temp_grid)
       grid_PasteCellCursorSelection(temp_grid)
@@ -261,6 +248,8 @@ Procedure FD_GridClipboardEvent(*grid, MenuID) ; cut/copy/paste shortcut in a se
   EndIf
 EndProcedure
 Procedure FD_DuplicateGadget()
+  Protected found, oldgadget, newgadget, c, pos, i
+  
   If ListSize(FormWindows())
     
     found = 0

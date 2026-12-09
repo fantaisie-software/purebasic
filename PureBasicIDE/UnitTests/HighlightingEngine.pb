@@ -58,7 +58,6 @@ ProcedureUnitStartup Setup()
   EnableColoring = 1
   EnableCaseCorrection = 0
   EnableKeywordBolding = 0
-  LoadHighlightingFiles = 0
   *ActiveSource = @DummySource
   InitSyntaxCheckArrays()
   InitSyntaxHighlighting()

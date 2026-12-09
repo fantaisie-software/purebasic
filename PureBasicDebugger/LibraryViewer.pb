@@ -40,6 +40,7 @@ Global NewList LibraryPlugins.LibraryViewerPLUGIN()
 ; Log errors with plugin dlls to help people with debugging
 ;
 Procedure LibraryViewer_Init_Log(FileName$, Message$)
+  Protected Log
   Static LastFileName$
   
   If LastFileName$ = ""
@@ -71,6 +72,7 @@ EndProcedure
 ; Load all the plugin dlls in the debugger directory
 ;
 Procedure LibraryViewer_Init()
+  Protected entry, File$, Library, Success, InitFunction.PLUGIN_InitLibraryPlugin, LibraryID$
   Static IsInitialized
   
   If IsInitialized = 0
@@ -216,6 +218,8 @@ EndProcedure
 
 ; Get a pointer to a plugin structure matching the currently displayed lib (if any)
 Procedure LibraryViewer_GetCurrentPlugin(*Debugger.DebuggerData)
+  Protected *Plugin, *libinfo.Debugger_LibraryData
+  
   *Plugin = 0
   
   If *Debugger\CurrentLibrary <> -1
@@ -239,6 +243,7 @@ EndProcedure
 
 ; Free any displayed object data. (Works also if nothing is to be freed)
 Procedure LibraryViewer_FreeObject(*Debugger.DebuggerData)
+  Protected *Plugin.LibraryViewerPLUGIN
   
   If *Debugger\CurrentObjectData
     
@@ -256,6 +261,7 @@ EndProcedure
 
 
 Procedure LibraryViewer_ClearDisplay(*Debugger.DebuggerData)
+  Protected i
   
   ; Empty all the gadgets...
   ;
@@ -278,6 +284,7 @@ Procedure LibraryViewer_ClearDisplay(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure LibraryViewer_DisplayLibrary(*Debugger.DebuggerData, index)
+  Protected *libinfo.Debugger_LibraryData, Count, Title$, Size, Command.CommandInfo
   
   If *Debugger\LibraryList And index < *Debugger\NbLibraries
     
@@ -309,6 +316,8 @@ Procedure LibraryViewer_DisplayLibrary(*Debugger.DebuggerData, index)
 EndProcedure
 
 Procedure LibraryViewer_DisplayObject(*Debugger.DebuggerData, index)
+  Protected *idlist.Local_Array, *libinfo.Debugger_LibraryData, Command.CommandInfo
+  
   If index <> -1 And *Debugger\ObjectList <> 0
     *idlist.Local_Array = *Debugger\ObjectList
     *libinfo.Debugger_LibraryData = *Debugger\LibraryList + *Debugger\CurrentLibrary * SizeOf(Debugger_LibraryData)
@@ -353,6 +362,8 @@ Procedure LibraryViewer_DisplayObject(*Debugger.DebuggerData, index)
 EndProcedure
 
 Procedure LibraryViewerEvents(*Debugger.DebuggerData, EventID)
+  Protected index, Command.CommandInfo, *Plugin.LibraryViewerPLUGIN, Width, Height, ButtonHeight
+  Protected ButtonWidth, TextWidth
   
   If EventID = #PB_Event_Gadget
     Select EventGadget()
@@ -449,6 +460,7 @@ Procedure LibraryViewerEvents(*Debugger.DebuggerData, EventID)
 EndProcedure
 
 Procedure UpdateLibraryViewerState(*Debugger.DebuggerData)
+  Protected Command.CommandInfo
   
   ; Execution stopped... update the list...
   ;
@@ -485,6 +497,7 @@ Procedure UpdateLibraryViewerState(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure OpenLibraryViewerWindow(*Debugger.DebuggerData)
+  Protected Window, *libraries.Debugger_LibraryList, i, Command.CommandInfo
   
   ;ProcedureReturn ; disabled for this Alpha version
   
@@ -602,6 +615,9 @@ Procedure UpdateLibraryViewer(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure LibraryViewer_DebuggerEvent(*Debugger.DebuggerData)
+  Protected Library, Command.CommandInfo, *libraries.Debugger_LibraryList, i, *Pointer, lastIDIndex
+  Protected *id.Local_Array, String$, OldObjectData, OldContainer, *Plugin.LibraryViewerPLUGIN
+  Protected Width, Height
   
   Select *Debugger\Command\Command
       

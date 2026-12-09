@@ -6,6 +6,8 @@
 
 
 Procedure DisableOptionGadgets()
+  Protected UseVersion, i
+  Protected UseMainFile, Gadget, UseIcon, CustomDebugger
   
   If Options_IsProjectMode
     UseMainFile = #False ; do disable any of these options
@@ -92,6 +94,8 @@ EndProcedure
 ; (in uppercase, spaces replaced by '_', separated by comma)
 ;
 Procedure.s CompilerWindow_EnabledToolsList()
+  Protected Result$, i
+  
   Result$ = ""
   
   For i = 0 To CountGadgetItems(#GADGET_Option_ToolsList)-1
@@ -109,6 +113,8 @@ EndProcedure
 
 
 Procedure SetTargetOptions(*Target.CompileTarget)
+  Protected *Compiler.Compiler, last, index, i, Tool$
+  
   SetGadgetText(#GADGET_Option_MainFile, *Target\MainFile$)
   If Options_IsProjectMode
     SetGadgetText(#GADGET_Option_OutputFile, *Target\OutputFile$)
@@ -254,6 +260,8 @@ EndProcedure
 ; returns #true if changes were made
 ;
 Procedure TargetOptionsChanged(*Target.CompileTarget)
+  Protected Changed, Count, i
+  
   Changed = 0
   If Options_IsProjectMode
     If *Target\OutputFile$     <> GetGadgetText(#GADGET_Option_OutputFile): Changed = 1: EndIf
@@ -365,6 +373,7 @@ EndProcedure
 
 
 Procedure GetTargetOptions(*Target.CompileTarget)
+  Protected i
   
   If Options_IsProjectMode = 0
     *Target\UseMainFile = GetGadgetState(#GADGET_Option_UseMainFile)
@@ -473,11 +482,11 @@ Procedure GetTargetOptions(*Target.CompileTarget)
       *Target\ResourceFiles$[i] = Trim(GetGadgetItemText(#GADGET_Option_ResourceList, i, 0))
     Next i
   CompilerEndIf
-  
-  ProcedureReturn Changed
 EndProcedure
 
 Procedure UpdateTargetGadgets()
+  Protected State, Count
+  
   State = GetGadgetState(#GADGET_Option_TargetList)
   
   If State = -1
@@ -572,6 +581,8 @@ Procedure ProjectTargetImage(*Target.CompileTarget)
 EndProcedure
 
 Procedure OpenOptionWindow(ForceProjectOptions, *InitialTarget.CompileTarget = 0)
+  Protected i, Count, s, Value$
+  Protected *Popup, CurrentIndex
   
   If IsWindow(#WINDOW_Option) = 0
     
@@ -781,6 +792,10 @@ EndProcedure
 
 
 Procedure OptionWindowEvents(EventID)
+  Protected Files$, Count
+  Protected GadgetID, Quit, File$, Path$, OldEnableASM, Pattern$, Extension$, Ext$, Result, index
+  Protected Text$, i, State, Name$, found, Temp.CompileTarget, NewState, IsDefault, *Current
+  Protected Selected
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...
@@ -1457,6 +1472,7 @@ Procedure OptionWindowEvents(EventID)
 EndProcedure
 
 Procedure UpdateOptionWindow()
+  Protected OldSelection$, *Compiler.Compiler, last, index, *Popup
   
   ; Update the compiler list
   ;

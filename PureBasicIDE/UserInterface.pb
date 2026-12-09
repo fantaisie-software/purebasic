@@ -10,6 +10,7 @@ Global RunOnceMessageID ; setup in WindowsMisc.pb, handled in here, because mess
 #WINDOW_Main_Flags = #PB_Window_Invisible | #PB_Window_SizeGadget | #PB_Window_MaximizeGadget | #PB_Window_MinimizeGadget | #PB_Window_SystemMenu
 
 Procedure StartupCheckScreenReader()
+  Protected i, *Source, *ToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface
   
   ; Only ask this on the first start so we do not annoy the user
   If ScreenReaderChecked = #False 
@@ -81,6 +82,7 @@ EndProcedure
 
 
 Procedure CreateIDEMenu()
+  Protected Result
   
   ; note: there is no flicker fix directly in here. The code that calls CreateIDEMenu()
   ; is responsible for calling Start.../StopFlickerFix()
@@ -359,6 +361,7 @@ Procedure CreateIDEMenu()
 EndProcedure
 
 Procedure CreateIDEPopupMenu()
+  Protected *Popup
   
   If IsMenu(#POPUPMENU)
     FreeMenu(#POPUPMENU)
@@ -479,6 +482,8 @@ EndProcedure
 
 
 Procedure ResizeTools()
+  Protected Window, Tool.ToolsPanelInterface, Height
+  
   Window = AvailablePanelTools()\ToolWindowID
   Tool.ToolsPanelInterface = @AvailablePanelTools()
   
@@ -495,10 +500,9 @@ EndProcedure
 Declare ResizeFileViewer()
 
 Procedure RealtimeSizeWindowEventHandler()
+  Protected Window
   
   Window = EventWindow()
-  Gadget = EventGadget()
-  EventType = EventType()
   
   Select Window
     Case #WINDOW_Main
@@ -607,9 +611,9 @@ EndProcedure
 CompilerIf #CompileMacCocoa
   
   Procedure CocoaGadgetEventHandler()
+    Protected Gadget
     
     Gadget = EventGadget()
-    EventType = EventType()
     
     Select Gadget
       Case #GADGET_ToolsSplitter ; Resize current ToolsPanel Item
@@ -632,6 +636,8 @@ CompilerIf #CompileMacCocoa
 CompilerEndIf
 
 Procedure CustomizeTabBarGadget()
+  Protected CGColor, NbComponents, *Components, c, r, g, b
+  
   TabBarGadgetInclude\EnableDoubleClickForNewTab = #False
   ;TabBarGadgetInclude\EnableMiddleClickForCloseTab = #False
   
@@ -714,6 +720,8 @@ Procedure CustomizeTabBarGadget()
 EndProcedure
 
 Procedure CreateGUI()
+  Protected Success, PanelFlags
+  
   Success = 0
   
   LoadEditorFonts()
@@ -859,6 +867,8 @@ Procedure CreateGUI()
 EndProcedure
 
 Procedure ActivateMainWindow()
+  Protected *Form.FormWindow
+  
   SetActiveWindow(#WINDOW_Main)
   
   If *ActiveSource
@@ -879,6 +889,7 @@ EndProcedure
 ; Update menu item states after a source switch (except debugger/error log)
 ;
 Procedure UpdateMenuStates()
+  Protected IsProjectSource, NonPBFile, Index, NoRealSource, Item
   
   ; Can be 0 during startup. in this case we need no change as it will be
   ; applied when creating the first source.
@@ -1030,6 +1041,8 @@ EndProcedure
 ; Update the main window title with new filename
 ;
 Procedure UpdateMainWindowTitle()
+  Protected Title$
+  
   Title$ = DefaultCompiler\VersionString$
   Title$ = RemoveString(Title$, "Windows - ") ; remove the OS part as it is redundant information
   Title$ = RemoveString(Title$, "Linux - ")
@@ -1058,6 +1071,7 @@ EndProcedure
 ; Note: a new sticky message always overwrites an old one, no matter how long it is to stay on.
 ;
 Procedure ChangeStatus(Message$, StickyTime)
+  Protected time.q
   Shared StatusMessageTimeout.q ; shared for the special access in QuickHelpFromLine()
   
   time.q = ElapsedMilliseconds()
@@ -1079,6 +1093,7 @@ Procedure ChangeStatus(Message$, StickyTime)
 EndProcedure
 
 Procedure ChangeCurrentFile(Previous)
+  Protected NbFiles, Index
   
   NbFiles = ListSize(FileList())-1
   
@@ -1108,6 +1123,10 @@ Procedure ChangeCurrentFile(Previous)
 EndProcedure
 
 Procedure MainMenuEvent(MenuItemID)
+  Protected Quit, NbFiles, i, Reverse, *Target.CompileTarget, Index, StartLine, EndLine, RangeStart
+  Protected RangeEnd, LineCount, FoldStart, Line, LineEnd, LineStart, RowEnd, *Debugger.DebuggerData
+  Protected ShowLog, Text$, *Current
+  
   Quit = 0
   
   Select MenuItemID
@@ -1970,6 +1989,7 @@ EndProcedure
 
 
 Procedure UpdateSourceContainer()
+  Protected EditWidth, EditHeight, PanelTabHeight
   
   EditWidth  = GadgetWidth(#GADGET_SourceContainer)
   EditHeight = GadgetHeight(#GADGET_SourceContainer)
@@ -1995,6 +2015,9 @@ EndProcedure
 
 
 Procedure MainWindowEvents(EventID)
+  Protected Quit, *Form.FormWindow, Files$, count, i, File$, EventGadgetID
+  Protected ToolsSplitterCurrentState, LogSplitterCurrentState, *TabBarGadget.TabBarGadget, TabIndex
+  Protected Disabled, Index, *Source, OldIndex, NewIndex, *Other, *ProjectFiles.ProjectFile
   Static LogSplitterState, ToolsSplitterState
   Quit = 0
   
@@ -2364,6 +2387,8 @@ EndProcedure
 
 
 Procedure ResizeMainWindow()
+  Protected EditTop, EditHeight, PanelTabHeight, EditWidth, EditLeft, ImageTop
+  
   EditorWindowWidth  = WindowWidth(#WINDOW_Main)   ; update the global variables to speed up things like splitter movement
   EditorWindowHeight = WindowHeight(#WINDOW_Main)
   
@@ -2522,6 +2547,7 @@ EndProcedure
 ; on some special event conditions and react
 ;
 Procedure EventLoopCallback()
+  Protected Word$
   
   ; See the main ScintillaCallback with #SCN_DOUBLECLICK for the cause of this
   CompilerIf #CompileLinux = 0
@@ -2552,6 +2578,8 @@ EndProcedure
 ; Moved into a procedure, so it can be called from the FlushEvents() too, so no events are lost.
 ;
 Procedure DispatchEvent(EventID)
+  Protected ID
+  Protected Window, Tool.ToolsPanelInterface
   
   CompilerIf #PB_Compiler_Debugger
     If InDebuggerCallback
@@ -2805,6 +2833,8 @@ EndProcedure
 
 
 Procedure ErrorLog_Refresh()
+  Protected i
+  
   ClearGadgetItems(#GADGET_ErrorLog)
   
   If *ActiveSource
@@ -2881,6 +2911,8 @@ Procedure ErrorLog_Hide()
 EndProcedure
 
 Procedure ErrorLog_SyncState(DoResize = #True) ; make sure the errorlog reflects the show/hide state of the current source
+  Protected Show
+  
   If *ActiveSource = *ProjectInfo Or *ActiveSource\ProjectFile
     Show = ProjectShowLog
   Else

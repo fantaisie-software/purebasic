@@ -1,31 +1,68 @@
 ﻿@Title History
 
-@Section xxth October 2026 : Version 6.50 [beta1]
+@Section 4th December 2026 : Version 6.50
 
-- @Green "Added": Per monitor auto DPI scaling for Windows 10+ window and gadgets !
-- @Green "Added": ExtractArray(), JoinArray(), ExtractList(), JoinList()
-- @Green "Added": WindowResolutionX(), WindowResolutionY(), WindowScaledX(), WindowScaledY(), WindowUnscaledX(), WindowUnscaledY()
-- @Green "Added": XmlDialogGadget() to have the XML dialog features into a container gadget.
-- @Green "Added": WebViewGadget() for QT subsystem (except for Raspberry ARM32)
-- @Green "Added": WebP image support for decoding and encoding
-- @Green "Added": UseOSImageDecoder() and UseOSImageEncoder() to load and save images using native plugins
-- @Green "Added": EncodeSound() and SaveSound() to save sounds using native plugins
-- @Green "Added": UseMP3SoundDecoder() to enable MP3 loading and saving
-- @Green "Added": UseOpusSoundDecoder() to enable Opus loading and saving
-- @Green "Added": DisableGadgetRedraw() for faster insert item on ListIconGadget(), ListViewGadget(), ComboboxGadget() (mainly for Windows)
-- @Green "Added": Resize mode for DrawImage() to have raw or smooth resize.
-- @Green "Added": #PB_Window_Modal flag to OpenWindow() to disable the underlying window.
-- @Green "Added": #PB_Packer_Xz support to Packer library.
-- @Green "Added": Long filename support for Windows (using \\?\ and without explicit \\?\) for all file related commands
-- @Green "Added": #PB_Editor_Centered flag to EditorGadget()
-- @Green "Added": #PB_All for RemoveGadgetColumns() to ExplorerListGadget() as well for consistency
-- @Green "Added": a special doc page which list all the PureBasic third dependencies and their versions
-
-- @Blue "Updated": libjpeg is now replaced by libjpeg-turbo which is much faster.
-- @Blue "Updated": PCRE1 library is obsolete and now replaced by PCRE2.
-- @Blue "Updated": all static dependencies to latest version !
-
-- @Blue "Fixed": a lot of library bugs, many more unit tests created to avoid regression and catch OS discrepencies.
+- @Green "Added": Brand new cross-platform help viewer, integrated into the IDE (big thanks to Pf Shadoko) ! @LineBreak
+- @Green "Added": Per monitor auto DPI scaling for Windows 10+ windows and gadgets ! @LineBreak
+- @Green "Added": ExtractArray(), JoinArray(), ExtractList(), and JoinList() @LineBreak
+- @Green "Added": WindowResolutionX(), WindowResolutionY(), WindowScaledX(), WindowScaledY(), WindowUnscaledX(), and WindowUnscaledY() @LineBreak
+- @Green "Added": XmlDialogGadget() to have the XML dialog features into a container gadget @LineBreak
+- @Green "Added": DialogLanguage() and FoldDialogElement() to the Dialog library @LineBreak
+- @Green "Added": New Dialog XML features: 'lang' and 'folded' attributes, <item>, <column>, <shortcut>, <shortcutgadget>, <compilerif>/<compilerelse>, 'id' expressions, width/height="ignore", 'forcesize' and 'invisible' window attributes @LineBreak
+- @Green "Added": #PB_Frame_Container flag support to the <frame> Dialog XML object @LineBreak
+- @Green "Added": WebViewGadget() for the Qt subsystem (except for Raspberry ARM32) @LineBreak
+- @Green "Added": Full OpenWindowedScreen() support for the Qt subsystem (keyboard, mouse, auto-stretch, borders, and OGRE) @LineBreak
+- @Green "Added": WebP image support for decoding and encoding @LineBreak
+- @Green "Added": UseOSImageDecoder() and UseOSImageEncoder() to load and save images using native plugins @LineBreak
+- @Green "Added": EncodeSound() and SaveSound() to save sounds using native plugins @LineBreak
+- @Green "Added": UseMP3SoundDecoder() to enable MP3 loading and saving @LineBreak
+- @Green "Added": UseOpusSoundDecoder() to enable Opus loading and saving @LineBreak
+- @Green "Added": DisableGadgetRedraw() for faster item insertion in ListIconGadget(), ListViewGadget(), TreeGadget() and ComboBoxGadget() (mainly for Windows) @LineBreak
+- @Green "Added": Resize mode for DrawImage() to have raw or smooth resize @LineBreak
+- @Green "Added": SpriteVectorOutput() and TextureVectorOutput() @LineBreak
+- @Green "Added": #PB_Texture_Overwrite flag support for SpriteOutput(), TextureOutput(), SpriteVectorOutput(), and TextureVectorOutput() for faster dynamic access @LineBreak
+- @Green "Added": #PB_Window_Modal flag to OpenWindow() to disable the underlying window @LineBreak
+- @Green "Added": #PB_Canvas_NoTabNavigation flag to CanvasGadget() to be able to handle tab and shift+tab keys @LineBreak
+- @Green "Added": #PB_Editor_Centered flag to EditorGadget() @LineBreak
+- @Green "Added": #PB_All for RemoveGadgetColumn() to ExplorerListGadget() as well for consistency @LineBreak
+- @Green "Added": #PB_Packer_Xz support to the Packer library @LineBreak
+- @Green "Added": #PB_File_Atomic mode to CreateFile(): the file is written to a temporary file and only replaces the destination when complete @LineBreak
+- @Green "Added": #PB_Program_NoInput flag to RunProgram() on Linux and macOS (the program gets no stdin) @LineBreak
+- @Green "Added": Long filename support for Windows (using \\?\ and without explicit \\?\) for all file related commands @LineBreak
+- @Green "Added": Local variable support to the debugger for the C backend @LineBreak
+- @Green "Added": Many new debugger checks (menus, toolbars, statusbars, gadget lists, sorting, Scintilla, WebView, mail, XML attributes, ...) @LineBreak
+- @Green "Added": Support for the 'mold' linker on Linux @LineBreak
+- @Green "Added": TinyCC support for the Linux C backend when the optimizer is off (much faster compilation on the Raspberry Pi) @LineBreak
+- @Green "Added": WaterHeight() is now implemented @LineBreak
+- @Green "Added": #PB_ScreenWindow_BorderLess, #PB_ScreenWindow_Invisible, and #PB_ScreenWindow_SizeGadget support to the ScreenGadget library @LineBreak
+- @Green "Added": A special doc page which lists all the PureBasic third party dependencies and their versions @LineBreak
+@LineBreak
+- @Green "Added": IDE: The Variable Viewer now shows the items of a form in design view @LineBreak
+- @Green "Added": IDE: New toolbar icons (Show in Folder, Paste as Comment, Clear Markers, Syntax Check, and Find Previous) @LineBreak
+- @Green "Added": IDE: F1 now works on And, Or, Xor, and Not @LineBreak
+@LineBreak
+- @Green "Optimized": Realtime shadows and skeleton animations are now much faster in the 3D engine @LineBreak
+- @Green "Optimized": The 3D 'Main' and 'Terrain' directories are no longer needed for shadows and can be fully removed @LineBreak
+- @Green "Optimized": Much faster zip file lookup by name in the Packer library (about 90x) @LineBreak
+- @Green "Optimized": Smaller lld-link for Windows @LineBreak
+- @Green "Optimized": IDE: Faster editor on every key press, caret move, and scroll @LineBreak
+- @Green "Optimized": IDE: The Help tool is only created when first displayed (faster startup and much less memory) @LineBreak
+@LineBreak
+- @Blue "Updated": OGRE to latest 14.6 version @LineBreak
+- @Blue "Updated": libjpeg is now replaced by libjpeg-turbo which is much faster @LineBreak
+- @Blue "Updated": PCRE1 library is obsolete and now replaced by PCRE2 @LineBreak
+- @Blue "Updated": All static dependencies to latest version ! @LineBreak
+@LineBreak
+- @Orange "Changed": SaveJSON(), SaveXML(), SaveImage(), the sound encoders, and the Preference library now use a temporary file when the destination exists, so a full disk no longer leaves a half written file (and the original file is kept) @LineBreak
+- @Orange "Changed": OpenXMLDialog() now centers the dialog when x or y is #PB_Ignore @LineBreak
+- @Orange "Changed": FlushFileBuffers() now reports write errors @LineBreak
+- @Orange "Changed": RayCast() and RayPick() second point is now the destination, as documented (it was a direction) - see the @ReferenceLink "migration_640_650" "Migration from PureBasic 6.40 to 6.50" for more information @LineBreak
+- @Orange "Changed": BodyPick() now takes a #Camera number (no more CameraID()) - see the @ReferenceLink "migration_640_650" "Migration from PureBasic 6.40 to 6.50" for more information @LineBreak
+- @Orange "Changed": IDE: Source and form files are now saved with #PB_File_Atomic @LineBreak
+@LineBreak
+- @Blue "Fixed": A lot of compiler, library, and IDE bugs, many more unit tests created to avoid regressions and catch OS discrepancies @LineBreak
+- @Blue "Fixed": About 1300 commands of the PureBasic commandset have been fuzzed to fix bugs raised when passing wrong arguments @LineBreak
+- @Blue "Fixed": A unit test suite calling every 3D command (240 tests) has been added, which fixed many crashes and wrong behaviours @LineBreak
 
 
 @Section 10th August 2026 : Version 6.41

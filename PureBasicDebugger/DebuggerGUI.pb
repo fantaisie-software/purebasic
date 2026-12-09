@@ -9,6 +9,7 @@
 ; all windows of this debugger according to the ProgramState value
 ;
 Procedure Debugger_UpdateWindowStates(*Debugger.DebuggerData)
+  Protected i
   
   For i = 0 To #DEBUGGER_WINDOW_LAST-1
     If *Debugger\Windows[i]
@@ -54,6 +55,7 @@ EndProcedure
 ; update the language for all open debugger windows
 ;
 Procedure Debugger_UpdateWindowPreferences()
+  Protected i
   
   ForEach RunningDebuggers()
     
@@ -113,6 +115,8 @@ EndProcedure
 ; returns 1 if it was a debugger event and 0 if not
 ;
 Procedure Debugger_ProcessEvents(EventWindowID, EventID)
+  Protected Processed, Index, i, x
+  
   Processed = 0
   
   ; save and restore this, as this procedure might be called from

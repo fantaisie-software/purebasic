@@ -40,6 +40,7 @@ CompilerIf #CompileMac
   If OSVersion() >= #PB_OS_MacOSX_10_14
     ; Force Appearance Aqua
     If Not DisplayDarkMode
+      Define NSApp.i, NSAppearanceAqua
       NSApp.i = CocoaMessage(0, 0, "NSApplication sharedApplication")
       NSAppearanceAqua = CocoaMessage(0, 0, "NSAppearance appearanceNamed:$", @"NSAppearanceNameAqua")
       CocoaMessage(0, NSApp, "setAppearance:", NSAppearanceAqua)
@@ -96,6 +97,8 @@ If CommandlineBuild = 0 And NoSplashScreen = 0
       If StartDrawing(ImageOutput(#IMAGE_Startup))
         DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
         
+        Define OffsetX, Version$, CopyRight$
+
         CompilerIf #SpiderBasic
           FrontColor($777777) ; SpiderBasic splash screen background is white, so change the font color to a dark one
           OffsetX = DesktopScaledX(130) ; Spider has a logo at the left of the window, so shift the text display
@@ -195,6 +198,7 @@ CompilerIf #CompileLinux
   CompilerIf #CompileLinuxGtk
     ; The vertical tabs of the hidden panel can need more width than the horizontal tab height (GTK3),
     ; else they are pushed outside of the window and their labels can't be seen
+    Define FakePanelSize.GtkRequisition
     gtk_widget_size_request_(GadgetID(#GADGET_ToolsPanelFake), @FakePanelSize.GtkRequisition)
     ToolsPanelHiddenWidth = Max(ToolsPanelHiddenWidth, FakePanelSize\width)
   CompilerEndIf
@@ -246,6 +250,7 @@ CompilerEndIf
 ; First try to load a project if provided on the commandline
 ; Do this before opening the last open project!
 ; Note: if there are multiple projects, only open the last one (we can only have one project open at a time)
+Define CommandLineProject$
 CommandLineProject$ = ""
 ForEach OpenFilesCommandLine()
   If IsProjectFile(OpenFilesCommandLine())
@@ -256,6 +261,8 @@ Next OpenFilesCommandLine()
 If CommandLineProject$ <> ""
   LoadProject(CommandLineProject$)
 EndIf
+
+Define *LastLoadedSource
 
 ; Now load the default project (or LastOpen one) (only if there was not a project loaded from commandline)
 ; Always load the project first, so it does look better as all project files are also saved as opened file
@@ -328,6 +335,7 @@ CloseSplashScreen()
 FlushEvents()
 
 CompilerIf #Demo
+  Define DemoText$
   DemoText$ = "This is the free version of "+DefaultCompiler\VersionString$+#NewLine
   DemoText$ + "Please have a look at the 'Examples' folder for test programs."+#NewLine+#NewLine
   DemoText$ + "Free version limitations:"+#NewLine
@@ -384,6 +392,7 @@ Repeat
   CompilerIf #CompileLinux | #CompileMacCocoa
     If ListSize(OpenFilesCommandLine()) > 0
       ForEach OpenFilesCommandLine()
+        Define FileName$
         FileName$ = OpenFilesCommandLine()
         
         If Left(FileName$, 7) = "--LINE "
@@ -423,6 +432,8 @@ End
 
 
 Procedure ShutdownIDE()
+  Protected *PanelToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface, Tool.ToolsPanelInterface
+  Protected Window
   ; This is now packed in a procedure, so the #WM_ENDSESSION message
   ; can call it as well for an orderly shutdown.
   ; (maybe this can be implemented for #SIGTERM on unix as well)

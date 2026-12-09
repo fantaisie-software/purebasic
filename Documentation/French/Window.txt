@@ -2813,7 +2813,7 @@ EndIf
 @Function Resultat.d = WindowResolutionX(#Fenetre)
 
 @Description
-  Renvoie le facteur de résolution DPI, sur l'axe des 'X', de l'écran sur lequel la fenêtre spécifiée 
+  Renvoie le facteur de résolution DPI, sur l'axe des X, de l'écran sur lequel la fenêtre spécifiée 
   est actuellement affichée.
 
 @Parameter "#Fenetre"
@@ -2821,7 +2821,7 @@ EndIf
 
 @ReturnValue
   Le facteur de résolution DPI sur l'axe des X.@LineBreak 
-  '1' signifie aucune mise à l'échelle, '1,5' signifie qu'un facteur de 150 % est appliqué, etc.
+  1 signifie aucune mise à l'échelle, 1.5 signifie qu'un facteur de 150 % est appliqué, etc.
 
 @Remarks
   Contrairement à @@DesktopResolutionX qui renvoie toujours la résolution de l'écran principal, 
@@ -2830,7 +2830,7 @@ EndIf
   vers un écran avec une résolution DPI différente, juste après l'événement @#PB_Event_WindowResolutionChanged.
 @LineBreak
 @LineBreak
-  Sans l'option de compilation @ReferenceLink "ide_compiler" "DPI Aware", le résultat est toujours '1'. 
+  Sans l'option de compilation @ReferenceLink "ide_compiler" "DPI Aware", le résultat est toujours 1. 
   Sous Linux, qui ne prend pas en charge la mise à l'échelle par fenêtre, le résultat est identique à 
   celui de @@DesktopResolutionX.
 
@@ -2851,15 +2851,15 @@ EndIf
 @Function Resultat.d = WindowResolutionY(#Fenetre)
 
 @Description
-  Renvoie le facteur de résolution DPI, sur l'axe 'Y', de l'écran sur lequel la fenêtre donnée est 
+  Renvoie le facteur de résolution DPI, sur l'axe Y, de l'écran sur lequel la fenêtre donnée est 
   actuellement affichée.
 
 @Parameter "#Fenetre"
   La fenêtre à utiliser.
 
 @ReturnValue
-  Le facteur de résolution DPI sur l'axe 'Y'.@LineBreak 
-  '1' signifie aucune mise à l'échelle, '1,' signifie qu'un facteur de 150 % est appliqué, etc.
+  Le facteur de résolution DPI sur l'axe Y.@LineBreak 
+  1 signifie aucune mise à l'échelle, 1.5 signifie qu'un facteur de 150 % est appliqué, etc.
 
 @Remarks  
   Contrairement à @@DesktopResolutionY (qui renvoie toujours l'écran principal), cette propriété 
@@ -2868,7 +2868,7 @@ EndIf
   différente (DPI), juste après l'événement @#PB_Event_WindowResolutionChanged.
 @LineBreak
 @LineBreak
-  Sans l'option de compilation @ReferenceLink "ide_compiler" "DPI Aware", le résultat est toujours '1'. 
+  Sans l'option de compilation @ReferenceLink "ide_compiler" "DPI Aware", le résultat est toujours 1. 
   Sous Linux, qui ne prend pas en charge la mise à l'échelle par fenêtre, le résultat est identique à 
   celui de @@DesktopResolutionY.
 
@@ -2895,7 +2895,7 @@ EndIf
   La valeur mise à l'échelle. 
 @LineBreak
 @LineBreak
-  Par exemple, sur un écran avec un facteur de résolution de 125 %, la valeur 100 est renvoyée 125.
+  Par exemple, sur un écran avec un facteur de résolution de 125 %, une valeur de 100 renvoie 125.
 
 @Remarks
   Identique à @@DesktopScaledX, mais par rapport à l'écran de la fenêtre et non à l'écran principal : 
@@ -2903,7 +2903,7 @@ EndIf
   suit la fenêtre sur les écrans ayant des résolutions différentes.
 @LineBreak
 @LineBreak
-  Sans l'option de compilation @ReferenceLink "ide_compiler" "DPI Aware", le résultat est toujours '1'. 
+  Sans l'option de compilation @ReferenceLink "ide_compiler" "DPI Aware", le résultat est toujours 1. 
   Sous Linux, qui ne prend pas en charge la mise à l'échelle par fenêtre, le résultat est identique à 
   celui de @@DesktopScaledX.
 
@@ -2943,7 +2943,7 @@ EndIf
   l'échelle suit la fenêtre sur les écrans ayant des DPI différents.
 @LineBreak
 @LineBreak
-  Sans l'option de compilation @ReferenceLink "ide_compiler" "DPI Aware", le résultat est toujours '1'. 
+  Sans l'option de compilation @ReferenceLink "ide_compiler" "DPI Aware", le résultat est toujours 1. 
   Sous Linux, qui ne prend pas en charge la mise à l'échelle par fenêtre, le résultat est identique à 
   celui de @@DesktopScaledY.
 
@@ -2970,10 +2970,10 @@ EndIf
   La valeur réduite. 
 @LineBreak
 @LineBreak
-  Par exemple, sur un écran avec un facteur de résolution de 125 %, la valeur 125 est renvoyée à 100.
+  Par exemple, sur un écran avec un facteur de résolution de 125 %, une valeur de 125 renvoie 100.
 
 @Remarks
-  Sans l'option de compilation @ReferenceLink "ide_compiler" "DPI Aware", le résultat est toujours '1'. 
+  Sans l'option de compilation @ReferenceLink "ide_compiler" "DPI Aware", le résultat est toujours 1. 
   Sous Linux, qui ne prend pas en charge la mise à l'échelle par fenêtre, le résultat est identique à 
   celui de @@DesktopUnscaledX.
 
@@ -3000,10 +3000,10 @@ EndIf
   La valeur redimensionnée. 
 @LineBreak
 @LineBreak
-  Par exemple, sur un écran avec un facteur de résolution de 125 %, la valeur 125 est renvoyée comme 100.
+  Par exemple, sur un écran avec un facteur de résolution de 125 %, une valeur de 125 renvoie 100.
 
 @Remarks
-  Sans l'option de compilation @ReferenceLink "ide_compiler" "DPI Aware", le résultat est toujours '1'. 
+  Sans l'option de compilation @ReferenceLink "ide_compiler" "DPI Aware", le résultat est toujours 1. 
   Sous Linux, qui ne prend pas en charge la mise à l'échelle par fenêtre, le résultat est identique à 
   celui de @@DesktopUnscaledY.
 @SeeAlso

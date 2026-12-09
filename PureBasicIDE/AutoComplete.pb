@@ -46,6 +46,7 @@ Global NewMap AutoComplete_ContextConstants.AutoCompleteConstants(4096)
 Global NewMap PredefinedPBConstants.l(4096)
 
 Procedure CreateAutoCompleteWindow()
+  Protected Flags
   ;
   ; Create the autocomplete window (hidden), so it is later only hidden/shown
   ;
@@ -63,6 +64,7 @@ Procedure CreateAutoCompleteWindow()
     ListViewGadget(#GADGET_AutoComplete_List, 0, 0, 0, 0)
     
     CompilerIf #CompileLinuxGtk
+      Protected *Widget.GtkWidget
       ; remove window taskbar icon
       ; Note: this marks the window as a "menu", so the WM does not add the taskbar icon,
       ;       but for normal windows this should probably not be used, as i don't know what
@@ -104,6 +106,7 @@ EndProcedure
 ; Called after LoadConstantList() so the constant list is valid
 ;
 Procedure AutoComplete_InitContextConstants()
+  Protected Entry$, Fields, Function$, Index$, *Entry.AutoCompleteConstants, f, Constant$, Prefix, i
   
   ClearMap(AutoComplete_ContextConstants())
   Restore BasicFunctionConstants ; ConstantsData.pbi
@@ -170,6 +173,8 @@ EndProcedure
 
 
 Procedure AutoComplete_AddItem(*Item.SourceItem)
+  Protected Entry$
+  
   Entry$ = *Item\Name$
   
   If AutoComplete_InStructure
@@ -228,6 +233,7 @@ EndProcedure
 ; Also we now have special handling for PB_ constants in context sensitive mode
 ;
 Procedure AutoComplete_AddConstantsFromSorted(*Parser.ParserData, Prefix$, *Ignore.SourceItem, *Context.AutoCompleteConstants)
+  Protected *Item.SourceItem
   
   ; Note:
   ; The source parser detects all constants in the code, even If they are just Read And Not defined).
@@ -253,6 +259,7 @@ Procedure AutoComplete_AddConstantsFromSorted(*Parser.ParserData, Prefix$, *Igno
 EndProcedure
 
 Procedure AutoComplete_AddFromSorted(*Parser.ParserData, Prefix$, *Ignore.SourceItem, SingleModuleOnly)
+  Protected Type
   
   If *Parser\SortedValid
     For Type = 0 To #ITEM_LastSorted
@@ -296,6 +303,9 @@ Procedure AutoComplete_AddFromSorted(*Parser.ParserData, Prefix$, *Ignore.Source
 EndProcedure
 
 Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$, FunctionParameter)
+  Protected Length, FirstChar$, *CurrentItem, SingleModuleOnly, *ModuleStart.SourceItem
+  Protected ModuleStartLine, *Context.AutoCompleteConstants, PrefixLength, FirstMatch, LastMatch, i
+  Protected *Item.SourceItem, Line, SkipTo
   ; Declares are treated like procedures in AutoComplete and they have no
   ; separate prefs item, so just sync the settings for simplicity
   ;
@@ -500,7 +510,6 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
     ; (do this only if needed)
     ;
     If SingleModuleOnly = #False And (AutocompleteOptions(#ITEM_Variable) | AutocompleteOptions(#ITEM_Array) | AutocompleteOptions(#ITEM_LinkedList) | AutocompleteOptions(#ITEM_Map))
-      *ProcedureStart = 0
       
       If *CurrentItem
         ; we have a current item
@@ -606,6 +615,8 @@ EndProcedure
 ; AutoCompleteStack() contains any sub-structures that we are in
 ;
 Procedure AutoComplete_FillStructured(WordStart$, StructName$, *BaseItem.SourceItem, BaseItemLine)
+  Protected OutType, Type$, IsOffsetOf, Subitem$, SubItemFound, Bracket$, Entry$, EntryType$
+  Protected *ProtoItem.SourceItem
   
   If *BaseItem And StructName$ = ""  ; normal structure mode
                                      ; Only accept BaseItems that can be a structure
@@ -759,6 +770,7 @@ EndProcedure
 ; Returns "StructName" if true or empty string otherwise
 ;
 Procedure.s AutoComplete_IsOffsetOf(Line$, Column)
+  Protected *Buffer, *Cursor.Character, *NameEnd, Name$
   
   ; search the line backwards
   *Buffer = @Line$
@@ -869,6 +881,10 @@ Procedure AutoComplete_HideExactMatch(Word$)
 EndProcedure
 
 Procedure OpenAutoCompleteWindow(AutoPopup = #False)
+  Protected *BaseItem.SourceItem, WordStart$, Line$, Column, EndIndex, StartIndex, found
+  Protected ModulePrefix$, StructName$, BaseItemLine, *Buffer, *Cursor.Character
+  Protected ContinuationStartOffset, ContinuedLine$, EnclosingFunction$, FunctionParameter
+  Protected FunctionStartPosition, OutType, Width, Height, X, Y
   ;
   ; Note: We have a problem here:
   ;   On linux, OpenWindow() contains a PB_FlushEvents(), which can cause the ScintillaCallback
@@ -1131,6 +1147,8 @@ EndProcedure
 
 
 Procedure AutoComplete_ChangeSelectedItem(Direction)
+  Protected Index
+  
   If AutoCompleteWindowOpen
     Index = GetGadgetState(#GADGET_AutoComplete_List)
     
@@ -1145,6 +1163,8 @@ EndProcedure
 
 
 Procedure AutoComplete_Insert()
+  Protected index, String$
+  
   If AutoCompleteWindowOpen
     index = GetGadgetState(#GADGET_AutoComplete_List)
     If index <> -1
@@ -1189,6 +1209,8 @@ Procedure AutoComplete_Insert()
 EndProcedure
 
 Procedure AutoComplete_InsertEndKeyword()
+  Protected position
+  
   If AutoCompleteKeywordInserted
     position = SendEditorMessage(#SCI_GETCURRENTPOS, 0, 0)
     SendEditorMessage(#SCI_REPLACESEL, 0, ToAscii(BasicKeywordsEndKeywords(AutoCompleteKeywordInserted)))  ; add the end word
@@ -1198,6 +1220,7 @@ Procedure AutoComplete_InsertEndKeyword()
 EndProcedure
 
 Procedure AutoCompleteWindowEvents(EventID)
+  Protected MenuID, EventGadgetID
   
   If AutoCompleteWindowOpen
       
@@ -1262,6 +1285,7 @@ EndProcedure
 
 
 Procedure AutoComplete_CheckAutoPopup()
+  Protected Line$, Column, EndIndex, StartIndex, found, *Buffer, *Cursor.Character
   
   If AutoPopupNormal Or AutoPopupStructures Or AutoPopupModules
     
@@ -1311,6 +1335,8 @@ EndProcedure
 
 
 Procedure AutoComplete_WordUpdate(IsInitial=#False)
+  Protected Word$, LastChar, Line$, Column, EndIndex, StartIndex, found, *Buffer, *Cursor.Character
+  Protected BeforeLastChar, Previous$, result
   
   Word$ = ""
   LastChar = 0

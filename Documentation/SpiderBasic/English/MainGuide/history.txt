@@ -1,5 +1,28 @@
 ﻿@Title History
 
+@Section 13th November 2026 : Version 4.00
+
+- Added: async/await support for most of the commands, callbacks are now optional and the program flow is easier to follow ! @LineBreak
+- Added: FileSystem library to easily act on local files (iOS, Android only) @LineBreak
+- Added: Full local file support on Android and iOS @LineBreak
+- Added: Preference library using local storage, based on Peter's work (Thanks ! https://github.com/spiderbytes/Preferences) @LineBreak
+- Added: CaptureImage() to get an image from the camera (iOS, Android only) @LineBreak
+- Added: CreatePasswordHash() and VerifyPasswordHash() based on bcrypt @LineBreak
+- Added: DateUTC() @LineBreak
+@LineBreak
+- Changed: These commands can now wait for their result, without a callback: CaptureImage(), CloseFile(), CopyFile(), CreateDirectory(), DeleteDirectory(), DeleteFile(), ExamineDirectory(), FetchData(), FileSize(), GetFileDate(), HTTPRequest(), LoadImage(), LoadJSON(), LoadScript(), LoadSound(), LoadSprite(), LoadXML(), OpenFileRequester(), ReadFile(), SetCurrentDirectory() @LineBreak
+- Changed: NextSelectedFile() to NextSelectedFilename() @LineBreak
+@LineBreak
+- Removed: SelectedFileName() and SelectedFileID() @LineBreak
+@LineBreak
+- Updated: Cordova Android 15 and Android SDK 36 @LineBreak
+- Updated: the whole documentation for the new program flow @LineBreak
+- Optimized: Split the System library to not include all the Cordova libraries when using a single command @LineBreak
+- Optimized: Android app creation should be much faster on Windows @LineBreak
+@LineBreak
+- Fixed: A few compiler and library bugs, including one with big programs @LineBreak
+
+
 @Section 12th January 2026 : Version 3.20
 
 - Added: Fully reworked the VectorDrawing library to be much faster than before @LineBreak

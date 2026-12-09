@@ -13,6 +13,9 @@
 
 
 Procedure HistoryWindowEvents(*Debugger.DebuggerData, EventID)
+  Protected EventGadgetID, Command.CommandInfo, i, *history.Debugger_History, Width, Height
+  Protected ButtonHeight, ButtonWidth, Top, InnerWidth, ContainerWidth, ContainerHeight
+  Protected ResetAllWidth, ResetWidth
   
   If EventID = #PB_Event_Gadget
     EventGadgetID = EventGadget()
@@ -154,6 +157,7 @@ Procedure HistoryWindowEvents(*Debugger.DebuggerData, EventID)
 EndProcedure
 
 Procedure UpdateHistoryWindowState(*Debugger.DebuggerData)
+  Protected Command.CommandInfo
   
   If *Debugger\ProgramState = -1
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_History_Update], 1)
@@ -176,6 +180,7 @@ Procedure UpdateHistoryWindowState(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure OpenHistoryWindow(*Debugger.DebuggerData)
+  Protected Window, *Pointer, i, Name$, ModName$, Command.CommandInfo
   
   If *Debugger\Windows[#DEBUGGER_WINDOW_History]
     SetWindowForeground(*Debugger\Windows[#DEBUGGER_WINDOW_History])
@@ -268,6 +273,8 @@ Procedure UpdateHistoryWindow(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure History_DebuggerEvent(*Debugger.DebuggerData)
+  Protected *history.Debugger_History, i, *pointer, Line, Call$, Command.CommandInfo, Index, type
+  Protected dynamictype, scope, sublevel, name$, ScopeName$, ModName$, *stats.ProcedureStats_List
   
   If *Debugger\Command\Command = #COMMAND_ControlCallstack
     OpenHistoryWindow(*Debugger)

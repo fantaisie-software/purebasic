@@ -34,11 +34,21 @@ Structure WebViewControlDebugOutputParameter Extends WebViewBaseParameter
   filename.s
 EndStructure
 
+Structure WebViewMessage
+  JsonParameters$
+  TimeStamp.i
+EndStructure
+
 
 
 ; Settings here are also in Global variables because they are needed elsewhere
 
-Procedure WebView_Callback(JsonParameters$)
+Procedure WebView_ProcessMessage(JsonParameters$, TimeStamp)
+  Protected ParameterJSON, BaseParameter.WebViewBaseParameter, InitParameter.WebViewInitParameter
+  Protected IncludeLength, *Output, ErrorParameter.WebViewErrorParameter
+  Protected WarningParameter.WebViewWarningParameter, DebugParameter.WebViewDebugParameter
+  Protected ControlDebugOutputParameter.WebViewControlDebugOutputParameter
+  
   Debug JsonParameters$
   
   ; The callback always returns an array of parameters. In our case, we always have only one parameter, with a specific object
@@ -55,7 +65,7 @@ Procedure WebView_Callback(JsonParameters$)
   
   ; Update the debugger structure
   *WebViewDebugger\Command\Command = BaseParameter\command
-  *WebViewDebugger\Command\TimeStamp = Date()
+  *WebViewDebugger\Command\TimeStamp = TimeStamp
     
   Select BaseParameter\command
       
@@ -151,8 +161,8 @@ Procedure WebView_Callback(JsonParameters$)
       UpdateDebugOutputWindow(*WebViewDebugger)
       
       ; show the debug window if needed.
-      ; Warning it needs to be the very last command of the 'Debug' block or the callback can recurse of HideWindow() and the message will be displayed out of order: https://forums.spiderbasic.com/viewtopic.php?t=2675
-      ; It looks like activating a window process some event and the WebView callback is called again.
+      ; Activating a window processes some events, so the WebView callback can be called again here. The queue in
+      ; WebView_Callback() keeps the messages in order: https://forums.spiderbasic.com/viewtopic.php?t=2675
       ;
       If *WebViewDebugger\OutputFirstVisible
         OpenDebugWindow(*WebViewDebugger, #True)
@@ -168,7 +178,7 @@ Procedure WebView_Callback(JsonParameters$)
       
       *WebViewDebugger\Command\Value1 = ControlDebugOutputParameter\value
       
-      ; Use a dynamic allocated memory for 'CommandData' as it could be automatically freed
+      ; Use a dynamic allocated memory for 'CommandData' as it is freed below
       *WebViewDebugger\CommandData = AllocateMemory((Len(ControlDebugOutputParameter\filename)+1)*SizeOf(Character))
       PokeS(*WebViewDebugger\CommandData, ControlDebugOutputParameter\filename)
       
@@ -177,6 +187,43 @@ Procedure WebView_Callback(JsonParameters$)
       DebugOutput_DebuggerEvent(*WebViewDebugger)
      
   EndSelect
+  
+  ; There is no 'Communication' object, so Debugger_ProcessIncomingCommands() doesn't free it
+  ;
+  If *WebViewDebugger\CommandData
+    FreeMemory(*WebViewDebugger\CommandData)
+    *WebViewDebugger\CommandData = 0
+  EndIf
+  
+EndProcedure
+
+
+; Processing a message can process events (CloseWindow(), activating a window, a requester...), which
+; calls this callback again before the previous message is done. On Linux, a 'Debug' received while
+; #COMMAND_Init was closing the previous debug window was added to its destroyed gadget and crashed the IDE.
+; So the messages are queued, and processed one after the other, in order.
+;
+Procedure WebView_Callback(JsonParameters$)
+  Static NewList Messages.WebViewMessage()
+  Static IsProcessing
+  Protected Message.WebViewMessage
+  
+  LastElement(Messages())
+  AddElement(Messages())
+  Messages()\JsonParameters$ = JsonParameters$
+  Messages()\TimeStamp       = Date() ; when the message arrived, as it can wait in the queue
+  
+  If IsProcessing = #False
+    IsProcessing = #True
+    
+    While FirstElement(Messages())
+      Message = Messages()
+      DeleteElement(Messages())
+      WebView_ProcessMessage(Message\JsonParameters$, Message\TimeStamp)
+    Wend
+    
+    IsProcessing = #False
+  EndIf
   
   ProcedureReturn UTF8("")
 EndProcedure
@@ -285,7 +332,7 @@ EndProcedure
 ;- Initialisation code
 ; This will make this Tool available to the editor
 ;
-WebView_VT.ToolsPanelFunctions
+Define WebView_VT.ToolsPanelFunctions
 
 WebView_VT\CreateFunction      = @WebView_CreateFunction()
 WebView_VT\DestroyFunction     = @WebView_DestroyFunction()

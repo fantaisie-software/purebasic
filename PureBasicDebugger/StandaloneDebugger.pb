@@ -70,6 +70,8 @@ CurrentDirectory$ = GetCurrentDirectory()
 ; Add the Compiler directory to the (library-)path, so the 3D engine and other
 ; libraries can be loaded by the exe
 ;
+Define PreviousPath$
+
 CompilerIf #CompileWindows
   PreviousPath$ = GetEnvironmentVariable("PATH")
   SetEnvironmentVariable("PATH", PureBasicPath$+"Compilers\;"+PreviousPath$)
@@ -155,6 +157,10 @@ CompilerEndIf
 
 
 ;
+; variables of the main code
+Define ExeName$, ExeNameU$, OptionsFile$, CommandLine$, Parameter$
+Define CustomWarningMode, Line$, Option$, Value$
+
 ;- Parse Commandline
 ExeName$  = ProgramParameter()
 ExeNameU$ = UCase(ExeName$)
@@ -184,6 +190,7 @@ CompilerIf #PB_Compiler_Debugger
   ; do this after reading the commandline, so we don't mess up the index
   ;
   Debug "--- Standalone debugger commandline ---"
+  Define i
   For i = 0 To CountProgramParameters()-1
     Debug ProgramParameter(i)
   Next i
@@ -317,6 +324,7 @@ StatusBarText(#STATUSBAR, 0, Language("Debugger","Waiting"))
 ;- Event processing
 
 Procedure ProcessEvent(EventID)
+  Protected Command.CommandInfo, Line
   
   ; process the all-window shortcuts
   If EventID = #PB_Event_Menu
@@ -620,6 +628,8 @@ Procedure FlushEvents()
 EndProcedure
 
 ;- main loop
+Define EventID
+
 Standalone_Quit = 0
 Repeat
   EventID = WindowEvent()
@@ -682,6 +692,11 @@ End
 ; main debugger command callback
 ;
 Procedure DebuggerCallback(*Debugger.DebuggerData)
+  Protected Text$, SourcePath$, RealFileName$, i, x, FileName$, Command.CommandInfo, Index, Format
+  Protected ProcIndex, Variable$, ProcName$, *pointer, Proc$, ModName$, UTF8Length, VariableUTF8$
+  Protected *Point.DataBreakPoint, type, isvalid, ProcedureIndex, name$, Message$, String$, CodePage
+  Protected *Buffer, Type$, Count, DummyWindow, WorkAreaWidth, WorkAreaHeight, MaxLenLine
+  Protected MaxLineTop, TextHeight, MaxLineBottom, MaxLine, sublevel, Line$
   
   Select *Debugger\Command\Command
       
@@ -1215,6 +1230,8 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
             ;
             ; Windows 10, 11 has thin invisible borders on left, right and bottom. It is used to grip the mouse for resizing. Use SPI_GETWORKAREA instead of OpenWindow
             CompilerIf #PB_Compiler_OS = #PB_OS_Windows
+              Protected wr.RECT
+              
               SystemParametersInfo_(#SPI_GETWORKAREA, 0, @wr.RECT, 0)
               WorkAreaWidth  = wr\right - wr\left
               WorkAreaHeight = wr\bottom - wr\top
@@ -1245,7 +1262,7 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
             
             For i = 1 To Count
               type        = PeekB(*Pointer): *Pointer + 1
-              dynamictype = PeekB(*Pointer): *Pointer + 1
+              *Pointer + 1 ; skip the dynamic type
               sublevel    = PeekL(*Pointer): *Pointer + 4
               Name$       = PeekS(*Pointer, -1, #PB_Ascii): *Pointer + Len(Name$) + 1
               Line$       = Chr(10) + Space(sublevel*2 + 1) + "\" + Name$
