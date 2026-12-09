@@ -920,7 +920,8 @@ Global DebuggerMainWindowX, DebuggerMainWindowY, DebuggerMainWindowWidth, Debugg
 Global IsDebuggerMaximized, IsMiniDebugger
 
 ; position and size of the debugger windows in the normal state (not maximized or minimized),
-; indexed by #DEBUGGER_WINDOW_ (only the resizable windows use it)
+; indexed by #DEBUGGER_WINDOW_ (the Purifier window isn't resizable and only uses X/Y,
+; the Network slot is unused)
 ;
 Structure DebuggerWindowRect
   X.i
@@ -929,7 +930,7 @@ Structure DebuggerWindowRect
   Height.i
 EndStructure
 
-Global Dim DebuggerWindowRect.DebuggerWindowRect(#DEBUGGER_WINDOW_LAST)
+Global Dim DebuggerWindowRect.DebuggerWindowRect(#DEBUGGER_WINDOW_LAST-1)
 
 ; the 4 values of a window rect, as parameters for OpenWindow()/ResizeWindow()
 Macro DEBUGGER_WINDOW_RECT(WindowIndex)
@@ -970,9 +971,6 @@ Global ProfilerRunAtStart, ProfilerMaximize
 
 ; data breakpoints
 Global DataBreakpointWindowMaximize
-
-; purifier config (not resizable)
-Global PurifierWindowX, PurifierWindowY
 
 Global AutoOpenDebugOutput, AutoOpenAsmWindow, AutoOpenMemoryViewer, AutoOpenVariableViewer
 Global AutoOpenHistory, AutoOpenWatchlist, AutoOpenLibraryViewer, AutoOpenProfiler, AutoOpenDataBreakpoints

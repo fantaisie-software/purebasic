@@ -241,10 +241,7 @@ Procedure PurifierWindowEvents(*Debugger.DebuggerData, EventID)
   EndIf
   
   If Quit
-    If DebuggerMemorizeWindows
-      PurifierWindowX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_Purifier])
-      PurifierWindowY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_Purifier]) ; not a resizable window
-    EndIf
+    Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_Purifier, *Debugger\Windows[#DEBUGGER_WINDOW_Purifier])
     
     CloseWindow(*Debugger\Windows[#DEBUGGER_WINDOW_Purifier])
     *Debugger\Windows[#DEBUGGER_WINDOW_Purifier] = 0
@@ -332,7 +329,7 @@ Procedure OpenPurifierWindow(*Debugger.DebuggerData)
     SetWindowForeground(*Debugger\Windows[#DEBUGGER_WINDOW_Purifier])
     
   Else
-    Window = OpenWindow(#PB_Any, PurifierWindowX, PurifierWindowY, 100, 100, Language("Debugger","PurifierTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_Invisible)
+    Window = OpenWindow(#PB_Any, DebuggerWindowRect(#DEBUGGER_WINDOW_Purifier)\X, DebuggerWindowRect(#DEBUGGER_WINDOW_Purifier)\Y, 100, 100, Language("Debugger","PurifierTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_Invisible)
     If Window
       *Debugger\Windows[#DEBUGGER_WINDOW_Purifier] = Window
       

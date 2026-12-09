@@ -308,8 +308,8 @@ Procedure Standalone_LoadPreferences()
   Debugger_ReadWindowRect(#DEBUGGER_WINDOW_DataBreakPoints, "DataBreakpointWindow", 75, 75, 700, 300)
   DataBreakpointWindowMaximize = ReadPreferenceLong("DataBreakpointWindowMaximize", 0)
   
-  PurifierWindowX            = ReadPreferenceLong("PurifierWindowX", 50)
-  PurifierWindowY            = ReadPreferenceLong("PurifierWindowY", 50)
+  DebuggerWindowRect(#DEBUGGER_WINDOW_Purifier)\X = ReadPreferenceLong("PurifierWindowX", 50) ; not resizable: only X/Y are used
+  DebuggerWindowRect(#DEBUGGER_WINDOW_Purifier)\Y = ReadPreferenceLong("PurifierWindowY", 50)
   
   ; Read the custom keywords and directly build the HT etc
   PreferenceGroup("CustomKeywords")
@@ -407,8 +407,8 @@ Procedure Standalone_SavePreferences()
     Debugger_WriteWindowRect(#DEBUGGER_WINDOW_DataBreakPoints, "DataBreakpointWindow")
     WritePreferenceLong("DataBreakpointWindowMaximize", DataBreakpointWindowMaximize)
     
-    WritePreferenceLong("PurifierWindowX",             PurifierWindowX)
-    WritePreferenceLong("PurifierWindowY",             PurifierWindowY)
+    WritePreferenceLong("PurifierWindowX",             DebuggerWindowRect(#DEBUGGER_WINDOW_Purifier)\X)
+    WritePreferenceLong("PurifierWindowY",             DebuggerWindowRect(#DEBUGGER_WINDOW_Purifier)\Y)
     
     ClosePreferences()
   Else
