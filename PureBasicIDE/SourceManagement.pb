@@ -312,11 +312,10 @@ Procedure ChangeActiveSourcecode(*OldSource.SourceFile = 0)
   ; done on every tab change, and twice for a loaded file); otherwise only the first lines' folding
   ; is updated for the fold mark problem above.
   If *ActiveSource <> *ProjectInfo And Not *ActiveSource\IsForm
-    Key$ = Str(*ActiveSource\EditorGadget)
-    If FindMapElement(EditorScanCount(), Key$) = 0 Or EditorScanCount(Key$) <> EditorChangeCount(Key$)
+    If *ActiveSource\ScannedTextChangeCount <> *ActiveSource\TextChangeCount
       FullSourceScan(*ActiveSource)
       UpdateFolding(*ActiveSource, 0, -1)
-      EditorScanCount(Key$) = EditorChangeCount(Key$)
+      *ActiveSource\ScannedTextChangeCount = *ActiveSource\TextChangeCount
     Else
       UpdateFolding(*ActiveSource, 0, 2)
     EndIf
@@ -1905,7 +1904,7 @@ Procedure LoadSourceFile(FileName$, Activate = 1, AddToRecentFiles = 1)
       AddTools_Execute(#TRIGGER_SourceLoad, *ActiveSource)
       FullSourceScan(*ActiveSource)
       UpdateFolding(*ActiveSource, 0, -1)
-      EditorScanCount(Str(*ActiveSource\EditorGadget)) = EditorChangeCount(Str(*ActiveSource\EditorGadget)) ; just scanned
+      *ActiveSource\ScannedTextChangeCount = *ActiveSource\TextChangeCount ; just scanned
       UpdateSelectionRepeat()
       
       ; check if the first source was an empty new file and remove that..
@@ -2489,6 +2488,7 @@ Procedure RemoveSource(*Source.SourceFile = 0)
   EndIf
   
   Gadget = *Source\EditorGadget
+  SetGadgetData(Gadget, 0) ; the gadget is freed after this source (see ScintillaCallBack())
   
   FreeSourceItemArray(@*Source\Parser)
   

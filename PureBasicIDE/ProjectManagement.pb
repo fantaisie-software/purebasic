@@ -829,6 +829,7 @@ EndProcedure
 Procedure RemoveProjectInfo()
   If *ProjectInfo
     Gadget = *ProjectInfo\EditorGadget
+    SetGadgetData(Gadget, 0) ; the gadget is freed after this source (see ScintillaCallBack())
     
     ChangeCurrentElement(FileList(), *ProjectInfo)
     Index = ListIndex(FileList())

@@ -2281,6 +2281,11 @@ Structure SourceFile Extends CompileTarget
   ; procedure list and parser data
   ModifiedSinceUpdate.l
   
+  ; Text changes (insert/delete) counted in #SCN_MODIFIED, and that count at the last full scan done by a
+  ; tab change or a load (-1 = never scanned). A tab change only scans the whole source again when they differ.
+  TextChangeCount.i
+  ScannedTextChangeCount.i
+  
   ToggleFolds.l ; last state of the "toggle folds" menu command
   
   LineHistory.l[#MAX_LineHistory] ; history of recently edited lines
@@ -2922,11 +2927,6 @@ Global Dim IssueStyleColor(0) ; color of each issue style (index is Style - #STY
 
 Global NewList BlockSelectionStack.SelectedBlock()
 Global BlockSelectionUpdated
-
-; Text changes per editor gadget (key: Str(gadget)), counted in #SCN_MODIFIED, and that count when the
-; source was last fully scanned. A tab change only scans the whole source again when they differ.
-Global NewMap EditorChangeCount.i()
-Global NewMap EditorScanCount.i()
 
 ; useful mini procedures
 

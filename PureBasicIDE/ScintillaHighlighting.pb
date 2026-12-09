@@ -3122,7 +3122,10 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
         
       Case #SCN_MODIFIED
         If *scinotify\modificationType & (#SC_MOD_INSERTTEXT | #SC_MOD_DELETETEXT)
-          EditorChangeCount(Str(EditorGadget)) = EditorChangeCount(Str(EditorGadget)) + 1 ; per gadget: the change may not be in the active source
+          *ChangedSource.SourceFile = GetGadgetData(EditorGadget) ; not always the active source (see ChangeTextEncoding())
+          If *ChangedSource
+            *ChangedSource\TextChangeCount + 1
+          EndIf
         EndIf
         
         If *ActiveSource\IsCode
@@ -3567,6 +3570,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     
     FileList()\EditorGadget = ScintillaGadget(#PB_Any, 0, 0, 1, 1, @ScintillaCallBack())   ; do not create with size 0 as on linux that means as small as possible and looks ugly
     FileList()\CurrentLineOld = 1                                                          ; fix a problem with folding on new source
+    FileList()\ScannedTextChangeCount = -1                                                 ; never scanned
+    SetGadgetData(FileList()\EditorGadget, @FileList())                                    ; for ScintillaCallBack(), which only gets the gadget
     
     ; Note: The ChangeActiveSourceCode() here is not really needed. It is only used to set *ActiveSource,
     ;   This produces a flicker in the ErrorLog though, as the empty source has "log hidden" set,
@@ -4367,8 +4372,6 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure FreeEditorGadget(Gadget)
-    DeleteMapElement(EditorChangeCount(), Str(Gadget)) ; a new editor may get this number later
-    DeleteMapElement(EditorScanCount(), Str(Gadget))
     FreeGadget(Gadget)
   EndProcedure
   
