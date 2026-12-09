@@ -3899,7 +3899,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure AdjustSelection(Mode)
-    Protected Current, Anchor, SelStart, SelEnd, WordStart, WordEnd, BufferSize, *Buffer
+    Protected Current, Anchor, SelStart, SelEnd, WordStart, WordEnd, BufferSize, *Buffer, *Inverted
     ; Mode
     ; 0  = Upper case selection
     ; 1  = Lower case selection
