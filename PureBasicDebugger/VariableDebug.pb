@@ -1019,12 +1019,7 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
   ElseIf EventID = #PB_Event_CloseWindow
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Variable]) = 0
       VariableViewerMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Variable])
-      If VariableViewerMaximize = 0
-        VariableWindowX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_Variable])
-        VariableWindowY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_Variable])
-        VariableWindowWidth  = WindowWidth(*Debugger\Windows[#DEBUGGER_WINDOW_Variable])
-        VariableWindowHeight = WindowHeight(*Debugger\Windows[#DEBUGGER_WINDOW_Variable])
-      EndIf
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_Variable)
     EndIf
     
     PopupVariableGadget = 0
@@ -1124,7 +1119,7 @@ Procedure OpenVariableWindow(*Debugger.DebuggerData)
     SetWindowForeground(*Debugger\Windows[#DEBUGGER_WINDOW_Variable])
     
   Else
-    Window = OpenWindow(#PB_Any, VariableWindowX, VariableWindowY, VariableWindowWidth, VariableWindowHeight, Language("Debugger","VariableWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_SizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget)
+    Window = OpenWindow(#PB_Any, DEBUGGER_WINDOW_RECT(#DEBUGGER_WINDOW_Variable), Language("Debugger","VariableWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_SizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget)
     If Window
       *Debugger\Windows[#DEBUGGER_WINDOW_Variable] = Window
       
@@ -1154,12 +1149,12 @@ Procedure OpenVariableWindow(*Debugger.DebuggerData)
       
       AddGadgetItem(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel], -1, Language("Debugger","LinkedLists"))
       *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ListInfo] = ListIconGadget(#PB_Any, 0, 0, 0, 0, Language("Debugger","Scope"), 70, #PB_ListIcon_FullRowSelect|#PB_ListIcon_AlwaysShowSelection|#PB_ListIcon_GridLines)
-      AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ListInfo], 1, Language("Debugger","Name"), VariableWindowWidth-300)
+      AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ListInfo], 1, Language("Debugger","Name"), DebuggerWindowRect(#DEBUGGER_WINDOW_Variable)\Width-300)
       AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ListInfo], 2, Language("Debugger","Size"), 70)
       AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ListInfo], 3, Language("Debugger","Current"), 70)
       
       *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalListInfo] = ListIconGadget(#PB_Any, 0, 0, 0, 0, Language("Debugger","Scope"), 70, #PB_ListIcon_FullRowSelect|#PB_ListIcon_AlwaysShowSelection|#PB_ListIcon_GridLines)
-      AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalListInfo], 1, Language("Debugger","Name"), VariableWindowWidth-300)
+      AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalListInfo], 1, Language("Debugger","Name"), DebuggerWindowRect(#DEBUGGER_WINDOW_Variable)\Width-300)
       AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalListInfo], 2, Language("Debugger","Size"), 70)
       AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalListInfo], 3, Language("Debugger","Current"), 70)
       
@@ -1170,12 +1165,12 @@ Procedure OpenVariableWindow(*Debugger.DebuggerData)
       
       AddGadgetItem(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel], -1, Language("Debugger","Maps"))
       *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_MapInfo] = ListIconGadget(#PB_Any, 0, 0, 0, 0, Language("Debugger","Scope"), 70, #PB_ListIcon_FullRowSelect|#PB_ListIcon_AlwaysShowSelection|#PB_ListIcon_GridLines)
-      AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_MapInfo], 1, Language("Debugger","Name"), VariableWindowWidth-350)
+      AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_MapInfo], 1, Language("Debugger","Name"), DebuggerWindowRect(#DEBUGGER_WINDOW_Variable)\Width-350)
       AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_MapInfo], 2, Language("Debugger","Size"), 70)
       AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_MapInfo], 3, Language("Debugger","Current"), 120)
       
       *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalMapInfo] = ListIconGadget(#PB_Any, 0, 0, 0, 0, Language("Debugger","Scope"), 70, #PB_ListIcon_FullRowSelect|#PB_ListIcon_AlwaysShowSelection|#PB_ListIcon_GridLines)
-      AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalMapInfo], 1, Language("Debugger","Name"), VariableWindowWidth-350)
+      AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalMapInfo], 1, Language("Debugger","Name"), DebuggerWindowRect(#DEBUGGER_WINDOW_Variable)\Width-350)
       AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalMapInfo], 2, Language("Debugger","Size"), 70)
       AddGadgetColumn(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalMapInfo], 3, Language("Debugger","Current"), 120)
       

@@ -156,7 +156,7 @@ Procedure Standalone_CreateGUI()
   Image_Minimize = CatchImageDPI(#PB_Any, ?MinimizeImageData)
   Image_Maximize = CatchImageDPI(#PB_Any, ?MaximizeImageData)
   
-  If OpenWindow(#WINDOW_Main, DebuggerMainWindowX, DebuggerMainWindowY, DebuggerMainWindowWidth, DebuggerMainWindowHeight, "PureBasic Debugger", #PB_Window_Invisible|#PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_MaximizeGadget|#PB_Window_SizeGadget)
+  If OpenWindow(#WINDOW_Main, DebuggerMainWindowRect\X, DebuggerMainWindowRect\Y, DebuggerMainWindowRect\Width, DebuggerMainWindowRect\Height, "PureBasic Debugger", #PB_Window_Invisible|#PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_MaximizeGadget|#PB_Window_SizeGadget)
     
     *Statusbar = CreateStatusBar(#STATUSBAR, WindowID(#WINDOW_Main))
     If *Statusbar

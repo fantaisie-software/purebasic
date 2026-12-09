@@ -433,11 +433,8 @@ Procedure LibraryViewerEvents(*Debugger.DebuggerData, EventID)
     
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Library]) = 0
       LibraryViewerMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Library])
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_Library)
       If LibraryViewerMaximize = 0
-        LibraryViewerX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_Library])
-        LibraryViewerY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_Library])
-        LibraryViewerWidth  = WindowWidth (*Debugger\Windows[#DEBUGGER_WINDOW_Library])
-        LibraryViewerHeight = WindowHeight(*Debugger\Windows[#DEBUGGER_WINDOW_Library])
         LibraryViewerSplitter1 = GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Library_Splitter1])
         LibraryViewerSplitter2 = GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Library_Splitter2])
       EndIf
@@ -509,7 +506,7 @@ Procedure OpenLibraryViewerWindow(*Debugger.DebuggerData)
     SetWindowForeground(*Debugger\Windows[#DEBUGGER_WINDOW_Library])
     
   Else
-    Window = OpenWindow(#PB_Any, LibraryViewerX, LibraryViewerY, LibraryViewerWidth, LibraryViewerHeight, Language("Debugger","LibraryViewerTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_SizeGadget|#PB_Window_MinimizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget)
+    Window = OpenWindow(#PB_Any, DEBUGGER_WINDOW_RECT(#DEBUGGER_WINDOW_Library), Language("Debugger","LibraryViewerTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_SizeGadget|#PB_Window_MinimizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget)
     If Window
       *Debugger\Windows[#DEBUGGER_WINDOW_Library] = Window
       

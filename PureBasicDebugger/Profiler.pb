@@ -1207,12 +1207,7 @@ Procedure ProfilerWindowEvents(*Debugger.DebuggerData, EventID)
     
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Profiler]) = 0
       ProfilerMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Profiler])
-      If ProfilerMaximize = 0
-        ProfilerX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_Profiler])
-        ProfilerY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_Profiler])
-        ProfilerWidth  = WindowWidth (*Debugger\Windows[#DEBUGGER_WINDOW_Profiler])
-        ProfilerHeight = WindowHeight(*Debugger\Windows[#DEBUGGER_WINDOW_Profiler])
-      EndIf
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_Profiler)
     EndIf
     
     If *Debugger\NbIncludedFiles > 0
@@ -1255,7 +1250,7 @@ Procedure OpenProfilerWindow(*Debugger.DebuggerData)
     SetWindowForeground(*Debugger\Windows[#DEBUGGER_WINDOW_Profiler])
     
   Else
-    Window = OpenWindow(#PB_Any, ProfilerX, ProfilerY, ProfilerWidth, ProfilerHeight, Language("Debugger","ProfilerTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_SizeGadget|#PB_Window_MinimizeGadget|#PB_Window_MaximizeGadget|#PB_Window_Invisible)
+    Window = OpenWindow(#PB_Any, DEBUGGER_WINDOW_RECT(#DEBUGGER_WINDOW_Profiler), Language("Debugger","ProfilerTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_SizeGadget|#PB_Window_MinimizeGadget|#PB_Window_MaximizeGadget|#PB_Window_Invisible)
     If Window
       *Debugger\Windows[#DEBUGGER_WINDOW_Profiler] = Window
       *Debugger\Gadgets[#DEBUGGER_GADGET_Profiler_Start]  = ButtonGadget(#PB_Any, 0, 0, 0, 0, Language("Misc","Start"))

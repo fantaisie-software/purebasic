@@ -105,12 +105,7 @@ Procedure WatchListWindowEvents(*Debugger.DebuggerData, EventID)
   ElseIf EventID = #PB_Event_CloseWindow
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_WatchList]) = 0
       WatchListWindowMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_WatchList])
-      If WatchListWindowMaximize = 0
-        WatchListWindowX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_WatchList])
-        WatchListWindowY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_WatchList])
-        WatchListWindowWidth  = WindowWidth (*Debugger\Windows[#DEBUGGER_WINDOW_WatchList])
-        WatchListWindowHeight = WindowHeight(*Debugger\Windows[#DEBUGGER_WINDOW_WatchList])
-      EndIf
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_WatchList)
     EndIf
     
     ; do not close window, only hide it
@@ -150,16 +145,18 @@ Procedure OpenWatchlistWindow(*Debugger.DebuggerData)
     EnsureWindowOnDesktop(*Debugger\Windows[#DEBUGGER_WINDOW_WatchList])
     HideWindow(*Debugger\Windows[#DEBUGGER_WINDOW_WatchList], 0) ; show the window first.. otherwise sometimes the move/resize does not seem to work !?
     
-    ;Debug "watchlist size: "+Str(WatchListWindowX)+"x"+Str(WatchListWindowY)
+    ;Debug "watchlist size: "+Str(DebuggerWindowRect(#DEBUGGER_WINDOW_WatchList)\X)+"x"+Str(DebuggerWindowRect(#DEBUGGER_WINDOW_WatchList)\Y)
     
-    If WatchListWindowWidth = 0 Or WatchListWindowHeight = 0
-      WatchListWindowX           = 50
-      WatchListWindowY           = 50
-      WatchListWindowWidth       = 700
-      WatchListWindowHeight      = 300
-    EndIf
+    With DebuggerWindowRect(#DEBUGGER_WINDOW_WatchList)
+      If \Width = 0 Or \Height = 0
+        \X           = 50
+        \Y           = 50
+        \Width       = 700
+        \Height      = 300
+      EndIf
+    EndWith
     
-    ResizeWindow(*Debugger\Windows[#DEBUGGER_WINDOW_WatchList], WatchListWindowX, WatchListWindowY, WatchListWindowWidth, WatchListWindowHeight)
+    ResizeWindow(*Debugger\Windows[#DEBUGGER_WINDOW_WatchList], DEBUGGER_WINDOW_RECT(#DEBUGGER_WINDOW_WatchList))
     WatchListWindowEvents(*Debugger, #PB_Event_SizeWindow)
     
     ; something for better optics (must be after the first resize)
