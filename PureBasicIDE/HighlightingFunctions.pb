@@ -494,7 +494,7 @@ Procedure RemoveTab()
 EndProcedure
 
 Procedure AutoIndent()
-  Protected LineEnd, LineStart, RowEnd
+  Protected LineEnd, LineStart, RowEnd, Changed
   
   If *ActiveSource\IsCode = 0
     ProcedureReturn
@@ -525,6 +525,8 @@ Procedure AutoIndent()
 EndProcedure
 
 Procedure FormatSourceIndentation()
+  Protected Anchor, Current, AnchorLine, CurrentLine, AnchorColumn, CurrentColumn, LastLine
+  
   If *ActiveSource\IsCode = 0
     ProcedureReturn
   EndIf

@@ -1492,6 +1492,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
 
   Procedure RemoveTrailingWhitespace()
+    Protected LineCount, Line, LineStart, LineEnd, TrimStart, Character
+    
     LineCount = SendEditorMessage(#SCI_GETLINECOUNT, 0, 0)
 
     ; Work backwards so later deletions do not invalidate earlier positions.
@@ -1516,6 +1518,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
 
   Procedure NormalizeSourceFileEnd()
+    Protected SourceLength, TrimStart, Character, *NewLine
+    
     SourceLength = SendEditorMessage(#SCI_GETLENGTH, 0, 0)
     TrimStart = SourceLength
 
@@ -2283,7 +2287,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   Procedure UpdateIndent(FirstLine, LastLine)
     Protected line, Line$, Prefix$, InsideStructure, BalanceAfter, BalanceBefore, CommentAnchor$
     Protected *Cursor.Character, *LineStart.Character, FullLine$, Balance, PrefixLength, Cut
-    Protected Previous$, ContinuedPrefix$
+    Protected Previous$, ContinuedPrefix$, Modified
     
     If *ActiveSource\IsCode = 0
       ProcedureReturn
