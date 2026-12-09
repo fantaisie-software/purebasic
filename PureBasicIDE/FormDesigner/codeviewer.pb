@@ -4,8 +4,60 @@
 ;  See LICENSE and LICENSE-FANTAISIE in the project root for license information.
 ; --------------------------------------------------------------------------------------------
 
+; Converts a menu shortcut like "Ctrl+Shift+S", "+" or "Ctrl+-" to its #PB_Shortcut_ constants
+Procedure.s FD_ShortcutConstants(shortcut.s)
+  Protected result.s, key.s, modifier.s, count, i
+
+  shortcut = Trim(shortcut)
+  If Right(shortcut, 1) = "+" ; the '+' key itself, as in "+" or "Ctrl++"
+    key = "+"
+    shortcut = Trim(Left(shortcut, Len(shortcut) - 1))
+    If Right(shortcut, 1) = "+"
+      shortcut = Left(shortcut, Len(shortcut) - 1)
+    EndIf
+    If shortcut <> ""
+      count = CountString(shortcut, "+") + 1
+    EndIf
+  Else
+    count = CountString(shortcut, "+")
+    key = Trim(StringField(shortcut, count + 1, "+"))
+  EndIf
+
+  For i = 1 To count
+    modifier = Trim(StringField(shortcut, i, "+"))
+
+    Select LCase(modifier) ; Use LCase() so it works with CTRL, Ctrl, etc. https://www.purebasic.fr/english/viewtopic.php?f=4&t=71127
+      Case "cmd"
+        modifier = "Command"
+      Case "ctrl"
+        modifier = "Control"
+      Case "strg"
+        modifier = "Control"
+    EndSelect
+
+    result + "#PB_Shortcut_" + modifier + " | "
+  Next
+
+  Select key
+    Case "+"
+      key = "Add"
+    Case "-"
+      key = "Subtract"
+  EndSelect
+
+  ProcedureReturn result + "#PB_Shortcut_" + key
+EndProcedure
 
 Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
+  Protected firstwindow, gadgetvar.s, imgvar.s, windowvar.s, gadgetenum.s, imgenum.s, windowenum.s
+  Protected menuenum.s, cust_gadget_init.s, toolbarcount, statusbarcount, fontcount, codegenresize
+  Protected found, searchduplicate, MajorVersion, MinorVersion, content.s, num, i, gifdecoder.b
+  Protected jpgdecoder.b, pngdecoder.b, tgadecoder.b, tiffdecoder.b, img.s, image_id.s, flags.s
+  Protected procedurestring.s, winid.s, codepaddingy.s, codepaddingheight.s, line.s, itemstring.s
+  Protected variable.s, linevars.s, tempvalue, value, contentsize.s, img_id.s, gadget1, gadget2
+  Protected var1.s, var2.s, tooltip.s, winx.s, winy.s, addemptyline, menucount, level, finishlevel
+  Protected thislevel, next_item, var.s, inline
+  
   If Not contentonly
     ;     HideGadget(#Form_ContDraw,1)
     ;     DisableGadget(#Form_ContDraw,1)
@@ -27,11 +79,9 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
   windowenum.s = "" : gadgetenum.s = "" : imgenum.s = ""
   menuenum.s = ""
   cust_gadget_init.s = ""
-  imagecount.i = 0
   toolbarcount = 0
   statusbarcount = 0
   fontcount = 0
-  scintilla = 0
   codegenresize = 0
   
   If FormWindows()\pbany
@@ -58,10 +108,6 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
   Next
   
   ForEach FormWindows()\FormGadgets()
-    If FormWindows()\FormGadgets()\type = #Form_Type_Scintilla
-      scintilla = 1
-    EndIf
-    
     If FormWindows()\FormGadgets()\pbany
       If gadgetvar <> ""
         gadgetvar + ", "
@@ -213,7 +259,7 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
   
   If ListSize(Img())
     ;check if image decoder is required
-    jpgdecoder.b = 0 : pngdecoder.b = 0 : tgadecoder.b = 0 : tiffdecoder.b = 0
+    jpgdecoder.b = 0 : pngdecoder.b = 0 : gifdecoder.b = 0 : tgadecoder.b = 0 : tiffdecoder.b = 0
     ForEach Img()
       img.s = LCase(Img()\img)
       If Not jpgdecoder And (FindString(img,"jpg") Or FindString(img,"jpeg"))
@@ -221,6 +267,9 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
       EndIf
       If Not pngdecoder And (FindString(img,"png"))
         pngdecoder = 1
+      EndIf
+      If Not gifdecoder And (FindString(img,"gif"))
+        gifdecoder = 1
       EndIf
       If Not tgadecoder And (FindString(img,"tga"))
         tgadecoder = 1
@@ -236,14 +285,17 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
     If pngdecoder
       content + "UsePNGImageDecoder()" + #Endline
     EndIf
+    If gifdecoder
+      content + "UseGIFImageDecoder()" + #Endline
+    EndIf
     If tgadecoder
-      content + "UseJTAImageDecoder()" + #Endline
+      content + "UseTGAImageDecoder()" + #Endline
     EndIf
     If tiffdecoder
       content + "UseTIFFImageDecoder()" + #Endline
     EndIf
     
-    If jpgdecoder Or pngdecoder Or tgadecoder Or tiffdecoder
+    If jpgdecoder Or pngdecoder Or gifdecoder Or tgadecoder Or tiffdecoder
       content + "" + #Endline
     EndIf
     
@@ -589,12 +641,6 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
             line.s + variable + ", "
             linevars.s = ""
             
-            If FormWindows()\pbany
-              winvar.s = FormWindows()\variable
-            Else
-              winvar.s = "#" + FormWindows()\variable
-            EndIf
-            
             ; x
             If FormWindows()\FormGadgets()\lock_left ;{
               linevars + Str(DesktopUnscaledX(FormWindows()\FormGadgets()\x1))+", "
@@ -609,11 +655,7 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
                   gadgetvar.s = "#" + FormWindows()\FormGadgets()\variable
                 EndIf
                 
-                If FormWindows()\FormGadgets()\type = #Form_Type_Panel
-                  linevars + "GetGadgetAttribute("+gadgetvar+",#PB_Panel_ItemWidth) - "
-                Else
-                  linevars + "GadgetWidth("+gadgetvar+") - "
-                EndIf
+                linevars + "GadgetWidth("+gadgetvar+") - "
                 tempvalue = FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1
                 PopListPosition(FormWindows()\FormGadgets())
                 
@@ -625,7 +667,7 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
             
             ; y
             If FormWindows()\FormGadgets()\lock_top ;{
-              linevars + codepaddingy + Str(FormWindows()\FormGadgets()\y1)+", "
+              linevars + codepaddingy + Str(DesktopUnscaledY(FormWindows()\FormGadgets()\y1))+", "
             Else
               If FormWindows()\FormGadgets()\parent
                 PushListPosition(FormWindows()\FormGadgets())
@@ -637,22 +679,15 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
                   gadgetvar.s = "#" + FormWindows()\FormGadgets()\variable
                 EndIf
                 
-                If FormWindows()\FormGadgets()\type = #Form_Type_Panel
-                  linevars + codepaddingy + "GetGadgetAttribute("+gadgetvar+",#PB_Panel_ItemHeight) - "
-                Else
-                  linevars + codepaddingy + "GadgetHeight("+gadgetvar+") - "
-                EndIf
+                linevars + codepaddingy + "GadgetHeight("+gadgetvar+") - "
                 
                 tempvalue = FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1
                 
-                If FormWindows()\FormGadgets()\type = #Form_Type_Panel
-                  tempvalue - Panel_Height
-                EndIf
                 PopListPosition(FormWindows()\FormGadgets())
                 
-                linevars + Str(tempvalue - FormWindows()\FormGadgets()\y1) + ", "
+                linevars + Str(DesktopUnscaledY(tempvalue - FormWindows()\FormGadgets()\y1)) + ", "
               Else
-                linevars + codepaddingy + "FormWindowHeight - " + Str(FormWindows()\height - FormWindows()\FormGadgets()\y1)+", "
+                linevars + codepaddingy + "FormWindowHeight - " + Str(DesktopUnscaledY(FormWindows()\height - FormWindows()\FormGadgets()\y1))+", "
               EndIf
             EndIf ;}
             
@@ -668,11 +703,7 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
                   gadgetvar.s = "#" + FormWindows()\FormGadgets()\variable
                 EndIf
                 
-                If FormWindows()\FormGadgets()\type = #Form_Type_Panel
-                  linevars + "GetGadgetAttribute("+gadgetvar+",#PB_Panel_ItemWidth) - "
-                Else
-                  linevars + "GadgetWidth("+gadgetvar+") - "
-                EndIf
+                linevars + "GadgetWidth("+gadgetvar+") - "
                 tempvalue = FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1
                 PopListPosition(FormWindows()\FormGadgets())
                 
@@ -696,36 +727,28 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
                   gadgetvar.s = "#" + FormWindows()\FormGadgets()\variable
                 EndIf
                 
-                If FormWindows()\FormGadgets()\type = #Form_Type_Panel
-                  linevars + "GetGadgetAttribute("+gadgetvar+",#PB_Panel_ItemHeight) - "
-                Else
-                  linevars + "GadgetHeight("+gadgetvar+") - "
-                EndIf
+                linevars + "GadgetHeight("+gadgetvar+") - "
                 tempvalue = FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1
-                
-                If FormWindows()\FormGadgets()\type = #Form_Type_Panel
-                  tempvalue - Panel_Height
-                EndIf
                 
                 PopListPosition(FormWindows()\FormGadgets())
                 
-                linevars + Str(tempvalue - (FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1))
+                linevars + Str(DesktopUnscaledY(tempvalue - (FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1)))
               Else
                 ;- Change height menu and toolbar calc
-                value = FormWindows()\height - (FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1)
+                value = DesktopUnscaledY(FormWindows()\height - (FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1))
                 If FormSkin = #PB_OS_Windows
 
-                  value - bottompaddingsb - toptoolpadding
+                  value - DesktopUnscaledY(bottompaddingsb) - DesktopUnscaledY(toptoolpadding)
                   If ListSize(FormWindows()\FormMenus())
-                    value - P_Menu
+                    value - DesktopUnscaledY(P_Menu)
                   EndIf
                 ElseIf FormSkin = #PB_OS_Linux
-                  value - bottompaddingsb
+                  value - DesktopUnscaledY(bottompaddingsb)
                   If ListSize(FormWindows()\FormMenus())
-                    value - P_Menu
+                    value - DesktopUnscaledY(P_Menu)
                   EndIf
                 Else
-                  value - bottompaddingsb
+                  value - DesktopUnscaledY(bottompaddingsb)
                 EndIf
                 
                 If codepaddingheight <> ""
@@ -736,7 +759,7 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
                 
               EndIf
             Else
-              linevars + Str(FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1)
+              linevars + Str(DesktopUnscaledY(FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1))
             EndIf ;}
             
             line + Str(DesktopUnscaledX(FormWindows()\FormGadgets()\x1)) + ", " + codepaddingy + Str(DesktopUnscaledY(FormWindows()\FormGadgets()\y1)) + ", " + Str(DesktopUnscaledX(FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1)) + ", " + Str(DesktopUnscaledY(FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1))
@@ -931,7 +954,11 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
                 Case #Form_Type_Option
                   content + "  SetGadgetState("+variable+", 1)" + #Endline
                 Case #Form_Type_Splitter
-                  content + "  SetGadgetState("+variable+", "+Str(FormWindows()\FormGadgets()\state)+")" + #Endline
+                  If FormWindows()\FormGadgets()\flags & FlagValue("#PB_Splitter_Vertical")
+                    content + "  SetGadgetState("+variable+", "+Str(DesktopUnscaledX(FormWindows()\FormGadgets()\state))+")" + #Endline
+                  Else
+                    content + "  SetGadgetState("+variable+", "+Str(DesktopUnscaledY(FormWindows()\FormGadgets()\state))+")" + #Endline
+                  EndIf
               EndSelect
             EndIf
             
@@ -1071,24 +1098,7 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
         ForEach FormWindows()\FormMenus()
           If FormWindows()\FormMenus()\shortcut <> ""
             addemptyline = 1
-            
-            If FindString(FormWindows()\FormMenus()\shortcut,"+")
-              mod.s = Trim(StringField(FormWindows()\FormMenus()\shortcut,1,"+"))
-              
-              Select LCase(mod) ; Use LCase() so it works with CTRL, Ctrl, etc. https://www.purebasic.fr/english/viewtopic.php?f=4&t=71127
-                Case "cmd"
-                  mod = "Command"
-                Case "ctrl"
-                  mod = "Control"
-                Case "strg"
-                  mod = "Control"
-              EndSelect
-              
-              shortcut.s = Trim(StringField(FormWindows()\FormMenus()\shortcut,2,"+"))
-              content + "  AddKeyboardShortcut("+ winid + ", #PB_Shortcut_" + mod + " | #PB_Shortcut_" + shortcut + ", " + FormWindows()\FormMenus()\id + ")" + #Endline
-            Else
-              content + "  AddKeyboardShortcut("+ winid + ", #PB_Shortcut_" + FormWindows()\FormMenus()\shortcut + ", " + FormWindows()\FormMenus()\id + ")" + #Endline
-            EndIf
+            content + "  AddKeyboardShortcut("+ winid + ", " + FD_ShortcutConstants(FormWindows()\FormMenus()\shortcut) + ", " + FormWindows()\FormMenus()\id + ")" + #Endline
           EndIf
         Next
         
@@ -1207,6 +1217,12 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
           level = 1
           ForEach FormWindows()\FormMenus()
             If FormWindows()\FormMenus()\separator
+              ; close the submenus deeper than this separator
+              For finishlevel = level To FormWindows()\FormMenus()\level + 1 Step -1
+                content + "  CloseSubMenu()" + #Endline
+              Next
+              level = FormWindows()\FormMenus()\level
+              
               content + "  MenuBar()" + #Endline
             Else
               Select FormWindows()\FormMenus()\level
@@ -1229,15 +1245,15 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
                   EndIf
                   PopListPosition(FormWindows()\FormMenus())
                   
+                  ; close the submenus deeper than this item (also before opening a new submenu)
+                  For finishlevel = level To thislevel + 1 Step -1
+                    content + "  CloseSubMenu()" + #Endline
+                  Next
+                  
                   If next_item
                     content + "  OpenSubMenu("+Chr(34)+FormWindows()\FormMenus()\item+Chr(34)+")" + #Endline
                   Else
-                    If FormWindows()\FormMenus()\level < level
-                      content + "  CloseSubMenu()" + #Endline
-                      content + "  MenuItem("+FormWindows()\FormMenus()\id+", "+Chr(34)+FormWindows()\FormMenus()\item+Chr(34)
-                    Else
-                      content + "  MenuItem("+FormWindows()\FormMenus()\id+", "+Chr(34)+FormWindows()\FormMenus()\item+Chr(34)
-                    EndIf
+                    content + "  MenuItem("+FormWindows()\FormMenus()\id+", "+Chr(34)+FormWindows()\FormMenus()\item+Chr(34)
                     
                     If FormWindows()\FormMenus()\shortcut <> ""
                       content + " + Chr(9) + " + Chr(34) + FormWindows()\FormMenus()\shortcut + Chr(34)

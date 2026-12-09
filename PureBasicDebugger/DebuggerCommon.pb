@@ -197,6 +197,11 @@ Enumeration
   #COMMAND_LastIncoming
 EndEnumeration
 
+; Define #DEBUGGER_ProtocolOnly before including this file to get only the communication
+; structures and commands above (used by the Debugger library unit tests)
+;
+CompilerIf Defined(DEBUGGER_ProtocolOnly, #PB_Constant) = 0
+
 ; For easier debugging of the debugger communications
 ; Don't forget to update this when the enumeration changes ;)
 ;
@@ -589,6 +594,7 @@ Enumeration
   #DEBUGGER_GADGET_History_CurrentText
   #DEBUGGER_GADGET_History_CurrentContainer
   #DEBUGGER_GADGET_History_Updating
+  #DEBUGGER_GADGET_History_Truncated
   #DEBUGGER_GADGET_History_Stats
   #DEBUGGER_GADGET_History_Reset
   #DEBUGGER_GADGET_History_ResetAll
@@ -758,6 +764,7 @@ Structure DebuggerData
   MemoryDumpStart.q  ; start address of the dump (in the exe memory)
   
   HistorySize.l      ; size of procedure history
+  HistoryOffset.l    ; callstack index of the first displayed history entry (outer calls are not displayed)
   *History           ; pointer to the procedure history data
   
   NbLibraries.l      ; number of libraries registered with LibraryDebugger
@@ -1051,3 +1058,4 @@ CompilerIf Defined(PUREBASIC_IDE, #PB_Constant) = 0 ; only define if it is the s
 CompilerEndIf
 
 
+CompilerEndIf ; DEBUGGER_ProtocolOnly

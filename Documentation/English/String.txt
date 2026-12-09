@@ -752,6 +752,9 @@
 @Parameter "Delimiter$"
   The string delimiter to use to separate the fields. It can be a multi-characters delimiter.
 
+@ReturnValue
+  The string field at the specified index, or an empty string if the index is out of range.
+
 @Example
 @Code
   For k = 1 To 6
@@ -806,7 +809,7 @@
 @Parameter "Value.d"
   The value to convert.
 
-@OptionalParameter "NbDecimal
+@OptionalParameter "NbDecimal"
   The maximum number of decimal places for the converted number. If omitted, it will be set to 10 decimal places, with removing the trailing zeros.
   The number will be rounded to the nearest decimal place (compare with @@Round), if 'NbDecimal' is smaller than existing decimal places of 'Value.d'.
 

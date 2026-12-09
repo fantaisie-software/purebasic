@@ -14,6 +14,8 @@
 ; Handles array, list, map etc
 ;
 Procedure GetValueSize(type, *Pointer, Is64bit)
+  Protected Size
+  
   If IS_POINTER(type) Or IS_INTEGER(type)
     If Is64bit
       ProcedureReturn 8
@@ -108,6 +110,7 @@ Procedure.s ModuleName(Name$, ModuleName$)
 EndProcedure
 
 Procedure.s GetDebuggerFile(*Debugger.DebuggerData, LineNumber)
+  Protected FileNumber, *Pointer, i, FileName$, *Cursor.Character, *BackCursor.Character
   
   FileNumber = DebuggerLineGetFile(LineNumber)
   If FileNumber > *Debugger\NbIncludedFiles
@@ -171,6 +174,9 @@ Procedure.s GetDebuggerFile(*Debugger.DebuggerData, LineNumber)
 EndProcedure
 
 Procedure.s GetDebuggerRelativeFile(*Debugger.DebuggerData, LineNumber)
+  Protected FileName$
+  Protected SourcePath$ ; the IDE has a global with the same name
+  
   FileName$ = GetDebuggerFile(*Debugger, LineNumber)
   
   If *Debugger\IncludedFiles
@@ -237,6 +243,8 @@ EndProcedure
 ; Val for hex values
 ;
 Procedure ValHex(String$)
+  Protected *Cursor.Character, Result
+  
   String$ = UCase(String$)
   *Cursor.Character = @String$
   Result = 0
@@ -261,6 +269,8 @@ EndProcedure
 ; to allow other display of floats too (like 123e-5 or something)
 ;
 Procedure.s StrF_Debug(Value.f)
+  Protected String$, length
+  
   String$ = StrF(Value, 14) ; 14 digits should be ok for normal float
   If FindString(String$, ".", 1) = 0
     ProcedureReturn String$
@@ -277,6 +287,8 @@ Procedure.s StrF_Debug(Value.f)
 EndProcedure
 
 Procedure.s StrD_Debug(Value.d, Digits = 16)
+  Protected String$, length
+  
   String$ = StrD(Value, Digits)
   If FindString(String$, ".", 1) = 0
     ProcedureReturn String$
@@ -293,6 +305,8 @@ Procedure.s StrD_Debug(Value.d, Digits = 16)
 EndProcedure
 
 Procedure.s StrD_Science(Value.d)
+  Protected abs.d, exp
+  
   abs.d = Abs(Value)
   exp.i = 0
   
@@ -332,6 +346,8 @@ EndProcedure
 
 
 Procedure CatchImageDPI(Image, *Address)
+  Protected Result
+  
   Result = CatchImage(Image, *Address)
   
   If Image = #PB_Any
@@ -345,8 +361,11 @@ EndProcedure
 
 
 Procedure ScrollEditorGadgetToEnd(Gadget)
+  Protected TextViewLength
+  Protected *Buffer
   
   CompilerIf #CompileLinuxGtk
+    Protected iter.GtkTextIter
       Static *Mark
       
       If *Mark = 0
@@ -355,6 +374,7 @@ Procedure ScrollEditorGadgetToEnd(Gadget)
       
       *Buffer = gtk_text_view_get_buffer_(GadgetID(Gadget))
       gtk_text_buffer_get_end_iter_(*Buffer, @iter.GtkTextIter)
+      gtk_text_iter_set_line_offset_(@iter, 0) ; start of the last line, else a long last line scrolls the view horizontally to its end
       gtk_text_buffer_add_mark_(*Buffer, *Mark , @iter)
       gtk_text_view_scroll_to_mark_(GadgetID(Gadget), *Mark , 0.0, #True, 0.0, 0.17) ; gtk_text_view_scroll_to_iter_() is broken, so use the mark system
       gtk_text_buffer_delete_mark_(*Buffer, *Mark)
@@ -369,6 +389,7 @@ Procedure ScrollEditorGadgetToEnd(Gadget)
     CompilerEndIf
     
     CompilerIf #CompileMac
+      Protected Range.NSRange
       ; Scroll the editor gadget to the bottom
       ; This function is very very slow, that's why we defer it (https://www.purebasic.fr/english/viewtopic.php?f=24&t=55924)
       TextViewLength = CocoaMessage(0, CocoaMessage(0, GadgetID(Gadget), "string"), "length")

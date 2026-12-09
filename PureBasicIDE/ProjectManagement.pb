@@ -22,18 +22,24 @@ Global ProjectInfoFilter
 ; Some helpers for the XML reading/writing
 ;
 Procedure NewSection(*Main, Name$)
+  Protected *Section
+  
   *Section = CreateXMLNode(*Main, "section", -1)
   SetXMLAttribute(*Section, "name", Name$)
   ProcedureReturn *Section
 EndProcedure
 
 Procedure AppendNode(*Parent, Name$, Text$="")
+  Protected *Node
+  
   *Node = CreateXMLNode(*Parent, Name$, -1)
   SetXMLNodeText(*Node, Text$)
   ProcedureReturn *Node
 EndProcedure
 
 Procedure GetSection(*Main, Name$)
+  Protected *Section
+  
   *Section = ChildXMLNode(*Main)
   
   While *Section
@@ -52,6 +58,8 @@ Procedure GetSection(*Main, Name$)
 EndProcedure
 
 Procedure.s ReadNode(*Section, Path$)
+  Protected *Node
+  
   *Node = XMLNodeFromPath(*Section, Path$)
   If *Node
     ProcedureReturn GetXMLNodeText(*Node)
@@ -70,6 +78,7 @@ EndProcedure
 
 
 Procedure.s Xml_MultiLine(Input$)   ; cuts newline at beginning and end and trims space on every line
+  Protected Count, Output$, i
   
   ; replace all newline by chr(10)
   Input$ = ReplaceString(Input$, Chr(13)+Chr(10), Chr(10))
@@ -99,6 +108,8 @@ Procedure.s Xml_MultiLine(Input$)   ; cuts newline at beginning and end and trim
 EndProcedure
 
 Procedure Xml_Integer(Input$, Fallback = 0) ; reads an integer value (returns fallback for empty string)
+  Protected Length, Value$, i
+  
   Length = Len(Input$)
   Value$ = ""
   For i = 1 To Length
@@ -123,6 +134,8 @@ Procedure Xml_Boolean(Input$, Fallback = 0) ; returns 0 or 1 always
 EndProcedure
 
 Procedure AddProjectDefaultMenuEntries()
+  Protected Index
+  
   If IsProject
     ForEach ProjectTargets()
       Index = ListIndex(ProjectTargets())
@@ -139,6 +152,8 @@ Procedure AddProjectDefaultMenuEntries()
 EndProcedure
 
 Procedure AddProjectBuildMenuEntries()
+  Protected Index
+  
   If IsProject
     ForEach ProjectTargets()
       Index = ListIndex(ProjectTargets())
@@ -189,6 +204,8 @@ Procedure IsProjectFile(FileName$)
 EndProcedure
 
 Procedure.s ProjectName(FileName$) ; Get the project name from a project file
+  Protected Result$, *Config, *Options
+  
   Result$ = ""
   
   If LoadXML(#XML_CheckProject, FileName$)
@@ -215,6 +232,8 @@ EndProcedure
 ; Accept both PB/SB files here, to make it more comfortable to edit an SB file in the PB IDE for example
 ;
 Procedure IsCodeFile(FileName$)
+  Protected Ext$, Count, i
+  
   Ext$ = UCase(GetExtensionPart(FileName$))
   
   If Ext$ = ""
@@ -241,6 +260,8 @@ EndProcedure
 ; Only allow PB or SB here depending on the mode
 ;
 Procedure IsPureBasicFile(FileName$)
+  Protected Ext$
+  
   Ext$ = UCase(GetExtensionPart(FileName$))
   
   CompilerIf #SpiderBasic
@@ -281,6 +302,7 @@ EndProcedure
 ; (so #false on project close or IDE close)
 ;
 Procedure UnlinkSourceFromProject(*Source.SourceFile, RescanFile)
+  Protected *File.ProjectFile
   
   If *Source\ProjectFile
     *File.ProjectFile = *Source\ProjectFile
@@ -345,6 +367,7 @@ EndProcedure
 
 ; Update the data kept on the project file, including the link to a sourcefile
 Procedure UpdateProjectFile(*File.ProjectFile)
+  Protected *Source.SourceFile
   
   ; clear any data scanned from disk
   FreeSourceItemArray(@*File\Parser) ; has a 0-check and sets the value to 0
@@ -424,6 +447,9 @@ Procedure SetProjectDefaultTarget()
 EndProcedure
 
 Procedure ResizeProjectInfo(Width, Height)
+  Protected i
+  Protected Button1Height.l, Button1Width.l, Button2Height.l, Button2Width.l, ButtonWidth
+  Protected TextHeight, InfoHeight, BorderOffset, PartHeight, PartFilesHeight, PartProjectHeight
   
   GetRequiredSize(#GADGET_ProjectInfo_OpenOptions, @Button1Width.l, @Button1Height.l)
   GetRequiredSize(#GADGET_ProjectInfo_OpenCompilerOptions, @Button2Width.l, @Button2Height.l)
@@ -490,6 +516,8 @@ EndProcedure
 
 ; Apply project data changes
 Procedure UpdateProjectInfo()
+  Protected Base$, Text$, RelativePathFilename$, Size, ImageID
+  
   If *ProjectInfo
     Base$ = GetPathPart(ProjectFile$)
     ; Project Info
@@ -513,6 +541,7 @@ Procedure UpdateProjectInfo()
     
     ; File List
     ;
+    StartGadgetFlickerFix(#GADGET_ProjectInfo_Files) ; no repaint per row while refilling
     ClearGadgetItems(#GADGET_ProjectInfo_Files)
     
     ; copied ProjectFiles() to ProjectInfoFiles() and sorted it on PanelState$ (overwritten) to preserve the default sorting of projectfiles()
@@ -574,8 +603,11 @@ Procedure UpdateProjectInfo()
     Next ProjectInfoFiles()
     FreeList(ProjectInfoFiles())
     
+    StopGadgetFlickerFix(#GADGET_ProjectInfo_Files)
+    
     ; Target list
     ;
+    StartGadgetFlickerFix(#GADGET_ProjectInfo_Targets)
     ClearGadgetItems(#GADGET_ProjectInfo_Targets)
     ForEach ProjectTargets()
       Text$ = ProjectTargets()\Name$ + Chr(10)
@@ -621,6 +653,7 @@ Procedure UpdateProjectInfo()
       Text$ + ProjectTargets()\MainFile$
       AddGadgetItem(#GADGET_ProjectInfo_Targets, -1, Text$, ProjectTargetImage(@ProjectTargets()))
     Next ProjectTargets()
+    StopGadgetFlickerFix(#GADGET_ProjectInfo_Targets)
     
     ResizeProjectInfo(GadgetWidth(#GADGET_ProjectInfo), GadgetHeight(#GADGET_ProjectInfo))
   EndIf
@@ -711,6 +744,9 @@ CompilerEndIf
 
 
 Procedure AddProjectInfo()
+  Protected i
+  Protected ProjectInfoFlags, *RealActiveSource
+  
   If *ProjectInfo = 0
     
     ; The Project info is always at the beginning
@@ -746,6 +782,7 @@ Procedure AddProjectInfo()
       AddGadgetColumn(#GADGET_ProjectInfo_Files, 6, Language("Project","FileModified"), 60)
       
       CompilerIf #CompileWindows
+        Protected column.LVCOLUMN
         ; Make the settings columns centered for a better look
         For i = 1 To 4
           column.LVCOLUMN\mask = #LVCF_FMT
@@ -822,8 +859,11 @@ Procedure AddProjectInfo()
 EndProcedure
 
 Procedure RemoveProjectInfo()
+  Protected Gadget, Index
+  
   If *ProjectInfo
     Gadget = *ProjectInfo\EditorGadget
+    SetGadgetData(Gadget, 0) ; the gadget is freed after this source (see ScintillaCallBack())
     
     ChangeCurrentElement(FileList(), *ProjectInfo)
     Index = ListIndex(FileList())
@@ -856,6 +896,7 @@ EndProcedure
 ; returns true/false to load/not load
 ;
 Procedure CheckProjectVersion(Filename$)
+  Protected VersionString$, Creator$, version, minversion, Text$
   
   VersionString$ = GetXMLAttribute(MainXMLNode(#XML_LoadProject), "version")
   Creator$       = GetXMLAttribute(MainXMLNode(#XML_LoadProject), "creator")
@@ -923,12 +964,15 @@ EndProcedure
 ; displays an error if it fails, returns true/false
 ;
 Procedure LoadProject(Filename$)
+  Protected Success, WarnFiles$, IsLoaded, *Main, BasePath$, *Config, *Options, *BuildWindow
+  Protected *ConfigData, *ViewPath, *ShowLog, *LastOpen, Date$, *Files, *File, *Fingerprint
+  Protected *Targets, *Target, *Entry, i, *Field, *Resource, *Constant, NewFileName$
+  Protected *ProjectSource.SourceFile
   
   If IsProjectBusy = #True
     ProcedureReturn #False
   EndIf
   
-  Error$  = ""
   Success = #False
   
   If IsProject And IsEqualFile(Filename$, ProjectFile$)
@@ -1121,6 +1165,7 @@ Procedure LoadProject(Filename$)
                     ProjectTargets()\EnableAdmin   = Xml_Boolean(GetXMLAttribute(*Entry, "admin"))
                     ProjectTargets()\EnableUser    = Xml_Boolean(GetXMLAttribute(*Entry, "user"))
                     ProjectTargets()\DPIAware      = Xml_Boolean(GetXMLAttribute(*Entry, "dpiaware"))
+                    ProjectTargets()\DPIAwareMode  = Xml_Boolean(GetXMLAttribute(*Entry, "dpiawaremode"))
                     ProjectTargets()\DllProtection = Xml_Boolean(GetXMLAttribute(*Entry, "dllprotection"))
                     ProjectTargets()\SharedUCRT    = Xml_Boolean(GetXMLAttribute(*Entry, "shareducrt"))
                     ProjectTargets()\EnableOnError = Xml_Boolean(GetXMLAttribute(*Entry, "onerror"))
@@ -1306,6 +1351,13 @@ Procedure LoadProject(Filename$)
             If MessageRequester(#ProductName$, LanguagePattern("Project","FileMissing", "%filename%", ProjectFiles()\Filename$), #PB_MessageRequester_YesNo|#FLAG_Question) = #PB_MessageRequester_Yes
               NewFileName$ = OpenFileRequester(Language("FileStuff","OpenFileTitle"), ProjectFiles()\FileName$, Language("Compiler","AllFilesPattern"), 0)
               
+              ; A project file can't be a file of the project: LoadSourceFile() would load it as a project,
+              ; while this one is still being loaded (crash). Handle it like an abort.
+              ;
+              If NewFileName$ And IsProjectFile(NewFileName$)
+                NewFileName$ = ""
+              EndIf
+              
               ; If the user aborts, keep the old filename. The file will not be scanable etc,
               ; but it will be saved back to the project file with all options so maybe it is
               ; present on a later run again
@@ -1426,6 +1478,10 @@ EndProcedure
 ; displays an error if it fails, returns true/false
 ;
 Procedure SaveProject(ShowErrors)
+  Protected BasePath$, Success, *Main, *Config, *Options, *BuildWindow, *ConfigData, *ViewPath
+  Protected *Showlog, *LastOpen, *Files, *File, *FileConfig, *Fingerprint, *Targets, *Target, *Node
+  Protected *Export, *Purifier, *Icon, *Format, *Debugger, *Warnings, *CompileCount, *BuildCount
+  Protected *CreateExe, WriteVersion, i, *Version, *Resources, *Constants, *Constant
   
   ; The main layout of the project files is as follows:
   ;
@@ -1583,6 +1639,9 @@ Procedure SaveProject(ShowErrors)
       EndIf
       If ProjectTargets()\DPIAware
         SetXMLAttribute(*Options, "dpiaware",  "1")
+      EndIf
+      If ProjectTargets()\DPIAwareMode
+        SetXMLAttribute(*Options, "dpiawaremode",  "1")
       EndIf
       If ProjectTargets()\DllProtection
         SetXMLAttribute(*Options, "dllprotection",  "1")
@@ -1798,6 +1857,7 @@ Procedure SaveProject(ShowErrors)
 EndProcedure
 
 Procedure OpenProject()
+  Protected Path$, FileName$
   
   If IsProjectBusy = #True
     ProcedureReturn
@@ -1823,6 +1883,7 @@ Procedure OpenProject()
 EndProcedure
 
 Procedure CloseProject(IsIDEShutdown = #False)
+  Protected *Debugger.DebuggerData, *RealActiveSource, *ProjectFile, Cancelled, Result
   
   ; If project is busy loading, don't allow close (prevents crash)
   If (IsProjectBusy = #True) And (IsIDEShutdown = #False)
@@ -1922,17 +1983,25 @@ Procedure CloseProject(IsIDEShutdown = #False)
       Next FileList()
       ChangeCurrentElement(FileList(), *ActiveSource)
       
-      ; Save the project, and do not close if this is impossible
-      ; (also saves the "last open" state)
-      If IsIDEShutdown
-        Result = SaveProject(#False)
-      Else
-        Result = SaveProject(#True)
-      EndIf
-      
+      ; Save the project (also saves the "last open" state). If this is impossible (ie: the media
+      ; has been removed), let the user choose to close it anyway or keep it open
+      ; https://www.purebasic.fr/english/viewtopic.php?t=71538
+      ;
+      Result = SaveProject(#False)
+
       If Result = #False
-        IsProjectBusy = #False
-        ProcedureReturn #False
+        If IsIDEShutdown Or MessageRequester(Language("Project", "TitleShort"), Language("Project", "SaveError") + #NewLine + Language("Project", "CloseAnyway"), #PB_MessageRequester_YesNo | #FLAG_Warning) = #PB_MessageRequester_No
+          ; the project stays open, so link the remaining sources again
+          ForEach FileList()
+            If @FileList() <> *ProjectInfo
+              LinkSourceToProject(@FileList())
+            EndIf
+          Next FileList()
+          ChangeCurrentElement(FileList(), *ActiveSource)
+
+          IsProjectBusy = #False
+          ProcedureReturn #False
+        EndIf
       EndIf
       
       ; clean up the file list
@@ -1971,6 +2040,8 @@ EndProcedure
 
 
 Procedure UpdateProjectOptionStates()
+  Protected NoAdd, Last, i, Selected, FileLoad, FileScan, FileWarn, FilePanel
+  Protected *File.ProjectFileConfig, Disable
   
   NoAdd = 1
   If GetGadgetState(#GADGET_Project_Explorer) <> -1
@@ -2044,6 +2115,7 @@ EndProcedure
 ; returns #false if canceled
 ;
 Procedure RecursiveAddFiles(ID, Base$, List Files.s())
+  Protected Name$
   
   Select MessageRequester(Language("Project","Title"), Language("Project","AddDirectory")+#NewLine+Base$, #PB_MessageRequester_YesNoCancel|#FLAG_Question)
     Case #PB_MessageRequester_Yes
@@ -2083,6 +2155,7 @@ EndProcedure
 ; the list may include directories and must be Chr(10) separated (like EventDropFiles())
 ;
 Procedure AddProjectOptionFiles(FileList$)
+  Protected Count, i, File$, Last, BasePath$, Index
   Protected NewList Files.s()
   Count = CountString(FileList$, Chr(10)) + 1
   
@@ -2179,6 +2252,8 @@ EndProcedure
 ; Resolve/Change the project filename and the filelist
 ;
 Procedure ProjectFileChange(NewFile$)
+  Protected BasePath$, Last, i, *File.ProjectFileConfig
+  
   If NewFile$ = ""
     NewProjectFile$ = ""
   Else
@@ -2207,6 +2282,9 @@ Procedure ProjectFileChange(NewFile$)
 EndProcedure
 
 Procedure ProjectOptionsEvents(EventID)
+  Protected Quit, EventGadgetID, ProjectOK, OldProjectName$, Found, *ProjectFile, File$, Last, Base$
+  Protected All$, i, State, Name$, Path$, FileName$, *File.ProjectFileConfig
+  
   Quit = 0
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
@@ -2410,7 +2488,7 @@ Procedure ProjectOptionsEvents(EventID)
       Case #GADGET_Project_ChooseFile
         File$ = GetGadgetText(#GADGET_Project_File)
         If File$ = ""
-          File$ = SourceDirectory$
+          File$ = SourcePath$
         Else
           ; always resolve from the CurrentDirectory() as there is no basepath for project files
           File$ = ResolveRelativePath(GetCurrentDirectory(), File$)
@@ -2674,6 +2752,7 @@ Procedure ProjectOptionsEvents(EventID)
 EndProcedure
 
 Procedure OpenProjectOptions(NewProject)
+  Protected BasePath$, Index
   
   If IsWindow(#WINDOW_ProjectOptions) And (NewProject = 0 Or IsProjectCreation)
     ; cannot open the window when already open
@@ -2800,8 +2879,6 @@ EndProcedure
 
 Procedure UpdateProjectOptionsWindow()
   
-  ProjectOptionsDialog\LanguageUpdate()
-  
   If IsProjectCreation
     SetWindowTitle(#WINDOW_ProjectOptions, Language("Project","TitleNew"))
     SetGadgetText(#GADGET_Project_Ok, Language("Project", "CreateProject"))
@@ -2813,6 +2890,8 @@ EndProcedure
 
 
 Procedure AddProjectFile()
+  Protected exists, last, i, *ConfigFile.ProjectFileConfig, Index
+  
   If IsProject And *ActiveSource <> *ProjectInfo And *ActiveSource\ProjectFile = 0
     
     If *ActiveSource\FileName$ = "" ; file not saved yet
@@ -2879,6 +2958,8 @@ Procedure AddProjectFile()
 EndProcedure
 
 Procedure RemoveProjectFile()
+  Protected last, i, *ConfigFile.ProjectFileConfig, *File.ProjectFile
+  
   If IsProject And *ActiveSource <> *ProjectInfo And *ActiveSource\ProjectFile <> 0
     
     If IsWindow(#WINDOW_ProjectOptions)
@@ -2918,3 +2999,10 @@ Procedure RemoveProjectFile()
     EndIf
   EndIf
 EndProcedure
+
+
+DataSection
+  DialogXml_Projects:
+  IncludeBinary "dialogs/Projects.xml"
+  DialogXml_Projects_End:
+EndDataSection

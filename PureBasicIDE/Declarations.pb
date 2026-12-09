@@ -31,15 +31,10 @@ Declare Compiler_CompileRun(SourceFileName$, *Source.SourceFile, CheckSyntax)   
 Declare Compiler_Run(*Target.CompileTarget, IsFirstRun)                                 ; run the target
 Declare Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.CompileTarget, CreateExe, CheckSyntax)  ; create executable with the given source
 
-;- HelpViewer.pb
+;- HelpTool.pb
 ;- WindowsHelp.pb
 ;
 Declare DisplayHelp(CurrentWord$)  ; display the help for the given word (all os)
-CompilerIf #CompileLinux | #CompileMac
-  Declare OpenHelpWindow()           ; linux/mac only
-  Declare UpdateHelpWindow()         ; linux/mac only
-  Declare HelpWindowEvents(EventID)  ; linux/mac only
-CompilerEndIf
 CompilerIf #CompileWindows
   Declare ClosePlatformSDKWindow()          ; windows only (called at program end)
 CompilerEndIf
@@ -150,6 +145,7 @@ Declare.s GetContinuationLine(Index, *Offset.INTEGER = 0, *Source.SourceFile = 0
 Declare SetLine(Index, NewLine$)                                                               ; replace the indexed line with the given text (and highlight it again)
 Declare RemoveTrailingWhitespace()                                                             ; remove trailing spaces and tabs from all source lines
 Declare NormalizeSourceFileEnd()                                                               ; normalize non-empty sources to one final newline
+Declare IsInsideStructureBlock(Line)                                                           ; returns true if the given line (0 based) starts inside a Structure or Interface block
 Declare CreateEditorGadget()                                                                   ; create the editing gadget for this source (must call ChangeActiveSource() right after creating the gadget!)
 Declare SetReadOnly(Gadget, State)                                                             ; set the editing gadget to readonly
 Declare InsertCodeString(String$, MoveCursor = #False)                                         ; insert given string at the current position (also converts to utf8 if needed)
@@ -180,7 +176,7 @@ Declare GetFoldState(Line)
 Declare ResizeEditorGadget(Gadget, X, Y, Width, Height) ; resize the editor gadget
 Declare FreeEditorGadget(Gadget)                        ; free the editor gadget
 Declare HideEditorGadget(Gadget, Hide)                  ; hide/show the editor gadget
-Declare UpdateLineNumbers(*Source.SourceFile)           ; update the linenumbers completely (number of lines has changed)
+Declare UpdateLineNumbers(*Source.SourceFile, Force = #False)           ; update the linenumbers completely (number of lines has changed)
 Declare MarkCurrentLine(LineNumber)                     ; mark and show the linenumber as the current line for the debugger (current source) (-1 = remove mark)
 Declare ClearCurrentLine(*Source.SourceFile)            ; clear any current line marks (in the given source)
 Declare MarkErrorLine(LineNumber)                       ; mark the given line for an error (current source)
@@ -236,7 +232,7 @@ Declare AddTools_WindowEvents(EventID)
 ;- AutoComplete.pb
 ;
 Declare CreateAutoCompleteWindow()        ; create the autocomplete window (only called on startup)
-Declare OpenAutoCompleteWindow()          ; display the autocomplete window
+Declare OpenAutoCompleteWindow(AutoPopup = #False) ; display the autocomplete window
 Declare AutoCompleteWindowEvents(EventID) ; handle autocomplete events
 Declare AutoComplete_CheckAutoPopup()     ; checks if the conditions of auto-popup are met
 Declare AutoComplete_WordUpdate(IsInitial=#False); while the autocomplete window is open, call that when the user continues typing
@@ -390,13 +386,16 @@ Declare GrepWindowEvents(EventID)
 Declare InitSyntaxCheckArrays()       ; create arrays like the ValidCharacters of TriggerCharacters
 Declare InitSyntaxHighlighting()      ; initialize the highlighting
 Declare BuildCustomKeywordTable()     ; build the needed HT etc from the CustomKeywordList() list and file
-Declare HighlightingEngine(*InBuffer, InBufferLength, CursorPosition, *HighlightCallback, IsSourceCode, DisableFormatting = 0) ; call the engine
+Declare HighlightingEngine(*InBuffer, InBufferLength, CursorPosition, *HighlightCallback, IsSourceCode, DisableFormatting = 0, InsideStructure = 0) ; call the engine
 Declare IsBasicKeyword(Word$, *LineStart = 0, *WordStart = 0)
+Declare GetWordBoundary(*Buffer, BufferLength, Position, *StartIndex.INTEGER, *EndIndex.INTEGER, Mode)   ; Retrieve the boundary of a word
+Declare GetStructurePathStart(*Buffer, WordStart) ; Start of the structure path of a field (ie: 'Var\Field')
+Declare.s GetDebuggerTooltipExpression(Line$, Column) ; Expression to evaluate for the debugger tooltip of a word
 
 ;- HighlightingFunctions.pb
 ;
-Declare GetWordBoundary(*Buffer, BufferLength, Position, *StartIndex.INTEGER, *EndIndex.INTEGER, Mode)   ; Retrieve the boundary of a word
 Declare.s GetWord(*Buffer, BufferLength, Position)                                                       ; extract the word at position from *Buffer
+Declare IsWholeWordMatch(*BufferStart, *BufferEnd, *Match, Length)                                       ; check that the chars around a match are not identifier chars
 Declare.s GetModulePrefix(*Buffer, BufferLength, Position)                                               ; get module prefix from the given (Wordstart) position
 Declare.s GetCurrentWord()                                                                               ; get the current word of the source file.
 Declare.s GetCurrentLine()                                                                               ; return the text of the current line
@@ -587,6 +586,8 @@ Declare.s GetShortcutText(Shortcut)         ; get the text for any shortcut
 Declare ShortcutMenuItem(MenuItemID, Text$) ; create a menuitem with or without the shortcut name (when one is set)
 Declare FillShortcutList()                  ; fill the combobox with all shortcut names
 Declare.s GetShortcutOwner(Shortcut)        ; get the name where a shortcut is assigned to
+Declare AddStringShortcuts()
+Declare DelStringShortcuts()
 Declare IsShortcutUsed(Shortcut, CurrentPrefsItem, *CurrentAddTool) ; check if a given shortcut is already used
 Declare.s ShortcutToIndependentName(Shortcut)                       ; translate shortcut into a OS independent name
 Declare IndependentNameToShortcut(Name$)                            ; trandlate os independent name back to shortcut
@@ -628,6 +629,7 @@ Declare FileMonitorWindowEvents(EventID)                                        
 Declare BuildFoldingVT()                        ; the procedurebrowser also manages folding.
 Declare FreeSourceItemArray(*Parser.ParserData) ; free the SourceItem Array and all contained items
 Declare FullSourceScan(*Source.SourceFile)      ; rescan entire source
+Declare FormSourceScan(*Source.SourceFile)      ; scan the code generated from a form in design view
 Declare PartialSourceScan(*Source.SourceFile, StartLine, EndLine)  ; rescan some lines (returns true if line(s) changed)
 Declare ScanLine(*Source.SourceFile, Line)                         ; scan single line ( + continuations) returns true if line(s) changed
 Declare ScanFile(FileName$, *Parser.ParserData)                    ; scan a file from disk (for project management)
@@ -707,12 +709,21 @@ Declare UpdatePrefsToolbarItem(FirstCall=#False); update the list of items in th
 Declare UpdatePrefsToolbarList()                ; enable/disable the correct gadgets for the toolbar item prefs
 
 ;- ToolsPanel.pb
-Declare ActivateTool(Name$)           ; used when a toolspanel tool (build in ones) is selected from the menu. (either selects the right tab or opens it in separate window)
+; Per-tool width helpers (defined in ToolsPanel.pb, used by UserInterface.pb which is included before)
+Declare GetToolsPanelWidth()
+Declare SetToolsPanelWidth(Width)
+Declare RememberToolWidth()
+Declare ApplyToolWidth()
+Declare ActivateTool(Name$, PanelOnly = #False) ; used when a toolspanel tool (build in ones) is selected from the menu. (either selects the right tab or opens it in separate window)
 Declare ToolsPanel_Create(IsUpdate)   ; create the initial Panel
 Declare ToolsPanel_Update()           ; toolspanel update after prefs change
 Declare ToolsPanel_CheckAutoHide()    ; update the autohide state of the toolspanel
 Declare ToolsPanel_Hide()
 Declare ToolsPanel_Show()
+
+;- HelpTool.pb
+Declare HelpTool_DisplayPage(Page$)   ; display a help page in the help tool (for F1), opening the tool if needed. Returns #False if the page doesn't exist
+Declare HelpTool_ResetZoom()          ; Ctrl+0 with the focus in a help page: resets its zoom and returns #True
 
 ;- UpdateCheck.pb
 Declare UpdateWindowEvents(EventID)
@@ -733,6 +744,7 @@ Declare ChangeStatus(Message$, StickyTime); set a new message to the statusbar
 Declare MainMenuEvent(MenuItemID)         ; handle (or simulate) a main window menu event
 Declare MainWindowEvents(EventID)         ; handle main window events
 Declare ResizeMainWindow()                ; resize all main window components
+Declare UpdateSourceContainer()           ; resize the source container content (tab bar + active editor) only
 Declare UpdateMainWindow()                ; update the main window after prefs update (updating the edit gadgets is done from ApplyPreferences())
 Declare EventLoopCallback()               ; A callback to be called between (Wait)WindowEvent() calls
 Declare DispatchEvent(EventID)            ; Main event processor... dispatches the event to the correct window procedure
@@ -754,6 +766,3 @@ CompilerIf #DEBUG
   Declare OpenDebuggingWindow()
 CompilerEndIf
 
-;- ZipManagement.pb
-Declare ScanZip(*Buffer, Size, List Files.ZipEntry())
-Declare ExtractZip(*Entry.ZipEntry)

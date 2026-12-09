@@ -12,6 +12,7 @@ Global Dim MemoryViewer_Chars.s(31)
 Global MemoryViewTableData.i
 
 Procedure.s OCT(number.q)
+  Protected a
   Protected Oct.s=Space(23)
   For a = 22 To 0 Step -1
     PokeS(@Oct+a*SizeOf(Character),Str(number & 7),SizeOf(Character),#PB_String_NoZero)
@@ -116,6 +117,7 @@ Procedure.s MemoryViewer_PeekD(*Pointer)
 EndProcedure
 
 Procedure MemoryViewer_Table(*Debugger.DebuggerData, VariableSize, PeekVal.MemoryViewer_PeekVal)
+  Protected *Pointer, *BufferEnd, Columns, Width, i, Line$
   
   If MemoryOneColumnOnly
     *Pointer = *Debugger\MemoryDump
@@ -171,6 +173,8 @@ EndProcedure
 
 
 Procedure MemoryViewer_Hex(*Debugger.DebuggerData)
+  Protected *Buffer, *OutPointer.Character, *Pointer.BYTE, *BufferEnd, Location.q, HexData$, String$
+  Protected i
   
   ; allocate a buffer to prepare the text
   *Buffer = AllocateMemory(((*Debugger\MemoryDumpSize / 16 + 2) * 85) * #CharSize)
@@ -257,6 +261,7 @@ EndProcedure
 ; Works for ascii and UTF8 as well, as only the peeks part is different.
 ;
 Procedure MemoryViewer_AsciiUtf8(*Debugger.DebuggerData, Mode)
+  Protected Size, *Pointer.BYTE, *BufferEnd, *Buffer, *Output.BYTE
   
   ; calculate required buffer size
   ;
@@ -308,6 +313,7 @@ Procedure MemoryViewer_AsciiUtf8(*Debugger.DebuggerData, Mode)
 EndProcedure
 
 Procedure MemoryViewer_Unicode(*Debugger.DebuggerData)
+  Protected Size, *Pointer.WORD, *BufferEnd, *Buffer, *Output.WORD
   
   ; calculate required buffer size
   ;
@@ -363,6 +369,7 @@ Procedure MemoryViewer_Unicode(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure MemoryViewer_Update(*Debugger.DebuggerData, Action, File) ; 0=display only, 1=display+copy to clipboard, 2=display+save to file
+  Protected ViewType, Columns, Text$, Count, i, c
   Protected Datatype.s, OptExportDS=1
   ViewType = GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Memory_ViewType])
   OptExportDS = GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Memory_ChkformatDataSection])
@@ -491,6 +498,8 @@ Procedure MemoryViewer_Update(*Debugger.DebuggerData, Action, File) ; 0=display 
 EndProcedure
 
 Procedure MemoryViewerWindowEvents(*Debugger.DebuggerData, EventID)
+  Protected Command.CommandInfo, AddrFrom$, AddrTo$, All$, FileName$, Result, File, Width, Height
+  Protected ButtonHeight, DisplayWidth, TextWidth, DataWidth, CopyWidth, SaveWidth, SaveRawWidth, Y
   
   If EventID = #PB_Event_Gadget
     Select EventGadget()
@@ -632,7 +641,7 @@ Procedure MemoryViewerWindowEvents(*Debugger.DebuggerData, EventID)
     ResizeGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Memory_List], 0, 0, Width-20, Height-40-2*ButtonHeight)
     
     Y = Height - 10 - ButtonHeight
-    If Width >= CopyWidth+SaveWidth+SaveRawWidth+250
+    If Width >= 220+DisplayWidth+DataWidth+CopyWidth+SaveWidth+SaveRawWidth ; 150 for the view type combo + 7 spaces of 10
       ResizeGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Memory_ViewType], 10, Y, 150, ButtonHeight)
       ResizeGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Memory_Display_DataView], 170, Y, DisplayWidth, ButtonHeight)
       ResizeGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Memory_ChkformatDataSection],width-40-SaveRawWidth-SaveWidth-CopyWidth-DataWidth,Y,DataWidth,ButtonHeight)
@@ -689,13 +698,14 @@ Procedure UpdateMemoryViewerWindowState(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure OpenMemoryViewerWindow(*Debugger.DebuggerData)
-  
-  MemoryViewTableData = MemoryIsHex
+  Protected Window, i
   
   If *Debugger\Windows[#DEBUGGER_WINDOW_Memory]
     SetWindowForeground(*Debugger\Windows[#DEBUGGER_WINDOW_Memory])
     
   Else
+    MemoryViewTableData = MemoryIsHex ; only when opening, to keep the one chosen in the window when ShowMemoryViewer() is called again
+    
     Window = OpenWindow(#PB_Any, MemoryViewerX, MemoryViewerY, MemoryViewerWidth, MemoryViewerHeight, Language("Debugger","MemoryWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_SizeGadget|#PB_Window_MinimizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget)
     If Window
       *Debugger\Windows[#DEBUGGER_WINDOW_Memory] = Window
@@ -770,6 +780,7 @@ Procedure OpenMemoryViewerWindow(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure UpdateMemoryViewerWindow(*Debugger.DebuggerData)
+  Protected type
   
   SetWindowTitle(*Debugger\Windows[#DEBUGGER_WINDOW_Memory], Language("Debugger","MemoryWindowTitle") + " - " + GetFilePart(*Debugger\FileName$))
   SetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Memory_Text], Language("Debugger","Range")+":")
@@ -799,6 +810,7 @@ Procedure UpdateMemoryViewerWindow(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure MemoryViewer_DebuggerEvent(*Debugger.DebuggerData)
+  Protected Message$
   
   If *Debugger\Command\Command = #COMMAND_ControlMemoryViewer
     If *Debugger\Command\Value1 = 1 ; show
@@ -857,7 +869,7 @@ Procedure MemoryViewer_DebuggerEvent(*Debugger.DebuggerData)
       Message$ = Language("Debugger","InvalidMemory")
       
       If *Debugger\Command\DataSize > 0 ; there is a message
-        Message$ + #NewLine + #NewLine + "Argument error:" +#NewLine+"  "+ PeekS(*Debugger\CommandData, *Debugger\Command\DataSize, #PB_Ascii)
+        Message$ + #NewLine + #NewLine + "Argument error:" +#NewLine+"  "+ PeekS(*Debugger\CommandData, *Debugger\Command\DataSize, #PB_UTF8 | #PB_ByteLength)
       EndIf
       
       HideGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Memory_List], 1)

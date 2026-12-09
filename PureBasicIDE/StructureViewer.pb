@@ -31,6 +31,7 @@ Global StructureViewerMode, IsRootDisplay, CurrentDisplayChar
 
 
 Procedure LoadConstantList()
+  Protected NbConstants$, Response$, i, index, separator, k, c
   
   ; This function is called from CompilerReady(), so the compiler is always ready here
   ;
@@ -53,6 +54,13 @@ Procedure LoadConstantList()
       TempList() = "#" + StringField(Response$, 2, #TAB$) + "=" + StringField(Response$, 3, #TAB$)
     EndIf
   ForEver
+  
+  ; Add the constants which are only given to the compiler by the IDE when compiling (see Compiler_SetConstants()),
+  ; so they are available in the AutoComplete and the StructureViewer. Their real value depends on the compile options.
+  ;
+  AddElement(TempList()) : TempList() = "#PB_Editor_CompileCount=0"
+  AddElement(TempList()) : TempList() = "#PB_Editor_BuildCount=0"
+  AddElement(TempList()) : TempList() = "#PB_Editor_CreateExecutable=0"
   
   ConstantListSize = ListSize(TempList())
   Dim ConstantList.s(ConstantListSize)
@@ -130,6 +138,7 @@ EndProcedure
 
 
 Procedure InitStructureViewer()
+  Protected Response$, index, i, k, c
   
   ; This function is called from CompilerReady(), so the compiler is always ready here
   ;
@@ -242,6 +251,7 @@ EndProcedure
 
 
 Procedure DisplayStructureRootList()
+  Protected *tree_model, i, index
   
   CompilerIf #CompileLinuxGtk
     *tree_model = gtk_tree_view_get_model_(GadgetID(#GADGET_StructureViewer_List))
@@ -340,6 +350,8 @@ Procedure DisplayStructureRootList()
 EndProcedure
 
 Procedure DisplayStructure(Name$)
+  Protected i, Response$
+  
   IsRootDisplay = 0
   DisableGadget(#GADGET_StructureViewer_Parent, 0)
   DisableGadget(#GADGET_StructureViewer_InsertName, 0)
@@ -379,6 +391,8 @@ Procedure DisplayStructure(Name$)
 EndProcedure
 
 Procedure DisplayInterface(Name$)
+  Protected i, Response$
+  
   IsRootDisplay = 0
   DisableGadget(#GADGET_StructureViewer_Parent, 0)
   DisableGadget(#GADGET_StructureViewer_InsertName, 0)
@@ -418,6 +432,7 @@ EndProcedure
 
 
 Procedure OpenStructureViewerWindow()
+  Protected Word$, Found, index
   
   If IsWindow(#WINDOW_StructureViewer) = 0
     
@@ -500,6 +515,9 @@ EndProcedure
 
 
 Procedure StructureViewerWindowEvents(EventID)
+  Protected EventGadgetID, Text$, ascii, char, IsStructure, IsInterface, IsConstant, i, index, Name$
+  Protected position, Line, Length, StructureViewerX, StructureViewerY, StructureViewerWidth
+  Protected StructureViewerHeight, intend, Line$, Intend$, ExtraIntend$, Var$, newlength, Field$
   
   If EventID = #PB_Event_Menu
     EventID = #PB_Event_Gadget
@@ -941,6 +959,9 @@ Procedure StructureViewerWindowEvents(EventID)
                 For i = 1 To CountGadgetItems(#GADGET_StructureViewer_List)-2
                   Line$ = LTrim(Trim(GetGadgetItemText(#GADGET_StructureViewer_List, i, 0)), "*") ; We need to remove the '*' when inserting the item.
                   Field$ = Left(Line$, FindString(Line$, ".", 1)-1)
+                  If Field$ = ""
+                    Continue ; not a field (StructureUnion, EndStructureUnion)
+                  EndIf
                   
                   If FindString(Line$, "[", 1) <> 0
                     Field$ + "[" + RSet("0", Len(Line$) - FindString(Line$, "[", 1) - 1) + "]"
@@ -968,3 +989,10 @@ Procedure StructureViewerWindowEvents(EventID)
   EndSelect
   
 EndProcedure
+
+
+DataSection
+  DialogXml_StructureViewer:
+  IncludeBinary "dialogs/StructureViewer.xml"
+  DialogXml_StructureViewer_End:
+EndDataSection

@@ -35,6 +35,7 @@ Procedure.s Template_Escape(String$)
 EndProcedure
 
 Procedure.s Template_Unescape(String$, NewlineSequence$ = #NewLine)
+  Protected Index, Length
   ;
   ; A simple ReplaceString() does not work, as "\n" is escaped to "\\n", so
   ; no matter how the replaces are done, a newline gets inserted.
@@ -61,6 +62,7 @@ EndProcedure
 CompilerIf #CompileWindows
   
   Procedure TreeGadgetItemNumber(GadgetID, ItemHandle)
+    Protected Count, k
     
     Count = CountGadgetItems(GadgetID)
     For k = 0 To Count-1
@@ -76,8 +78,9 @@ CompilerEndIf
 
 
 Procedure Template_Save()
+  Protected sublevel
   
-  If CreateFile(#FILE_Template, TemplatesFile$)
+  If CreateFile(#FILE_Template, TemplatesFile$, #PB_File_Atomic)
     WriteStringN(#FILE_Template, "TEMPLATES:1.0")
     WriteStringN(#FILE_Template, "")
     
@@ -117,6 +120,7 @@ EndProcedure
 
 
 Procedure Template_UpdateGadgetStates()
+  Protected i, index, Sublevel, disable
   
   If IsWindow(#WINDOW_Template)
     ; disable template window
@@ -206,6 +210,7 @@ Procedure Template_UpdateGadgetStates()
 EndProcedure
 
 Procedure TemplateWindowEvents(EventID)
+  Protected i, Length, Text$
   
   If EventID = #PB_Event_CloseWindow
     If MemorizeWindow
@@ -261,6 +266,7 @@ Procedure TemplateWindowEvents(EventID)
 EndProcedure
 
 Procedure OpenTemplateWindow()
+  Protected Text$, i
   
   TemplateWindowDialog = OpenDialog(?Dialog_Templates, WindowID(#WINDOW_Main), @TemplateWindowPosition)
   If TemplateWindowDialog
@@ -315,6 +321,7 @@ EndProcedure
 
 
 Procedure Template_SaveState()
+  Protected currentindex
   
   currentindex = ListIndex(Template())
   
@@ -339,6 +346,7 @@ Procedure Template_SaveState()
 EndProcedure
 
 Procedure Template_FillTree()
+  Protected sublevel
   
   StartGadgetFlickerFix(#GADGET_Template_Tree)
   
@@ -388,6 +396,7 @@ EndProcedure
 
 
 Procedure Template_Insert()
+  Protected index, Prefix$, Line$, Template$, Code$
   
   If *ActiveSource <> *ProjectInfo
     index = GetGadgetState(#GADGET_Template_Tree)
@@ -418,6 +427,7 @@ Procedure Template_Insert()
 EndProcedure
 
 Procedure Template_MoveElement(*Element.Template, *Target.Template, Type)
+  Protected *GetPoint.Template, *New.Template, Sublevel, *AddPoint.Template, *NewGetPoint.Template
   
   Template_SaveState()
   
@@ -481,7 +491,7 @@ Procedure Template_MoveElement(*Element.Template, *Target.Template, Type)
       If NextElement(Template())
         *NewGetPoint.Template = @Template()
       Else
-        *NewGetPouint = 0
+        *NewGetPoint = 0
       EndIf
       
       ChangeCurrentElement(Template(), *AddPoint)
@@ -513,6 +523,7 @@ EndProcedure
 ; Called on a #PB_Event_GadgetDrop on the Tree. As this is a separate event
 ; from #PB_Event_Gadget, the EventHandler() will not get it itself.
 Procedure Template_DropEvent()
+  Protected Target, *Element.Template, *Target.Template
   
   Target = GetGadgetState(#GADGET_Template_Tree)
   If Target = -1
@@ -547,7 +558,10 @@ Procedure Template_DropEvent()
   
 EndProcedure
 
+Define Templae_FirstResize
+
 Procedure Template_CreateFunction(*Entry.ToolsPanelEntry)
+  Protected *Popup
   Shared Templae_FirstResize
   
   ButtonImageGadget(#GADGET_Template_Add,       0, 0, 0, 0, ImageID(#IMAGE_Template_Add))
@@ -621,6 +635,7 @@ EndProcedure
 
 
 Procedure Template_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight)
+  Protected Height.l, Width.l, Space, x
   Shared Templae_FirstResize
   
   ;TODO: templates - splitterproblem (should be fixed and enabled again)
@@ -670,6 +685,7 @@ Procedure Template_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight
 EndProcedure
 
 Procedure Template_EventHandler(*Entry.ToolsPanelEntry, EventGadgetID)
+  Protected Name$, index, Sublevel, IsExpanded, IsEmpty, delete, Title$, *Current.Template
   Static DragItem
   
   Select EventGadgetID
@@ -920,6 +936,7 @@ EndProcedure
 
 
 Procedure Template_PreferenceLoad(*Entry.ToolsPanelEntry)
+  Protected sublevel, Line$, separator, Command$, Value$
   
   PreferenceGroup("Templates")
   TemplateWindowPosition\x      = ReadPreferenceLong("WindowX", 100)
@@ -1032,6 +1049,7 @@ EndProcedure
 
 
 Procedure Template_PreferenceCreate(*Entry.ToolsPanelEntry)
+  Protected Height, Width
   
   CheckBoxGadget(#GADGET_Preferences_TemplatesAskDelete, 10, 10, 300, 25, Language("Templates","DeletePreference"))
   SetGadgetState(#GADGET_Preferences_TemplatesAskDelete, Backup_Template_AskDelete)
@@ -1077,7 +1095,7 @@ EndProcedure
 ;- Initialisation code
 ; This will make this Tool available to the editor
 ;
-Template_VT.ToolsPanelFunctions
+Define Template_VT.ToolsPanelFunctions
 
 Template_VT\CreateFunction      = @Template_CreateFunction()
 Template_VT\DestroyFunction     = @Template_DestroyFunction()
@@ -1110,3 +1128,8 @@ AvailablePanelTools()\ToolMinWindowHeight  = 200
 TemplatePlugin = @AvailablePanelTools()
 
 
+DataSection
+  DialogXml_Templates:
+  IncludeBinary "dialogs/Templates.xml"
+  DialogXml_Templates_End:
+EndDataSection

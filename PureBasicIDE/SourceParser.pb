@@ -101,6 +101,7 @@ EndMacro
 ; --------------------------------------------------------------------
 
 Procedure BuildFoldingVT()
+  Protected MaxForward, MaxBackward, Keyword, Match, i, k, index
   
   ; This needs to be done only once (it MUST be done only once)
   If KeywordMatchesBuild = 0
@@ -235,6 +236,7 @@ EndProcedure
 
 ; frees an entire source items array, including contained lists
 Procedure FreeSourceItemArray(*Parser.ParserData)
+  Protected i
   ; protect against 0-var for the first call
   If *Parser\SourceItemArray
     For i = 0 To *Parser\SourceItemCount-1
@@ -256,16 +258,27 @@ Procedure FreeSourceItemArray(*Parser.ParserData)
 EndProcedure
 
 
+; SourceItem\Position, Length and FullLength are words (to save memory): cap the values of very long
+; lines, so they do not wrap to a negative offset (https://www.purebasic.fr/english/viewtopic.php?t=90014)
+Procedure Parser_CapWord(Value)
+  If Value > 32767
+    ProcedureReturn 32767
+  EndIf
+  ProcedureReturn Value
+EndProcedure
+
 ; creates and links a new sourceitem structure at the end of the current line
 ; returns the allocated structure space
 Procedure AddSourceItem(Type, Line, Position, Length)
+  Protected *Item.SourceItem
+  
   *Item.SourceItem = 0
   
   If AddElement(SourceItemHeap())
     *Item = @SourceItemHeap()
     *Item\Type     = Type
-    *Item\Position = Position
-    *Item\Length   = Length
+    *Item\Position = Parser_CapWord(Position)
+    *Item\Length   = Parser_CapWord(Length)
     
     If *Parser_Array\Line[Line]\Last = 0
       *Parser_Array\Line[Line]\First = *Item
@@ -311,6 +324,7 @@ EndProcedure
 ;
 ; NOTE: also used outside of Parser, so don't use global parser state!
 Procedure IsLineContinuation(*Buffer, *Pointer.PTR)
+  Protected *LineEnd
   
   ; Tokens that cause line continuation:
   ; ',' '|' '+' And Or Xor
@@ -359,6 +373,7 @@ EndProcedure
 ;
 ; NOTE: also used outside of Parser, so don't use global parser state!
 Procedure IsContinuedLineStart(Line$)
+  Protected *LineStart.Character, *BufferEnd, *Pointer.Character, FoundChar, *String, Result
   
   *LineStart.Character = @Line$
   *BufferEnd = *LineStart + Len(Line$) * #CharSize
@@ -428,9 +443,11 @@ Procedure IsContinuedLineStart(Line$)
   CompilerIf #PB_Compiler_Unicode
     
     ; IsLineContinuation() needs ascii input
+    ; Ascii() uses the system codepage, where a character can take more than one byte (DBCS, UTF-8),
+    ; so the end is taken from the converted buffer and not from the character count
     ;
     *String = Ascii(PeekS(*LineStart, (*Pointer - *LineStart) / #CharSize))
-    Result = IsLineContinuation(*String, *String + (*Pointer - *LineStart) / #CharSize)
+    Result = IsLineContinuation(*String, *String + MemorySize(*String) - 1) ; -1 for the null terminator
     FreeMemory(*String)
     ProcedureReturn Result
     
@@ -501,11 +518,15 @@ EndMacro
 ; process comment (and newline)
 ; use NoItems to suppress fold marks and comment markers
 Procedure Parser_Comment(*pCursor.PTR)
+  Protected *Cursor.PTR, i, length, *Start, *Item.SourceItem, Comment$
   Static NewList FoundIssues.FoundIssue() ; static to avoid constant alloc/free
   
   *Cursor.PTR = *pCursor\p ; We could use *pCursor\p\b, but this way should be faster
   
   ; Check folding keywords. A Fold can start with a ;
+  ; A fold start always needs a word boundary after it: ";{desktop}" is a plain comment, not a fold start
+  ; (https://www.purebasic.fr/english/viewtopic.php?t=89970).
+  ; A fold end only needs one after a fold word ending with a word character (";}text" is a fold end, ";endtext" is not ";end")
   ;
   If EnableFolding And Parser_IgnoreCommentItems = #False
     If FoldStartVT(*Cursor\a)
@@ -521,14 +542,14 @@ Procedure Parser_Comment(*pCursor.PTR)
     If FoldEndVT(*Cursor\a)
       For i = FoldEndVT(*Cursor\a) To FoldEndVT2(*Cursor\a)
         length = Len(FoldEnd$(i))
-        If CompareMemoryString(*Cursor, ToAscii(FoldEnd$(i)), 1, length, #PB_Ascii) = 0 And ValidCharacters(PeekA(*Cursor + length)) = 0
+        If CompareMemoryString(*Cursor, ToAscii(FoldEnd$(i)), 1, length, #PB_Ascii) = 0 And (ValidCharacters(PeekA(*Cursor + length)) = 0 Or ValidCharacters(PeekA(*Cursor + length - 1)) = 0)
           AddSourceItem(#ITEM_FoldEnd, Parser_CurrentLine, -1, -1)
           Break
         EndIf
       Next i
     EndIf
   EndIf
-  
+
   *Cursor + 1 ; skip comment start
   
   If *Cursor\b = '-' And Parser_IgnoreCommentItems = #False ; marker detected
@@ -578,8 +599,10 @@ Procedure Parser_Comment(*pCursor.PTR)
     
   EndIf
   
-  ; process/skip newline
-  Parser_Newline(*Cursor)
+  ; process/skip newline (not at the end of the buffer, or the cursor would be moved past the NUL terminator)
+  If *Cursor\b
+    Parser_Newline(*Cursor)
+  EndIf
   
   *pCursor\p = *Cursor
 EndProcedure
@@ -588,6 +611,8 @@ EndProcedure
 ; Returns true if successful, false if brace mismatch
 ;
 Procedure Parser_SkipBraces(*pCursor.PTR, StartBrace, EndBrace)
+  Protected *Cursor.PTR, Result, depth
+  
   *Cursor.PTR = *pCursor\p
   Result = #True
   
@@ -605,6 +630,7 @@ Procedure Parser_SkipBraces(*pCursor.PTR, StartBrace, EndBrace)
         Case 13, 10 ; newline
           If IsLineContinuation(*Parser_LineStart, *Cursor)
             Parser_Newline(*Cursor)
+            Continue ; already on the first char of the next line: do not execute the "*Cursor + 1" below
           Else
             Result = #False
             Break
@@ -622,6 +648,7 @@ Procedure Parser_SkipBraces(*pCursor.PTR, StartBrace, EndBrace)
         Case ';'
           If IsLineContinuation(*Parser_LineStart, *Cursor)
             Parser_Comment(@*Cursor)
+            Continue ; already on the first char of the next line: do not execute the "*Cursor + 1" below
           Else
             ; incorrect code, as ) is missing
             Result = #False
@@ -682,6 +709,8 @@ Procedure Parser_SkipBraces(*pCursor.PTR, StartBrace, EndBrace)
 EndProcedure
 
 Procedure Parser_SkipType(*pCursor.PTR)
+  Protected *Cursor.PTR
+  
   *Cursor.PTR = *pCursor\p ; We could use *pCursor\p\b, but this way should be faster
   
   Parser_SkipSpace(*Cursor)
@@ -721,6 +750,7 @@ EndProcedure
 
 ; cleaned up a (possibly multiline) prototype or {} fixed string expression
 Procedure.s Parser_Cleanup(Input$)
+  Protected *Cursor.PTR, PreserveSpace, Result$
   
   ; step one:
   ; - replace entire comments (from line continuation) by chr(1)
@@ -751,7 +781,7 @@ Procedure.s Parser_Cleanup(Input$)
             If *Cursor\c = '\'
               *Cursor + #CharSize
               If *Cursor\c And *Cursor\c <> 13 And *Cursor\c <> 10
-                *Cursor + 1
+                *Cursor + #CharSize
               EndIf
             Else
               *Cursor + #CharSize
@@ -824,6 +854,15 @@ Procedure.s Parser_Cleanup(Input$)
             While ValidCharacters(*Cursor\c & $FF)
               *Cursor + #CharSize
             Wend
+
+            ; if this word is directly followed by a space and then another word
+            ; (possibly a pointer, i.e. starting with '*') - e.g. an empty macro
+            ; used purely for parameter annotation, like "_IN b" or "_OUT *c" -
+            ; keep that one space too, so the two separate words don't get merged
+            ; into a single one below (Chr(1) marks removed whitespace)
+            If *Cursor\c = ' ' And (ValidCharacters(*Cursor\c[1] & $FF) Or (*Cursor\c[1] = '*' And ValidCharacters(*Cursor\c[2] & $FF)))
+              PreserveSpace = #True
+            EndIf
           EndIf
           
         Else
@@ -845,6 +884,8 @@ EndProcedure
 ; Name$ is needed to check for a $
 ;
 Procedure.s Parser_GetType(*pCursor.PTR, Name$)
+  Protected *Cursor.PTR, *Start, Type$
+  
   *Cursor.PTR = *pCursor\p ; We could use *pCursor\p\b, but this way should be faster
   
   Parser_SkipSpace(*Cursor)
@@ -907,6 +948,8 @@ EndProcedure
 ; get current word (if any), including possible * and $ chars
 ;
 Procedure.s Parser_GetWord(*pCursor.PTR)
+  Protected *Cursor.PTR, *Start, Word$
+  
   *Cursor.PTR = *pCursor\p ; We could use *pCursor\p\b, but this way should be faster
   
   If ValidCharacters(*Cursor\a) Or (*Cursor\a = '*' And ValidCharacters(*Cursor\a[1]))
@@ -931,6 +974,8 @@ EndProcedure
 ; get a possible module prefix if a "::" operator is used
 ; if no such prefix is found, the cursor is not moved
 Procedure.s Parser_ModulePrefix(*pCursor.PTR)
+  Protected *Cursor.PTR, Word$
+  
   *Cursor.PTR = *pCursor\p
   
   If ValidCharacters(*Cursor\a)
@@ -956,6 +1001,8 @@ Procedure Parser_SkipPrototype(*pCursor.PTR)
 EndProcedure
 
 Procedure.s Parser_GetPrototype(*pCursor.PTR)
+  Protected *Start, Ok, Result$
+  
   Parser_SkipSpace(*pCursor\p)
   
   If *pCursor\p\b = '('
@@ -977,6 +1024,9 @@ EndProcedure
 ; Analyze/add an unknown word (could be a variable)
 ;
 Procedure Parser_GetUnknownWord(*pCursor.PTR, InImport, ModulePrefix$)
+  Protected *Cursor.PTR, *Start.BYTE, Word$, length, IsLabel, *BackCursor.BYTE, Type$, WordU$
+  Protected *Cursor2.BYTE
+  
   *Cursor.PTR = *pCursor\p
   Define *Item.SourceItem
   
@@ -993,13 +1043,18 @@ Procedure Parser_GetUnknownWord(*pCursor.PTR, InImport, ModulePrefix$)
   If IsDecNumber(*Start, length) = 0 And (*Start\b <> '*' Or IsDecNumber(*Start+1, length-1) = 0)
     Parser_SkipSpace(*Cursor)
     
-    ; Check if this is actually a label (first text on the line, and followed by a ":")
+    ; Check if this is actually a label (first text on the line or after a ":", and followed by a ":")
     IsLabel = 0
-    If *Cursor\b = ':'
+    If *Cursor\b = ':' And PeekB(*Cursor + 1) <> ':'
       IsLabel = 1
       *BackCursor.BYTE = *Start-1
       While *BackCursor >= *Parser_LineStart
-        If *BackCursor\b <> ' ' And *BackCursor\b <> 9
+        If *BackCursor\b = ':'
+          If *BackCursor > *Parser_LineStart And PeekB(*BackCursor - 1) = ':' ; "::" module separator
+            IsLabel = 0
+          EndIf
+          Break
+        ElseIf *BackCursor\b <> ' ' And *BackCursor\b <> 9
           IsLabel = 0
           Break
         EndIf
@@ -1057,7 +1112,7 @@ Procedure Parser_GetUnknownWord(*pCursor.PTR, InImport, ModulePrefix$)
             Parser_SkipPrototype(@*Cursor2)
           EndIf
           If *Cursor2 > *Cursor And PeekB(*Cursor2 - 1) = ')'
-            *Item\FullLength = *Cursor2 - *Start
+            *Item\FullLength = Parser_CapWord(*Cursor2 - *Start)
           EndIf
           
           Parser_PopState()
@@ -1086,6 +1141,9 @@ EndProcedure
 ;  2 - Shared (handle Arrays/Lists without NewList etc)
 ;
 Procedure Parser_GetVariables(*pCursor.PTR, DefaultType$, Scope, Mode)
+  Protected *Cursor.PTR, Count, ModulePrefix$, *Start, ItemLine, ItemPosition, Word$, Keyword, Type$
+  Protected Type, nesting, Stop
+  
   *Cursor.PTR = *pCursor\p
   Count = 0
   Define *Item.SourceItem
@@ -1208,6 +1266,7 @@ Procedure Parser_GetVariables(*pCursor.PTR, DefaultType$, Scope, Mode)
         Case ';' ; comments
           If IsLineContinuation(*Parser_LineStart, *Cursor)
             Parser_Comment(@*Cursor)
+            Continue ; already on the first char of the next line: do not execute the "*Cursor + 1" below
           Else
             Break 2
           EndIf
@@ -1215,6 +1274,7 @@ Procedure Parser_GetVariables(*pCursor.PTR, DefaultType$, Scope, Mode)
         Case 13, 10 ; newline
           If IsLineContinuation(*Parser_LineStart, *Cursor)
             Parser_Newline(*Cursor)
+            Continue ; already on the first char of the next line: do not execute the "*Cursor + 1" below
           Else
             Break 2
           EndIf
@@ -1247,7 +1307,7 @@ Procedure Parser_GetVariables(*pCursor.PTR, DefaultType$, Scope, Mode)
         Case '~' ; escaped string?
           If PeekB(*Cursor + 1) = '"'
             *Cursor + 2
-            While *Cursor\b And *Cursor\b <> Stop And *Cursor\b <> 13 And *Cursor\b <> 10
+            While *Cursor\b And *Cursor\b <> '"' And *Cursor\b <> 13 And *Cursor\b <> 10
               If *Cursor\b = '\'
                 *Cursor + 1
                 If *Cursor\b And *Cursor\b <> 10 And *Cursor\b <> 13
@@ -1381,6 +1441,11 @@ EndProcedure
 ;   LastLine must be the highest line number included in the buffer
 ;
 Procedure ScanBuffer(*Parser.ParserData, *Buffer, Length, LineOffset, LastLine, DetectChanges)
+  Protected *Cursor.PTR, *BufferEnd, InImport, *OldArray.ParsedLines, Line, ModulePrefix$, Keyword
+  Protected k, compare, *Next.BYTE, i, *Start, Name$, Kind, Prefix$, *Cursor2.PTR, Type$, ItemLine
+  Protected ItemPosition, Identified, IsBraced, *BackCursor.BYTE, IsDirectAsm, ListModified
+  Protected *OldFirst.SourceItem
+  
   *Cursor.PTR = *Buffer
   *BufferEnd  = *Buffer + Length
   
@@ -1441,6 +1506,16 @@ Procedure ScanBuffer(*Parser.ParserData, *Buffer, Length, LineOffset, LastLine, 
       While k <= #NbBasicKeywords
         length  = Len(BasicKeywords(k))
         compare = CompareMemoryString(ToAscii(BasicKeywords(k)), *Cursor, 1, length, #PB_Ascii)  ; Case insensitive compare
+        
+        If compare = 0 And (k = #KEYWORD_Array Or k = #KEYWORD_List Or k = #KEYWORD_Map)
+          ; The Array, List and Map keywords are always followed by a name. Followed by a '(', it is
+          ; an array, list or map named like the keyword (ie: 'NewList List.s()'), so scan it as a normal word
+          *Next.BYTE = *Cursor + length
+          Parser_SkipSpace(*Next)
+          If *Next\b = '('
+            Break
+          EndIf
+        EndIf
         
         If compare = 0 And (ValidCharacters(PeekA(*Cursor + length)) = 0 Or PeekB(*Cursor + length) = '$') ; if the compare=0, then we have at least length chars left
           
@@ -1566,7 +1641,7 @@ Procedure ScanBuffer(*Parser.ParserData, *Buffer, Length, LineOffset, LastLine, 
                 Prefix$ + "::"
               EndIf
               *Item\Content$ = Prefix$ + Parser_GetWord(@*ForwardCursor)
-              *Item\FullLength = *ForwardCursor-*Start
+              *Item\FullLength = Parser_CapWord(*ForwardCursor-*Start)
             EndIf
             
             ; Note: there is no look forward for an 'Align' in structures, because the align may be an
@@ -1731,7 +1806,7 @@ Procedure ScanBuffer(*Parser.ParserData, *Buffer, Length, LineOffset, LastLine, 
               *Item\Scope = #SCOPE_UNKNOWN
               *Item\ModulePrefix$ = ModulePrefix$
               If *Cursor2 > *Cursor And PeekB(*Cursor2 - 1) = ')' ; get full length
-                *Item\FullLength = *Cursor2 - *Start
+                *Item\FullLength = Parser_CapWord(*Cursor2 - *Start)
               EndIf
               
             Else
@@ -1958,8 +2033,17 @@ EndProcedure
 
 
 Procedure FullSourceScan(*Source.SourceFile)
+  Protected *Form.FormWindow, Length, *Buffer
+  
   If *Source\IsCode = 0
     ProcedureReturn #False
+  EndIf
+  
+  If *Source\IsForm
+    *Form.FormWindow = *Source\IsForm
+    If *Form\current_view = 0 ; design view: the editor gadget doesn't hold the form code
+      ProcedureReturn FormSourceScan(*Source)
+    EndIf
   EndIf
   
   ; free any old data
@@ -1986,7 +2070,42 @@ Procedure FullSourceScan(*Source.SourceFile)
   ProcedureReturn #True ; this is always seen as a source modification (as we delete all old list)
 EndProcedure
 
+; Scan the code generated from a form in design view, as its editor gadget is only updated in code view
+; (so its gadgets, windows and constants are known to AutoComplete in the other sources)
+Procedure FormSourceScan(*Source.SourceFile)
+  Protected Code$, *Buffer
+  
+  If *Source\IsForm = 0
+    ProcedureReturn #False
+  EndIf
+  
+  PushListPosition(FormWindows())
+  ChangeCurrentElement(FormWindows(), *Source\IsForm)
+  Code$ = FD_SelectCode(1, 0)
+  PopListPosition(FormWindows())
+  
+  ; free any old data
+  FreeSourceItemArray(@*Source\Parser)
+  
+  *Source\Parser\SourceItemCount = CountString(Code$, #LF$) + 1
+  *Source\Parser\SourceItemSize  = *Source\Parser\SourceItemCount + 20 ; allocate for a few extra lines
+  *Source\Parser\SourceItemArray = AllocateMemory(*Source\Parser\SourceItemSize * SizeOf(ParsedLine))
+  
+  If *Source\Parser\SourceItemArray
+    *Buffer = UTF8(Code$) ; has the NULL at the end needed by ScanBuffer()
+    If *Buffer
+      ScanBuffer(@*Source\Parser, *Buffer, MemorySize(*Buffer) - 1, 0, *Source\Parser\SourceItemCount-1, #False)
+      FreeMemory(*Buffer)
+    EndIf
+    SortParserData(@*Source\Parser) ; no *Source, as the editor gadget doesn't hold this code
+  EndIf
+  
+  ProcedureReturn #True
+EndProcedure
+
 Procedure PartialSourceScan(*Source.SourceFile, StartLine, EndLine)
+  Protected Result, LineCount, Range.TextRange, Length
+  
   Result = #False
   
   If *Source\Parser\SourceItemArray And *Source\IsCode
@@ -2034,16 +2153,27 @@ EndProcedure
 
 
 Procedure SourceLineCorrection(*Source.SourceFile, Line, LinesAdded)
-  If *Source\Parser\SourceItemArray And *Source\IsCode
+  Protected *Array.ParsedLines, Count, LastLine, i
+  
+  If *Source\Parser\SourceItemArray And *Source\IsCode And LinesAdded <> 0
     *Array.ParsedLines = *Source\Parser\SourceItemArray
     Count              = *Source\Parser\SourceItemCount
-    
+    LastLine           = Line+Abs(LinesAdded) ; the range [Line, LastLine) is inserted/removed
+
+    ; Sanity check: the affected range must stay inside the currently tracked line count.
+    ; If the array and the real document line count ever drifted apart (which can happen
+    ; after a burst of rapid edits, e.g. holding down Ctrl+Z), blindly trusting Line/LastLine
+    ; below would let MoveMemory()/FreeSourceItems() walk past the allocated buffer and crash.
+    ; Rebuild the whole array from the live document instead - slower, but always safe.
+    If Line < 0 Or (LinesAdded < 0 And LastLine > Count) Or (LinesAdded > 0 And Line > Count)
+      FullSourceScan(*Source)
+      ProcedureReturn
+    EndIf
+
     ; Any parsing makes the sorted data invalid (as old items get freed)
     *Source\Parser\SortedValid = #False
-    
+
     If LinesAdded > 0
-      LastLine = Line+LinesAdded
-      
       ; need to realloc the buffer. Allocate some extra so there is no realloc for every newline
       If Count+LinesAdded > *Source\Parser\SourceItemSize
         *Array = ReAllocateMemory(*Array, (Count+LinesAdded+20) * SizeOf(ParsedLine))
@@ -2051,32 +2181,30 @@ Procedure SourceLineCorrection(*Source.SourceFile, Line, LinesAdded)
           *Source\Parser\SourceItemSize = Count+LinesAdded+20
         EndIf
       EndIf
-      
+
       If *Array
         MoveMemory(*Array + Line*SizeOf(ParsedLine), *Array + LastLine*SizeOf(ParsedLine), (Count-Line)*SizeOf(ParsedLine))
-        
+
         ; need to zero out the new entries, else we get a double free later!
         For i = Line To LastLine-1
           *Array\Line[i]\First = 0
           *Array\Line[i]\Last  = 0
         Next i
-        
+
         *Source\Parser\SourceItemArray = *Array
         *Source\Parser\SourceItemCount + LinesAdded
       EndIf
     Else
-      LastLine = Line-LinesAdded ; LinesAdded is negative here, so this is right!
-      
       ; free all entries of the gone lines
       For i = Line To LastLine-1
         FreeSourceItems(*Array\Line[i]\First)
         *Array\Line[i]\First = 0 ; just to be sure!
         *Array\Line[i]\Last  = 0
       Next i
-      
+
       ; no realloc needed here
       MoveMemory(*Array + LastLine*SizeOf(ParsedLine), *Array + Line*SizeOf(ParsedLine), (Count-LastLine)*SizeOf(ParsedLine))
-      
+
       *Source\Parser\SourceItemCount + LinesAdded
     EndIf
   EndIf
@@ -2092,11 +2220,33 @@ Procedure Parser_AddSorted(*Tree.RadixTree, *Item.SourceItem, Line)
   
 EndProcedure
 
+; Same as Parser_AddSorted(), but a typed definition replaces an untyped one with the same name,
+; so an earlier untyped use (ie: 'Status\Field = 0' before 'Global Status.StatusType') doesn't hide the type
+;
+Procedure Parser_AddSortedVariable(*Tree.RadixTree, *Item.SourceItem, Line)
+  Protected *Node.RadixNode, *Sorted.SourceItem
+  
+  *Node.RadixNode = RadixFindPrefix(*Tree, *Item\Name$, #True)
+  If *Node And *Node\Value
+    *Sorted.SourceItem = *Node\Value
+    If StringField(*Sorted\Type$, 1, Chr(10)) = "" And StringField(*Item\Type$, 1, Chr(10)) <> ""
+      *Item\SortedLine = Line
+      *Node\Value = *Item
+    EndIf
+  Else
+    Parser_AddSorted(*Tree, *Item, Line)
+  EndIf
+  
+EndProcedure
+
 
 ; Update the Sorted source data for fast access
 ; This is done for all non-active sources
 ;
 Procedure SortParserData(*Parser.ParserData, *Source.SourceFile=0)
+  Protected i, *CurrentModule.SortedModule, *CurrentIssue.SourceItem, InProcedure, InImport
+  Protected InEnumeration, *Item.SourceItem, Line, EndKeyword, Line$, StartOffset, ProtoStart
+  Protected ProtoLength, Text$, *Cursor.BYTE, Proto$, DefinitionEnd
   
   ; no need to do this if no scanning took place
   If *Parser\SortedValid Or (*Source And *Source\IsCode = 0)
@@ -2127,7 +2277,6 @@ Procedure SortParserData(*Parser.ParserData, *Source.SourceFile=0)
   ;
   InProcedure  = 0
   InImport     = 0
-  InModuleImpl = 0
   InEnumeration= 0
   Parser_FirstItem(*Parser, *Item.SourceItem, Line)
   
@@ -2254,7 +2403,7 @@ Procedure SortParserData(*Parser.ParserData, *Source.SourceFile=0)
           
         Case #ITEM_Variable, #ITEM_Array, #ITEM_LinkedList, #ITEM_Map
           If *Item\Scope = #SCOPE_GLOBAL Or *Item\Scope = #SCOPE_THREADED Or *Item\Scope = #SCOPE_SHARED Or InProcedure = 0 Or InImport
-            Parser_AddSorted(@*CurrentModule\Indexed[*Item\Type], *Item, Line)
+            Parser_AddSortedVariable(@*CurrentModule\Indexed[*Item\Type], *Item, Line)
           EndIf
           
         Case #ITEM_Keyword
@@ -2299,6 +2448,8 @@ EndProcedure
 ; Scan a file from the project for tokens
 ;
 Procedure ScanFile(FileName$, *Parser.ParserData)
+  Protected Format, Size, *Buffer, LineCount, *Cursor.PTR, t, Type, EndKeyword
+  Protected *StartItem.SourceItem, *StartCursor, *EndCursor, *EndItem.SourceItem, Line
   Protected NewList *LineStarts()
   Protected NewList Items.s()
   Protected NewList *StartItems()
@@ -2436,6 +2587,7 @@ EndProcedure
 
 ; Convert a byte offset (0-based) to a char offset in the specified encoding
 Procedure BytesToChars(Line$, Start, Encoding, Bytes)
+  Protected Chars, c
   
   If Encoding = 0
     ProcedureReturn Bytes ; there is a 1-1 mapping for ascii sources
@@ -2463,6 +2615,8 @@ EndProcedure
 
 ; Return the SourceItem pointer for the item at the given location (if any)
 Procedure LocateSourceItem(*Parser.ParserData, Line, Position)
+  Protected *Item.SourceItem
+  
   If *Parser\SourceItemArray And *Parser\SourceItemCount > Line And Line >= 0
     *Item.SourceItem = *Parser\SourceItemArray\Line[Line]\First
     
@@ -2481,6 +2635,8 @@ EndProcedure
 ; Return the closest SourceItem to the given position if  (searching backward)
 ;
 Procedure ClosestSourceItem(*Parser.ParserData, *Line.INTEGER, Position)
+  Protected *Item.SourceItem
+  
   If *Parser\SourceItemArray And *Parser\SourceItemCount > *Line\i And *Line\i >= 0
     *Item.SourceItem = *Parser\SourceItemArray\Line[*Line\i]\Last
     
@@ -2510,6 +2666,8 @@ EndProcedure
 ; Tries to locate the procedure start from the given Line/Item
 ; Return true if the item is inside a procedure, false else
 Procedure FindProcedureStart(*Parser.ParserData, *Line.INTEGER, *pItem.INTEGER)
+  Protected *Item.SourceItem, Line
+  
   *Item.SourceItem = *pItem\i
   Line = *Line\i
   
@@ -2566,6 +2724,8 @@ EndProcedure
 ;
 
 Procedure MatchKeywordBackward(*Parser.ParserData, *pLine.INTEGER, *pItem.INTEGER)
+  Protected *Item.SourceItem, Line, Keyword, IsMatch, i
+  
   *Item.SourceItem = *pItem\i
   Line             = *pLine\i
   Keyword          = *Item\Keyword
@@ -2650,6 +2810,8 @@ Procedure MatchKeywordBackward(*Parser.ParserData, *pLine.INTEGER, *pItem.INTEGE
 EndProcedure
 
 Procedure MatchKeywordForward(*Parser.ParserData, *pLine.INTEGER, *pItem.INTEGER)
+  Protected *Item.SourceItem, Line, Keyword, IsMatch, i
+  
   *Item.SourceItem = *pItem\i
   Line             = *pLine\i
   Keyword          = *Item\Keyword
@@ -2736,6 +2898,8 @@ EndProcedure
 ; Returns true if item found
 ;
 Procedure FindLoopStart(*Parser.ParserData, *Line.INTEGER, *pItem.INTEGER)
+  Protected *Item.SourceItem, Line, Level
+  
   *Item.SourceItem = *pItem\i
   Line             = *Line\i
   
@@ -2794,6 +2958,8 @@ EndProcedure
 ; Returns number of items found
 ;
 Procedure FindBreakKeywords(*Parser.ParserData, *Item.SourceItem, Line, List Items.SourceItemPair())
+  Protected ProcedureMode, Level
+  
   ClearList(Items())
   
   If *Item = 0 Or *Item\Type <> #ITEM_Keyword  ; VAlidate that the start is even a keyword
@@ -2888,6 +3054,73 @@ EndProcedure
 
 
 
+; Adds the modules opened by UseModule inside the DeclareModule block of the given Module
+; item to the OpenModules() list, as the compiler applies them to the Module block too
+; Only the DeclareModule blocks before the Module in the same file are searched
+;
+Procedure AddDeclareModuleUses(*Parser.ParserData, *Item.SourceItem, Line, List OpenModules.s())
+  Protected InsideDeclare, Closed
+  Protected Name$ = *Item\Name$
+  Protected NewList UsedModules.s(), NewList ClosedModules.s()
+  
+  Parser_PreviousItem(*Parser, *Item, Line)
+  While *Item
+    Select *Item\Type
+        
+      Case #ITEM_EndDeclareModule
+        ; entering a DeclareModule block (we search backwards)
+        ClearList(UsedModules())
+        ClearList(ClosedModules())
+        InsideDeclare = #True
+        
+      Case #ITEM_DeclareModule
+        If InsideDeclare And CompareMemoryString(@*Item\Name$, @Name$, #PB_String_NoCaseAscii) = #PB_String_Equal
+          ForEach UsedModules()
+            AddElement(OpenModules())
+            OpenModules() = UsedModules()
+          Next UsedModules()
+          Break
+        EndIf
+        InsideDeclare = #False
+        
+      Case #ITEM_UseModule
+        If InsideDeclare
+          Closed = #False
+          ForEach ClosedModules()
+            If CompareMemoryString(@*Item\Name$, PeekI(@ClosedModules()), #PB_String_NoCaseAscii) = #PB_String_Equal
+              Closed = #True
+              Break
+            EndIf
+          Next ClosedModules()
+          
+          If Not Closed
+            AddElement(UsedModules())
+            UsedModules() = *Item\Name$
+          EndIf
+        EndIf
+        
+      Case #ITEM_UnuseModule
+        If InsideDeclare
+          AddElement(ClosedModules())
+          ClosedModules() = *Item\Name$
+        EndIf
+        
+      Case #ITEM_MacroEnd
+        ; skip macro bodies
+        While *Item And *Item\Type <> #ITEM_Macro
+          Parser_PreviousItem(*Parser, *Item, Line)
+        Wend
+        
+        ; The Parser_PreviousItem() below has no 0 check, so break here!
+        If *Item = 0
+          Break
+        EndIf
+        
+    EndSelect
+    Parser_PreviousItem(*Parser, *Item, Line)
+  Wend
+EndProcedure
+
 ; Tries to locate the start of a DeclareModule or Module block (if any)
 ; The search only extends to the beginning of the file
 ; The OpenModules() list may contain duplicates if multiple commands are found for the same module
@@ -2906,6 +3139,8 @@ EndProcedure
 ; - returns #false
 ;
 Procedure FindModuleStart(*Parser.ParserData, *Line.INTEGER, *pItem.INTEGER, List OpenModules.s())
+  Protected *Item.SourceItem, Line, StartItem, Closed
+  
   *Item.SourceItem = *pItem\i
   Line = *Line\i
   
@@ -2923,6 +3158,11 @@ Procedure FindModuleStart(*Parser.ParserData, *Line.INTEGER, *pItem.INTEGER, Lis
         ; found the module decl/impl start
         *pItem\i = *Item
         *Line\i = Line
+        
+        ; the modules used in the DeclareModule block are also open inside the Module block
+        If *Item\Type = #ITEM_Module
+          AddDeclareModuleUses(*Parser, *Item, Line, OpenModules())
+        EndIf
         ProcedureReturn #True
         
       Case #ITEM_EndDeclareModule, #ITEM_EndModule, #ITEM_MacroEnd
@@ -2979,6 +3219,8 @@ EndProcedure
 ; Returns true if such an item is found, false if not inside any block
 ;
 Procedure FindBlockStart(*Parser.ParserData, *Line.INTEGER, *pItem.INTEGER, IncludeSelf)
+  Protected *Item.SourceItem, Line, Depth
+  
   *Item.SourceItem = *pItem\i
   Line = *Line\i
   
@@ -3024,9 +3266,10 @@ Procedure FindBlockStart(*Parser.ParserData, *Line.INTEGER, *pItem.INTEGER, Incl
 EndProcedure
 
 Procedure.s ResolveStructureTypeFromSorted(*Parser.ParserData, Type$, List ModuleNames.s())
+  Protected *Module.SortedModule
   
   ; does nothing if already sorted
-  SortParserData(*Parser, *Source)
+  SortParserData(*Parser)
   
   ; look at each module name separately
   ForEach ModuleNames()
@@ -3058,6 +3301,7 @@ EndProcedure
 ; Note that the type declaration (structure, interface, prototype) can be in another module from the item!
 ;
 Procedure.s ResolveStructureType(*Parser.ParserData, *Item.SourceItem, Line, Type$)
+  Protected Full$, Current
   
   ; If type already has a module prefix or is totally unknown there is nothing todo
   ;
@@ -3100,7 +3344,6 @@ Procedure.s ResolveStructureType(*Parser.ParserData, *Item.SourceItem, Line, Typ
   If AutoCompleteProject And *ActiveSource\ProjectFile
     ; This could be called inside a function that has such a ForEach too!
     Current = ListIndex(ProjectFiles())
-    Found = 0
     ForEach ProjectFiles()
       If ProjectFiles()\Source = 0 And @ProjectFiles()\Parser <> *Parser
         Full$ = ResolveStructureTypeFromSorted(@ProjectFiles()\Parser, Type$, ModuleNames())
@@ -3120,7 +3363,6 @@ Procedure.s ResolveStructureType(*Parser.ParserData, *Item.SourceItem, Line, Typ
   ;
   If AutoCompleteAllFiles
     Current = ListIndex(FileList())
-    Found = 0
     ForEach FileList()
       If @FileList() <> *ProjectInfo And @FileList() <> *ActiveSource And (AutoCompleteProject = 0 Or FileList()\ProjectFile = 0)
         If @FileList()\Parser <> *Parser
@@ -3145,6 +3387,7 @@ EndProcedure
 ; returns prototype for procedure/declare/import and the type for other items (including module prefix)
 ;
 Procedure.s ResolveItemTypeFromSorted(*Parser.ParserData, *InputItem.SourceItem, List ModuleNames.s(), *OutType.INTEGER, *Source.SourceFile = 0)
+  Protected *Module.SortedModule, *Item.SourceItem, Type$
   
   ; does nothing if already sorted
   SortParserData(*Parser, *Source)
@@ -3243,6 +3486,8 @@ EndProcedure
 ; Try to resolve the item type in the activesource or all open sources
 ; Pass in one of: Variable, Array, List, Map, UnknownBraced
 Procedure.s ResolveItemType(*InputItem.SourceItem, InputLine, *OutType.INTEGER)
+  Protected *Parser.ParserData, *Item.SourceItem, Line, Scope, *ModuleStart.SourceItem
+  Protected ModuleStartLine, Type$, InsideModule, SkipTo, Current
   Protected NewList OpenModules.s()
   
   *Parser.ParserData = @*ActiveSource\Parser
@@ -3267,11 +3512,6 @@ Procedure.s ResolveItemType(*InputItem.SourceItem, InputLine, *OutType.INTEGER)
   ; Find module start and open modules
   ;
   InsideModule = FindModuleStart(*Parser, @ModuleStartLine, @*ModuleStart, OpenModules())
-  If InsideModule
-    ModulePrefix$ = *ModuleStart\Name$ + "::"
-  Else
-    ModulePrefix$ = ""
-  EndIf
   
   ; Check local scope, if we are inside a procedure
   ; If declared local, assume it is part of the current module too
@@ -3388,11 +3628,10 @@ Procedure.s ResolveItemType(*InputItem.SourceItem, InputLine, *OutType.INTEGER)
   If AutoCompleteProject And *ActiveSource\ProjectFile
     ; This could be called inside a function that has such a ForEach too!
     Current = ListIndex(ProjectFiles())
-    Found = 0
     ForEach ProjectFiles()
       If ProjectFiles()\Source = 0
         Type$ = ResolveItemTypeFromSorted(@ProjectFiles()\Parser, *InputItem, OpenModules(), *OutType)
-      ElseIf ProjectFiles()\Source And ProjectFiles()\Source <> *Source
+      ElseIf ProjectFiles()\Source And ProjectFiles()\Source <> *ActiveSource
         Type$ = ResolveItemTypeFromSorted(@ProjectFiles()\Source\Parser, *InputItem, OpenModules(), *OutType, ProjectFiles()\Source)
       EndIf
       
@@ -3408,7 +3647,6 @@ Procedure.s ResolveItemType(*InputItem.SourceItem, InputLine, *OutType.INTEGER)
   ;
   If AutoCompleteAllFiles
     Current = ListIndex(FileList())
-    Found = 0
     ForEach FileList()
       If @FileList() <> *ProjectInfo And @FileList() <> *ActiveSource And (AutoCompleteProject = 0 Or FileList()\ProjectFile = 0)
         Type$ = ResolveItemTypeFromSorted(@FileList()\Parser, *InputItem, OpenModules(), *OutType, @FileList())
@@ -3440,6 +3678,10 @@ EndProcedure
 ;   *pLine\i - line of base item
 ;   StructureStack() - filled with structure subitems leading up to the last \
 Procedure LocateStructureBaseItem(Line$, Position, *pItem.INTEGER, *pLine.INTEGER, List StructureStack.s())
+  Protected IsStructure, *BaseItem.SourceItem, BaseItemLine, *Forward.PTR, Stop, *Buffer
+  Protected *Cursor.Character, *SlashPosition, CharOpen, CharClose, Depth, *EndPosition
+  Protected *StartPosition, *Item.SourceItem, *Start, Blanked$
+  
   IsStructure          = #False
   *BaseItem.SourceItem = 0
   BaseItemLine         = *pLine\i
@@ -3447,7 +3689,10 @@ Procedure LocateStructureBaseItem(Line$, Position, *pItem.INTEGER, *pLine.INTEGE
   
   ; Strings with escape sequences cannot be searched backwards, so do a first run to block all strings
   ; escape sequences and char consts. This way they can be ignored below
-  *Forward.PTR = @Buffer
+  ; Work on a copy: Line$ must keep its chars for the CharsToBytes() conversions below
+  ; (a blanked non-ASCII char would count as one byte)
+  Blanked$ = Line$
+  *Forward.PTR = @Blanked$
   While *Forward\c
     If *Forward\c = '"' Or *Forward\c = 39
       ; String or CharConst
@@ -3482,7 +3727,7 @@ Procedure LocateStructureBaseItem(Line$, Position, *pItem.INTEGER, *pLine.INTEGE
   Wend
   
   ; Skip any whitespace
-  *Buffer = @Line$
+  *Buffer = @Blanked$
   *Cursor.Character = *Buffer + Position * SizeOf(Character)
   While *Cursor >= *Buffer And (*Cursor\c = ' ' Or *Cursor\c = 9)
     *Cursor - SizeOf(Character)
@@ -3667,7 +3912,7 @@ Procedure LocateStructureBaseItem(Line$, Position, *pItem.INTEGER, *pLine.INTEGE
                       
                       ; check for possible module prefix
                       If *Cursor\c = ':' And PeekC(*Cursor + SizeOf(Character)) = ':'
-                        *Curspr + 2*SizeOf(Character)
+                        *Cursor + 2*SizeOf(Character)
                         While *Cursor\c = ' ' Or *Cursor\c = 9: *Cursor + SizeOf(Character): Wend ; whitespace
                         While ValidCharacters(*Cursor\c)                                          ; type name (no *, $, p-ascii etc allowed anyway)
                           *Cursor + SizeOf(Character)

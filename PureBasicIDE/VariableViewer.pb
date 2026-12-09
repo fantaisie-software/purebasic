@@ -51,6 +51,8 @@ Global *VariableViewerOptionMap.PTR = ?VariableViewer_OptionMap
 Global NewList VariableViewerItems.s()
 
 Procedure.s VariableViewer_OptionName(index)
+  Protected i, Result$
+  
   Restore SourceItem_Names
   For i = 0 To *VariableViewerOptionMap\l[index]
     Read.s Result$
@@ -59,6 +61,7 @@ Procedure.s VariableViewer_OptionName(index)
 EndProcedure
 
 Procedure VariableViewer_AddFromTree(*Node.RadixNode, ModuleName$)
+  Protected *Item.SourceItem
   Static NewList *SourceItems()
   
   RadixEnumerateAll(*Node, *SourceItems())
@@ -71,6 +74,7 @@ Procedure VariableViewer_AddFromTree(*Node.RadixNode, ModuleName$)
 EndProcedure
 
 Procedure UpdateVariableViewer()
+  Protected Type, Filter$, OldCount, index, *Last, i
   
   If *VariableViewer\IsEnabled And *ActiveSource
     If *ActiveSource = *ProjectInfo Or *ActiveSource\IsCode = 0
@@ -168,6 +172,7 @@ Procedure UpdateVariableViewer()
 EndProcedure
 
 Procedure VariableViewer_CreateFunction(*Entry.VariableViewerData)
+  Protected i
   
   *Entry\Combo = ComboBoxGadget(#PB_Any, 0, 0, 0, 0)
   For i = 0 To #VariableViewer_NbOptions-1
@@ -203,6 +208,7 @@ Procedure VariableViewer_DestroyFunction(*Entry.VariableViewerData)
 EndProcedure
 
 Procedure VariableViewer_ResizeHandler(*Entry.VariableViewerData, PanelWidth, PanelHeight)
+  Protected ComboHeight, FilterHeight
   
   If *Entry\IsSeparateWindow
     ComboHeight = GetRequiredHeight(*Entry\Combo)
@@ -221,6 +227,7 @@ Procedure VariableViewer_ResizeHandler(*Entry.VariableViewerData, PanelWidth, Pa
 EndProcedure
 
 Procedure VariableViewer_EventHandler(*Entry.VariableViewerData, EventGadgetID)
+  Protected State
   
   If EventGadgetID = *Entry\List
     If EventType() = #PB_EventType_LeftDoubleClick And GetGadgetState(*Entry\List) <> -1
@@ -252,6 +259,7 @@ Procedure VariableViewer_EventHandler(*Entry.VariableViewerData, EventGadgetID)
 EndProcedure
 
 Procedure VariableViewer_PreferenceLoad(*Entry.VariableViewerData)
+  Protected Current$, i
   
   PreferenceGroup("VariableViewer")
   *Entry\ShowAllFiles   = ReadPreferenceLong("ShowAllFiles", 0)
@@ -294,6 +302,7 @@ Procedure VariableViewer_PreferenceApply(*Entry.VariableViewerData)
 EndProcedure
 
 Procedure VariableViewer_PreferenceCreate(*Entry.VariableViewerData)
+  Protected PrefsText, TextHeight, TextWidth, Height, Width, Top
   
   PrefsText                   = TextGadget(#PB_Any, 0, 0, 0, 0, Language("Preferences","AddFrom"))
   *Entry\PrefsSourceOnly      = OptionGadget(#PB_Any, 0, 0, 0, 0, Language("Preferences","SourceOnly"))
@@ -382,7 +391,7 @@ EndProcedure
 ;- Initialisation code
 ; This will make this Tool available to the editor
 ;
-VariableViewer_VT.ToolsPanelFunctions
+Define VariableViewer_VT.ToolsPanelFunctions
 
 VariableViewer_VT\CreateFunction      = @VariableViewer_CreateFunction()
 VariableViewer_VT\DestroyFunction     = @VariableViewer_DestroyFunction()

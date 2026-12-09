@@ -61,6 +61,7 @@ Global UpdateCheck_DownloadResult
 Global UpdateCheck_ShowNoUpdates
 
 Procedure VisitDownloadSite()
+  Protected Url$
   
   CompilerIf #DEMO = 0
     
@@ -87,6 +88,7 @@ Procedure VisitDownloadSite()
 EndProcedure
 
 Procedure UpdateWindowEvents(EventID)
+  Protected GadgetID, Quit
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...
@@ -128,6 +130,8 @@ Procedure UpdateWindowEvents(EventID)
 EndProcedure
 
 Procedure ReadVersionFile(FileName$, List Releases.Release())
+  Protected Result, *AllVersions, *Version, Category, LTS$, Beta$
+  
   ClearList(Releases())
   Result = #False
   
@@ -188,6 +192,7 @@ Procedure ReadVersionFile(FileName$, List Releases.Release())
 EndProcedure
 
 Procedure UpdateCheckTimer()
+  Protected CurrentBeta, CurrentNumber, OS, Processor, CurrentCategory, Filter, Text$, NoUpdate$
   
   ; test if the download is complete
   If Not UpdateCheck_DownloadComplete
@@ -387,6 +392,7 @@ EndProcedure
 
 
 Procedure CheckForUpdatesSchedule()
+  Protected Now
   
   ; When doing this check, do not show the requester if there
   ; are no updates
@@ -419,3 +425,8 @@ Procedure CheckForUpdatesSchedule()
 EndProcedure
 
 
+DataSection
+  DialogXml_Updates:
+  IncludeBinary "dialogs/Updates.xml"
+  DialogXml_Updates_End:
+EndDataSection

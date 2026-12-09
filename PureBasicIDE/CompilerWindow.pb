@@ -38,6 +38,8 @@ EndProcedure
 ; Find a CompileTarget structure from its unique ID
 ;
 Procedure FindTargetFromID(ID)
+  Protected *Target.CompileTarget, Current
+  
   *Target.CompileTarget = 0
   
   If ID ; 0 is considered invalid, so do no search
@@ -75,8 +77,9 @@ Procedure SetCompileTargetDefaults(*Target.CompileTarget)
   *Target\EnableXP         = OptionXPSkin
   *Target\EnableAdmin      = OptionVistaAdmin
   *Target\EnableUser       = OptionVistaUser
-  *Target\EnableWayland    = OptionEnableWayland
+  *Target\EnableWayland    = OptionWayland
   *Target\DPIAware         = OptionDPIAware
+  *Target\DPIAwareMode     = OptionDPIAwareMode
   *Target\DllProtection    = OptionDllProtection
   *Target\SharedUCRT       = OptionSharedUCRT
   *Target\EnableOnError    = OptionOnError
@@ -95,6 +98,8 @@ Procedure SetCompileTargetDefaults(*Target.CompileTarget)
 EndProcedure
 
 Procedure CompilerReady()
+  Protected *CurrentFile
+  
   DisableMenuItem(#MENU, #MENU_StructureViewer, 0)
   DisableMenuItem(#MENU, #MENU_CreateExecutable, 0)
   DisableMenuAndToolbarItem(#MENU_CompileRun, 0)
@@ -172,6 +177,9 @@ EndProcedure
 
 
 Procedure DisplayCompilerWindow()
+  Protected Container, TextHeight, TextWidth, ButtonHeight, ButtonWidth, AbortWidth
+  Protected ContainerBorderWidth, ContainerBorderHeight, ContainerOffsetX, ContainerOffsetY
+  Protected MinButtonHeight, Width, Height, NewHeight
   
   ; hide the warning window (if any), and clear the warning list (important)
   HideCompilerWarnings()
@@ -333,6 +341,8 @@ EndProcedure
 ;- ------------------------------------------------
 
 Procedure BuildLogEntry(Message$, InfoIndex = -1)
+  Protected Index
+  
   If UseProjectBuildWindow And BuildWindowDialog
     Index = CountGadgetItems(#GADGET_Build_Log)
     
@@ -349,6 +359,7 @@ EndProcedure
 ; Returns: success/failure
 ;
 Procedure.s BuildProjectTarget(*Target.CompileTarget, Mode, CreateExe, CheckSyntax)
+  Protected TargetOutputFile$, Path$, Pattern$, Extension$, Message$
   Protected OutputFile$
   Protected Success = #False
   
@@ -531,13 +542,12 @@ Procedure.s BuildProjectTarget(*Target.CompileTarget, Mode, CreateExe, CheckSynt
 EndProcedure
 
 Procedure BuildWindowEvents(EventID)
+  Protected Quit, Index, InfoIndex, Content$, Count, i, FileName$, Pattern, result, File
+  
   Quit = 0
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...
-    GadgetID = EventMenu()
-  Else
-    GadgetID = EventGadget()
   EndIf
   
   If EventID = #PB_Event_Gadget
@@ -640,6 +650,7 @@ Procedure BuildWindowEvents(EventID)
 EndProcedure
 
 Procedure UpdateBuildWindow()
+  Protected Count, i
   ; theme update
   Count = CountGadgetItems(#GADGET_Build_Targets)
   For i = 0 To Count-1
@@ -651,11 +662,11 @@ Procedure UpdateBuildWindow()
     EndSelect
   Next i
   
-  BuildWindowDialog\LanguageUpdate()
   BuildWindowDialog\GuiUpdate()
 EndProcedure
 
 Procedure OpenBuildWindow(List *Targets.CompileTarget())
+  Protected OldWarningCount, SuccessCount, FailCount, Result$, WarningCount, Index
   ; hide the windows from the normal mode compiling
   ;
   HideCompilerWarnings()
@@ -826,6 +837,9 @@ EndProcedure
 ;- ------------------------------------------------
 
 Procedure CompileRun(CheckSyntax)
+  Protected Length, *Buffer, Success, IsLoaded, *RealActiveSource, NewCount, NewLine$, *Cursor.BYTE
+  Protected IsCorrectSection, Lookup$, LookupLength, *Start, Line$
+  
   UseProjectBuildWindow = #False
   
   If *ActiveSource\IsCode = 0
@@ -1168,6 +1182,7 @@ EndProcedure
 
 
 Procedure CreateExecutable()
+  Protected *InitialActiveSource, MainFileName$, Path$, Pattern$, Extension$, File$
   Protected *MainSource.SourceFile
   
   If *ActiveSource\IsCode = 0
@@ -1231,7 +1246,7 @@ Procedure CreateExecutable()
       ;
       If SaveTempFile(TempPath$ + "PB_EditorOutput.pb") = 0
         MessageRequester(#ProductName$, Language("Compiler","SaveTempError")+#NewLine+TempPath$+"PB_EditorOutput.pb", #FLAG_ERROR)
-        *InitialActiveSource = *ActiveSource
+        *ActiveSource = *InitialActiveSource ; Restore the active source as the CreateExecutable has been aborted
         ProcedureReturn
       EndIf
       
@@ -1335,6 +1350,7 @@ EndProcedure
 
 
 Procedure CompileRunProject(CheckSyntax)
+  Protected OutputFile$
   ; Use the normal CompilerWindow for this
   UseProjectBuildWindow = #False
   
@@ -1423,6 +1439,7 @@ Procedure RunProject()
 EndProcedure
 
 Procedure CreateExecutableProject()
+  Protected OutputFile$
   ; Use the normal CompilerWindow for this
   UseProjectBuildWindow = #False
   
@@ -1692,3 +1709,10 @@ CompilerIf #CompileWindows
   EndDataSection
   
 CompilerEndIf
+
+
+DataSection
+  DialogXml_Build:
+  IncludeBinary "dialogs/Build.xml"
+  DialogXml_Build_End:
+EndDataSection

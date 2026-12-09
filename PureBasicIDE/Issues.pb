@@ -19,7 +19,17 @@ EndStructure
 Global NewList DisplayedIssues.DisplayIssue()
 Global LastIssueExport$
 
+; Check if the regex defines the given named group, as querying a non existing group is an error
+Procedure IssueHasNamedGroup(Expression$, Name$)
+  If FindString(Expression$, "(?<" + Name$ + ">") Or FindString(Expression$, "(?P<" + Name$ + ">") Or FindString(Expression$, "(?'" + Name$ + "'")
+    ProcedureReturn #True
+  EndIf
+  ProcedureReturn #False
+EndProcedure
+
 Procedure InitIssueList()
+  Protected Style, Marker
+  
   Style = #STYLE_FirstIssue
   Marker = #MARKER_FirstIssue
   
@@ -29,6 +39,8 @@ Procedure InitIssueList()
     ;       errors at this point. It could only be an error if somebody manually edited the prefs,
     ;       so just ignore this then (a 0 regex is correctly handled later)
     Issues()\Regex = CreateRegularExpression(#PB_Any, Issues()\Expression$)
+    Issues()\HasDisplayGroup = IssueHasNamedGroup(Issues()\Expression$, "display")
+    Issues()\HasMarkGroup    = IssueHasNamedGroup(Issues()\Expression$, "mark")
     
     ; Assign styles and markers
     Issues()\Marker = -1
@@ -61,6 +73,7 @@ EndProcedure
 ; If IsHighlight is #true, returns issues in position order and without any overlap (and only Issues with Style<>-1)
 ; If IsHighlight is #false, returns issues in any order and with possible overlap
 Procedure ScanCommentIssues(Comment$, List Found.FoundIssue(), IsHighlight)
+  Protected Regex, GroupPosition, *Current.FoundIssue
   
   ClearList(Found())
   
@@ -69,14 +82,20 @@ Procedure ScanCommentIssues(Comment$, List Found.FoundIssue(), IsHighlight)
     If Regex And (IsHighlight = 0 Or Issues()\Style <> -1) And ExamineRegularExpression(Regex, Comment$)
       While NextRegularExpressionMatch(Regex)
         AddElement(Found())
-        Found()\Text$ = RegularExpressionNamedGroup(Regex, "display") ; first look for a named group with display text
+        Found()\Text$ = ""
+        If Issues()\HasDisplayGroup
+          Found()\Text$ = RegularExpressionNamedGroup(Regex, "display") ; first look for a named group with display text
+        EndIf
         If Found()\Text$ = ""
           Found()\Text$ = RegularExpressionMatchString(Regex) ; if no such group exists, display all text
         EndIf
         Found()\Text$ = Trim(ReplaceString(Found()\Text$, Chr(9), " "))
         
         Found()\Position = RegularExpressionMatchPosition(Regex)
-        GroupPosition = RegularExpressionNamedGroupPosition(Regex, "mark") ; look for a group to define the marked string
+        GroupPosition = 0
+        If Issues()\HasMarkGroup
+          GroupPosition = RegularExpressionNamedGroupPosition(Regex, "mark") ; look for a group to define the marked string
+        EndIf
         If GroupPosition > 0
           Found()\Position + GroupPosition - 1
           Found()\Length = RegularExpressionNamedGroupLength(Regex, "mark")
@@ -118,6 +137,7 @@ Procedure ScanCommentIssues(Comment$, List Found.FoundIssue(), IsHighlight)
 EndProcedure
 
 Procedure AddIssuesFromParser(File$, *Parser.ParserData, *Source.SourceFile)
+  Protected PriorityFilter, IssueFilter, *Item.SourceItem
   
   ; find out what to filter by
   If SelectedIssue <= 1 Or SelectedIssue = 7
@@ -160,6 +180,8 @@ Procedure AddIssuesFromParser(File$, *Parser.ParserData, *Source.SourceFile)
 EndProcedure
 
 Procedure UpdateIssueList()
+  Protected OldIndex, OldIssue.DisplayIssue, IsProjectDisplay, NewIndex, *tree_model, File$, Text$
+  
   If IssueToolOpen And *ActiveSource
     
     ; remember old selection
@@ -230,6 +252,8 @@ Procedure UpdateIssueList()
       *tree_model = gtk_tree_view_get_model_(GadgetID(#GADGET_Issues_List))
       g_object_ref_(*tree_model) ; must be ref'ed or it is destroyed
       gtk_tree_view_set_model_(GadgetID(#GADGET_Issues_List), #Null) ; disconnect the model for a faster update
+    CompilerElse
+      StartGadgetFlickerFix(#GADGET_Issues_List) ; no repaint per row (this list is refilled with every Procedure Browser update)
     CompilerEndIf
     
     ClearGadgetItems(#GADGET_Issues_List)
@@ -268,6 +292,8 @@ Procedure UpdateIssueList()
     CompilerIf #CompileLinuxGtk
       gtk_tree_view_set_model_(GadgetID(#GADGET_Issues_List), *tree_model) ; reconnect the model
       g_object_unref_(*tree_model)                                         ; release reference
+    CompilerElse
+      StopGadgetFlickerFix(#GADGET_Issues_List)
     CompilerEndIf
     
     ; restore selection
@@ -289,6 +315,7 @@ Procedure.s CsvEncode(String$)
 EndProcedure
 
 Procedure ExportIssueList()
+  Protected Path$, FileName$
   
   If LastIssueExport$ <> ""
     Path$ = LastIssueExport$
@@ -352,6 +379,7 @@ EndProcedure
 
 
 Procedure Issues_CreateFunction(*Entry.ToolsPanelEntry)
+  Protected i
   
   ComboBoxGadget(#GADGET_Issues_Filter, 0, 0, 0, 0, #PB_ComboBox_Image)
   AddGadgetItem(#GADGET_Issues_Filter, -1, Language("ToolsPanel", "AllIssues"), OptionalImageID(#IMAGE_AllIssues))
@@ -427,6 +455,7 @@ Procedure Issues_DestroyFunction(*Entry.ToolsPanelEntry)
 EndProcedure
 
 Procedure Issues_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight)
+  Protected Height.l, Width.l, FilterHeight, Space, StayOnTopHeight.l, StayOnTopWidth.l
   
   GetRequiredSize(#GADGET_Issues_SingleFile, @Width.l, @Height.l)
   FilterHeight = GetRequiredHeight(#GADGET_Issues_Filter)
@@ -466,6 +495,7 @@ EndProcedure
 
 
 Procedure Issues_EventHandler(*Entry.ToolsPanelEntry, EventGadgetID)
+  Protected NewIssue, Index, File$, Line
   
   Select EventGadgetID
       
@@ -532,7 +562,7 @@ EndProcedure
 ;- Initialisation code
 ; This will make this Tool available to the editor
 ;
-Issues_VT.ToolsPanelFunctions
+Define Issues_VT.ToolsPanelFunctions
 
 Issues_VT\CreateFunction      = @Issues_CreateFunction()
 Issues_VT\DestroyFunction     = @Issues_DestroyFunction()

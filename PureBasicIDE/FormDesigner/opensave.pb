@@ -4,6 +4,8 @@
 ;  See LICENSE and LICENSE-FANTAISIE in the project root for license information.
 ; --------------------------------------------------------------------------------------------
 Procedure FD_NewWindow(x=0,y=0,width=600,height=400,file.s = "")
+  Protected countunderscore, leftvar.s, num
+  
   ForEach FormWindows()
     countunderscore = CountString(FormWindows()\variable,"_")
     
@@ -46,6 +48,8 @@ Procedure FD_NewWindow(x=0,y=0,width=600,height=400,file.s = "")
 EndProcedure
 
 Procedure FD_Save(Filename$)
+  Protected Format, handle, code.s, num, i
+  
   If FormWindows()\current_view = 1
     FD_SetDesignView()
   EndIf
@@ -56,7 +60,7 @@ Procedure FD_Save(Filename$)
     Format = #PB_UTF8
   EndIf
   
-  handle = CreateFile(#PB_Any, Filename$, Format)
+  handle = CreateFile(#PB_Any, Filename$, Format | #PB_File_Atomic)
   If handle
     If *ActiveSource\Parser\Encoding = 1 ; UTF-8
       WriteStringFormat(handle, #PB_UTF8); Write the BOM: https://www.purebasic.fr/english/viewtopic.php?f=4&t=63080
@@ -70,15 +74,33 @@ Procedure FD_Save(Filename$)
       WriteStringN(handle,StringField(code,i,#Endline))
     Next
     
-    FormWindows()\current_file = Filename$
-    CloseFile(handle)
-    FormChanges(0)
-    
-    ProcedureReturn #True
+    If CloseFile(handle)
+      FormWindows()\current_file = Filename$
+      FormChanges(0)
+      
+      ProcedureReturn #True
+    EndIf
   EndIf
+  
+  MessageRequester(#ProductName$, Language("FileStuff","SaveError")+#NewLine+Filename$, #FLAG_Error)
+EndProcedure
+
+; Trim() only removes spaces, but the code of a form can be indented with tabs
+; https://www.purebasic.fr/english/viewtopic.php?t=90049
+Procedure.s OpenReadTrim(string.s)
+  Protected previous.s
+  
+  Repeat
+    previous = string
+    string = Trim(Trim(string), #TAB$)
+  Until string = previous
+  
+  ProcedureReturn string
 EndProcedure
 
 Procedure OpenReadNextParam(line.s,pos,includeequal = 0)
+  Protected char.s
+  
   If includeequal
     pos = FindString(line,"=",pos)
     ProcedureReturn pos
@@ -110,6 +132,8 @@ Procedure OpenReadNextParam(line.s,pos,includeequal = 0)
 EndProcedure
 
 Procedure OpenReadNextParamOld(line.s,pos,includeequal = 0)
+  Protected newpos, string, proc
+  
   Repeat
     If includeequal
       newpos = FindString(line,"=",pos)
@@ -156,6 +180,9 @@ Procedure OpenReadNextParamOld(line.s,pos,includeequal = 0)
 EndProcedure
 
 Procedure OpenReadGadgetParams(line.s)
+  Protected pbany, start, startnext, tmp.s, eq, countunderscore, leftvar.s, num, tempvalue.s, relpos
+  Protected relposend, toolpos, toolend
+  
   FormWindows()\FormGadgets()\itemnumber = itemnumbers
   itemnumbers + 1
   
@@ -164,19 +191,19 @@ Procedure OpenReadGadgetParams(line.s)
   
   ; only treat as "var = Proc(...)" if '=' is before '('
   If pbany And pbany < start
-    FormWindows()\FormGadgets()\variable = Trim(Left(line,pbany - 1))
+    FormWindows()\FormGadgets()\variable = OpenReadTrim(Left(line,pbany - 1))
     FormWindows()\FormGadgets()\pbany = 1
     start = OpenReadNextParam(line,start) + 1
   Else
     startnext = OpenReadNextParam(line,start)
     
-    tmp.s = Trim(Mid(line, start, startnext - start)) ; e.g. "#ID13310" or "#ID13310=13310"
+    tmp.s = OpenReadTrim(Mid(line, start, startnext - start)) ; e.g. "#ID13310" or "#ID13310=13310"
     tmp = Right(tmp, Len(tmp) - 1)                    ; remove '#'
     
     eq = FindString(tmp, "=")
     If eq
-      FormWindows()\FormGadgets()\variable   = Trim(Left(tmp, eq - 1))
-      FormWindows()\FormGadgets()\explicitId = Val(Trim(Mid(tmp, eq + 1)))
+      FormWindows()\FormGadgets()\variable   = OpenReadTrim(Left(tmp, eq - 1))
+      FormWindows()\FormGadgets()\explicitId = Val(OpenReadTrim(Mid(tmp, eq + 1)))
     Else
       FormWindows()\FormGadgets()\variable = tmp
     EndIf
@@ -463,6 +490,8 @@ Procedure OpenReadGadgetParams(line.s)
 EndProcedure
 
 Procedure OpenReadGadgetFlags(line.s, start)
+  Protected startnext, flags.s, winflag, numflags, i, thisflags.s
+  
   startnext = OpenReadNextParam(line,start)
   
   If startnext
@@ -494,6 +523,8 @@ Procedure OpenReadGadgetFlags(line.s, start)
 EndProcedure
 
 Procedure OpenReadGadgetCaption(line.s, start)
+  Protected startnext
+  
   startnext = OpenReadNextParam(line,start)
   
   If startnext
@@ -508,6 +539,8 @@ Procedure OpenReadGadgetCaption(line.s, start)
 EndProcedure
 
 Procedure OpenReadGadgetImageID(line.s, start)
+  Protected oldstart, startnext, imageid.s
+  
   oldstart = start
   start = FindString(line,"(",start) + 1 ; searching for ImageID(
   startnext = FindString(line,")",start)
@@ -536,6 +569,8 @@ Procedure OpenReadGadgetImageID(line.s, start)
 EndProcedure
 
 Procedure OpenReadGadgetMinMax(line.s, start)
+  Protected startnext
+  
   startnext = OpenReadNextParam(line,start)
   
   If startnext
@@ -560,6 +595,8 @@ Macro OpenReadGadgetParent()
 EndMacro
 
 Procedure OpenReadStatusFlags(line.s, start)
+  Protected startnext, flags.s, winflag, numflags, i, thisflags.s
+  
   startnext = OpenReadNextParam(line,start)
   
   If startnext
@@ -593,6 +630,8 @@ Procedure OpenReadStatusFlags(line.s, start)
 EndProcedure
 
 Procedure OpenReadStatusFlagsImageID(line.s, start)
+  Protected startnext, imageid.s
+  
   start = FindString(line,"(",start) + 1 ; searching for ImageID(
   startnext = FindString(line,")",start)
   If startnext
@@ -613,6 +652,8 @@ Procedure OpenReadStatusFlagsImageID(line.s, start)
 EndProcedure
 
 Procedure.s OpenReadProcName(line.s)
+  Protected pos, start, equal, proc.s
+  
   pos = FindString(line,"(")
   
   start = 1
@@ -622,12 +663,23 @@ Procedure.s OpenReadProcName(line.s)
     start = equal + 1
   EndIf
   
-  proc.s = Trim(Mid(line,start,pos - start))
+  proc.s = OpenReadTrim(Mid(line,start,pos - start))
   
   ProcedureReturn proc
 EndProcedure
 
 Procedure FD_Open(file.s,update = 0)
+  Protected found, handle, FileLength, *Buffer, Format, content.s, count, line_num, loop_enumeration
+  Protected loop_datasection, loop_resizeproc, loop_events, loop_events_menu, loop_events_var.s
+  Protected loop_events_win, menu_level, is_custgadgetinit, is_custgadgetcreate, custgadgetcreate.s
+  Protected custgadgetnb, event_file.s, enumMode, line.s, end_condition, templine.s, pos, tmp.s, eq
+  Protected name.s, enumVal, startnext, label.s, start, img.s, proc.s, procname.s, posequal
+  Protected variable.s, tempvalue.s, relpos, relposend, toolpos, toolend, caption.s, startend, var.s
+  Protected pbany, winx.s, winy.s, flags.s, winflag, numflags, addCustomFlag, thisflags.s, flagsDone
+  Protected i, parentwin.s, gadget1.s, gadget2.s, idsplitter, valgadget1, valgadget2, value.s, level
+  Protected imageid.s, toolbarbuttonid.s, tooltip.s, title.s, id.s, posend, width, fieldindex
+  Protected gadgetid.s, coltype.s, color.s, newcolor, red, green, blue, val, tooltipvariable, g_x.s
+  Protected g_y.s, g_width.s, g_height.s
   
   ; If any changes or new features in this procedure would break backward compatibility with earlier form designer versions,
   ; for example, implementing a new gadget or including a new command in the output code,
@@ -648,8 +700,7 @@ Procedure FD_Open(file.s,update = 0)
       ProcedureReturn
     EndIf
     
-    handle = ReadFile(#PB_Any,file)
-    Format = ReadStringFormat(handle)
+    handle = ReadFile(#PB_Any,file, #PB_Ascii | #PB_File_BOM) ; files without BOM: ascii
   Else
     handle = 1
     
@@ -699,7 +750,6 @@ Procedure FD_Open(file.s,update = 0)
     NewList Fonts.fontlist()
     NewList CustGadgInit.twomixed()
     ClearList(OpenTempImg())
-    gadgetlist_item = 0
     menu_level = 0
     is_custgadgetinit = 0
     is_custgadgetcreate = 0
@@ -713,11 +763,11 @@ Procedure FD_Open(file.s,update = 0)
 
     Repeat
       If update
-        line.s = Trim(StringField(content, line_num, #LF$))
+        line.s = OpenReadTrim(StringField(content, line_num, #LF$))
         line_num + 1
         
       Else
-        line.s = Trim(ReadString(handle, Format))
+        line.s = OpenReadTrim(ReadString(handle))
       EndIf
       
       If update
@@ -792,11 +842,11 @@ Procedure FD_Open(file.s,update = 0)
         ; Parse only gadget and window enum lines, ignore others
         If enumMode > 0
           If Left(line, 1) = "#"
-            tmp.s = Trim(Mid(line, 2)) ; remove leading '#'
+            tmp.s = OpenReadTrim(Mid(line, 2)) ; remove leading '#'
             eq = FindString(tmp, "=")
             If eq
-              name.s = Trim(Left(tmp, eq - 1))
-              enumVal.i = Val(Trim(Mid(tmp, eq + 1)))
+              name.s = OpenReadTrim(Left(tmp, eq - 1))
+              enumVal.i = Val(OpenReadTrim(Mid(tmp, eq + 1)))
               If name <> "" And enumVal <> 0
                 If enumMode = 1 
                   enumGadgetIds(name) = enumVal 
@@ -1214,15 +1264,16 @@ Procedure FD_Open(file.s,update = 0)
         FormWindows()\generateeventloop = 0
         pbany = FindString(line, "=")
         start = FindString(line, "(") + 1
-        
-        If pbany
-          FormWindows()\variable = Trim(Left(line,pbany - 1))
+
+        ; only treat as "var = OpenWindow(...)" if '=' is before '(' (the caption can contain a '=')
+        If pbany And pbany < start
+          FormWindows()\variable = OpenReadTrim(Left(line,pbany - 1))
           FormWindows()\pbany = 1
           start = FindString(line,",",start) + 1
           
         Else
           startnext = OpenReadNextParam(line,start)
-          FormWindows()\variable = Trim(Mid(line,start,startnext-start))
+          FormWindows()\variable = OpenReadTrim(Mid(line,start,startnext-start))
           FormWindows()\variable = Right(FormWindows()\variable,Len(FormWindows()\variable) -1)
           FormWindows()\pbany = 0
           
@@ -1805,9 +1856,7 @@ Procedure FD_Open(file.s,update = 0)
         
         FD_UpdateSplitter()
         
-        LastElement(GadgetList())
-        AddElement(GadgetList()) : GadgetList()\a = FormWindows()\FormGadgets()\itemnumber : GadgetList()\b = -1
-        ;        AddElement(GadgetList()) : GadgetList()\a = @FormWindows()\FormGadgets() : GadgetList()\b = -1
+        ; a splitter is not a container (there is no CloseGadgetList() for it), so it must not be added to GadgetList()
         Continue
       EndIf ;}
       If procname = "CloseGadgetList" ;{
@@ -1892,13 +1941,13 @@ Procedure FD_Open(file.s,update = 0)
         OpenTempImg()\inline = 0
         pbany = FindString(line, "=")
         start = FindString(line, "(") + 1
-        If pbany
-          OpenTempImg()\id = Trim(Left(line,pbany - 1))
+        If pbany And pbany < start ; the filename can contain a '='
+          OpenTempImg()\id = OpenReadTrim(Left(line,pbany - 1))
           start = FindString(line,",",start + 1) + 1
           OpenTempImg()\pbany = 1
         Else
           startnext = FindString(line,",",start + 1)
-          OpenTempImg()\id = Trim(Mid(line,start,startnext-start))
+          OpenTempImg()\id = OpenReadTrim(Mid(line,start,startnext-start))
           start = startnext + 1
         EndIf
         startnext = OpenReadNextParam(line,start)
@@ -1914,13 +1963,13 @@ Procedure FD_Open(file.s,update = 0)
         OpenTempImg()\inline = 1
         pbany = FindString(line, "=")
         start = FindString(line, "(") + 1
-        If pbany
-          OpenTempImg()\id = Trim(Left(line,pbany - 1))
+        If pbany And pbany < start
+          OpenTempImg()\id = OpenReadTrim(Left(line,pbany - 1))
           start = FindString(line,",",start + 1) + 1
           OpenTempImg()\pbany = 1
         Else
           startnext = FindString(line,",",start + 1)
-          OpenTempImg()\id = Trim(Mid(line,start,startnext-start))
+          OpenTempImg()\id = OpenReadTrim(Mid(line,start,startnext-start))
           start = startnext + 1
         EndIf
         startnext = OpenReadNextParam(line,start)
@@ -2069,10 +2118,13 @@ Procedure FD_Open(file.s,update = 0)
         startnext = OpenReadNextParam(line,start)
         
         title.s = Trim(Mid(line,start,startnext-start))
-        If title = "#PB_Ignore"
+        If LCase(title) = "#pb_ignore"
           width = -1
         Else
           width = Val(title)
+          If width < 0 ; any negative width (like -65535, the #PB_Ignore value) means #PB_Ignore
+            width = -1
+          EndIf
         EndIf
         
         FormWindows()\FormStatusbars()\width = width
@@ -2402,6 +2454,13 @@ Procedure FD_Open(file.s,update = 0)
         
         ForEach FormWindows()\FormGadgets()
           If FormWindows()\FormGadgets()\variable = gadgetid
+            If FormWindows()\FormGadgets()\type = #Form_Type_Splitter ; the splitter position is in pixels, scale it like the gadget positions
+              If FormWindows()\FormGadgets()\flags & FlagValue("#PB_Splitter_Vertical")
+                val = DesktopScaledX(val)
+              Else
+                val = DesktopScaledY(val)
+              EndIf
+            EndIf
             FormWindows()\FormGadgets()\state = val
             FD_UpdateSplitter()
             Break
@@ -2650,11 +2709,12 @@ Procedure FD_UpdateCode()
 EndProcedure
 
 Procedure.b FD_VersionCheck(FileName.s)
+  Protected Index
   ; Check the designer statement for compatibility problems.
   ; Returns a #PB_MessageRequester_* value from the message requester. 
   ; (#PB_MessageRequester_Yes if no problems found or preferences prohibit a warning).
   
-  Define.i File, Format, TagPosition, VerPosition, DotPosition, FileVersion, Loop, Max, MayBreak, Icon, Warn, Result
+  Define.i File, TagPosition, VerPosition, DotPosition, FileVersion, Loop, Max, MayBreak, Icon, Warn, Result
   Define VerString$, Message$
   
   ; List of compatibility breaking version numbers.
@@ -2670,10 +2730,9 @@ Procedure.b FD_VersionCheck(FileName.s)
   EndIf
   
   ; Extract the version content from the first non blank line of the source file.
-  File = OpenFile(#PB_Any, FileName)
-  Format = ReadStringFormat(File)
+  File = ReadFile(#PB_Any, FileName, #PB_Ascii | #PB_File_BOM) ; files without BOM: ascii
   Repeat 
-    VerString$ = ReadString(File, Format)
+    VerString$ = ReadString(File)
   Until VerString$ <> #Empty$
   CloseFile(File)
   

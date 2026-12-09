@@ -244,8 +244,8 @@
   @#PB_Material_WaterShaderRTT
   @#PB_Material_OceanShader
   @#PB_Material_PointSpriteSphereShader
-  @#PB_MaterialShader_CubicEnvShader
-  @#PB_MaterialShader_CubicEnvBumpShader
+  @#PB_Material_CubicEnvShader
+  @#PB_Material_CubicEnvBumpShader
 @EndFixedFont
 
 
@@ -409,7 +409,7 @@
   example: MeshVertex(posX, posY, posZ, 10, 0,RGB(255,0,0))
   
   _______________________________________________________________________________________
-  @#PB_MaterialShader_CubicEnv
+  @#PB_Material_CubicEnvShader
   
   Effect: reflection via cubic texture
   
@@ -431,7 +431,7 @@
   - cubic textures must be 'clamped': SetMaterialAttribute(@#texture, @#PB_Material_TAM, @#PB_Material_ClampTAM)
   
   ___________________________________________________________________________________________
-  @#PB_MaterialShader_CubicEnvBump
+  @#PB_Material_CubicEnvBumpShader
   
   Effect: reflection via cubic texture with relief
   
@@ -893,9 +893,17 @@
 @Parameter "Mode"
   It can be one of the following values:
 @FixedFont
-  @#PB_Material_Add       : Performs a pixel 'Add' operation over the scene (black color is like transparent).
-  @#PB_Material_AlphaBlend: Uses the AlphaChannel layer of the texture (should be a TGA or PNG one) to blend it with the scene.
-  @#PB_Material_Color     : Uses the texture transparent color value when blending the material with the scene.
+  @#PB_Material_Replace          : Replaces the scene with the material (no blending, default).
+  @#PB_Material_Add              : Performs a pixel 'Add' operation over the scene (black color is like transparent).
+  @#PB_Material_AddSigned        : Performs a pixel signed 'Add' operation over the scene.
+  @#PB_Material_Substract        : Performs a pixel 'Substract' operation over the scene.
+  @#PB_Material_Modulate         : Performs a pixel 'Multiply' operation over the scene.
+  @#PB_Material_ModulateX2       : Performs a pixel 'Multiply' operation over the scene and brighten afterwards (x2).
+  @#PB_Material_ModulateX4       : Performs a pixel 'Multiply' operation over the scene and brighten afterwards (x4).
+  @#PB_Material_AlphaBlend       : Uses the AlphaChannel layer of the texture (should be a TGA or PNG one) to blend it with the scene.
+  @#PB_Material_BlendDiffuseAlpha: Uses the diffuse alpha value to blend the material with the scene.
+  @#PB_Material_BlendCurrentAlpha: Uses the alpha value of the current stage to blend the material with the scene.
+  @#PB_Material_Color            : Uses the texture transparent color value when blending the material with the scene.
 @EndFixedFont
 
 @NoReturnValue

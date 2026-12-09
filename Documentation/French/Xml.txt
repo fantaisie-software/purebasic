@@ -591,7 +591,11 @@
   Renvoie une valeur non nulle si l'enregistrement 
   s'est déroulé avec succès, zéro sinon.
 
-@Remarks  
+@Remarks 
+  Si le fichier existe déjà, il n'est remplacé qu'une fois que le nouveau contenu a été entièrement 
+  écrit sur le disque. En cas d'erreur (par exemple : Disque plein), le fichier existant reste intact.
+@LineBreak
+@LineBreak
   Le code XML ainsi créé n'est pas reformaté. 
   Il est écrit comme il avait été interprété lors
   de son chargement ou de sa création. Le nombre 
@@ -809,7 +813,8 @@
   
 @OptionalParameter "Indentation"
   L'Indentation à appliquer (en caractères) 
-  avec @#PB_XML_ReFormat ou @#PB_XML_ReIndent
+  avec @#PB_XML_ReFormat ou @#PB_XML_ReIndent.@LineBreak
+  Les valeurs négatives sont traitées comme 0.
   
 @NoReturnValue
 
@@ -979,7 +984,7 @@
   et tous les commentaires situés en dehors 
   du noeud principal. Le 
   @Link "XMLNodeType" "type" 
-  de ce noeud est @#PB_Xml_Root.
+  de ce noeud est @#PB_XML_Root.
   
 @SeeAlso
   @@XMLNodeType, @@MainXMLNode
@@ -1009,7 +1014,7 @@
   les autres noeuds. En dehors de ce noeud, 
   il peut seulement y avoir des commentaires.
   Le @Link "XMLNodeType" "type" de ce noeud 
-  est @#PB_Xml_Normal.
+  est @#PB_XML_Normal.
  
 
 @SeeAlso

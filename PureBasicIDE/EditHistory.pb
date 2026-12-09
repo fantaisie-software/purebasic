@@ -123,6 +123,8 @@ EndProcedure
 CompilerIf #PB_Compiler_Debugger
   
   Procedure DatabaseUpdate_DEBUG(db, sql$)
+    Protected r
+    
     Debug "[DB UPDATE] " + sql$
     r = DatabaseUpdate(db, sql$)
     If r = 0
@@ -137,6 +139,8 @@ CompilerIf #PB_Compiler_Debugger
   EndMacro
   
   Procedure DatabaseQuery_DEBUG(db, sql$)
+    Protected r
+    
     Debug "[DB QUERY] " + sql$
     r = DatabaseQuery(db, sql$)
     If r = 0
@@ -154,6 +158,8 @@ CompilerEndIf
 
 
 Procedure.s History_VersionString(CompilerVersion$)
+  Protected Title$
+  
   Title$ = CompilerVersion$
   Title$ = RemoveString(Title$, "Windows - ") ; remove the OS part as it is redundant information
   Title$ = RemoveString(Title$, "Linux - ")
@@ -163,6 +169,8 @@ Procedure.s History_VersionString(CompilerVersion$)
 EndProcedure
 
 Procedure.s History_GetOption(Key$)
+  Protected Value$
+  
   Value$ = ""
   If DatabaseQuery(#DB_History, "SELECT value FROM options WHERE key = '" + SqlEscape(Key$) + "'")
     If NextDatabaseRow(#DB_History)
@@ -180,6 +188,7 @@ Procedure History_SetOption(Key$, Value$)
 EndProcedure
 
 Procedure StartHistorySession()
+  Protected Major$, Minor$, Title$
   
   ; no setup if history is disabled
   If EnableHistory = #False
@@ -295,6 +304,8 @@ Procedure StartHistorySession()
 EndProcedure
 
 Procedure HistoryCompilerLoaded()
+  Protected Title$
+  
   If HistoryActive And CompilerVersionWritten = #False
     Title$ = History_VersionString(DefaultCompiler\VersionString$)
     DatabaseUpdate(#DB_History, "UPDATE session SET version = '" + SqlEscape(Title$) + "' WHERE session_id = " + Str(SessionID))
@@ -303,6 +314,8 @@ Procedure HistoryCompilerLoaded()
 EndProcedure
 
 Procedure DetectCrashedHistorySession()
+  Protected sql$, sid, OSID$
+  
   If HistoryActive
     
     NewList CrashedSID.i()
@@ -350,7 +363,11 @@ Procedure DetectCrashedHistorySession()
 EndProcedure
 
 Procedure History_FlushEvents()
+  Protected WaitStart.q, Hidden
+  
   CompilerIf #HISTORY_WRITE_ASYNC
+    Protected Window.DialogWindow
+    
     WaitStart.q = ElapsedMilliseconds()
     Hidden = #True
     
@@ -402,6 +419,7 @@ EndProcedure
 
 
 Procedure EndHistorySession()
+  Protected PurgeList$, sql$, Count, CurrentDate, CutOff
   
   If HistoryActive
     
@@ -508,6 +526,8 @@ EndProcedure
 ; Make a unique ID string for file identification
 ;
 Procedure.s History_MakeUniqueId()
+  Protected Length, Result$, i
+  
   Length = 16
   Dim Buffer.a(Length-1)
   
@@ -539,6 +559,7 @@ Procedure History_FreeEvent(*Event.HistoryEvent)
 EndProcedure
 
 Procedure History_AsyncUpdateName(PreviousName$, Name$)
+  Protected *Statement
   
   CompilerIf #HISTORY_WRITE_ASYNC = #False
     Debug "Async: updating event names: " + PreviousName$ + " to " + Name$
@@ -571,6 +592,7 @@ Procedure History_AsyncUpdateName(PreviousName$, Name$)
 EndProcedure
 
 Procedure History_AsyncDeleteEvent(EventID)
+  Protected *Statement
   
   CompilerIf #HISTORY_WRITE_ASYNC = #False
     Debug "Async: deleting event with id: " + Str(EventID)
@@ -606,6 +628,7 @@ EndProcedure
 ; returns size of diff'ed content
 ; returns 0 if diff is larger than real file
 Procedure History_MakeDiff(*Output, *OutSize.INTEGER, *Event.HistoryEvent, *Previous.HistoryEvent)
+  Protected *OutputEnd, *Pointer.PTR
 
   ; The diff algorithm needs thread safety because of the LinkedList commands
   CompilerIf #HISTORY_WRITE_ASYNC And #PB_Compiler_Thread = 0
@@ -655,6 +678,7 @@ EndProcedure
 
 
 Procedure History_ApplyDiff(*Output, *PreviousBuffer, *Diff.PTR, DiffSize)
+  Protected *DiffEnd, Size
   
   *DiffEnd = *Diff + DiffSize
   
@@ -694,6 +718,8 @@ Procedure History_ApplyDiff(*Output, *PreviousBuffer, *Diff.PTR, DiffSize)
 EndProcedure
 
 Procedure History_WriteEvent(*Event.HistoryEvent)
+  Protected *Update.HistoryEvent, *Previous.HistoryEvent, StorageSize, *StorageBuffer, Type
+  Protected PreviousEventID, *CompressedBuffer, CompressedSize, *DiffBuffer, DiffSize, *Statement
   
   ; calculate checksum if needed
   If *Event\Checksum = 0 And *Event\Content And *Event\Size
@@ -760,11 +786,10 @@ Procedure History_WriteEvent(*Event.HistoryEvent)
     
     ; attempt to compress
     CompilerIf #ENABLE_HISTORY_COMPRESSION
-      CompressedSize = compressBound(*Event\Size) + 4
-      *CompressedBuffer = AllocateMemory(CompressedSize)
+      *CompressedBuffer = AllocateMemory(*Event\Size + 4) ; CompressMemory() fails if the result isn't smaller
       If *CompressedBuffer
-        CompressedSize - 4
-        If compress2(*CompressedBuffer + 4, @CompressedSize, *Event\Content , *Event\Size, #HISTORY_COMPRESSION_LEVEL) = #Z_OK
+        CompressedSize = CompressMemory(*Event\Content, *Event\Size, *CompressedBuffer + 4, *Event\Size, #PB_PackerPlugin_Zip, #HISTORY_COMPRESSION_LEVEL)
+        If CompressedSize
           Type = #DATA_FullZ
           PokeL(*CompressedBuffer, *Event\Size) ; store original size in first 4 bytes
           StorageSize = CompressedSize + 4
@@ -806,11 +831,10 @@ Procedure History_WriteEvent(*Event.HistoryEvent)
     
     ; attempt to compress
     CompilerIf #ENABLE_HISTORY_COMPRESSION
-      CompressedSize = compressBound(StorageSize) + 4
-      *CompressedBuffer = AllocateMemory(CompressedSize)
+      *CompressedBuffer = AllocateMemory(StorageSize + 4) ; CompressMemory() fails if the result isn't smaller
       If *CompressedBuffer
-        CompressedSize - 4
-        If compress2(*CompressedBuffer + 4, @CompressedSize, *StorageBuffer, StorageSize, #HISTORY_COMPRESSION_LEVEL) = #Z_OK
+        CompressedSize = CompressMemory(*StorageBuffer, StorageSize, *CompressedBuffer + 4, StorageSize, #PB_PackerPlugin_Zip, #HISTORY_COMPRESSION_LEVEL)
+        If CompressedSize
           If Type = #DATA_Diff
             Type = #DATA_DiffZ
             FreeMemory(*DiffBuffer) ; diff buffer is no longer needed. storagebuffer is overwritten below
@@ -897,6 +921,7 @@ EndProcedure
 
 
 Procedure History_EventThread(*Dummy)
+  Protected *Event.HistoryEvent
   
   Repeat
     
@@ -923,6 +948,8 @@ CompilerEndIf
 
 
 Procedure HistoryEvent(*Source.SourceFile, Event)
+  Protected Size, *Buffer, *Event.HistoryEvent
+  
   If HistoryActive And *Source <> *ProjectInfo And *Source\IsForm = #False
     Debug "[HISTORY] Event: " + Str(Event)
     
@@ -1030,6 +1057,7 @@ EndProcedure
 ; Get a time or date from a date value depending if it is today or earlier
 ;
 Procedure.s DateTimeToString(time)
+  Protected WeekDay$
   
   If time >= StartOfDay
     ; today: just the time
@@ -1053,6 +1081,8 @@ Global EmptyEventSource.EventSource
 
 ; Returns an EventSource structure
 Procedure History_LoadEventSource(EventID)
+  Protected *Buffer, Size, Type, PreviousID, Encoding, DiffSize, *Diff, *Previous.EventSource
+  Protected CompressedSize, *Compressed
   
   ; check cache first
   ForEach EventSourceCache()
@@ -1104,7 +1134,7 @@ Procedure History_LoadEventSource(EventID)
           GetDatabaseBlob(#DB_History, 3, *Compressed, CompressedSize)
           DiffSize = PeekL(*Compressed)
           *Diff = AllocateMemory(DiffSize)
-          uncompress(*Diff, @DiffSize, *Compressed + 4, CompressedSize - 4)
+          UncompressMemory(*Compressed + 4, CompressedSize - 4, *Diff, DiffSize, #PB_PackerPlugin_Zip)
           FreeMemory(*Compressed)
           FinishDatabaseQuery(#DB_History)
           
@@ -1126,7 +1156,7 @@ Procedure History_LoadEventSource(EventID)
           GetDatabaseBlob(#DB_History, 3, *Compressed, CompressedSize)
           Size = PeekL(*Compressed)
           *Buffer = AllocateMemory(Size + 1) ; need to add a NULL (for scintilla SETTEXT)
-          uncompress(*Buffer, @Size, *Compressed + 4, CompressedSize - 4)
+          UncompressMemory(*Compressed + 4, CompressedSize - 4, *Buffer, Size, #PB_PackerPlugin_Zip)
           FreeMemory(*Compressed)
           FinishDatabaseQuery(#DB_History)
           
@@ -1167,6 +1197,7 @@ Procedure History_LoadEventSource(EventID)
 EndProcedure
 
 Procedure History_ShowEventSource(EventID)
+  Protected FirstLine, *File.EventSource
   
   If CurrentHistorySource = EventID
     ; no need to reload
@@ -1201,6 +1232,7 @@ Procedure History_ShowEventSource(EventID)
 EndProcedure
 
 Procedure.s History_FileDisplayName(FileName$)
+  Protected Time
   
   If Left(FileName$, 11) = "::unsaved::"
     Time = Val(Right(FileName$, Len(FileName$)-43))
@@ -1212,6 +1244,7 @@ Procedure.s History_FileDisplayName(FileName$)
 EndProcedure
 
 Procedure.s History_SessionDisplayName(sid, OsID$, Version$, User$, StartTime, EndTime)
+  Protected CurrentVersion$, Session$, Duration
   
   CurrentVersion$ = History_VersionString(DefaultCompiler\VersionString$)
   
@@ -1255,6 +1288,7 @@ Procedure.s History_SessionDisplayName(sid, OsID$, Version$, User$, StartTime, E
 EndProcedure
 
 Procedure History_FillFileList()
+  Protected Index, EventID, File$, Time, Action, ImageID
   
   ClearGadgetItems(#GADGET_History_FileList)
   
@@ -1280,6 +1314,7 @@ Procedure History_FillFileList()
   If DatabaseQuery(#DB_History, "SELECT event_id, time, event FROM event WHERE filename = '" + SqlEscape(File$) + "' ORDER BY time ASC")
     
     index = 0
+    StartGadgetFlickerFix(#GADGET_History_FileList) ; no repaint per row (a file's whole history)
     While NextDatabaseRow(#DB_History)
       EventID      = GetDatabaseLong(#DB_History, 0)
       Time         = GetDatabaseLong(#DB_History, 1)
@@ -1291,6 +1326,7 @@ Procedure History_FillFileList()
       SetGadgetItemData(#GADGET_History_FileList, index, EventID)
       index + 1
     Wend
+    StopGadgetFlickerFix(#GADGET_History_FileList)
     
     FinishDatabaseQuery(#DB_History)
     
@@ -1302,6 +1338,7 @@ Procedure History_FillFileList()
 EndProcedure
 
 Procedure History_FillFileCombo()
+  Protected sql$, index, EventID, File$, FileName$
   
   ClearGadgetItems(#GADGET_History_FileCombo)
   
@@ -1335,6 +1372,8 @@ EndProcedure
 
 
 Procedure History_FillSessionTree()
+  Protected Index, sid, UseDates, MinTime, MaxTime, LastFile$, EventID, File$, Time, Action
+  Protected FileName$, ImageID, TimeStr$, i
   
   ClearGadgetItems(#GADGET_History_SessionTree)
   
@@ -1406,6 +1445,7 @@ Procedure History_FillSessionTree()
 EndProcedure
 
 Procedure History_FillSessionCombo(DisplaySID)
+  Protected SelectedSessionIndex, index, sid, osid$, Version$, User$, StartTime, EndTime, Session$
   
   ; display current session if no other one is indicated
   If DisplaySID = -1
@@ -1450,6 +1490,7 @@ EndProcedure
 
 
 Procedure OpenEditHistoryWindow(DisplaySID = -1)
+  Protected CurrentDate
   
   If HistoryActive = 0
     ProcedureReturn
@@ -1500,13 +1541,13 @@ EndProcedure
 
 Procedure UpdateEditHistoryWindow()
   
-  EditHistoryDialog\LanguageUpdate()
   EditHistoryDialog\GuiUpdate()
   UpdateCodeViewer(#GADGET_History_Source)
   
 EndProcedure
 
 Procedure EditHistoryWindowEvent(EventID)
+  Protected Index
   
   Select EventID
       
@@ -1576,3 +1617,13 @@ Procedure EditHistoryWindowEvent(EventID)
   EndSelect
   
 EndProcedure
+
+
+DataSection
+  DialogXml_History:
+  IncludeBinary "dialogs/History.xml"
+  DialogXml_History_End:
+  DialogXml_HistoryShutdown:
+  IncludeBinary "dialogs/HistoryShutdown.xml"
+  DialogXml_HistoryShutdown_End:
+EndDataSection

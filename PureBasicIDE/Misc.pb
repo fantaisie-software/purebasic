@@ -14,6 +14,8 @@
 #DesktopMargin = 50 ; margin in which window will be moved if mostly outside
 
 Procedure EnsureWindowOnDesktop(Window)
+  Protected l, t, r, b, monitor, mode, Count, i, dl, dt, dr, db
+  
   If GetWindowState(Window) <> #PB_Window_Normal
     ProcedureReturn
   EndIf
@@ -33,11 +35,12 @@ Procedure EnsureWindowOnDesktop(Window)
   
   Count = ExamineDesktops()
   
+  ; Convert the desktop coordinates to window units (see DesktopToWindowX())
   For i = 0 To Count-1
-    dl = DesktopX(i)
-    dt = DesktopY(i)
-    dr = dl + DesktopWidth(i)
-    db = dt + DesktopHeight(i)
+    dl = DesktopToWindowX(DesktopX(i))
+    dt = DesktopToWindowY(DesktopY(i))
+    dr = DesktopToWindowX(DesktopX(i) + DesktopWidth(i))
+    db = DesktopToWindowY(DesktopY(i) + DesktopHeight(i))
     
     ; is the window on this desktop (with a margin so it is reachable ?)
     ;
@@ -76,10 +79,10 @@ Procedure EnsureWindowOnDesktop(Window)
     ResizeWindow(Window, 100, 100, #PB_Ignore, #PB_Ignore)
     
   Else
-    dl = DesktopX(monitor)
-    dt = DesktopY(monitor)
-    dr = dl + DesktopWidth(monitor)
-    db = dt + DesktopHeight(monitor)
+    dl = DesktopToWindowX(DesktopX(monitor))
+    dt = DesktopToWindowY(DesktopY(monitor))
+    dr = DesktopToWindowX(DesktopX(monitor) + DesktopWidth(monitor))
+    db = DesktopToWindowY(DesktopY(monitor) + DesktopHeight(monitor))
     
     If mode = 1 ; top/left corner
       If t > db-#DesktopMargin: t = db-#DesktopMargin: EndIf
@@ -128,6 +131,7 @@ EndProcedure
 
 
 Procedure GetFocusGadgetID(Window)
+  Protected Gadget
   
   Gadget = GetActiveGadget()
   If Gadget = -1
@@ -149,6 +153,8 @@ Procedure OptionalImageID(Image)
 EndProcedure
 
 Procedure FindMemoryString(*Buffer, Length, String$, Mode)
+  Protected StrLength, *BufferEnd
+  
   StrLength = Len(String$)
   *BufferEnd = *Buffer + Length - StrLength
   While *Buffer <= *BufferEnd
@@ -163,6 +169,8 @@ EndProcedure
 
 ; NOTE: length is in characters!
 Procedure FindMemoryCharacter(*Buffer.Character, Length, Character.c)
+  Protected *BufferEnd
+  
   *BufferEnd = *Buffer + Length*SizeOf(Character)
   While *Buffer < *BufferEnd
     If *Buffer\c = Character
@@ -181,6 +189,8 @@ EndProcedure
 ;
 Global Dim *ParseString_Tokens(300) ; max number of tokens
                                     ;
+Define ParseString_NbTokens ; shared by the ParseString procedures
+
 Procedure ParseString(String$)
   Shared ParseString_NbTokens
   Static *Buffer
@@ -265,6 +275,7 @@ EndProcedure
 ; supports hex and bin
 ;
 Procedure IsNumeric(Text$, *Output.INTEGER)
+  Protected Chars.s, Start$, Length, i
   ; determine allowed input
   ;
   If Left(Text$, 1) = "$"
@@ -325,6 +336,8 @@ EndProcedure
 ; CodePage is the scintilla value #SC_CP_UTF8 or 0
 ;
 Procedure StringToCodePage(CodePage, String$)
+  Protected Format, *Buffer
+  
   If CodePage = #SC_CP_UTF8
     Format = #PB_UTF8
   Else
@@ -342,6 +355,8 @@ EndProcedure
 ; Get the length of the string in the given code page
 ; CodePage is the scintilla value #SC_CP_UTF8 or 0
 Procedure CodePageLength(CodePage, String$)
+  Protected Format
+  
   If CodePage = #SC_CP_UTF8
     Format = #PB_UTF8
   Else

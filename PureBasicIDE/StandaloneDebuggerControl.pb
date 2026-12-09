@@ -35,6 +35,7 @@ EndProcedure
 ;
 CompilerIf #CompileWindows
   Procedure StandaloneDebuggers_WaitThread_VistaAdmin(*Info.Standalone_Debuggers)
+    Protected info.SHELLEXECUTEINFO
     
     info.SHELLEXECUTEINFO
     info\cbSize       = SizeOf(SHELLEXECUTEINFO)
@@ -63,6 +64,7 @@ EnableDebugger
 ; parameters are for the gui terminal on linux
 ;
 Procedure ExecuteStandaloneDebugger(*Target.CompileTarget, DebuggerCMD$, Executable$, Directory$, Parameters$ = "")
+  Protected CommFile$, Mode, index, Line
   
   ; generate the file to communicate with the debugger
   ; use a (almost) unique filename to avoid overwriteing another one by a running debugger
@@ -214,10 +216,27 @@ Procedure ExecuteStandaloneDebugger(*Target.CompileTarget, DebuggerCMD$, Executa
 EndProcedure
 
 
+; The standalone debugger saves its window positions in the IDE preference file when it quits.
+; Read them back, else the IDE overwrites them with its old values when saving its preferences
+; (https://www.purebasic.fr/english/viewtopic.php?t=37139). Only the window geometry is read,
+; the other debugger settings can be changed in the IDE preferences while the debugger runs.
+;
+Procedure StandaloneDebuggers_ReloadWindowPositions()
+  
+  If OpenPreferences(PreferencesFile$)
+    PreferenceGroup("Debugger")
+    LoadDebuggerWindowPositions()
+    ClosePreferences()
+  EndIf
+  
+EndProcedure
+
+
 ; checks if a running externaldebugger has quit, and updates
 ; the watchlist that was passed back by it
 ;
 Procedure StandaloneDebuggers_CheckExits()
+  Protected *Target.CompileTarget, Line$
   
   ForEach Standalone_Debuggers()
     
@@ -258,7 +277,9 @@ Procedure StandaloneDebuggers_CheckExits()
         ; (these files are deleted on IDE end)
         ; DeleteFile(Standalone_Debuggers()\CommFile$)
       EndIf
-      
+
+      StandaloneDebuggers_ReloadWindowPositions()
+
       DeleteElement(Standalone_Debuggers())
       Break
     EndIf

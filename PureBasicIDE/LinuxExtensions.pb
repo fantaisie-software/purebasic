@@ -32,7 +32,7 @@ CompilerIf #CompileLinux
   CompilerEndIf
   
   CompilerIf #CompileLinuxQt
-    ImportC "Build/QtHelpers.a"
+    ImportC #BuildDirectory + "QtHelpers.a"
       Qt_ScrollEditorToBottom(*Widget)
       QT_CenterEditor(*Widget)
       QT_SelectComboBoxText(*Widget)
@@ -45,6 +45,7 @@ CompilerIf #CompileLinux
       QT_EventType(*Event)
       QT_EventKey(*Event)
       QT_EventButton(*Event)
+      QT_IsWayland()
     EndImport
   CompilerEndIf
   
@@ -55,6 +56,10 @@ CompilerIf #CompileLinux
   ; the result is an empty string
   ;
   Procedure.s GetWindowManager()
+    Protected Result$, xdisplay, _NET_SUPPORTING_WM_CHECK, _NET_WM_NAME, WINDOW_PROPERTY
+    Protected UTF8_PROPERTY, resultdata, retbytes, retformat, retitems, rettype, child, resultdata2
+    Protected resultstring
+    
     Result$ = ""
     
     ; uses the default DISPLAY environment variable
@@ -140,6 +145,14 @@ CompilerIf #CompileLinux
     CompilerIf #CompileLinuxGtk
       gdk_window_raise_(gtk_widget_get_window_(WindowID(Window)))
     CompilerElse
+      If QT_IsWayland()
+        ; Wayland doesn't allow to raise/activate a window, but a window shown again is put on top with the focus
+        If GetActiveWindow() <> Window
+          HideWindow(Window, #True)
+          HideWindow(Window, #False)
+        EndIf
+        ProcedureReturn
+      EndIf
       QtScript("window(" + Window + ").raise()")
     CompilerEndIf
     SetActiveWindow(Window)
@@ -169,6 +182,8 @@ CompilerIf #CompileLinux
   
   
   Procedure SelectComboBoxText(Gadget)
+    Protected *Entry
+    
     CompilerIf #CompileLinuxGtk
       *Entry = gtk_bin_get_child_(GadgetID(Gadget))
       
@@ -207,6 +222,7 @@ CompilerIf #CompileLinux
   EndProcedure
   
   Procedure ZeroMemory(*Buffer, Size)
+    Protected i
     ;memset_(*Buffer, 0, Size)  ; somehow this causes an assembler error
     For i = 0 To size-1
       PokeB(*Buffer+i, 0)
@@ -228,6 +244,7 @@ CompilerIf #CompileLinux
   Global FileManagerFound
   
   Procedure DetectFileManager()
+    Protected WindowManager$, CommandLine$, file
     Protected NewList Managers.s()
     
     If FileManagerFound = 0
@@ -379,6 +396,7 @@ CompilerIf #CompileLinux
   EndProcedure
   
   Procedure OpenWebBrowser(Url$)
+    Protected browser$
     
     If RunProgram("xdg-open", Url$, "") = #False
       browser$ = Trim(GetEnvironmentVariable("BROWSER"))

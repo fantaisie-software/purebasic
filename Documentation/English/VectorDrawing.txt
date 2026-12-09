@@ -228,6 +228,10 @@
   @@PdfVectorOutput: Drawing will be rendered to a PDF file
 @LineBreak
   @@SvgVectorOutput: Drawing will be rendered to an SVG file
+@LineBreak
+  @@SpriteVectorOutput: Drawing will be rendered directly on a sprite (see @@CreateSprite)
+@LineBreak
+  @@TextureVectorOutput: Drawing will be rendered directly on a texture (see @@CreateTexture)
 
 @ReturnValue
   Returns nonzero if drawing is possible or zero if the operation failed.
@@ -272,11 +276,6 @@
 @ReturnValue
   Returns the output width.
 
-@Example 
-
-@Code
-@EndCode
-
 @SeeAlso
   @@VectorOutputHeight, @@VectorUnit, @@VectorResolutionX, @@VectorResolutionY
 
@@ -293,11 +292,6 @@
 
 @ReturnValue
   Returns the output height.
-
-@Example 
-
-@Code
-@EndCode
 
 @SeeAlso
   @@VectorOutputWidth, @@VectorUnit, @@VectorResolutionX, @@VectorResolutionY

@@ -7,6 +7,7 @@
 Global IsNewTool
 
 Procedure AddTools_AddMenuEntries()
+  Protected count
   
   ; do y count of the menu items to add:
   count = 0
@@ -51,12 +52,25 @@ Procedure AddTools_SetEnvVar(List EnvVars.s(), Name$, Value$)
 EndProcedure
 
 Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
+  Protected Filename$
+  Protected *Source.SourceFile, *CompileTarget.CompileTarget, ToolArguments$, Test$, File$
+  Protected *CurrentElement, i, LineEnd, LineStart, RowEnd, RowStart, ToolDebugger, FileList$
+  Protected current, ToolWorkingDir$, Flags, CommandLine$, IsMaximized, Program, Modified, Checksum$
   
   ; If it is not a project target, the *Target is extended by the SourceFile struct
   If CommandlineBuild = 0 And *Target And *Target\IsProject = 0 And *Target <> *ProjectInfo
     *Source.SourceFile = *Target
   Else
     *Source = 0
+  EndIf
+  
+  ; A source which is part of the project (or the project tab) is compiled with the project default target,
+  ; so use it for the compiler related values (executable, options), not the unused source settings
+  *CompileTarget.CompileTarget = *Target
+  If CommandlineBuild = 0 And *Target And *Target\IsProject = 0
+    If *Target = *ProjectInfo Or *Source\ProjectFile
+      *CompileTarget = *DefaultTarget
+    EndIf
   EndIf
   
   If Trim(ToolsList()\CommandLine$) <> ""
@@ -158,10 +172,10 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
       If FindString(Test$, "%EXECUTABLE", 1)
         If Trigger = #TRIGGER_AfterCompile Or Trigger = #TRIGGER_AfterCreateExe Or Trigger = #TRIGGER_ProgramRun
           ToolArguments$ = ReplaceString(ToolArguments$, "%EXECUTABLE", AddTools_ExecutableName$, 1)
-        ElseIf *Target = 0
+        ElseIf *CompileTarget = 0
           ToolArguments$ = ReplaceString(ToolArguments$, "%EXECUTABLE", "", 1)
         Else ; return the last created executable name for all other triggers
-          ToolArguments$ = ReplaceString(ToolArguments$, "%EXECUTABLE", *Target\ExecutableName$, 1)
+          ToolArguments$ = ReplaceString(ToolArguments$, "%EXECUTABLE", *CompileTarget\ExecutableName$, 1)
         EndIf
       EndIf
       
@@ -235,8 +249,8 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
     AddTools_SetEnvVar(EnvVars(), "IDE", ProgramFilename())
     
     Protected *TargetCompiler.Compiler
-    If *Target And *Target\CustomCompiler
-      *TargetCompiler = FindCompiler(*Target\CompilerVersion$)
+    If *CompileTarget And *CompileTarget\CustomCompiler
+      *TargetCompiler = FindCompiler(*CompileTarget\CompilerVersion$)
       If *TargetCompiler = 0
         *TargetCompiler = @DefaultCompiler
       EndIf
@@ -252,23 +266,44 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
       AddTools_SetEnvVar(EnvVars(), "Project", ProjectFile$)
     EndIf
     
-    If *Target And *Target <> *ProjectInfo
-      AddTools_SetEnvVar(EnvVars(), "InlineASM", Str(*Target\EnableASM))
+    If *CompileTarget And *CompileTarget <> *ProjectInfo
+      AddTools_SetEnvVar(EnvVars(), "InlineASM", Str(*CompileTarget\EnableASM))
       AddTools_SetEnvVar(EnvVars(), "Unicode", "1") ; for compatibility with old tools
-      AddTools_SetEnvVar(EnvVars(), "Thread", Str(*Target\EnableThread))
+      AddTools_SetEnvVar(EnvVars(), "Thread", Str(*CompileTarget\EnableThread))
       CompilerIf #CompileWindows
-        AddTools_SetEnvVar(EnvVars(), "XPSkin", Str(*Target\EnableXP))
-        AddTools_SetEnvVar(EnvVars(), "OnError", Str(*Target\EnableOnError))
+        AddTools_SetEnvVar(EnvVars(), "XPSkin", Str(*CompileTarget\EnableXP))
+        AddTools_SetEnvVar(EnvVars(), "OnError", Str(*CompileTarget\EnableOnError))
       CompilerElseIf #CompileLinux
-        AddTools_SetEnvVar(EnvVars(), "Wayland", Str(*Target\EnableWayland))
+        AddTools_SetEnvVar(EnvVars(), "Wayland", Str(*CompileTarget\EnableWayland))
       CompilerEndIf
-      AddTools_SetEnvVar(EnvVars(), "Debugger", Str(*Target\Debugger))
-      AddTools_SetEnvVar(EnvVars(), "SubSystem", *Target\SubSystem$)
+      ; Report the debugger state really used by the compiler: an executable (or a dll) is never
+      ; created with the debugger, except for SpiderBasic apps which have their own setting
+      ; https://www.purebasic.fr/english/viewtopic.php?t=69302
+      ;
+      ToolDebugger = *CompileTarget\Debugger
+      If Trigger = #TRIGGER_BeforeCreateExe Or Trigger = #TRIGGER_AfterCreateExe
+        CompilerIf #SpiderBasic
+          Select *CompileTarget\AppFormat
+            Case #AppFormatWeb     : ToolDebugger = *CompileTarget\WebAppEnableDebugger
+            Case #AppFormatiOS     : ToolDebugger = *CompileTarget\iOSAppEnableDebugger
+            Case #AppFormatAndroid : ToolDebugger = *CompileTarget\AndroidAppEnableDebugger
+          EndSelect
+        CompilerElse
+          ToolDebugger = 0
+        CompilerEndIf
+      EndIf
+      CompilerIf Not #SpiderBasic
+        If *CompileTarget\ExecutableFormat = 2
+          ToolDebugger = 0
+        EndIf
+      CompilerEndIf
+      AddTools_SetEnvVar(EnvVars(), "Debugger", Str(ToolDebugger))
+      AddTools_SetEnvVar(EnvVars(), "SubSystem", *CompileTarget\SubSystem$)
       
       If Trigger = #TRIGGER_AfterCompile Or Trigger = #TRIGGER_ProgramRun
         AddTools_SetEnvVar(EnvVars(), "Executable", AddTools_ExecutableName$)
       Else ; return the last created executable name for all other triggers
-        AddTools_SetEnvVar(EnvVars(), "Executable", *Target\ExecutableName$)
+        AddTools_SetEnvVar(EnvVars(), "Executable", *CompileTarget\ExecutableName$)
       EndIf
       
     EndIf
@@ -287,11 +322,13 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
     AddTools_SetEnvVar(EnvVars(), "Language", CurrentLanguage$)
     
     FileList$ = ""
+    EditorList$ = ""
     current = ListIndex(FileList()) ; does not need to be *ActiveSource!
     ForEach FileList()
       If @FileList() <> *ProjectInfo
         If FileList()\FileName$ <> ""
           FileList$ + FileList()\FileName$ + Chr(10)
+          EditorList$ + Str(GadgetID(FileList()\EditorGadget)) + Chr(10)
         EndIf
       EndIf
     Next FileList()
@@ -300,9 +337,11 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
     If Right(FileList$, 1) = Chr(10)
       FileList$ = Left(FileList$, Len(FileList$)-1)
     EndIf
+    If Right(EditorList$, 1) = Chr(10)
+      EditorList$ = Left(EditorList$, Len(EditorList$)-1)
+    EndIf
     AddTools_SetEnvVar(EnvVars(), "FileList", FileList$)
-    
-    
+    AddTools_SetEnvVar(EnvVars(), "EditorList", EditorList$)
     
     If Trim(ToolsList()\WorkingDir$) = "" ; no working dir set, lets use the current source path
       If *Target = 0
@@ -348,9 +387,14 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
       
       If Program
         If CommandlineBuild = 0
+          ; The tool may modify the source on disk: don't let the file monitor (timer or window activation
+          ; flushed below) ask to reload it before the tool has quit and the source is reloaded below
+          ; https://www.purebasic.fr/english/viewtopic.php?t=55622
+          AddTools_WaitingTools + 1
           While WaitProgram(Program, 10) = 0
             FlushEvents()
           Wend
+          AddTools_WaitingTools - 1
         Else
           WaitProgram(Program)
         EndIf
@@ -377,21 +421,32 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
           EndIf
           
           LoadTempFile(File$)
-          UpdateSourceStatus(1)
+
+          ; The source is not modified if the reloaded file is the source file on disk, or a copy of it
+          ; (the tool saved the %TEMPFILE over the %FILE: https://www.purebasic.fr/english/viewtopic.php?t=58658)
+          Modified = #True
+          If *ActiveSource And *ActiveSource\FileName$ <> ""
+            If IsEqualFile(File$, *ActiveSource\FileName$)
+              Modified = #False
+            Else
+              Checksum$ = FileFingerprint(*ActiveSource\FileName$, #PB_Cipher_MD5)
+              If Checksum$ <> "" And Checksum$ = FileFingerprint(File$, #PB_Cipher_MD5)
+                Modified = #False
+              EndIf
+            EndIf
+          EndIf
+
+          UpdateSourceStatus(Modified)
           HistoryEvent(*ActiveSource, #HISTORY_Create)
-          
+
           ; update file monitor stats, so there won't be a " do you want to load changes from disk" message
-          If *ActiveSource And IsEqualFile(File$, *ActiveSource\FileName$)
+          If Modified = #False
             *ActiveSource\ExistsOnDisk  = #True
-            *ActiveSource\LastWriteDate = GetFileDate(File$, #PB_Date_Modified)
-            *ActiveSource\DiskFileSize  = FileSize(File$)
-            *ActiveSource\DiskChecksum  = FileFingerprint(File$, #PB_Cipher_MD5)
+            *ActiveSource\LastWriteDate = GetFileDate(*ActiveSource\FileName$, #PB_Date_Modified)
+            *ActiveSource\DiskFileSize  = FileSize(*ActiveSource\FileName$)
+            *ActiveSource\DiskChecksum  = FileFingerprint(*ActiveSource\FileName$, #PB_Cipher_MD5)
           EndIf
           
-        EndIf
-        
-        If IsTempFile = 1
-          DeleteFile(File$)
         EndIf
       EndIf
       
@@ -428,6 +483,7 @@ EndProcedure
 
 
 Procedure AddTools_Execute(Trigger, *Target.CompileTarget)
+  Protected MenuID, ext$, i
   
   If Trigger = #TRIGGER_Menu
     
@@ -485,6 +541,7 @@ EndProcedure
 
 
 Procedure AddTools_Init()
+  Protected Count, i, Pattern$
   
   AddTools_PatternStrings$ = ""
   
@@ -544,6 +601,7 @@ EndProcedure
 
 
 Procedure AddTools_SwitchElements(FirstElement, SecondElement)
+  Protected *FirstElement.ToolsData, FirstState, SecondState
   
   SelectElement(ToolsList_Edit(), FirstElement)
   *FirstElement.ToolsData = @ToolsList_Edit()
@@ -573,6 +631,8 @@ EndProcedure
 
 
 Procedure AddTools_UpdateDisabledState()
+  Protected Trigger, Arguments$, DisableShortcut, DisableSourceSpecific, DisableHideEditor
+  Protected DisableReload, DisableConfigLine, DisableReloadNew, DisableReloadOld
   
   Trigger    = GetGadgetState(#GADGET_EditTools_Trigger)
   Arguments$ = GetGadgetText(#GADGET_EditTools_Arguments)
@@ -621,10 +681,6 @@ Procedure AddTools_UpdateDisabledState()
     DisableReloadOld = 1
   EndIf
   
-  CompilerIf #CompileMac = 0
-    DisableShortcutCommand = 1
-  CompilerEndIf
-  
   ; Update all disable states at once
   ;
   ;   AddTools_DisableAndStateGadget(#GADGET_EditTools_ShortcutControl, DisableShortcutControl)
@@ -645,6 +701,7 @@ EndProcedure
 
 
 Procedure AddTools_OpenEditWindow()
+  Protected i
   
   ; this window can't be already open, because the open buttons are disabled when it is, so no check here
   ;
@@ -738,8 +795,6 @@ EndProcedure
 
 Procedure UpdateEditToolsWindow()
   
-  EditToolsWindowDialog\LanguageUpdate()
-  
   ;   For i = 0 To #NbShortcutKeys-1
   ;     SetGadgetItemText(#GADGET_EditTools_ShortcutKey, i, ShortcutNames(i), 0)
   ;   Next i
@@ -750,6 +805,8 @@ EndProcedure
 
 
 Procedure AddTools_EditWindowEvents(EventID)
+  Protected EventGadgetID, File$, Path$, Pattern$, Info$, i, Directory$, index, Name$, Shortcut
+  Protected *CurrentTool, error, Quit
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     If GetActiveGadget() = #GADGET_EditTools_Shortcut
@@ -956,6 +1013,7 @@ EndProcedure
 
 
 Procedure AddTools_OpenWindow()
+  Protected ColumnWidth, item
   
   If IsWindow(#WINDOW_AddTools) = 0
     
@@ -965,11 +1023,20 @@ Procedure AddTools_OpenWindow()
       
       EnableGadgetDrop(#GADGET_AddTools_List, #PB_Drop_Private, #PB_Drag_Move, #DRAG_AddTools)
       
-      ; adjust column width
-      ColumnWidth = (GadgetWidth(#GADGET_AddTools_List) - 20) / 6
-      SetGadgetItemAttribute(#GADGET_AddTools_List, 0, #PB_ListIcon_ColumnWidth, ColumnWidth*2, 0)
-      SetGadgetItemAttribute(#GADGET_AddTools_List, 0, #PB_ListIcon_ColumnWidth, ColumnWidth, 1)
-      SetGadgetItemAttribute(#GADGET_AddTools_List, 0, #PB_ListIcon_ColumnWidth, ColumnWidth*3, 2)
+      ; adjust column width: the saved widths, or proportional to the gadget if there are none yet
+      If AddToolsColumnSize1 > 0 And AddToolsColumnSize2 > 0 And AddToolsColumnSize3 > 0
+        AddToolsOpenColumnSize1 = AddToolsColumnSize1
+        AddToolsOpenColumnSize2 = AddToolsColumnSize2
+        AddToolsOpenColumnSize3 = AddToolsColumnSize3
+      Else
+        ColumnWidth = (GadgetWidth(#GADGET_AddTools_List) - 20) / 6
+        AddToolsOpenColumnSize1 = ColumnWidth*2
+        AddToolsOpenColumnSize2 = ColumnWidth
+        AddToolsOpenColumnSize3 = ColumnWidth*3
+      EndIf
+      SetGadgetItemAttribute(#GADGET_AddTools_List, 0, #PB_ListIcon_ColumnWidth, AddToolsOpenColumnSize1, 0)
+      SetGadgetItemAttribute(#GADGET_AddTools_List, 0, #PB_ListIcon_ColumnWidth, AddToolsOpenColumnSize2, 1)
+      SetGadgetItemAttribute(#GADGET_AddTools_List, 0, #PB_ListIcon_ColumnWidth, AddToolsOpenColumnSize3, 2)
       
       ; duplicate the tools list to work on it, and fill the gadget
       ;
@@ -1018,6 +1085,8 @@ EndProcedure
 
 
 Procedure AddTools_WindowEvents(EventID)
+  Protected EventGadgetID, Target, i, index, SavePrefs, Pattern$, Quit, ColumnSize1, ColumnSize2
+  Protected ColumnSize3, Column3Changed
   Static DragItem ; selected item during a d+d
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
@@ -1220,6 +1289,20 @@ Procedure AddTools_WindowEvents(EventID)
   
   If Quit
     If MemorizeWindow
+      ; only save the columns if the user resized one, so they stay proportional to the window otherwise
+      ColumnSize1 = GetGadgetItemAttribute(#GADGET_AddTools_List, 0, #PB_ListIcon_ColumnWidth, 0)
+      ColumnSize2 = GetGadgetItemAttribute(#GADGET_AddTools_List, 0, #PB_ListIcon_ColumnWidth, 1)
+      ColumnSize3 = GetGadgetItemAttribute(#GADGET_AddTools_List, 0, #PB_ListIcon_ColumnWidth, 2)
+      CompilerIf #CompileLinux ; the last column fills the free space, so it also changes with the window
+        Column3Changed = 0
+      CompilerElse
+        Column3Changed = Bool(ColumnSize3 <> AddToolsOpenColumnSize3)
+      CompilerEndIf
+      If ColumnSize1 <> AddToolsOpenColumnSize1 Or ColumnSize2 <> AddToolsOpenColumnSize2 Or Column3Changed
+        AddToolsColumnSize1 = ColumnSize1
+        AddToolsColumnSize2 = ColumnSize2
+        AddToolsColumnSize3 = ColumnSize3
+      EndIf
       AddToolsWindowDialog\Close(@AddToolsWindowPosition)
     Else
       AddToolsWindowDialog\Close()
@@ -1229,3 +1312,10 @@ Procedure AddTools_WindowEvents(EventID)
   EndIf
   
 EndProcedure
+
+
+DataSection
+  DialogXml_AddTools:
+  IncludeBinary "dialogs/AddTools.xml"
+  DialogXml_AddTools_End:
+EndDataSection

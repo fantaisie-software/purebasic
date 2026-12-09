@@ -411,6 +411,7 @@
 
 @Description
   Saves the #XML tree to the given file.
+  If the file already exists, it is replaced only once the new content has been completely written: if an error occurs (ie: disk full), the existing file stays untouched.
 
 @Parameter "#XML"
   The XML to save.
@@ -592,8 +593,9 @@
   usually better to use @#PB_XML_LinuxNewline even on MacOSX.
 
 @OptionalParameter "IndentStep"
-  The indent to apply (in characters) when using the @#PB_XML_ReFormat or @#PB_XML_ReIndent flags
-  
+  The indent to apply (in characters) when using the @#PB_XML_ReFormat or @#PB_XML_ReIndent flags.
+  Negative values are treated as 0.
+
 @NoReturnValue
   
 @SeeAlso
@@ -711,7 +713,7 @@
   Returns the root node of the XML tree. This node is always present. It represents the XML document
   itself. The @Link "GetXMLNodeText" "text" contained in this node represents the whitespace outside of any
   XML node (there can be no text outside of nodes). The children of this node are the @Link "MainXMLNode" "main node"
-  and any comments outside the main node. The @Link "XMLNodeType" "type" of this node is @#PB_Xml_Root.
+  and any comments outside the main node. The @Link "XMLNodeType" "type" of this node is @#PB_XML_Root.
   
 @Parameter "#XML"
   The XML to use. 
@@ -731,7 +733,7 @@
 @Description
   Returns the main XML node of the tree. A valid XML document must have one "main" or "document" node which
   contains all other nodes. Except this node, there can only be comments on the first level below the 
-  @Link "RootXMLNode" "root node". The @Link "XMLNodeType" "type" of this node is @#PB_Xml_Normal.
+  @Link "RootXMLNode" "root node". The @Link "XMLNodeType" "type" of this node is @#PB_XML_Normal.
 
 @Parameter "#XML"
   The XML to use. 

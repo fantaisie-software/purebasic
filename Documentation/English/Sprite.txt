@@ -18,9 +18,9 @@ After initializing the screen and sprite environment via @@InitSprite
 you can start opening a @Link "Screen/OpenScreen" "full-size" or @Link "Screen/OpenWindowedScreen" "windowed" screen.
 @LineBreak
 @LineBreak
-@Bold "Windows": DirectX 9 is used for screen creation which your programs to use hardware acceleration if available.
-Two additional @ReferenceLink "ide_compiler" "Subsystems" are also available, depending of the needs: "OpenGL" and "DirectX11" which
-respectively leverage OpenGL and DirectX11 to handle screen creation.
+@Bold "Windows": OpenGL is used for screen creation which allows your programs to use hardware acceleration if available.
+Two additional @ReferenceLink "ide_compiler" "Subsystems" are also available, depending of the needs: "DirectX9" and "DirectX11" which
+respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
 @LineBreak
 @LineBreak
 @Bold "Linux": OpenGL is used to manage the screen which allows to use hardware acceleration.
@@ -62,6 +62,8 @@ respectively leverage OpenGL and DirectX11 to handle screen creation.
   @@UseTIFFImageDecoder
 @LineBreak
   @@UseTGAImageDecoder
+@LineBreak
+  @@UseWebPImageDecoder
 
 @Parameter "#Sprite"
   A number to identify the new sprite. @ReferenceLink "purebasic_objects" "#PB_Any" can
@@ -177,7 +179,7 @@ respectively leverage OpenGL and DirectX11 to handle screen creation.
 @FixedFont
   @#PB_Sprite_PixelCollision: Add special information to handle pixel collision through @@SpritePixelCollision.
   @#PB_Sprite_AlphaBlending : Sprite is created with per pixel alpha-channel support, needed for @@DisplayTransparentSprite.
-  @#PB_Sprite_Transparent : Sprite is created fully transparent (alpha channel value set to 0). If used, @@DrawingMode should be set to @#PB_DrawingMode_AllChannels when using @@SpriteOutput.
+  @#PB_Sprite_Transparent : Sprite is created fully transparent (alpha channel value set to 0). If used, @@DrawingMode should be set to @#PB_2DDrawing_AllChannels when using @@SpriteOutput.
 @EndFixedFont
 
 @ReturnValue
@@ -356,8 +358,8 @@ respectively leverage OpenGL and DirectX11 to handle screen creation.
 @OS Windows
 @LineBreak
 @LineBreak
-  This function tries to initialize DirectX 9, so if it fails,
-  it's probably because DirectX is not found or is a previous version.
+  This function tries to initialize OpenGL (or DirectX with the "DirectX9" and "DirectX11" @ReferenceLink "subsystems" "subsystems"),
+  so if it fails, it's probably because it is not found or is a previous version.
 
 @OS Linux
 @LineBreak
@@ -413,6 +415,8 @@ respectively leverage OpenGL and DirectX11 to handle screen creation.
   @@UseTIFFImageDecoder
 @LineBreak
   @@UseTGAImageDecoder
+@LineBreak
+  @@UseWebPImageDecoder
 
 @Parameter "#Sprite"
   A number to identify the new loaded sprite. @ReferenceLink "purebasic_objects" "#PB_Any" can
@@ -446,6 +450,7 @@ respectively leverage OpenGL and DirectX11 to handle screen creation.
 @Description
   Saves the specified sprite to a file. By default, the saved image will be in 24-bit BMP format.
   Very useful for screenshots when used with the @@GrabSprite function.
+  If the file already exists, it is replaced only once the new content has been completely written: if an error occurs (ie: disk full), the existing file stays untouched.
   
 @Parameter "#Sprite"
   The sprite to save.
@@ -460,6 +465,7 @@ respectively leverage OpenGL and DirectX11 to handle screen creation.
   @#PB_ImagePlugin_JPEG    : Save the image in JPEG (the function @@UseJPEGImageEncoder has to be used).
   @#PB_ImagePlugin_JPEG2000: Save the image in JPEG2000 (the function @@UseJPEG2000ImageEncoder has to be used).
   @#PB_ImagePlugin_PNG     : Save the image in PNG  (the function @@UsePNGImageEncoder has to be used).
+  @#PB_ImagePlugin_WEBP    : Save the image in WebP (the function @@UseWebPImageEncoder has to be used).
 @EndFixedFont
 
 @OptionalParameter "Flags"
@@ -625,13 +631,20 @@ respectively leverage OpenGL and DirectX11 to handle screen creation.
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function OutputID = SpriteOutput(#Sprite)
+@Function OutputID = SpriteOutput(#Sprite [, Flags])
 
 @Description
-  Returns the OutputID of the sprite to perform @LibraryLink "2ddrawing" "2D rendering operation" on it. 
+  Returns the OutputID of the sprite to perform @LibraryLink "2ddrawing" "2D rendering operation" on it.
 
 @Parameter "#Sprite"
   The sprite to draw on.
+
+@OptionalParameter "Flags"
+  It can be the following value:
+@FixedFont
+  @#PB_Sprite_Overwrite: The previous sprite content is not read, the drawing starts on a fully
+                        transparent output. Faster when the whole sprite is redrawn.
+@EndFixedFont
 
 @ReturnValue
   The output ID or zero if drawing is not possible. This value should be passed directly to the
@@ -647,6 +660,87 @@ respectively leverage OpenGL and DirectX11 to handle screen creation.
     ; do some drawing stuff here...
   StopDrawing()
 @EndCode
+
+@SeeAlso
+  @@SpriteVectorOutput
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function VectorOutputID = SpriteVectorOutput(#Sprite [, Flags])
+
+@Description
+  Returns the OutputID of the sprite to perform @LibraryLink "vectordrawing" "2D vector drawing operations" on it.
+  The drawing is done in an intermediate buffer which is copied back to the sprite by @@StopVectorDrawing.
+
+@Parameter "#Sprite"
+  The sprite to draw on.
+
+@OptionalParameter "Flags"
+  Specifies the unit used for measuring distances on the drawing output. The default unit for sprites is @#PB_Unit_Pixel.
+@FixedFont
+  @#PB_Unit_Pixel     : Values are measured in pixels
+  @#PB_Unit_Point     : Values are measured in points (1/72 inch)
+  @#PB_Unit_Inch      : Values are measured in inches
+  @#PB_Unit_Millimeter: Values are measured in millimeters
+@EndFixedFont
+  It can be combined with the following flag using the bitwise OR operator '|':
+@FixedFont
+  @#PB_Sprite_Overwrite: The previous sprite content is not read, the drawing starts on a fully
+                        transparent output. Faster when the whole sprite is redrawn.
+@EndFixedFont
+
+@ReturnValue
+  Returns the output ID or zero if drawing is not possible. This value should be passed directly to the
+  @@StartVectorDrawing function to start the drawing operation. The return-value
+  is valid only for one drawing operation and cannot be reused.
+
+@Remarks
+  SpriteVectorOutput() has to be called in the same thread where @@OpenScreen was called.
+  To keep the transparency of the drawing, the sprite should be created with the @#PB_Sprite_AlphaBlending flag
+  and displayed with @@DisplayTransparentSprite. The pixel collision mask is updated after the drawing if the sprite
+  has been created with the @#PB_Sprite_PixelCollision flag.
+@LineBreak
+@LineBreak
+  This command is not supported on Linux with the QT subsystem (it returns zero).
+
+@Example
+@Code
+  If InitSprite() And OpenWindow(0, 0, 0, 320, 240, "SpriteVectorOutput", #PB_Window_ScreenCentered | #PB_Window_SystemMenu)
+    If OpenWindowedScreen(WindowID(0), 0, 0, 320, 240)
+      CreateSprite(0, 128, 128, #PB_Sprite_AlphaBlending)
+
+      If StartVectorDrawing(SpriteVectorOutput(0, #PB_Sprite_Overwrite))
+        AddPathCircle(64, 64, 60)
+        VectorSourceColor(RGBA(255, 128, 0, 255))
+        FillPath()
+        AddPathCircle(32, 32, 8)
+        VectorSourceColor(RGBA(255, 0, 0, 255))
+        FillPath()
+        StopVectorDrawing()
+      EndIf
+
+      Repeat
+        Repeat
+          Event = WindowEvent()
+          If Event = #PB_Event_CloseWindow
+            End
+          EndIf
+        Until Event = 0
+
+        ClearScreen(RGB(0, 0, 64))
+        DisplayTransparentSprite(0, 96, 56)
+        Delay(10)
+        RotateSprite(0, 10, #PB_Relative)
+        FlipBuffers()
+      ForEver
+    EndIf
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@StartVectorDrawing, @@SpriteOutput
 
 @SupportedOS
 
@@ -732,7 +826,8 @@ respectively leverage OpenGL and DirectX11 to handle screen creation.
 @Function SpriteQuality(Quality)
 
 @Description
-  Changes the way the sprites are rendered.
+  Changes the way the sprites are rendered. It can be called before opening a screen, and the
+  setting is kept when a new screen is opened.
 
 @Parameter "Quality"
   The display sprite quality. Can be one the following values:

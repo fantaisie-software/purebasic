@@ -1,0 +1,41 @@
+﻿@Title Migration de PureBasic 6.40 vers 6.50
+
+@Section Bibliothèque Engine3D
+
+@LineBreak
+@@RayCast et @@RayPick : Le second point est maintenant la destination du rayon, comme documenté. C'était une direction
+auparavant, le rayon n'avait donc pas de fin. Seuls les objets situés entre les deux points sont maintenant renvoyés.
+@Code
+  ; Ancien : (DirX, DirY, DirZ) est une direction
+  Entity = RayPick(x, y, z, DirX, DirY, DirZ)
+
+  ; Nouveau : passer le point final du rayon, par exemple à 'Length' unités dans la même direction
+  Entity = RayPick(x, y, z, x + DirX * Length, y + DirY * Length, z + DirZ * Length)
+@EndCode
+
+@LineBreak
+@@BodyPick : Le premier paramètre est maintenant un numéro de #Camera. Un @@CameraID n'est plus accepté.
+@Code
+  ; Ancien
+  BodyPick(CameraID(#Camera), MouseButton(#PB_MouseButton_Left), MouseX(), MouseY(), 1)
+
+  ; Nouveau
+  BodyPick(#Camera, MouseButton(#PB_MouseButton_Left), MouseX(), MouseY(), 1)
+@EndCode
+
+@LineBreak
+@Section Autres
+
+@LineBreak
+- Linux (GTK3) : Quand la prise en charge du DPI est activée, @@DesktopWidth, @@DesktopHeight, @@DesktopX, @@DesktopY, @@DesktopMouseX
+  et @@DesktopMouseY renvoient maintenant des pixels réels comme sous Windows. La position et la taille de @@OpenWindowedScreen
+  sont aussi en pixels réels. Sans prise en charge du DPI, rien ne change. @LineBreak
+- @@OpenXMLDialog centre maintenant le dialogue quand 'x' ou 'y' vaut @#PB_Ignore. @LineBreak
+- @@SaveJSON, @@SaveXML, @@SaveImage, les encodeurs de sons et la bibliothèque Preference écrivent maintenant d'abord un
+  fichier temporaire quand la destination existe déjà, puis la remplacent, ainsi une écriture qui échoue conserve le fichier
+  original. @LineBreak
+- @@FlushFileBuffers renvoie maintenant vraiment zéro quand les données n'ont pas pu être écrites (par exemple quand le disque
+  est plein). @LineBreak
+
+@LineBreak
+@LineBreak

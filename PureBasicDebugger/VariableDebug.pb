@@ -39,6 +39,8 @@ CompilerIf #CompileWindows
   
   ; used SetWindowCallback() here, not subclassing
   Procedure Variable_WindowCallback(Window, Message, wParam, lParam)
+    Protected Result, *nmv.NM_LISTVIEW, Column, *Debugger.DebuggerData
+    
     Result = #PB_ProcessPureBasicEvents
     
     If Message = #WM_NOTIFY
@@ -126,6 +128,8 @@ CompilerEndIf
 ; Sort one of the 4 Array/List info gadgets
 ;
 Procedure VariableWindowSort(*Debugger.DebuggerData, Gadget)
+  Protected Column, Direction, Type, Count, SortData.Variable_SortData, i, index, String$
+  
   Select Gadget
     Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ArrayInfo]
       Column    = *Debugger\ArraySortColumn
@@ -230,6 +234,7 @@ Procedure VariableWindowSort(*Debugger.DebuggerData, Gadget)
 EndProcedure
 
 Procedure.s VariableListElement(*Debugger.DebuggerData, Gadget, index)
+  Protected *items.VariableGadget_ItemList, Subitem$, x, Sublevel, BaseItem$, Name$
   Shared *VariableGadget_Used.VariableGadget ; to access the variable gadget data structure
   
   If Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global] Or Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local] Or Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]
@@ -291,6 +296,9 @@ Procedure.s VariableListElement(*Debugger.DebuggerData, Gadget, index)
 EndProcedure
 
 Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
+  Protected index, Variable$, Command.CommandInfo, *Buffer, *items.VariableGadget_ItemList, item
+  Protected Name$, Range$, size, ContainerWidth, ContainerHeight, Width, Height, ButtonHeight
+  Protected ButtonWidth, TextWidth, OptionHeight, OptionWidth, BoxWidth, BoxHeight, Offset
   Static PopupVariableGadget
   Shared *VariableGadget_Used.VariableGadget ; to access the variable gadget data structure
   
@@ -747,6 +755,7 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
 EndProcedure
 
 Procedure UpdateVariableWindowState(*Debugger.DebuggerData)
+  Protected Command.CommandInfo
   
   If *Debugger\ProgramState = -1
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Update], 1)
@@ -818,6 +827,7 @@ EndProcedure
 
 
 Procedure OpenVariableWindow(*Debugger.DebuggerData)
+  Protected Window, Command.CommandInfo, Height
   
   If *Debugger\Windows[#DEBUGGER_WINDOW_Variable]
     SetWindowForeground(*Debugger\Windows[#DEBUGGER_WINDOW_Variable])
@@ -1060,6 +1070,10 @@ EndProcedure
 
 
 Procedure VariableDebug_DebuggerEvent(*Debugger.DebuggerData)
+  Protected *Pointer, i, type, dynamictype, scope, ScopeName$, sublevel, name$, mod$, UpdateStep
+  Protected NextUpdate, Timeout.q, ProgressVisible, ContainerWidth, ContainerHeight, Gadget
+  Protected OldState, AddNew, ModName$, Dimensions$, Size$, Current$, index, IsCurrent, RealName$
+  Protected *map, LinesAdded, index$, *mappointer, structtype, Indizes$, Key$
   Shared *VariableGadget_Used.VariableGadget ; to access the variable gadget data structure
   
   If *Debugger\Command\Command = #COMMAND_ControlVariableViewer
@@ -1524,7 +1538,7 @@ Procedure VariableDebug_DebuggerEvent(*Debugger.DebuggerData)
       ;- #COMMAND_ListData
     Case #COMMAND_ListData
       If *Debugger\Command\Value1 = 0 ; indicates an error
-        MessageRequester(Language("Debugger", "ViewArrayList"), PeekAsciiLength(*Debugger\CommandData, *Debugger\Command\DataSize))
+        MessageRequester(Language("Debugger", "ViewArrayList"), PeekS(*Debugger\CommandData, *Debugger\Command\DataSize, #PB_UTF8 | #PB_ByteLength))
         
       Else ; no error
            ; switch to the correct tab in case the display was started by contextmenu from
@@ -1653,7 +1667,7 @@ Procedure VariableDebug_DebuggerEvent(*Debugger.DebuggerData)
       ;- #COMMAND_ArrayData
     Case #COMMAND_ArrayData
       If *Debugger\Command\Value1 = 0 ; indicates an error
-        MessageRequester(Language("Debugger", "ViewArrayList"), PeekAsciiLength(*Debugger\CommandData, *Debugger\Command\DataSize))
+        MessageRequester(Language("Debugger", "ViewArrayList"), PeekS(*Debugger\CommandData, *Debugger\Command\DataSize, #PB_UTF8 | #PB_ByteLength))
         
       Else ; no error
            ; switch to the correct tab in case the display was started by contextmenu from
@@ -1775,7 +1789,7 @@ Procedure VariableDebug_DebuggerEvent(*Debugger.DebuggerData)
       ;- #COMMAND_MapData
     Case #COMMAND_MapData
       If *Debugger\Command\Value1 = 0 ; indicates an error
-        MessageRequester(Language("Debugger", "ViewArrayList"), PeekAsciiLength(*Debugger\CommandData, *Debugger\Command\DataSize))
+        MessageRequester(Language("Debugger", "ViewArrayList"), PeekS(*Debugger\CommandData, *Debugger\Command\DataSize, #PB_UTF8 | #PB_ByteLength))
         
       Else ; no error
            ; switch to the correct tab in case the display was started by contextmenu from another tab

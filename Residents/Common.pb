@@ -343,6 +343,13 @@ EndStructure
 #PB_Date_LocalTime = 0
 #PB_Date_UTC       = 1
 
+CompilerIf #PB_Compiler_OS <> #PB_OS_Web
+  ; Get/SetFileDate() and DirectoryEntryDate()
+  #PB_Date_Created  = 0
+  #PB_Date_Accessed = 1
+  #PB_Date_Modified = 2
+CompilerEndIf
+
 ; Database
 ;
 #PB_Database_ODBC = 1
@@ -380,6 +387,10 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Web
   #PB_EventType_ColumnClick       = 8
 CompilerEndIf
 
+CompilerIf #PB_Compiler_OS <> #PB_OS_Web
+  #PB_Event_None = 0
+CompilerEndIf
+
 ; File library
 ;
 #PB_File_NoShare     = 0
@@ -391,6 +402,7 @@ CompilerEndIf
 
 CompilerIf #PB_Compiler_OS <> #PB_OS_Web
   #PB_File_BOM       = 1 << 21
+  #PB_File_Atomic    = 1 << 22
 CompilerEndIf
 
 CompilerIf #PB_Compiler_OS <> #PB_OS_Web
@@ -408,6 +420,13 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Web
   #PB_Directory_Pictures    = 8
   #PB_Directory_Public      = 9
 
+  #PB_FileSystem_Recursive   = 1
+  #PB_FileSystem_Force       = 2
+  #PB_FileSystem_NoExtension = 1
+
+  #PB_DirectoryEntry_File      = 1
+  #PB_DirectoryEntry_Directory = 2
+
 CompilerEndIf
 
 ; Image
@@ -415,6 +434,7 @@ CompilerEndIf
 #PB_ImagePlugin_JPEG     = $4745504A
 #PB_ImagePlugin_PNG      = $474E50
 #PB_ImagePlugin_BMP      = $504D42
+#PB_ImagePlugin_WEBP     = $50424557
 
 CompilerIf #PB_Compiler_OS <> #PB_OS_Web
   
@@ -428,6 +448,10 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Web
   #PB_ImagePlugin_TIFF     = $46464954
   #PB_ImagePlugin_ICON     = $4E4F4349
   #PB_ImagePlugin_GIF      = $474946
+
+  ; For ResizeImage()
+  #PB_Image_Smooth = 0
+  #PB_Image_Raw    = 1
 
 CompilerEndIf
 
@@ -464,6 +488,10 @@ CompilerEndIf
 #PB_Keyboard_Qwerty          = 0
 #PB_Keyboard_International   = (1)
 #PB_Keyboard_AllowSystemKeys = (1 << 1)
+
+CompilerIf #PB_Compiler_OS <> #PB_OS_Web
+  #PB_Key_All = -1
+CompilerEndIf
 
 
 ; MouseButton()
@@ -514,6 +542,67 @@ Enumeration  ; gadget types
   #PB_GadgetType_WebView
 EndEnumeration
 
+CompilerIf #PB_Compiler_OS <> #PB_OS_Web
+  #PB_Button_Image        = 1 ; ButtonImageGadget()
+  #PB_Button_PressedImage = 2
+
+  #PB_Calendar_Minimum = 1 ; Attributes
+  #PB_Calendar_Maximum = 2
+
+  #PB_Date_Calendar = 0  ; default
+  #PB_Date_UpDown   = $1
+  #PB_Date_CheckBox = $2
+
+  #PB_Date_Minimum  = 1  ; for Get/SetGadgetAttribute
+  #PB_Date_Maximum  = 2
+
+  #PB_MDI_BorderLess   = $00000001 ; Flags
+  #PB_MDI_AutoSize     = $00000002
+  #PB_MDI_NoScrollBars = $00000004
+
+  #PB_MDI_Cascade          = -1 ; Item States
+  #PB_MDI_TileVertically   = -2
+  #PB_MDI_TileHorizontally = -3
+  #PB_MDI_Next             = -4
+  #PB_MDI_Previous         = -5
+  #PB_MDI_Arrange          = -6
+
+  #PB_ProgressBar_Minimum = 1 ; Attributes
+  #PB_ProgressBar_Maximum = 2
+
+  #PB_Spin_Minimum = 1 ; Attributes
+  #PB_Spin_Maximum = 2
+
+  #PB_Tree_SubLevel = 1 ; Attribute
+
+  #PB_Tree_Selected  = 1
+  #PB_Tree_Expanded  = 2
+  #PB_Tree_Checked   = 4
+  #PB_Tree_Collapsed = 8
+  #PB_Tree_Inbetween = 16
+
+  ; Drag & Drop
+  #PB_Drag_None   = 0
+
+  #PB_Drag_Enter  = 1
+  #PB_Drag_Update = 2
+  #PB_Drag_Leave  = 3
+  #PB_Drag_Finish = 4
+
+  ; StatusBar
+  #PB_StatusBar_Raised     = 1
+  #PB_StatusBar_BorderLess = 2
+  #PB_StatusBar_Center     = 4
+  #PB_StatusBar_Right      = 8
+
+  ; Window states
+  #PB_Window_Normal = 0
+
+  ; For WindowX/Y/Width/Height()
+  #PB_Window_FrameCoordinate = 0
+  #PB_Window_InnerCoordinate = 1
+CompilerEndIf
+
 ; Coloring options
 ;
 #PB_Gadget_FrontColor      = 1
@@ -547,8 +636,8 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Windows
   #PB_ListIcon_AlwaysShowSelection = 1 << 5
   CompilerIf #PB_Compiler_OS <> #PB_OS_Web
     #PB_ListIcon_ThreeState   = 1 << 6
-    #PB_ListIcon_NoHeaders    = 1 << 7
   CompilerEndIf
+  #PB_ListIcon_NoHeaders      = 1 << 7
 CompilerEndIf  
   
 
@@ -624,6 +713,15 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Web
   
   ; Get/SetGadgetItemAttribute()
   #PB_Explorer_ColumnWidth = 1
+
+  ; ExplorerList standard columns
+  #PB_Explorer_Name       = "PB_Explorer_Column_Name"
+  #PB_Explorer_Size       = "PB_Explorer_Column_Size"
+  #PB_Explorer_Type       = "PB_Explorer_Column_Type"
+  #PB_Explorer_Attributes = "PB_Explorer_Column_Attributes"
+  #PB_Explorer_Created    = "PB_Explorer_Column_Created"
+  #PB_Explorer_Modified   = "PB_Explorer_Column_Modified"
+  #PB_Explorer_Accessed   = "PB_Explorer_Column_Accessed"
   
 CompilerEndIf
 
@@ -639,6 +737,7 @@ CompilerEndIf
 #PB_Editor_ReadOnly      = 1 << 0
 #PB_Editor_WordWrap      = 1 << 1
 #PB_Editor_TabNavigation = 1 << 2
+#PB_Editor_Centered      = 1 << 3
 
 ; HyperLink flags
 ;
@@ -806,6 +905,9 @@ CompilerIf #PB_Compiler_OS = #PB_OS_Web
   #PB_Canvas_Transparent = 1 << 4
 CompilerEndIf
 #PB_Canvas_Container = 1 << 5
+CompilerIf #PB_Compiler_OS <> #PB_OS_Web
+  #PB_Canvas_NoTabNavigation = 1 << 6 ; Not supported in JS
+CompilerEndIf
 
 
 ; Get/SetGadgetAttribute for CanvasGadget
@@ -1033,6 +1135,22 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Web
   #PB_Menu_NativeImageSize  = (1 << 3)
 CompilerEndIf
 
+CompilerIf #PB_Compiler_OS <> #PB_OS_Web
+  ; AddKeyboardShortcut() (the modifiers and the other keys are in the OS files)
+  #PB_Shortcut_All = -1
+
+  #PB_Shortcut_0 = 48
+  #PB_Shortcut_1 = 49
+  #PB_Shortcut_2 = 50
+  #PB_Shortcut_3 = 51
+  #PB_Shortcut_4 = 52
+  #PB_Shortcut_5 = 53
+  #PB_Shortcut_6 = 54
+  #PB_Shortcut_7 = 55
+  #PB_Shortcut_8 = 56
+  #PB_Shortcut_9 = 57
+CompilerEndIf
+
 ; Network
 ;
 #PB_Network_TCP      = 0
@@ -1045,6 +1163,7 @@ CompilerEndIf
 #PB_Network_TLSv1_2  = 1 << 4
 #PB_Network_TLSv1_3  = 1 << 5
 #PB_Network_TLSv1    = (#PB_Network_TLSv1_2 | #PB_Network_TLSv1_3) ; Only currently supported version
+#PB_Network_NoTLSCheck = 1 << 6 ; Client only: don't check the server certificate
 
 #PB_NetworkEvent_None       = 0
 #PB_NetworkEvent_Connect    = 1
@@ -1053,11 +1172,11 @@ CompilerEndIf
 
 ; RegularExpression
 ;
-#PB_RegularExpression_DotAll     = $00000004 ; #PCRE_DOTALL
-#PB_RegularExpression_Extended   = $00000008 ; #PCRE_EXTENDED
-#PB_RegularExpression_MultiLine  = $00000002 ; #PCRE_MULTILINE
-#PB_RegularExpression_AnyNewLine = $00500000 ; #PCRE_NEWLINE_ANYCRLF
-#PB_RegularExpression_NoCase     = $00000001 ; #PCRE_CASELESS
+#PB_RegularExpression_DotAll     = $00000020 ; #PCRE2_DOTALL
+#PB_RegularExpression_Extended   = $00000080 ; #PCRE2_EXTENDED
+#PB_RegularExpression_MultiLine  = $00000400 ; #PCRE2_MULTILINE
+#PB_RegularExpression_AnyNewLine = $10000000 ; PureBasic-private bit (PCRE2 has no newline option flag); mapped to PCRE2_NEWLINE_ANYCRLF via pcre2_set_newline()
+#PB_RegularExpression_NoCase     = $00000008 ; #PCRE2_CASELESS
 
 
 ; Javascript doesn't support them
@@ -1172,6 +1291,12 @@ CompilerIf #PB_Compiler_Processor = #PB_Processor_PowerPC
   EndEnumeration
 CompilerEndIf
 
+; Process library
+;
+CompilerIf #PB_Compiler_OS <> #PB_OS_Web
+  #PB_Program_Eof = 1 ; for WriteProgramData()
+CompilerEndIf
+
 ; Packer library
 ;
 #PB_PackerPlugin_Zip      = 1
@@ -1182,6 +1307,7 @@ CompilerEndIf
 
 #PB_Packer_Gzip    = (1 << 16)
 #PB_Packer_Bzip2   = (1 << 17)
+#PB_Packer_Xz      = (1 << 18)
 
 #PB_Packer_UncompressedSize = 0
 #PB_Packer_CompressedSize   = 1
@@ -1206,6 +1332,7 @@ CompilerEndIf
 #PB_Sprite_PixelCollision = 1 << 2
 #PB_Sprite_AlphaBlending  = 1 << 3
 #PB_Sprite_Transparent    = 1 << 4
+#PB_Sprite_Overwrite      = 1 << 5 ; SpriteOutput(), SpriteVectorOutput()
 
 #PB_Sprite_NoFiltering       = 0
 #PB_Sprite_BilinearFiltering = 1
@@ -1250,12 +1377,23 @@ CompilerEndIf
 #PB_Sound_Millisecond = 1
 #PB_Sound_Frame       = 0
 
+#PB_SoundPlugin_WAV   = $564157
+#PB_SoundPlugin_FLAC  = $43414C46
+#PB_SoundPlugin_OGG   = $47474F
+#PB_SoundPlugin_MP3   = $33504D
+#PB_SoundPlugin_Opus  = $5355504F
+
 ; ToolBar library
 ;
 #PB_ToolBar_Small      = 1 << 0
 #PB_ToolBar_Large      = 1 << 1
 #PB_ToolBar_Text       = 1 << 2
 #PB_ToolBar_InlineText = 1 << 3
+
+CompilerIf #PB_Compiler_OS <> #PB_OS_Web
+  #PB_ToolBar_Normal = 0
+  #PB_ToolBar_Toggle = 1
+CompilerEndIf
 
 ; Math library
 ;
@@ -1298,6 +1436,42 @@ Enumeration
   #PB_ScreenGadget_TrackBarV
   #PB_ScreenGadget_Pin
 EndEnumeration
+
+; ScreenGadgetType() results: the same values as GadgetType()
+;
+#PB_ScreenGadgetType_Unknown     = #PB_GadgetType_Unknown
+#PB_ScreenGadgetType_Button      = #PB_GadgetType_Button
+#PB_ScreenGadgetType_ButtonImage = #PB_GadgetType_ButtonImage
+#PB_ScreenGadgetType_CheckBox    = #PB_GadgetType_CheckBox
+#PB_ScreenGadgetType_ComboBox    = #PB_GadgetType_ComboBox
+#PB_ScreenGadgetType_Container   = #PB_GadgetType_Container
+#PB_ScreenGadgetType_Editor      = #PB_GadgetType_Editor
+#PB_ScreenGadgetType_Image       = #PB_GadgetType_Image
+#PB_ScreenGadgetType_ListView    = #PB_GadgetType_ListView
+#PB_ScreenGadgetType_Option      = #PB_GadgetType_Option
+#PB_ScreenGadgetType_Panel       = #PB_GadgetType_Panel
+#PB_ScreenGadgetType_ProgressBar = #PB_GadgetType_ProgressBar
+#PB_ScreenGadgetType_ScrollArea  = #PB_GadgetType_ScrollArea
+#PB_ScreenGadgetType_ScrollBar   = #PB_GadgetType_ScrollBar
+#PB_ScreenGadgetType_Splitter    = #PB_GadgetType_Splitter
+#PB_ScreenGadgetType_String      = #PB_GadgetType_String
+#PB_ScreenGadgetType_Text        = #PB_GadgetType_Text
+#PB_ScreenGadgetType_TrackBar    = #PB_GadgetType_TrackBar
+
+; OpenScreenWindow() flags (#PB_ScreenWindow_BorderLess is the internal 'no title' flag of the ScreenGadget library)
+;
+#PB_ScreenWindow_BorderLess = 1 << 31
+#PB_ScreenWindow_Invisible  = 1 << 30
+#PB_ScreenWindow_SizeGadget = 1 << 29
+
+CompilerIf #PB_Compiler_OS <> #PB_OS_Web
+  ; For OpenSerialPort() 'Parity' parameter
+  #PB_SerialPort_NoParity    = 0
+  #PB_SerialPort_OddParity   = 1
+  #PB_SerialPort_EvenParity  = 2
+  #PB_SerialPort_MarkParity  = 3
+  #PB_SerialPort_SpaceParity = 4
+CompilerEndIf
 
 ; SerialPortError() results
 ;
@@ -1920,6 +2094,7 @@ Enumeration
   #PB_Shader_InverseWorldviewMatrix
   #PB_Shader_TransposeWorldviewMatrix
   #PB_Shader_InverseTransposeWorldviewMatrix
+  #PB_Shader_NormalMatrix
   #PB_Shader_WorldviewprojMatrix
   #PB_Shader_InverseWorldviewprojMatrix
   #PB_Shader_TransposeWorldviewprojMatrix
@@ -1933,6 +2108,7 @@ Enumeration
   #PB_Shader_SurfaceSpecularColour
   #PB_Shader_SurfaceEmissiveColour
   #PB_Shader_SurfaceShininess
+  #PB_Shader_SurfaceAlphaRejectionValue
   #PB_Shader_LightCount
   #PB_Shader_AmbientLightColour
   #PB_Shader_LightDiffuseColour
@@ -1971,9 +2147,11 @@ Enumeration
   #PB_Shader_DerivedLightSpecularColourArray
   #PB_Shader_LightNumber
   #PB_Shader_LightCastsShadows
+  #PB_Shader_LightCastsShadowsArray
   #PB_Shader_ShadowExtrusionDistance
   #PB_Shader_CameraPosition
   #PB_Shader_CameraPositionObjectSpace
+  #PB_Shader_CameraRelativePosition
   #PB_Shader_TextureViewprojMatrix
   #PB_Shader_TextureViewprojMatrixArray
   #PB_Shader_TextureWorldviewprojMatrix
@@ -1981,6 +2159,7 @@ Enumeration
   #PB_Shader_SpotlightViewprojMatrix
   #PB_Shader_SpotlightViewprojMatrixArray
   #PB_Shader_SpotlightWorldviewprojMatrix
+  #PB_Shader_SpotlightWorldviewprojMatrixArray
   #PB_Shader_Custom
   #PB_Shader_Time
   #PB_Shader_Time0X
@@ -2017,6 +2196,7 @@ Enumeration
   #PB_Shader_TexelOffsets
   #PB_Shader_SceneDepthRange
   #PB_Shader_ShadowSceneDepthRange
+  #PB_Shader_ShadowSceneDepthRangeArray
   #PB_Shader_ShadowColour
   #PB_Shader_TextureSize
   #PB_Shader_InverseTextureSize
@@ -2025,6 +2205,8 @@ Enumeration
   #PB_Shader_LodCameraPosition
   #PB_Shader_LodCameraPositionObjectSpace
   #PB_Shader_LightCustom
+  #PB_Shader_PointParams
+  #PB_Shader_MaterialLodIndex
 EndEnumeration
 
 ; Mesh
@@ -2116,6 +2298,7 @@ EndStructure
 #PB_Texture_ManualUpdate    = 1 << 1
 #PB_Texture_CameraViewPort  = 1 << 2
 #PB_Texture_VisibilityMask  = 1 << 3
+#PB_Texture_Overwrite       = 1 << 4 ; TextureOutput(), TextureVectorOutput()
 
 ; Text3D
 ;

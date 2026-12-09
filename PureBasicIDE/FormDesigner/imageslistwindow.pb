@@ -5,6 +5,8 @@
 ; --------------------------------------------------------------------------------------------
 Global imglist_grid
 Procedure UpdateImgList()
+  Protected pos
+  
   grid_DeleteAllRows(imglist_grid)
   
   pos = 0
@@ -36,15 +38,15 @@ Procedure InitImgList()
   grid_SetGadgetAttribute(imglist_grid,#Grid_Disable_Delete,1)
   
   grid_SetColumnCaption(imglist_grid,0,Language("Form", "ImageURL"))
-  grid_SetColumnWidth(imglist_grid,0,250)
+  grid_SetColumnWidth(imglist_grid,0,DesktopScaledX(250))
   grid_SetColumnCaption(imglist_grid,1,"CatchImage?")
-  grid_SetColumnWidth(imglist_grid,1,100)
+  grid_SetColumnWidth(imglist_grid,1,DesktopScaledX(100))
   grid_SetColumnCaption(imglist_grid,2,"PBAny?")
-  grid_SetColumnWidth(imglist_grid,2,100)
+  grid_SetColumnWidth(imglist_grid,2,DesktopScaledX(100))
   grid_SetColumnCaption(imglist_grid,3,Language("Form", "SelectImage"))
-  grid_SetColumnWidth(imglist_grid,3,110)
+  grid_SetColumnWidth(imglist_grid,3,DesktopScaledX(110))
   grid_SetColumnCaption(imglist_grid,4,Language("Form", "RelativePath"))
-  grid_SetColumnWidth(imglist_grid,4,150)
+  grid_SetColumnWidth(imglist_grid,4,DesktopScaledX(150))
   
   UpdateImgList()
 EndProcedure
@@ -65,6 +67,9 @@ Procedure FormImgListWindowEvents(EventID)
     Case #PB_Event_CloseWindow
       CloseImgList()
       redraw = 1
+      
+    Case #PB_Event_Menu
+      FD_GridClipboardEvent(imglist_grid, EventMenu())
       
   EndSelect
   

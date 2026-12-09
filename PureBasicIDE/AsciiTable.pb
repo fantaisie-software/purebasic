@@ -11,6 +11,7 @@ EndStructure
 
 
 Procedure AsciiTable_CreateFunction(*Entry.AsciiTableStructure)
+  Protected i, Char$, Html$
   
   ListIconGadget(#GADGET_AsciiTable, 0, 0, 50, 0, "Char", 50, #PB_ListIcon_GridLines|#PB_ListIcon_FullRowSelect|#PB_ListIcon_AlwaysShowSelection)
   AddGadgetColumn(#GADGET_AsciiTable, 1, "Ascii", 50)
@@ -57,6 +58,7 @@ Procedure AsciiTable_CreateFunction(*Entry.AsciiTableStructure)
 EndProcedure
 
 Procedure AsciiTable_ResizeHandler(*Entry.AsciiTableStructure, PanelWidth, PanelHeight)
+  Protected Height
   
   Height = GetRequiredHeight(#GADGET_Ascii_InsertChar)
   If *Entry\IsSeparateWindow
@@ -79,6 +81,7 @@ EndProcedure
 
 
 Procedure AsciiTable_EventHandler(*Entry.AsciiTableStructure, EventGadgetID)
+  Protected state
   
   Select EventGadgetID
       
@@ -153,7 +156,7 @@ EndProcedure
 ;- Initialisation code
 ; This will make this Tool available to the editor
 ;
-AsciiTable_VT.ToolsPanelFunctions
+Define AsciiTable_VT.ToolsPanelFunctions
 
 AsciiTable_VT\CreateFunction   = @AsciiTable_CreateFunction()
 AsciiTable_VT\ResizeHandler    = @AsciiTable_ResizeHandler()

@@ -9,13 +9,14 @@
 ; as well.
 
 Global Backup_ExplorerMode, Backup_ExplorerSavePath, Backup_ExplorerShowHidden
-Global ExplorerSplitterApplied
+Global ExplorerSplitterApplied, ExplorerSplitterPending
 Global *Explorer.ToolsPanelEntry ; for prefs creation
 Global NewList ExplorerFavorites.s()
 
 ; Now also used by the Project management file explorer
 ;
 Procedure UpdateExplorerPatterns()
+  Protected IsPattern, IsProjectPattern, Count, i, Pattern$, Name$
   
   If ExplorerMode <> -1
     IsPattern = IsGadget(#GADGET_Explorer_Pattern)
@@ -124,6 +125,8 @@ EndProcedure
 ; Add favorites entry at the given position in the gadget
 ;
 Procedure InsertFavorite(Position, Entry$)
+  Protected ImageID, Name$
+  
   If Right(Entry$, 1) = #Separator
     ImageID = OptionalImageID(#IMAGE_Explorer_Directory)
     Name$ = GetFilePart(Left(Entry$, Len(Entry$)-1))
@@ -144,6 +147,7 @@ EndProcedure
 
 
 Procedure Explorer_CreateFunction(*Entry.ToolsPanelEntry)
+  Protected ExtraFlags
   
   ComboBoxGadget(#GADGET_Explorer_Pattern, 0, 0, 0, 0)
   UpdateExplorerPatterns()
@@ -196,6 +200,7 @@ Procedure Explorer_CreateFunction(*Entry.ToolsPanelEntry)
   
   ; apply the splitter position after the resize only
   ExplorerSplitterApplied = #False
+  ExplorerSplitterPending = #False
   
   ; fill favorites list
   ForEach ExplorerFavorites()
@@ -206,6 +211,7 @@ EndProcedure
 
 
 Procedure Explorer_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight)
+  Protected Height.l, Width.l, Space, PatternHeight, Position
   
   ; All the buttons should have the same size, so only call it once
   ;
@@ -246,7 +252,13 @@ Procedure Explorer_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight
   
   If GadgetHeight(#GADGET_Explorer_Splitter) > 0
     If ExplorerSplitterApplied = #False
-      SetGadgetState(#GADGET_Explorer_Splitter, GadgetHeight(#GADGET_Explorer_Splitter)-ExplorerSplitter)
+      Position = GadgetHeight(#GADGET_Explorer_Splitter)-ExplorerSplitter
+      CompilerIf #CompileLinuxGtk
+        ; The splitter doesn't have its real size yet when the tool is first shown, and GTK changes the position
+        ; once it gets it. The splitter reports it with an event, where the position is applied again.
+        ExplorerSplitterPending = Bool(GetGadgetState(#GADGET_Explorer_Splitter) <> Position)
+      CompilerEndIf
+      SetGadgetState(#GADGET_Explorer_Splitter, Position)
       ExplorerSplitterApplied = #True
     Else
       ExplorerSplitter = GadgetHeight(#GADGET_Explorer_Splitter) - GetGadgetState(#GADGET_Explorer_Splitter)
@@ -254,6 +266,8 @@ Procedure Explorer_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight
   EndIf
   
 EndProcedure
+
+Define Explorer_CurrentItem, Explorer_FilesOnly
 
 ; start enumeration of explorer entries
 ;
@@ -267,6 +281,7 @@ EndProcedure
 ; get next explorer entry (full path) or ""
 ;
 Procedure.s NextExplorerEntry()
+  Protected Result$, Entry$, Directory$
   Shared Explorer_CurrentItem, Explorer_FilesOnly
   Result$ = ""
   
@@ -307,8 +322,18 @@ Procedure.s NextExplorerEntry()
 EndProcedure
 
 Procedure Explorer_EventHandler(*Entry.ToolsPanelEntry, EventGadgetID)
+  Protected FileName$, Index, Entry$, Files$, Count, i
   
   Select EventGadgetID
+      
+    Case #GADGET_Explorer_Splitter
+      If ExplorerSplitterPending
+        ExplorerSplitterPending = #False
+        SetGadgetState(#GADGET_Explorer_Splitter, GadgetHeight(#GADGET_Explorer_Splitter)-ExplorerSplitter)
+      ElseIf ExplorerSplitterApplied
+        ; Remember the favorites height when the splitter is moved, as no resize may follow (https://www.purebasic.fr/english/viewtopic.php?t=67647)
+        ExplorerSplitter = GadgetHeight(#GADGET_Explorer_Splitter) - GetGadgetState(#GADGET_Explorer_Splitter)
+      EndIf
       
     Case #GADGET_Explorer_AddFavorite
       ExamineExplorerEntries(#False)
@@ -422,6 +447,7 @@ Procedure Explorer_EventHandler(*Entry.ToolsPanelEntry, EventGadgetID)
 EndProcedure
 
 Procedure Explorer_FavoritesDropEvent()
+  Protected Position, File$, Count, Files$
   
   Position = GetGadgetState(#GADGET_Explorer_Favorites)
   File$ = StringField(EventDropFiles(), 1, Chr(10)) ; use only the first, ignore the rest
@@ -468,6 +494,7 @@ EndProcedure
 
 
 Procedure Explorer_PreferenceLoad(*Entry.ToolsPanelEntry)
+  Protected Count, i, Fav$
   
   PreferenceGroup("Explorer")
   ExplorerMode               = ReadPreferenceLong  ("Mode", 0) ; 0=ExplorerList 1=ExplorerTree
@@ -538,6 +565,7 @@ EndProcedure
 
 
 Procedure Explorer_PreferenceCreate(*Entry.ToolsPanelEntry)
+  Protected Top, text, Height, Width
   
   Top = 10
   text = TextGadget(#PB_Any, 10, Top, 300, 25, Language("Preferences","ExplorerMode")+":"): Top + 25
@@ -637,7 +665,7 @@ EndProcedure
 ;- Initialisation code
 ; This will make this Tool available to the editor
 ;
-Explorer_VT.ToolsPanelFunctions
+Define Explorer_VT.ToolsPanelFunctions
 
 Explorer_VT\CreateFunction      = @Explorer_CreateFunction()
 Explorer_VT\ResizeHandler       = @Explorer_ResizeHandler()

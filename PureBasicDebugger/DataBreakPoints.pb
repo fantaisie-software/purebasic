@@ -9,6 +9,7 @@ Global NextDataBreakPointID = 1
 Global RemoveDataBreakpoints = #False ; is #True when there are breakpoints to remove
 
 Procedure FindDataBreakpoint(*Debugger.DebuggerData, ID)
+  Protected *Point.DataBreakPoint
   ; Check the debugger data linked list
   *Point.DataBreakPoint = *Debugger\FirstDataBreakPoint
   
@@ -45,6 +46,7 @@ Procedure DeleteDataBreakPoint(*Debugger.DebuggerData, *Point.DataBreakPoint)
 EndProcedure
 
 Procedure BreakPoint_AddItem(*Debugger.DebuggerData)
+  Protected Condition$, *Point.DataBreakPoint, *Buffer, ProcedureIndex, Command.CommandInfo
   
   Condition$ = GetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_BreakPoint_Condition])
   If Condition$ <> ""
@@ -90,6 +92,8 @@ Procedure BreakPoint_AddItem(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure DataBreakpointWindowEvents(*Debugger.DebuggerData, EventID)
+  Protected index, Command.CommandInfo, Width, Height, ButtonHeight, ButtonWidth, ComboHeight
+  Protected StringHeight, TextWidth, TopOffset, BoxHeight
   
   If EventID = #PB_Event_Menu   ; for the Enter shortcut
     If EventMenu() = #DEBUGGER_MENU_Return
@@ -173,6 +177,7 @@ Procedure DataBreakpointWindowEvents(*Debugger.DebuggerData, EventID)
 EndProcedure
 
 Procedure UpdateDataBreakpointWindowState(*Debugger.DebuggerData)
+  Protected i, *Point.DataBreakPoint
   
   If *Debugger\ProgramState = -1
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_BreakPoint_Add], 1)
@@ -238,6 +243,7 @@ EndProcedure
 ; this actually creates the window, but keeps it hidden
 ;
 Procedure CreateDataBreakpointWindow(*Debugger.DebuggerData)
+  Protected Flags, Window
   
   Flags = #PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_SizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget
   If DataBreakpointWindowMaximize
@@ -297,6 +303,7 @@ EndProcedure
 ; ---------------------------------------------------------
 
 Procedure DataBreakpoint_DebuggerEvent(*Debugger.DebuggerData)
+  Protected *Pointer, i, Name$, ModName$, *Point.DataBreakPoint, index, last
   
   Select *Debugger\Command\Command
       
@@ -341,7 +348,7 @@ Procedure DataBreakpoint_DebuggerEvent(*Debugger.DebuggerData)
             
           Case 3 ; eval error
             If index <> -1
-              SetGadgetItemText(*Debugger\Gadgets[#DEBUGGER_GADGET_BreakPoint_List], index, PeekS(*Debugger\CommandData, *Debugger\Command\DataSize, #PB_Ascii), 2)
+              SetGadgetItemText(*Debugger\Gadgets[#DEBUGGER_GADGET_BreakPoint_List], index, PeekS(*Debugger\CommandData, *Debugger\Command\DataSize, #PB_UTF8 | #PB_ByteLength), 2)
               SetGadgetItemColor(*Debugger\Gadgets[#DEBUGGER_GADGET_BreakPoint_List], index, #PB_Gadget_BackColor, $90FFFF, -1)
             EndIf
             

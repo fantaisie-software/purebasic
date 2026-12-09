@@ -1,7 +1,7 @@
 ﻿;
 ;     Texture library documentation
 ;
-;      (c) 2025 - Fantaisie Software
+;      (c) 2026 - Fantaisie Software
 ;
 
 @Library Texture
@@ -248,7 +248,9 @@
 @Description
   Speichert den Inhalt der Render-Textur. Dies kann nützlich sein, um Bildschirmfotos
   (Screenshots) von einer bestimmten Szene zu machen. Das Speicherformat kann
-  nur PNG sein.
+  nur PNG sein. @LineBreak
+  Falls die Datei bereits existiert, wird sie erst dann ersetzt, wenn der neue Inhalt vollständig
+  geschrieben wurde: tritt ein Fehler auf (z.B. Festplatte voll), bleibt die vorhandene Datei unverändert.
 
 @Parameter "#Textur"
   Die zu verwendende Textur.
@@ -268,7 +270,7 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Ergebnis = CreateCubeMapTexture(#Textur, Breite, Höhe, TexturName$ [, HintergrundFarbe])
+@Function Ergebnis = CreateCubeMapTexture(#Textur, Größe, Flags, TexturName$ [, HintergrundFarbe])
 
 @Description
   Erstellt eine neue "Cube Map"-Textur. Eine "Cube Map" Textur (sechsseitiger Würfel)
@@ -278,6 +280,16 @@
 @Parameter "#Textur"
   Die Nummer zum Identifizieren der neuen Textur. @ReferenceLink "purebasic_objects" "#PB_Any"
   kann verwendet werden, um diese Zahl automatisch zu generieren.
+
+@Parameter "Größe"
+  Die Breite und Höhe jeder Seite der neuen Textur (in Pixeln).
+
+@Parameter "Flags"
+  Dies kann einer der folgenden Werte sein:
+@FixedFont
+  @#PB_Texture_AutomaticUpdate: die Textur wird bei jedem @@RenderWorld automatisch gerendert.
+  @#PB_Texture_ManualUpdate   : die Textur wird erst dann gerendert, wenn @@UpdateRenderTexture aufgerufen wird.
+@EndFixedFont
 
 @Parameter "Breite"
   Die Breite der neuen Textur (in Pixel).
@@ -469,7 +481,7 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function OutputID = TextureOutput(#Textur)
+@Function OutputID = TextureOutput(#Textur [, Flags])
 
 @Description
   Ermittelt den Ausgabe-Identifier ('OutputID') des Bildes, um darauf
@@ -478,6 +490,13 @@
 
 @Parameter "#Textur"
   Die Textur, auf der gezeichnet werden soll.
+
+@OptionalParameter "Flags"
+  Dies kann den folgenden Wert annehmen:
+@FixedFont
+  @#PB_Texture_Overwrite: Der bisherige Texturinhalt wird nicht von der Grafikkarte zurückgelesen; der Zeichenvorgang beginnt auf
+                         einer vollständig transparenten Ausgabefläche. Dies ist schneller, wenn die gesamte Textur neu gezeichnet wird.
+@EndFixedFont
 
 @ReturnValue
   Gibt die AusgabeID zurück - oder Null, wenn Zeichnen nicht möglich ist. Dieser Wert
@@ -495,6 +514,59 @@
 
 @SeeAlso
   @@StartDrawing, @@CreateRenderTexture
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function VectorOutputID = TextureVectorOutput(#Textur [, Flags])
+
+@Description
+  Gibt die OutputID der Textur zurück, um darauf @LibraryLink "vectordrawing" "2D-Vektorzeichenoperationen" auszuführen.
+  Der Zeichenvorgang erfolgt in einem Zwischenpuffer, der mit @@StopVectorDrawing zurück in die Textur kopiert wird.
+
+@Parameter "#Textur"
+  Die Textur, auf der gezeichnet werden soll.
+
+@OptionalParameter "Flags"
+  Legt die Einheit fest, die zur Messung von Entfernungen in der Zeichenausgabe verwendet wird. Die Standardeinheit
+  für Texturen ist @#PB_Unit_Pixel.
+@FixedFont
+  @#PB_Unit_Pixel     : Werte werden in Pixeln gemessen
+  @#PB_Unit_Point     : Werte werden in Punkten (1/72 Zoll) gemessen
+  @#PB_Unit_Inch      : Werte werden in Zoll (Inch) gemessen
+  @#PB_Unit_Millimeter: Werte werden in Millimetern gemessen
+@EndFixedFont
+  Dies kann mithilfe des bitweisen OR-Operators '|' mit dem folgenden Flag kombiniert werden:
+@FixedFont
+  @#PB_Texture_Overwrite: Der bisherige Texturinhalt wird nicht von der Grafikkarte zurückgelesen; der Zeichenvorgang beginnt auf
+                         einer vollständig transparenten Ausgabefläche. Dies ist schneller, wenn die gesamte Textur neu gezeichnet wird.
+@EndFixedFont
+
+@ReturnValue
+  Die Ausgabe-ID - oder Null, wenn Zeichnen nicht möglich ist. Dieser Wert sollte direkt
+  an die @@StartVectorDrawing Funktion übergeben werden, um die Zeichenoperation zu starten.
+  Der Rückgabewert ist nur für eine Zeichenoperation gültig und kann nicht wiederverwendet
+  werden.
+
+@Remarks
+  Mit Hilfe von @@CreateRenderTexture erstellte Texturen werden nicht unterstützt.
+@LineBreak
+@LineBreak
+  Dieser Befehl wird unter Linux mit dem Qt-Subsystem nicht unterstützt (er liefert null zurück).
+
+@Example
+@Code
+  If StartVectorDrawing(TextureVectorOutput(#Texture, #PB_Texture_Overwrite))
+    AddPathCircle(128, 128, 100)
+    VectorSourceColor(RGBA(255, 128, 0, 255))
+    FillPath()
+    StopVectorDrawing()
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@StartVectorDrawing, @@TextureOutput, @@CreateTexture
 
 @SupportedOS
 

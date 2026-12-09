@@ -22,6 +22,8 @@ EndProcedure
 
 
 Procedure IsDebuggerValid(*Debugger)
+  Protected Found, Index
+  
   Found = 0
   Index = ListIndex(RunningDebuggers())
   
@@ -48,6 +50,8 @@ EndProcedure
 ; if needed
 ;
 Procedure Debugger_CheckDestroy(*Debugger.DebuggerData)
+  Protected i, *Files.Debugger_ProfilerList, *history.Debugger_History
+  Protected *libraries.Debugger_LibraryList
   
   ; is the debugger structure even valid any more?
   ;
@@ -196,6 +200,7 @@ Procedure Debugger_CheckDestroy(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure Debugger_ForceDestroy(*Debugger.DebuggerData)
+  Protected Command.CommandInfo, i
   
   ; is the debugger structure even valid any more?
   ;
@@ -474,6 +479,7 @@ Procedure SendDebuggerCommandWithData(*Debugger.DebuggerData, *Command.CommandIn
     *Debugger\Communication\Send(*Command, *CommandData)
     
     CompilerIf #CompileLinuxGtk2 ; TODO-GTK3 TODO-QT
+      Protected Event.GdkEventClient
       ; Send an X event to the child (actually to all x windows), which should make its WaitWindowEvent() return.
       Event.GdkEventClient
       Event\type         = #GDK_CLIENT_EVENT
@@ -512,6 +518,9 @@ EndProcedure
 ; loop!
 ;
 Procedure Debugger_ProcessIncomingCommands()
+  Protected result, *Debugger.DebuggerData, Message$, Timeout$, RealProgramState
+  Protected Command.CommandInfo, *Pointer, i
+  
   result = 0
   
   ;   CompilerIf #CompileWindows
@@ -851,12 +860,14 @@ EndProcedure
 ; executes the given program and returns a debugger structure for it
 ;
 Procedure Debugger_ExecuteProgram(FileName$, CommandLine$, Directory$)
+  Protected MutexName$
+  Protected File
   
   Debug "Debugger_ExecuteProgram():"
   Debug FileName$
   Debug CommandLine$
   Debug Directory$
-  Debug DebuggerIseFIFO
+  Debug DebuggerUseFIFO
   
   ; add a new debugger structure
   ;
@@ -944,8 +955,10 @@ Procedure Debugger_ExecuteProgram(FileName$, CommandLine$, Directory$)
   CompilerEndIf
   
   ; try to create the new process
+  ; #PB_Program_NoInput: when the IDE runs in the background of a terminal ('purebasic &'), a read of the
+  ; inherited terminal stdin by the program would stop the IDE as well (SIGTTIN for the whole process group)
   ;
-  RunningDebuggers()\ProcessObject = RunProgram(FileName$, CommandLine$, Directory$, #PB_Program_Open)
+  RunningDebuggers()\ProcessObject = RunProgram(FileName$, CommandLine$, Directory$, #PB_Program_Open | #PB_Program_NoInput)
   If RunningDebuggers()\ProcessObject = 0
     RunningDebuggers()\Communication\Close()
     

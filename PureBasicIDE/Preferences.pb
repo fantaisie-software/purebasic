@@ -40,6 +40,8 @@ EndProcedure
 
 
 Procedure UpdateImageColorGadget(Gadget, Image, Color)
+  Protected Width, Height
+  
   If StartDrawing(ImageOutput(Image))
     Width = OutputWidth()    ; Don't use hardcoded value to be DPI compliant
     Height = OutputHeight()
@@ -59,8 +61,109 @@ Procedure UpdatePreferenceSyntaxColor(ColorIndex, Color)
 EndProcedure
 
 
+; When the preferences are stored in the PureBasic folder (/PORTABLE, /LOCAL), the files inside this folder
+; are saved relative to it, so the whole folder can be moved (like an USB stick with another drive letter)
+;
+Procedure.s PreferencePath(FileName$)
+  If FileName$ <> "" And IsEqualFile(GetPathPart(PreferencesFile$), PureBasicPath$) And IsEqualFile(Left(FileName$, Len(PureBasicPath$)), PureBasicPath$)
+    ProcedureReturn Mid(FileName$, Len(PureBasicPath$) + 1)
+  EndIf
+
+  ProcedureReturn FileName$
+EndProcedure
+
+; Full paths are kept as is
+Procedure.s ResolvePreferencePath(FileName$)
+  If FileName$ <> ""
+    ProcedureReturn ResolveRelativePath(PureBasicPath$, FileName$)
+  EndIf
+
+  ProcedureReturn ""
+EndProcedure
+
+
+; Reads the debugger window positions from the opened preferences ("Debugger" group must be selected)
+; Also used to read back the positions saved by the standalone debugger when it quits (StandaloneDebuggerControl.pb)
+;
+Procedure LoadDebuggerWindowPositions()
+  
+  IsDebuggerMaximized        = ReadPreferenceLong("IsDebuggerMaximized", 0)
+  
+  DebugWindowX               = ReadPreferenceLong("DebugWindowX", 50)
+  DebugWindowY               = ReadPreferenceLong("DebugWindowY", 50)
+  DebugWindowWidth           = ReadPreferenceLong("DebugWindowWidth", 300)
+  DebugWindowHeight          = ReadPreferenceLong("DebugWindowHeight", 300)
+  DebugWindowMaximize        = ReadPreferenceLong("DebugWindowMaximize", 0)
+  
+  AsmWindowX                 = ReadPreferenceLong("AsmWindowX", 50)
+  AsmWindowY                 = ReadPreferenceLong("AsmWindowY", 50)
+  AsmWindowWidth             = ReadPreferenceLong("AsmWindowWidth", 370)
+  AsmWindowHeight            = ReadPreferenceLong("AsmWindowHeight", 370)
+  AsmWindowMaximize          = ReadPreferenceLong("AsmWindowMaximize", 0)
+  
+  MemoryViewerX              = ReadPreferenceLong("MemoryViewerX", 50)
+  MemoryViewerY              = ReadPreferenceLong("MemoryViewerY", 50)
+  MemoryViewerWidth          = ReadPreferenceLong("MemoryViewerWidth", 600)
+  MemoryViewerHeight         = ReadPreferenceLong("MemoryViewerHeight", 300)
+  MemoryViewerMaximize       = ReadPreferenceLong("MemoryViewerMaximize", 0)
+  
+  VariableWindowX            = ReadPreferenceLong("VariableWindowX", 100)
+  VariableWindowY            = ReadPreferenceLong("VariableWindowY", 100)
+  VariableWindowWidth        = ReadPreferenceLong("VariableWindowWidth", 600)
+  VariableWindowHeight       = ReadPreferenceLong("VariableWindowHeight", 400)
+  VariableViewerMaximize     = ReadPreferenceLong("VariableViewerMaximize", 0)
+  
+  HistoryWindowX             = ReadPreferenceLong("HistoryWindowX", 80)
+  HistoryWindowY             = ReadPreferenceLong("HistoryWindowY", 80)
+  HistoryWindowWidth         = ReadPreferenceLong("HistoryWindowWidth", 500)
+  HistoryWindowHeight        = ReadPreferenceLong("HistoryWindowHeight", 500)
+  HistoryMaximize            = ReadPreferenceLong("HistoryMaximize", 0)
+  
+  WatchListWindowX           = ReadPreferenceLong("WatchListWindowX", 50)
+  WatchListWindowY           = ReadPreferenceLong("WatchListWindowY", 50)
+  WatchListWindowWidth       = ReadPreferenceLong("WatchListWindowWidth", 700)
+  WatchListWindowHeight      = ReadPreferenceLong("WatchListWindowHeight", 300)
+  WatchListWindowMaximize    = ReadPreferenceLong("WatchListWindowMaximize", 0)
+  
+  LibraryViewerX             = ReadPreferenceLong("LibraryViewerX", 120)
+  LibraryViewerY             = ReadPreferenceLong("LibraryViewerY", 120)
+  LibraryViewerWidth         = ReadPreferenceLong("LibraryViewerWidth", 600)
+  LibraryViewerHeight        = ReadPreferenceLong("LibraryViewerHeight", 440)
+  LibraryViewerSplitter1     = ReadPreferenceLong("LibraryViewerSplitter1", 300)
+  LibraryViewerSplitter2     = ReadPreferenceLong("LibraryViewerSplitter2", 130)
+  LibraryViewerMaximize      = ReadPreferenceLong("LibraryViewerMaximize", 0)
+  
+  IsMiniDebugger             = ReadPreferenceLong("IsMiniDebugger", 0)
+  DebuggerMainWindowX        = ReadPreferenceLong("DebuggerMainWindowX", 80)
+  DebuggerMainWindowY        = ReadPreferenceLong("DebuggerMainWindowY", 80)
+  DebuggerMainWindowWidth    = ReadPreferenceLong("DebuggerMainWindowWidth", 600)
+  DebuggerMainWindowHeight   = ReadPreferenceLong("DebuggerMainWindowHeight", 500)
+  
+  ProfilerX                  = ReadPreferenceLong("ProfilerX", 50)
+  ProfilerY                  = ReadPreferenceLong("ProfilerY", 50)
+  ProfilerWidth              = ReadPreferenceLong("ProfilerWidth", 600)
+  ProfilerHeight             = ReadPreferenceLong("ProfilerHeight", 400)
+  ProfilerSplitter           = ReadPreferenceLong("ProfilerSplitter", 340)
+  ProfilerMaximize           = ReadPreferenceLong("ProfilerMaximize", 0)
+  
+  DataBreakpointWindowX      = ReadPreferenceLong("DataBreakpointWindowX", 75)
+  DataBreakpointWindowY      = ReadPreferenceLong("DataBreakpointWindowY", 75)
+  DataBreakpointWindowWidth  = ReadPreferenceLong("DataBreakpointWindowWidth", 700)
+  DataBreakpointWindowHeight = ReadPreferenceLong("DataBreakpointWindowHeight", 300)
+  DataBreakpointWindowMaximize = ReadPreferenceLong("DataBreakpointWindowMaximize", 0)
+  
+  PurifierWindowX            = ReadPreferenceLong("PurifierWindowX", 50)
+  PurifierWindowY            = ReadPreferenceLong("PurifierWindowY", 50)
+  
+EndProcedure
+
 
 Procedure LoadPreferences()
+  Protected PrefsVersion, SchemeName$, i, ColorKey$, k, Word$, NbUniqueIndentKeywords
+  Protected IndentKeyword$, PreviousIndentKeyword$, IssueCount, MenuTitle$, MenuItem$
+  Protected DefaultShortcut, j, ToolsPanelFontStyle$, ActiveToolsCount, FormPresent, Name$
+  Protected PanelTool.ToolsPanelInterface, Count, CompilerExecutable$, Found, OldOptions, ItemName$
+  Protected OpenFilesCount, DebugOutFontStyle$
   
   InitColorSchemes()
   
@@ -72,7 +175,7 @@ Procedure LoadPreferences()
   AutoReload                  = ReadPreferenceLong  ("AutoReload"        , 1)
   MemorizeWindow              = ReadPreferenceLong  ("MemorizeWindow"    , 1)
   CurrentLanguage$            = ReadPreferenceString("CurrentLanguage"   , "English")
-  LanguageFile$               = ReadPreferenceString("LanguageFile"      , "")
+  LanguageFile$               = ResolvePreferencePath(ReadPreferenceString("LanguageFile", ""))
   CurrentTheme$               = ReadPreferenceString("CurrentTheme"      , "SilkTheme.zip")
   EnableBraceMatch            = ReadPreferenceLong  ("EnableBraceMatch"  , 1)
   EnableKeywordMatch          = ReadPreferenceLong  ("EnableKeywordMatch", 1)
@@ -98,7 +201,6 @@ Procedure LoadPreferences()
   NoSplashScreen              = ReadPreferenceLong  ("NoSplashScreen"    , 0)
   AlwaysHideLog               = ReadPreferenceLong  ("AlwaysHideLog"     , 0)
   ShowCompilerProgress        = ReadPreferenceLong  ("ShowCompilerProgress", 0)
-  UseHelpToolF1               = ReadPreferenceLong  ("UseHelpToolF1"     , 1)
   MonitorFileChanges          = ReadPreferenceLong  ("MonitorFileChanges", 1)
   RemoveTrailingWhitespaceOnSave = ReadPreferenceLong("RemoveTrailingWhitespaceOnSave", 0)
   NormalizeSourceFileEndOnSave = ReadPreferenceLong("NormalizeSourceFileEndOnSave", 0)
@@ -228,8 +330,8 @@ Procedure LoadPreferences()
   
   ; default
   
-  NbFoldStartWords = 11
-  NbFoldEndWords = 8
+  NbFoldStartWords = 13
+  NbFoldEndWords = 9
   FoldStart$(1) = ";{"
   FoldStart$(2) = "Macro"
   FoldStart$(3) = "Procedure"
@@ -244,7 +346,9 @@ Procedure LoadPreferences()
   CompilerElse 
     FoldStart$(10) = "EnableASM" 
   CompilerEndIf
-  FoldStart$(11) = "HeaderSection" 
+  FoldStart$(11) = "HeaderSection"
+  FoldStart$(12) = "Import"
+  FoldStart$(13) = "ImportC"
   
   FoldEnd$(1) = ";}"
   FoldEnd$(2) = "EndMacro"
@@ -258,6 +362,7 @@ Procedure LoadPreferences()
     FoldEnd$(7) = "DisableASM"
   CompilerEndIf
   FoldEnd$(8) = "EndHeaderSection"
+  FoldEnd$(9) = "EndImport"
   
   NbFoldStartWords = ReadPreferenceLong("StartWords", NbFoldStartWords)
   NbFoldEndWords = ReadPreferenceLong("EndWords", NbFoldEndWords)
@@ -276,6 +381,29 @@ Procedure LoadPreferences()
     NbFoldStartWords+1 : FoldStart$(NbFoldStartWords) = "DeclareModule"
     NbFoldEndWords+1   : FoldEnd$(NbFoldEndWords) = "EndModule"
     NbFoldEndWords+1   : FoldEnd$(NbFoldEndWords) = "EndDeclareModule"
+  EndIf
+
+  If PrefsVersion > 0 And PrefsVersion < 650 ; Import, ImportC, EndImport added in 6.50 (only if not already added by the user)
+    For k = 1 To 2
+      Word$ = StringField("Import,ImportC", k, ",")
+      For i = 1 To NbFoldStartWords
+        If LCase(FoldStart$(i)) = LCase(Word$)
+          Break
+        EndIf
+      Next i
+      If i > NbFoldStartWords And NbFoldStartWords < #MAX_FoldWords
+        NbFoldStartWords+1 : FoldStart$(NbFoldStartWords) = Word$
+      EndIf
+    Next k
+
+    For i = 1 To NbFoldEndWords
+      If LCase(FoldEnd$(i)) = "endimport"
+        Break
+      EndIf
+    Next i
+    If i > NbFoldEndWords And NbFoldEndWords < #MAX_FoldWords
+      NbFoldEndWords+1 : FoldEnd$(NbFoldEndWords) = "EndImport"
+    EndIf
   EndIf
   
   BuildFoldingVT()
@@ -609,6 +737,9 @@ Procedure LoadPreferences()
   ;- - ToolsPanel
   PreferenceGroup("ToolsPanel")
   ToolsPanelWidth            = ReadPreferenceLong("Width", 220)
+  If ToolsPanelWidth < #ToolsPanel_MinStoredWidth
+    ToolsPanelWidth = 220 ; a too small stored width is not valid
+  EndIf
   ToolsPanelSide             = ReadPreferenceLong("Side", 0) ; Side: 0 = Right, 1 = Left
   ToolsPanelUseFont          = ReadPreferenceLong("UseFont", 0)
   ToolsPanelUseColors        = ReadPreferenceLong("UseColors", 1)
@@ -699,6 +830,12 @@ Procedure LoadPreferences()
     AvailablePanelTools()\ToolWindowWidth  = ReadPreferenceLong(AvailablePanelTools()\ToolName$+"_Width", 250)
     AvailablePanelTools()\ToolWindowHeight = ReadPreferenceLong(AvailablePanelTools()\ToolName$+"_Height", 460)
     AvailablePanelTools()\IsToolStayOnTop  = ReadPreferenceLong(AvailablePanelTools()\ToolName$+"_Top", 0)
+    PanelWidth = ReadPreferenceLong(AvailablePanelTools()\ToolName$+"_PanelWidth", 0) ; 0 = not set
+    If PanelWidth >= #ToolsPanel_MinStoredWidth
+      AvailablePanelTools()\PanelWidth = PanelWidth
+    Else
+      AvailablePanelTools()\PanelWidth = 0 ; no valid width: use the ToolsPanel/Width one
+    EndIf
   Next AvailablePanelTools()
   
   If ListSize(UsedPanelTools()) = 0
@@ -741,11 +878,11 @@ Procedure LoadPreferences()
   Count = ReadPreferenceLong("Count", 0)
   For i = 1 To Count
     AddElement(Compilers())
-    Compilers()\Executable$    = ReadPreferenceString("Compiler"+Str(i)+"_Exe", "")
+    Compilers()\Executable$    = ResolvePreferencePath(ReadPreferenceString("Compiler"+Str(i)+"_Exe", ""))
     Compilers()\MD5$           = ReadPreferenceString("Compiler"+Str(i)+"_Md5", "")
     Compilers()\VersionString$ = ReadPreferenceString("Compiler"+Str(i)+"_Version", "Unknown")
     
-    If Compilers()\MD5$ <> "" And FileFingerprint(Compilers()\Executable$, #PB_Cipher_MD5) = Compilers()\MD5$
+    If Compilers()\MD5$ <> "" And FileSize(Compilers()\Executable$) >= 0 And FileFingerprint(Compilers()\Executable$, #PB_Cipher_MD5) = Compilers()\MD5$
       ; the compiler is still there and has not been updated
       Compilers()\Validated     = #True
       Compilers()\VersionNumber = Val(LSet(RemoveString(StringField(Compilers()\VersionString$, 2, " "), "."), 3, "0"))
@@ -796,6 +933,7 @@ Procedure LoadPreferences()
   OptionVistaAdmin           = ReadPreferenceLong("VistaAdmin",0)
   OptionVistaUser            = ReadPreferenceLong("VistaUser", 0)
   OptionDPIAware             = ReadPreferenceLong("DPIAware",  1)
+  OptionDPIAwareMode         = ReadPreferenceLong("DPIAwareMode", 0) ; 0 = System, 1 = Per-Monitor (Windows only)
   OptionDllProtection        = ReadPreferenceLong("DllProtection", 0)
   OptionSharedUCRT           = ReadPreferenceLong("SharedUCRT", 0)
   OptionThread               = ReadPreferenceLong("Thread",    0)
@@ -841,6 +979,9 @@ Procedure LoadPreferences()
   LoadDialogPosition(@AddToolsWindowPosition, -1, -1, 400, 300)
   EditToolsWindowPosition\x = ReadPreferenceLong("EditX",    -1)
   EditToolsWindowPosition\y = ReadPreferenceLong("EditY",    -1)
+  AddToolsColumnSize1 = ReadPreferenceLong("ColumnSize1", 0) ; 0 means not saved yet
+  AddToolsColumnSize2 = ReadPreferenceLong("ColumnSize2", 0)
+  AddToolsColumnSize3 = ReadPreferenceLong("ColumnSize3", 0)
   
   
   ;- - AutoComplete
@@ -946,18 +1087,7 @@ Procedure LoadPreferences()
   Next i
   
   LastOpenProjectFile$ = ReadPreferenceString("OpenedProject", "")
-  
-  CompilerIf #CompileLinux | #CompileMac
-    ;- - Help
-    PreferenceGroup("Help")
-    HelpWindowX                = ReadPreferenceLong("X", -1)
-    HelpWindowY                = ReadPreferenceLong("Y", -1)
-    HelpWindowWidth            = ReadPreferenceLong("Width", 600)
-    HelpWindowHeight           = ReadPreferenceLong("Height", 400)
-    HelpWindowSplitter         = ReadPreferenceLong("Splitter", 180)
-    HelpWindowMaximized        = ReadPreferenceLong("IsMaximized", 0)
-  CompilerEndIf
-  
+
   ;- - Debugger
   PreferenceGroup("Debugger")
   DebuggerMode               = ReadPreferenceLong("DebuggerMode", 1)
@@ -970,7 +1100,6 @@ Procedure LoadPreferences()
   
   DebuggerMemorizeWindows    = ReadPreferenceLong("MemorizeWindows", 1)
   DebuggerKeepErrorMarks     = ReadPreferenceLong("KeepErrorMarks", 1)
-  IsDebuggerMaximized        = ReadPreferenceLong("IsDebuggerMaximized", 0)
   DebuggerOnTop              = ReadPreferenceLong("StayOnTop", #DEFAULT_DebuggerStayOnTop)
   DebuggerBringToTop         = ReadPreferenceLong("AutoBringToTop", #DEFAULT_DebuggerBringToTop)
   CallDebuggerOnStart        = ReadPreferenceLong("CallOnStart", 0)
@@ -996,11 +1125,6 @@ Procedure LoadPreferences()
   DebugOutFont$              = ReadPreferenceString("DebugOutFont", "")
   DebugOutFontSize           = ReadPreferenceLong("DebugOutFontSize", 12)
   DebugOutFontStyle$         = ReadPreferenceString("DebugOutFontStyle", "None")
-  DebugWindowX               = ReadPreferenceLong("DebugWindowX", 50)
-  DebugWindowY               = ReadPreferenceLong("DebugWindowY", 50)
-  DebugWindowWidth           = ReadPreferenceLong("DebugWindowWidth", 300)
-  DebugWindowHeight          = ReadPreferenceLong("DebugWindowHeight", 300)
-  DebugWindowMaximize        = ReadPreferenceLong("DebugWindowMaximize", 0)
   
   DebugOutFontStyle = 0
   If FindString(UCase(DebugOutFontStyle$),"BOLD",1)
@@ -1019,53 +1143,12 @@ Procedure LoadPreferences()
   RegisterIsHex              = ReadPreferenceLong("RegisterIsHex", 0)
   StackIsHex                 = ReadPreferenceLong("StackIsHex", 0)
   AutoStackUpdate            = ReadPreferenceLong("AutoStackUpdate", 1)
-  AsmWindowX                 = ReadPreferenceLong("AsmWindowX", 50)
-  AsmWindowY                 = ReadPreferenceLong("AsmWindowY", 50)
-  AsmWindowWidth             = ReadPreferenceLong("AsmWindowWidth", 370)
-  AsmWindowHeight            = ReadPreferenceLong("AsmWindowHeight", 370)
-  AsmWindowMaximize          = ReadPreferenceLong("AsmWindowMaximize", 0)
   
   MemoryDisplayType          = ReadPreferenceLong("MemoryDisplayType", 0)
   MemoryIsHex                = ReadPreferenceLong("MemoryIsHex", 0)
   MemoryOneColumnOnly        = ReadPreferenceLong("MemoryOneColumnOnly", 0)
-  MemoryViewerX              = ReadPreferenceLong("MemoryViewerX", 50)
-  MemoryViewerY              = ReadPreferenceLong("MemoryViewerY", 50)
-  MemoryViewerWidth          = ReadPreferenceLong("MemoryViewerWidth", 600)
-  MemoryViewerHeight         = ReadPreferenceLong("MemoryViewerHeight", 300)
-  MemoryViewerMaximize       = ReadPreferenceLong("MemoryViewerMaximize", 0)
   
   VariableIsHex              = ReadPreferenceLong("VariableIsHex", 0)
-  VariableWindowX            = ReadPreferenceLong("VariableWindowX", 100)
-  VariableWindowY            = ReadPreferenceLong("VariableWindowY", 100)
-  VariableWindowWidth        = ReadPreferenceLong("VariableWindowWidth", 600)
-  VariableWindowHeight       = ReadPreferenceLong("VariableWindowHeight", 400)
-  VariableViewerMaximize     = ReadPreferenceLong("VariableViewerMaximize", 0)
-  
-  HistoryWindowX             = ReadPreferenceLong("HistoryWindowX", 80)
-  HistoryWindowY             = ReadPreferenceLong("HistoryWindowY", 80)
-  HistoryWindowWidth         = ReadPreferenceLong("HistoryWindowWidth", 500)
-  HistoryWindowHeight        = ReadPreferenceLong("HistoryWindowHeight", 500)
-  HistoryMaximize            = ReadPreferenceLong("HistoryMaximize", 0)
-  
-  WatchListWindowX           = ReadPreferenceLong("WatchListWindowX", 50)
-  WatchListWindowY           = ReadPreferenceLong("WatchListWindowY", 50)
-  WatchListWindowWidth       = ReadPreferenceLong("WatchListWindowWidth", 700)
-  WatchListWindowHeight      = ReadPreferenceLong("WatchListWindowHeight", 300)
-  WatchListWindowMaximize    = ReadPreferenceLong("WatchListWindowMaximize", 0)
-  
-  LibraryViewerX             = ReadPreferenceLong("LibraryViewerX", 120)
-  LibraryViewerY             = ReadPreferenceLong("LibraryViewerY", 120)
-  LibraryViewerWidth         = ReadPreferenceLong("LibraryViewerWidth", 600)
-  LibraryViewerHeight        = ReadPreferenceLong("LibraryViewerHeight", 440)
-  LibraryViewerSplitter1     = ReadPreferenceLong("LibraryViewerSplitter1", 300)
-  LibraryViewerSplitter2     = ReadPreferenceLong("LibraryViewerSplitter2", 130)
-  LibraryViewerMaximize      = ReadPreferenceLong("LibraryViewerMaximize", 0)
-  
-  IsMiniDebugger             = ReadPreferenceLong("IsMiniDebugger", 0)
-  DebuggerMainWindowX        = ReadPreferenceLong("DebuggerMainWindowX", 80)
-  DebuggerMainWindowY        = ReadPreferenceLong("DebuggerMainWindowY", 80)
-  DebuggerMainWindowWidth    = ReadPreferenceLong("DebuggerMainWindowWidth", 600)
-  DebuggerMainWindowHeight   = ReadPreferenceLong("DebuggerMainWindowHeight", 500)
   
   AutoOpenDebugOutput        = ReadPreferenceLong("AutoOpenDebugOutput", 0)
   AutoOpenAsmWindow          = ReadPreferenceLong("AutoOpenAsmWindow", 0)
@@ -1079,27 +1162,17 @@ Procedure LoadPreferences()
   
   AutoOpenProfiler           = ReadPreferenceLong("AutoOpenProfiler", 0)
   ProfilerRunAtStart         = ReadPreferenceLong("ProfilerRunAtStart", 1)
-  ProfilerX                  = ReadPreferenceLong("ProfilerX", 50)
-  ProfilerY                  = ReadPreferenceLong("ProfilerY", 50)
-  ProfilerWidth              = ReadPreferenceLong("ProfilerWidth", 600)
-  ProfilerHeight             = ReadPreferenceLong("ProfilerHeight", 400)
-  ProfilerSplitter           = ReadPreferenceLong("ProfilerSplitter", 340)
-  ProfilerMaximize           = ReadPreferenceLong("ProfilerMaximize", 0)
   
-  DataBreakpointWindowX      = ReadPreferenceLong("DataBreakpointWindowX", 75)
-  DataBreakpointWindowY      = ReadPreferenceLong("DataBreakpointWindowY", 75)
-  DataBreakpointWindowWidth  = ReadPreferenceLong("DataBreakpointWindowWidth", 700)
-  DataBreakpointWindowHeight = ReadPreferenceLong("DataBreakpointWindowHeight", 300)
-  DataBreakpointWindowMaximize = ReadPreferenceLong("DataBreakpointWindowMaximize", 0)
-  
-  PurifierWindowX            = ReadPreferenceLong("PurifierWindowX", 50)
-  PurifierWindowY            = ReadPreferenceLong("PurifierWindowY", 50)
+  LoadDebuggerWindowPositions()
   
   ClosePreferences()
   
 EndProcedure
 
 Procedure SavePreferences()
+  Protected i, ColorKey$, NbSavedWords, MenuTitle$, MenuItem$, DefaultShortcut, j
+  Protected ToolsPanelFontStyle$, *ToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface, Index$
+  Protected ItemName$, DebugOutFontStyle$
   
   If CreatePreferences(PreferencesFile$)
     PreferenceComment(" PureBasic IDE Preference File")
@@ -1112,7 +1185,7 @@ Procedure SavePreferences()
     WritePreferenceLong  ("AutoReload",           AutoReload)
     WritePreferenceLong  ("MemorizeWindow",       MemorizeWindow)
     WritePreferenceString("CurrentLanguage",      CurrentLanguage$)
-    WritePreferenceString("LanguageFile",         LanguageFile$)
+    WritePreferenceString("LanguageFile",         PreferencePath(LanguageFile$))
     WritePreferenceString("CurrentTheme",         CurrentTheme$)
     WritePreferenceString("SourceDirectory",      SourcePath$)
     ;WritePreferenceLong  ("EnableColoring",       EnableColoring)
@@ -1142,7 +1215,6 @@ Procedure SavePreferences()
     WritePreferenceLong  ("NoSplashScreen",       NoSplashScreen)
     WritePreferenceLong  ("AlwaysHideLog",        AlwaysHideLog)
     WritePreferenceLong  ("ShowCompilerProgress", ShowCompilerProgress)
-    WritePreferenceLong  ("UseHelpToolF1",        UseHelpToolF1)
     WritePreferenceLong  ("MonitorFileChanges",   MonitorFileChanges)
     WritePreferenceLong  ("RemoveTrailingWhitespaceOnSave", RemoveTrailingWhitespaceOnSave)
     WritePreferenceLong  ("NormalizeSourceFileEndOnSave", NormalizeSourceFileEndOnSave)
@@ -1462,6 +1534,7 @@ Procedure SavePreferences()
       WritePreferenceLong(AvailablePanelTools()\ToolName$+"_Width", AvailablePanelTools()\ToolWindowWidth)
       WritePreferenceLong(AvailablePanelTools()\ToolName$+"_Height", AvailablePanelTools()\ToolWindowHeight)
       WritePreferenceLong(AvailablePanelTools()\ToolName$+"_Top", AvailablePanelTools()\IsToolStayOnTop)
+      WritePreferenceLong(AvailablePanelTools()\ToolName$+"_PanelWidth", AvailablePanelTools()\PanelWidth) ; 0 = not set
     Next AvailablePanelTools()
     
     ; save all available tools preferences
@@ -1503,7 +1576,7 @@ Procedure SavePreferences()
     WritePreferenceLong("Count", ListSize(Compilers()))
     ForEach Compilers()
       Index$ = "Compiler"+Str(ListIndex(Compilers())+1)
-      WritePreferenceString(Index$+"_Exe",     Compilers()\Executable$)
+      WritePreferenceString(Index$+"_Exe",     PreferencePath(Compilers()\Executable$))
       If Compilers()\Validated
         WritePreferenceString(Index$+"_Md5",   Compilers()\MD5$)
       Else
@@ -1526,6 +1599,7 @@ Procedure SavePreferences()
     WritePreferenceLong  ("VistaAdmin",         OptionVistaAdmin)
     WritePreferenceLong  ("VistaUser",          OptionVistaUser)
     WritePreferenceLong  ("DPIAware",           OptionDPIAware)
+    WritePreferenceLong  ("DPIAwareMode",       OptionDPIAwareMode)
     WritePreferenceLong  ("DllProtection",      OptionDllProtection)
     WritePreferenceLong  ("SharedUCRT",         OptionSharedUCRT)
     WritePreferenceLong  ("Thread",             OptionThread)
@@ -1569,6 +1643,9 @@ Procedure SavePreferences()
     SaveDialogPosition(@AddToolsWindowPosition, 1) ; save width/height as well
     WritePreferenceLong("EditX", EditToolsWindowPosition\x)
     WritePreferenceLong("EditY", EditToolsWindowPosition\y)
+    WritePreferenceLong("ColumnSize1", AddToolsColumnSize1)
+    WritePreferenceLong("ColumnSize2", AddToolsColumnSize2)
+    WritePreferenceLong("ColumnSize3", AddToolsColumnSize3)
     
     ;- - AutoComplete
     PreferenceComment("")
@@ -1629,19 +1706,7 @@ Procedure SavePreferences()
     Next OpenFiles()
     
     WritePreferenceString("OpenedProject", LastOpenProjectFile$)
-    
-    ;- - Help
-    CompilerIf #CompileLinux | #CompileMac
-      PreferenceComment("")
-      PreferenceGroup("Help")
-      WritePreferenceLong("X",           HelpWindowX)
-      WritePreferenceLong("Y",           HelpWindowY)
-      WritePreferenceLong("Width",       HelpWindowWidth)
-      WritePreferenceLong("Height",      HelpWindowHeight)
-      WritePreferenceLong("Splitter",    HelpWindowSplitter)
-      WritePreferenceLong("IsMaximized", HelpWindowMaximized)
-    CompilerEndIf
-    
+
     ;- - Debugger
     PreferenceComment("")
     PreferenceGroup("Debugger")
@@ -1762,7 +1827,9 @@ Procedure SavePreferences()
     WritePreferenceLong("PurifierWindowX",             PurifierWindowX)
     WritePreferenceLong("PurifierWindowY",             PurifierWindowY)
     
-    ClosePreferences()
+    If ClosePreferences() = 0 ; ie: disk full, the old file is kept
+      MessageRequester(#ProductName$, LanguagePattern("Misc","PreferenceError", "%filename%", PreferencesFile$), #FLAG_Error)
+    EndIf
   Else
     
     MessageRequester(#ProductName$, LanguagePattern("Misc","PreferenceError", "%filename%", PreferencesFile$), #FLAG_Error)
@@ -1772,6 +1839,8 @@ EndProcedure
 
 
 Procedure IsPreferenceChanged()
+  Protected i, TempFormSkin, TempFormSkinVersion, TempFormNotRecognized, TempPurgeMode, item
+  Protected PanelTool.ToolsPanelInterface, IsOpen, match
   
   If EditorFontName$ <> PreferenceFontName$: ProcedureReturn 1: EndIf
   If EditorFontSize  <> PreferenceFontSize : ProcedureReturn 1: EndIf
@@ -1801,6 +1870,9 @@ Procedure IsPreferenceChanged()
     If OptionVistaAdmin      <> GetGadgetState(#GADGET_Preferences_VistaAdmin): ProcedureReturn 1: EndIf
     If OptionVistaUser       <> GetGadgetState(#GADGET_Preferences_VistaUser): ProcedureReturn 1: EndIf
     If OptionDPIAware        <> GetGadgetState(#GADGET_Preferences_DPIAware): ProcedureReturn 1: EndIf
+    CompilerIf #CompileWindows
+      If OptionDPIAwareMode  <> GetGadgetState(#GADGET_Preferences_DPIAwareMode): ProcedureReturn 1: EndIf
+    CompilerEndIf
     If OptionDllProtection   <> GetGadgetState(#GADGET_Preferences_DllProtection): ProcedureReturn 1: EndIf
     If OptionSharedUCRT      <> GetGadgetState(#GADGET_Preferences_SharedUCRT): ProcedureReturn 1: EndIf
     If OptionThread          <> GetGadgetState(#GADGET_Preferences_Thread): ProcedureReturn 1: EndIf
@@ -1949,9 +2021,6 @@ Procedure IsPreferenceChanged()
   
   TempFormNotRecognized = FormVersionWarnings & #FDI_Warn_NotRecognized
   If GetGadgetState(#GADGET_Preferences_FormNotRecognized) <> TempFormNotRecognized : ProcedureReturn 1: EndIf
-  TempFormDowngrade = FormVersionWarnings & #FDI_Warn_DowngradeAlways
-  ; If GetGadgetState(#)
-  
   If (FormVersionWarnings & #FDI_Warn_UpgradeBreaking) = #FDI_Warn_UpgradeBreaking And GetGadgetState(#GADGET_Preferences_FormUpgrade) <> 1
     ProcedureReturn 1
   EndIf
@@ -2146,6 +2215,7 @@ Procedure IsPreferenceChanged()
 EndProcedure
 
 Procedure ApplyPreferences()
+  Protected i, j, PanelTool.ToolsPanelInterface, item, *Source
   
   If IsPreferenceChanged() = 0 Or IsApplyPreferences ; Ensures there is not a recursive call as we are processing event in the apply
     ProcedureReturn
@@ -2228,6 +2298,9 @@ Procedure ApplyPreferences()
     OptionVistaAdmin      = GetGadgetState(#GADGET_Preferences_VistaAdmin)
     OptionVistaUser       = GetGadgetState(#GADGET_Preferences_VistaUser)
     OptionDPIAware        = GetGadgetState(#GADGET_Preferences_DPIAware)
+    CompilerIf #CompileWindows
+      OptionDPIAwareMode  = GetGadgetState(#GADGET_Preferences_DPIAwareMode)
+    CompilerEndIf
     OptionDllProtection   = GetGadgetState(#GADGET_Preferences_DllProtection)
     OptionSharedUCRT      = GetGadgetState(#GADGET_Preferences_SharedUCRT)
     OptionThread          = GetGadgetState(#GADGET_Preferences_Thread)
@@ -2420,7 +2493,6 @@ Procedure ApplyPreferences()
   EndIf
   
   ; to know if we need to restart the compiler (for language change)
-  OldLanguage$     = CurrentLanguage$
   CurrentLanguage$ = GetGadgetText(#GADGET_Preferences_Languages)
   
   For i = 0 To #ITEM_LastOption
@@ -2632,7 +2704,12 @@ Procedure ApplyPreferences()
   ;
   LoadLanguage()
   LoadEditorFonts()
-  
+
+  ; calc which colors are actually used for display
+  ; must be before UpdateMainWindow(), as the tools are recreated there and some use the editor colors (ie: the help tool)
+  ;
+  CalculateHighlightingColors()
+
   ; updating of the main window must be before the hilighning
   ;
   UpdateMainWindow()
@@ -2693,10 +2770,7 @@ Procedure ApplyPreferences()
     Compilers() = PreferenceCompilers() ; structure copy
   Next PreferenceCompilers()
   SortCompilers()
-  
-  ; calc which colors are actually used for display
-  CalculateHighlightingColors()
-  
+
   ; update all syntax highlighthing
   ;
   *Source = *ActiveSource
@@ -2760,12 +2834,10 @@ Procedure ApplyPreferences()
   ; now update all open windows
   ;
   If IsWindow(#WINDOW_About)
-    AboutWindowDialog\LanguageUpdate()
     AboutWindowDialog\GuiUpdate()
   EndIf
   
   If IsWindow(#WINDOW_AddTools)
-    AddToolsWindowDialog\LanguageUpdate()
     AddToolsWindowDialog\GuiUpdate()
   EndIf
   
@@ -2790,7 +2862,6 @@ Procedure ApplyPreferences()
   EndIf
   
   If IsWindow(#WINDOW_GrepOutput)
-    GrepOutputDialog\LanguageUpdate()
     GrepOutputDialog\GuiUpdate()
   EndIf
   
@@ -2803,12 +2874,10 @@ Procedure ApplyPreferences()
   EndIf
   
   If IsWindow(#WINDOW_Goto)
-    GotoWindowDialog\LanguageUpdate()
     GotoWindowDialog\GuiUpdate()
   EndIf
   
   If IsWindow(#WINDOW_StructureViewer)
-    StructureViewerDialog\LanguageUpdate()
     StructureViewerDialog\GuiUpdate()
   EndIf
   
@@ -2847,13 +2916,7 @@ Procedure ApplyPreferences()
   If IsWindow(#WINDOW_Updates)
     UpdateWindowEvents(#PB_Event_CloseWindow) ; just close this, no updating
   EndIf
-  
-  CompilerIf #CompileLinux | #CompileMac
-    If IsWindow(#WINDOW_Help)
-      UpdateHelpWindow()
-    EndIf
-  CompilerEndIf
-  
+
   ; update all debugger windows
   ;
   Debugger_UpdateWindowPreferences()
@@ -2881,6 +2944,8 @@ EndProcedure
 
 
 Procedure OpenPreferencesWindow()
+  Protected Info$, item, i, Color, CurrentScheme, ItemName$, Item$, DBSize, FileInfo$
+  Protected *ToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface
   
   If IsWindow(#WINDOW_Preferences) <> 0
     SetWindowForeground(#WINDOW_Preferences)
@@ -3320,6 +3385,10 @@ Procedure OpenPreferencesWindow()
     SetGadgetState(#GADGET_Preferences_VistaAdmin, OptionVistaAdmin)
     SetGadgetState(#GADGET_Preferences_VistaUser, OptionVistaUser)
     SetGadgetState(#GADGET_Preferences_DPIAware, OptionDPIAware)
+    CompilerIf #CompileWindows
+      SetGadgetState(#GADGET_Preferences_DPIAwareMode, OptionDPIAwareMode)
+      DisableGadget(#GADGET_Preferences_DPIAwareMode, 1-OptionDPIAware)
+    CompilerEndIf
     SetGadgetState(#GADGET_Preferences_DllProtection, OptionDllProtection)
     SetGadgetState(#GADGET_Preferences_SharedUCRT, OptionSharedUCRT)
     SetGadgetState(#GADGET_Preferences_Thread, OptionThread)
@@ -3329,10 +3398,6 @@ Procedure OpenPreferencesWindow()
     SetGadgetState(#GADGET_Preferences_CPU, OptionCPU)
     SetGadgetState(#GADGET_Preferences_TemporaryExe, OptionTemporaryExe)
     SetGadgetState(#GADGET_Preferences_UseCreateExecutable, OptionUseCreateExe)
-  CompilerEndIf
-  
-  CompilerIf #CompileLinux And Not #SpiderBasic
-    DisableGadget(#GADGET_Preferences_DPIAware, 1)
   CompilerEndIf
   
   CompilerIf Not #CompileWindows
@@ -3626,8 +3691,7 @@ EndProcedure
 
 
 Procedure UpdatePreferenceWindow()
-  
-  PreferenceWindowDialog\LanguageUpdate()
+  Protected Info$, HistoryFileSize, FileInfo$, *ToolData.ToolsPanelEntry, i
   
   SelectElement(AvailableLanguages(), SelectedLanguage)
   Info$ = Language("Preferences", "LanguageInfo") + ":"  + #NewLine + #NewLine
@@ -3714,6 +3778,8 @@ EndProcedure
 
 
 Procedure ExportPreferences()
+  Protected FileName$, i, MenuTitle$, MenuItem$, DefaultShortcut, ColorKey$, StartCount, EndCount
+  
   FileName$ = ResolveRelativePath(CurrentDirectory$, GetGadgetText(#GADGET_Preferences_ExportFile))
   
   If FileSize(FileName$) >= 0
@@ -3826,6 +3892,9 @@ Procedure ExportPreferences()
 EndProcedure
 
 Procedure ImportPreferences()
+  Protected FileName$, i, IsShortcuts, IsToolbar, IsColors, IsFolding, MenuTitle$, MenuItem$
+  Protected DefaultShortcut, ShortcutName$, ColorKey$, Color, StartCount, String$, EndCount
+  
   FileName$ = ResolveRelativePath(CurrentDirectory$, GetGadgetText(#GADGET_Preferences_ImportFile))
   
   If OpenPreferences(FileName$)
@@ -3976,6 +4045,8 @@ Procedure ImportPreferences()
 EndProcedure
 
 Procedure CheckImportPreferencesFile() ; open the file, do not import anything
+  Protected FileName$
+  
   FileName$ = ResolveRelativePath(CurrentDirectory$, GetGadgetText(#GADGET_Preferences_ImportFile))
   
   If OpenPreferences(FileName$)
@@ -4043,6 +4114,7 @@ EndProcedure
 ; A quite often used piece of code so its separate
 ;
 Procedure UpdateToolsPanel_ToolsSettings(Gadget)
+  Protected state, found
   
   state = GetGadgetState(Gadget)
   If state <> -1
@@ -4072,6 +4144,11 @@ Procedure UpdateToolsPanel_ToolsSettings(Gadget)
       CurrentPreferenceTool\PreferenceCreate()
       CloseGadgetList()
       CloseGadgetList()
+      
+      ; PreferenceCreate() may update the required size (the default ones are only estimations), so apply it,
+      ; or the gadgets outside of the initial inner area are clipped on Windows the first time
+      SetGadgetAttribute(#GADGET_Preferences_ToolSettingsScrollArea, #PB_ScrollArea_InnerWidth, *CurrentPreferenceToolData\PreferencesWidth)
+      SetGadgetAttribute(#GADGET_Preferences_ToolSettingsScrollArea, #PB_ScrollArea_InnerHeight, *CurrentPreferenceToolData\PreferencesHeight)
       
       If *CurrentPreferenceToolData\ExternalPlugin
         SetGadgetText(#GADGET_Preferences_ToolSettingsTitle, Language("Preferences","Configuration") + " - " + *CurrentPreferenceToolData\ToolName$)
@@ -4130,6 +4207,7 @@ Procedure UpdateToolsPanel_ToolsSettings(Gadget)
 EndProcedure
 
 Procedure Preferences_AddNewCompiler(Executable$)
+  Protected Compiler$
   ;
   ; The user can open/drag:
   ; - the PureBasic folder
@@ -4201,6 +4279,10 @@ Procedure Preferences_AddNewCompiler(Executable$)
 EndProcedure
 
 Procedure PreferencesWindowEvents(EventID)
+  Protected EventGadgetID, Target, Name$, Action$, i, Path$, Text$, *Pointer.Character, *Start
+  Protected Word$, File$, *Cursor.Character, found, Value, Files$, Count, Pattern$, Filename$, index
+  Protected Quit, Enabled, state, Info$, Color, Current, Previous, NextElement, Shortcut
+  Protected RemovedVersion$, Disable, Keyword$, Before, After, regex, markers, NewColor
   Static DragItem
   
   ; Note: on linux there seems to be an event sometimes after the window closed.. to be investigated
@@ -4835,6 +4917,11 @@ Procedure PreferencesWindowEvents(EventID)
         UpdatePrefsToolbarList()
         UpdatePrefsToolbarItem()
         
+      CompilerIf #CompileWindows And Not #SpiderBasic
+        Case #GADGET_Preferences_DPIAware
+          DisableGadget(#GADGET_Preferences_DPIAwareMode, 1-GetGadgetState(#GADGET_Preferences_DPIAware))
+      CompilerEndIf
+        
       Case #GADGET_Preferences_VistaAdmin
         If GetGadgetState(#GADGET_Preferences_VistaAdmin)
           SetGadgetState(#GADGET_Preferences_VistaUser, 0) ; both cannot be at once
@@ -5325,6 +5412,9 @@ Procedure PreferencesWindowEvents(EventID)
               PreferenceIssues()\Name$       = GetGadgetText(#GADGET_Preferences_IssueName)
               PreferenceIssues()\Expression$ = GetGadgetText(#GADGET_Preferences_IssueExpr)
               PreferenceIssues()\Priority    = GetGadgetState(#GADGET_Preferences_IssuePriority)
+              If PreferenceIssues()\Priority < 0 ; nothing selected in the (disabled) priority combo, so use the normal priority
+                PreferenceIssues()\Priority = 2
+              EndIf
               PreferenceIssues()\Color       = PreferenceIssueColor
               PreferenceIssues()\InTool      = GetGadgetState(#GADGET_Preferences_IssueInTool)
               PreferenceIssues()\InBrowser   = GetGadgetState(#GADGET_Preferences_IssueInBrowser)
@@ -5704,4 +5794,11 @@ AccessibilityColorScheme:
   Data$ "EndWith":           Data.l -1, 0
   
   
+EndDataSection
+
+
+DataSection
+  DialogXml_Preferences:
+  IncludeBinary "dialogs/Preferences.xml"
+  DialogXml_Preferences_End:
 EndDataSection

@@ -15,6 +15,7 @@ Structure PrefsThemeList
   ImageGadget.i  ; gadgets (#PB_Any)
   OptionGadget.i
   TextGadget.i
+  Text$          ; theme description, for the TextGadget
 EndStructure
 
 
@@ -25,7 +26,7 @@ EndStructure
 
 Global NewList PrefsThemeList.PrefsThemeList()
 
-Global *ThemeFile, ThemeFileSize, ThemeInfo1$, ThemeInfo2$, ThemeInfo3$
+Global *ThemeFile, ThemeFileSize, ThemePack, ThemeInfo1$, ThemeInfo2$, ThemeInfo3$
 Global NewList ThemeZipEntries.ZipEntry()
 Global NewList ThemeEntries.ThemeEntry()
 
@@ -51,9 +52,58 @@ Procedure CenterImage(Image, NewImage, Width, Height, Depth = 32, BackColor = #P
   ProcedureReturn r1
 EndProcedure
 
+; Lists the files of the theme archive into ThemeZipEntries(). The pack stays open, the
+; files are extracted by name when needed (see ExtractThemeEntry())
+Procedure ScanThemePack(*Memory, Size)
+  Protected Length
+  
+  ClearList(ThemeZipEntries())
+  ThemePack = CatchPack(#PB_Any, *Memory, Size)
+  If ThemePack
+    If ExaminePack(ThemePack)
+      While NextPackEntry(ThemePack)
+        Length = PackEntrySize(ThemePack, #PB_Packer_UncompressedSize)
+        If PackEntryType(ThemePack) = #PB_Packer_File And Length > 0
+          AddElement(ThemeZipEntries())
+          ThemeZipEntries()\Name$        = PackEntryName(ThemePack)
+          ThemeZipEntries()\Uncompressed = Length
+        EndIf
+      Wend
+    EndIf
+  EndIf
+  ProcedureReturn ListSize(ThemeZipEntries())
+EndProcedure
+
+; Returns the uncompressed file (to be freed by the caller), or 0
+Procedure ExtractThemeEntry(*Entry.ZipEntry)
+  Protected *Buffer
+  
+  *Buffer = AllocateMemory(*Entry\Uncompressed)
+  If *Buffer And UncompressPackMemory(ThemePack, *Buffer, *Entry\Uncompressed, *Entry\Name$) <> *Entry\Uncompressed
+    FreeMemory(*Buffer)
+    *Buffer = 0
+  EndIf
+  ProcedureReturn *Buffer
+EndProcedure
+
+Procedure CloseThemePack()
+  ClearList(ThemeZipEntries())
+  If ThemePack
+    ClosePack(ThemePack)
+    ThemePack = 0
+  EndIf
+  If *ThemeFile
+    FreeMemory(*ThemeFile) ; is 0 when internal theme is used
+    *ThemeFile = 0
+  EndIf
+EndProcedure
+
 Procedure Theme_Open(Filename$) ; pass "" to open internal theme
+  Protected *LocalThemeFile, *Buffer, *BufferEnd, *Cursor.PTR, Group$, Mode, *Start, Line$, Index
+  Protected Key$, Value$
+  
   ClearList(ThemeEntries())
-  *ThemeFile      = 0
+  CloseThemePack()
   *LocalThemeFile = 0
   
   If Filename$ = ""
@@ -66,7 +116,7 @@ Procedure Theme_Open(Filename$) ; pass "" to open internal theme
         *LocalThemeFile = AllocateMemory(ThemeFileSize)
         If *LocalThemeFile
           If ReadData(#FILE_Theme, *LocalThemeFile, ThemeFileSize) <> ThemeFileSize
-            FreeMemory(*ThemeFile)
+            FreeMemory(*LocalThemeFile)
             *LocalThemeFile = 0
           EndIf
         EndIf
@@ -76,14 +126,14 @@ Procedure Theme_Open(Filename$) ; pass "" to open internal theme
   EndIf
   
   If *LocalThemeFile
-    If ScanZip(*LocalThemeFile, ThemeFileSize, ThemeZipEntries()) > 0
+    If ScanThemePack(*LocalThemeFile, ThemeFileSize) > 0
       
       ; Locate the Theme.prefs file
       ForEach ThemeZipEntries()
         If LCase(GetFilePart(ThemeZipEntries()\Name$)) = "theme.prefs" ; all case insensitive here
           
           ; Read the Theme.prefs file
-          *Buffer = ExtractZip(@ThemeZipEntries())
+          *Buffer = ExtractThemeEntry(@ThemeZipEntries())
           If *Buffer
             *BufferEnd  = *Buffer + ThemeZipEntries()\Uncompressed
             *Cursor.PTR = *Buffer
@@ -155,15 +205,12 @@ Procedure Theme_Open(Filename$) ; pass "" to open internal theme
       
     EndIf
     
+    If Filename$ <> ""
+      *ThemeFile = *LocalThemeFile ; dynamically allocated, read by the pack (freed by CloseThemePack())
+    EndIf
+    
     If ListSize(ThemeEntries()) = 0
-      If Filename$ <> ""
-        FreeMemory(*LocalThemeFile) ; dynamically allocated
-      EndIf
-      *LocalThemeFile = 0
-    Else
-      If Filename$ <> ""
-        *ThemeFile = *LocalThemeFile ; dynamically allocated (freed later)
-      EndIf
+      CloseThemePack()
     EndIf
   EndIf
   
@@ -172,14 +219,14 @@ EndProcedure
 
 Procedure Theme_Close()
   ClearList(ThemeEntries())
-  ClearList(ThemeZipEntries())
-  If *ThemeFile
-    FreeMemory(*ThemeFile) ; is 0 when internal theme is used
-  EndIf
+  CloseThemePack()
 EndProcedure
 
 ; Only frees the old image if the new one cannot be extracted/found
 Procedure Theme_LoadImage(Image, ImageName$)
+  Protected tmpImage
+  Protected Result, IsAnyImage, *Buffer
+  
   Result = 0
   ImageName$ = LCase(ImageName$)
   IsAnyImage = #False
@@ -187,7 +234,7 @@ Procedure Theme_LoadImage(Image, ImageName$)
   ForEach ThemeEntries()
     If ImageName$ = ThemeEntries()\IconName$
       
-      *Buffer = ExtractZip(ThemeEntries()\ZipEntry)
+      *Buffer = ExtractThemeEntry(ThemeEntries()\ZipEntry)
       If *Buffer
         Result = CatchImage(Image, *Buffer, ThemeEntries()\ZipEntry\Uncompressed)
         
@@ -206,9 +253,9 @@ Procedure Theme_LoadImage(Image, ImageName$)
             CopyImage(tmpImage, Image)
             FreeImage(tmpImage)
           EndIf
-        CompilerElse
+        CompilerElseIf #CompileWindows
           ResizeImage(Image, DesktopScaledX(ImageWidth(Image)), DesktopScaledY(ImageHeight(Image)))
-        CompilerEndIf
+        CompilerEndIf ; On Linux, GTK displays the toolbar/menu/tree icons in logical units, so no resize is needed
         FreeMemory(*Buffer)
       EndIf
       
@@ -220,6 +267,8 @@ Procedure Theme_LoadImage(Image, ImageName$)
 EndProcedure
 
 Procedure Theme_AddToPrefslist(Filename$)
+  Protected PreviewWidth, PreviewHeight, index, count, i, Text$
+  
   If Theme_Open(Filename$)
     AddElement(PrefsThemeList())
     PrefsThemeList()\Filename$ = GetFilePart(Filename$)
@@ -244,8 +293,16 @@ Procedure Theme_AddToPrefslist(Filename$)
       Box(0, 0, PreviewWidth  , PreviewHeight  , $000000)
       Box(DesktopScaledX(1), DesktopScaledY(1), PreviewWidth-2, PreviewHeight-2, $FFFFFF)
       
+      CompilerIf #CompileLinux
+        DrawingMode(#PB_2DDrawing_AlphaBlend) ; the theme icons aren't DPI resized on Linux (see Theme_LoadImage()), so do it here
+      CompilerEndIf
+
       For i = 0 To count-1
-        DrawAlphaImage(ImageID(#IMAGE_FirstThemePreview+i), DesktopScaledX(i*19+3), DesktopScaledY(3))
+        CompilerIf #CompileLinux
+          DrawImage(ImageID(#IMAGE_FirstThemePreview+i), DesktopScaledX(i*19+3), DesktopScaledY(3), DesktopScaledX(ImageWidth(#IMAGE_FirstThemePreview+i)), DesktopScaledY(ImageHeight(#IMAGE_FirstThemePreview+i)))
+        CompilerElse
+          DrawAlphaImage(ImageID(#IMAGE_FirstThemePreview+i), DesktopScaledX(i*19+3), DesktopScaledY(3))
+        CompilerEndIf
       Next i
       
       StopDrawing()
@@ -265,7 +322,7 @@ Procedure Theme_AddToPrefslist(Filename$)
     If ThemeInfo3$ <> ""
       Text$ + #NewLine + ThemeInfo3$
     EndIf
-    PrefsThemeList()\TextGadget = TextGadget(#PB_Any, 0, 0, 0, 0, Text$)
+    PrefsThemeList()\Text$ = Text$ ; the TextGadget is created after the OptionGadgets (see CreatePrefsThemeList())
     
     Theme_Close()
   EndIf
@@ -274,6 +331,7 @@ EndProcedure
 ;- Functions for external use
 ;
 Procedure CreatePrefsThemeList()
+  Protected OptionHeight.l, OptionWidth.l, OptionSize, Width, Top, TextHeight.l, TextWidth.l
   
   OpenGadgetList(#GADGET_Preferences_Themes)
   
@@ -293,6 +351,12 @@ Procedure CreatePrefsThemeList()
   ; Create all OptionGadgets here, to have them all in one group
   ForEach PrefsThemeList()
     PrefsThemeList()\OptionGadget = OptionGadget(#PB_Any, 0, 0, 0, 0, "")
+  Next PrefsThemeList()
+  
+  ; Create the TextGadgets after the OptionGadgets, so the option group ends here. Else the next OptionGadgets
+  ; created by the preferences (the issue options) join this group and unselect the current theme on Linux
+  ForEach PrefsThemeList()
+    PrefsThemeList()\TextGadget = TextGadget(#PB_Any, 0, 0, 0, 0, PrefsThemeList()\Text$)
   Next PrefsThemeList()
   
   CloseGadgetList()
@@ -371,6 +435,7 @@ Procedure ApplyPrefsTheme()
 EndProcedure
 
 Procedure LoadTheme()
+  Protected i
   
   If CurrentTheme$ <> "" ; means default theme
     
@@ -401,9 +466,13 @@ Procedure LoadTheme()
       Theme_LoadImage(#IMAGE_Help_Back,           "Help:Back")
       Theme_LoadImage(#IMAGE_Help_Forward,        "Help:Forward")
       Theme_LoadImage(#IMAGE_Help_Home,           "Help:Home")
-      Theme_LoadImage(#IMAGE_Help_Previous,       "Help:Previous")
-      Theme_LoadImage(#IMAGE_Help_Next,           "Help:Next")
-      Theme_LoadImage(#IMAGE_Help_OpenHelp,       "Help:OpenHelp")
+      Theme_LoadImage(#IMAGE_Help_LoadCode,       "Help:LoadCode")
+      Theme_LoadImage(#IMAGE_Help_RunCode,        "Help:RunCode")
+      Theme_LoadImage(#IMAGE_Help_Favorite,       "Help:Favorite")
+      Theme_LoadImage(#IMAGE_Help_Edit,           "Help:Edit")
+      Theme_LoadImage(#IMAGE_Help_Index,          "Help:Index")
+      Theme_LoadImage(#IMAGE_Help_Branch,         "Help:Branch")
+      Theme_LoadImage(#IMAGE_Help_Leaf,           "Help:Leaf")
       
       Theme_LoadImage(#IMAGE_Option_AddTarget,    "Compiler:AddTarget")
       Theme_LoadImage(#IMAGE_Option_EditTarget,   "Compiler:EditTarget")
@@ -530,10 +599,14 @@ Procedure LoadTheme()
   Theme_LoadImage(#IMAGE_Help_Back,           "Help:Back")
   Theme_LoadImage(#IMAGE_Help_Forward,        "Help:Forward")
   Theme_LoadImage(#IMAGE_Help_Home,           "Help:Home")
-  Theme_LoadImage(#IMAGE_Help_Previous,       "Help:Previous")
-  Theme_LoadImage(#IMAGE_Help_Next,           "Help:Next")
-  Theme_LoadImage(#IMAGE_Help_OpenHelp,       "Help:OpenHelp")
-  
+  Theme_LoadImage(#IMAGE_Help_LoadCode,       "Help:LoadCode")
+  Theme_LoadImage(#IMAGE_Help_RunCode,        "Help:RunCode")
+  Theme_LoadImage(#IMAGE_Help_Favorite,       "Help:Favorite")
+  Theme_LoadImage(#IMAGE_Help_Edit,           "Help:Edit")
+  Theme_LoadImage(#IMAGE_Help_Index,          "Help:Index")
+  Theme_LoadImage(#IMAGE_Help_Branch,         "Help:Branch")
+  Theme_LoadImage(#IMAGE_Help_Leaf,           "Help:Leaf")
+      
   Theme_LoadImage(#IMAGE_Option_AddTarget,    "Compiler:AddTarget")
   Theme_LoadImage(#IMAGE_Option_EditTarget,   "Compiler:EditTarget")
   Theme_LoadImage(#IMAGE_Option_CopyTarget,   "Compiler:CopyTarget")
@@ -700,7 +773,7 @@ EndProcedure
 DataSection
   
   DefaultTheme:
-  IncludeBinary "Build/DefaultTheme.zip"
+  IncludeBinary #BuildDirectory + "DefaultTheme.zip"
   EndDefaultTheme:
   
 EndDataSection

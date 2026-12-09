@@ -114,9 +114,9 @@
   <table WIDTH="96%" BORDER=0>
   <caption> <b>Weitere Gadgets:</b> </caption>
   <tr>
-    <td vAlign="center" nowrap><img src="../HelpPictures/vd_scintillagadget.png"> <a href="../Scintilla/index.html"><u>Scintilla</u></a></td>
-    <td vAlign="center" nowrap><img src="../HelpPictures/vd_screengadget.png"> <a href="../ScreenGadget/index.html"><u>ScreenGadget</u></a></td>
-    <td vAlign="center" nowrap><img src="../HelpPictures/vd_webviewgadget.png"> <a href="../WebView/index.html"><u>Webview</u></a></td>
+    <td vAlign="center" nowrap><img src="../HelpPictures/vd_scintillagadget.png"> <a href="../scintilla/index.html"><u>Scintilla</u></a></td>
+    <td vAlign="center" nowrap><img src="../HelpPictures/vd_screengadget.png"> <a href="../screengadget/index.html"><u>ScreenGadget</u></a></td>
+    <td vAlign="center" nowrap><img src="../HelpPictures/vd_webviewgadget.png"> <a href="../webview/index.html"><u>Webview</u></a></td>
   </tr>
   </table>
   </center> 
@@ -261,7 +261,9 @@
   Ein optionales Bild, welches für Einträge in Gadgets verwendet werden kann, die
   dies unterstützen (wie @@ListIconGadget). Das verwendete Bild sollte in der Standard
   16x16 Größe vorliegen. Verwenden Sie den @@ImageID Befehl, um die ID für diesen
-  Parameter zu erhalten.
+  Parameter zu erhalten. Das Gadget behält seine eigene Kopie des Bildes, sodass dieses
+  nach dem Aufruf freigegeben oder verändert werden kann. Um das Bild eines vorhandenen Elements zu ändern,
+  verwenden Sie @@SetGadgetItemImage.
 
 @OptionalParameter "Flags"
   Dieser Parameter hat eine Bedeutung nur bei den folgenden Gadget-Typen:
@@ -356,6 +358,9 @@
 @LineBreak
   - @@SetGadgetState kann verwendet werden, um den Toggle-Status des Gadgets festzulegen.
 @LineBreak
+  - @@SetGadgetText kann verwendet werden, um eine Beschriftung für Screenreader festzulegen (nur unter Windows).
+    Die Beschriftung wird nicht auf dem Gadget angezeigt.
+@LineBreak
   - @@GetGadgetAttribute mit den folgenden Werten:
 @FixedFont
   @#PB_Button_Image       : Ermittelt die ImageID des dargestellten Bildes, z.B. ImageID(#MyImage).
@@ -380,7 +385,7 @@
 @Image buttonimagegadget.png
 
 @SeeAlso
-  @@GetGadgetState, @@SetGadgetState, @@GetGadgetAttribute, @@SetGadgetAttribute, @@ButtonGadget, @@ImageID, @@EventGadget
+  @@GetGadgetState, @@SetGadgetState, @@SetGadgetText, @@GetGadgetAttribute, @@SetGadgetAttribute, @@ButtonGadget, @@ImageID, @@EventGadget
 
 @SupportedOS
 
@@ -535,9 +540,9 @@
 @FixedFont
   @#PB_Gadget_BackColor      : Hintergrundfarbe
   @#PB_Gadget_FrontColor     : Textfarbe für angezeigte Tage (nicht unterstützt auf Windows Vista+)
-  @#PB_Gadget_TitleBackColor : Hintergrundfarbe für den Monatstitel (nicht unterstützt auf Windows Vista+)
-  @#PB_Gadget_TitleFrontColor: Textfarbe für den Monatstitel (nicht unterstützt auf Windows Vista+)
-  @#PB_Gadget_GrayTextColor  : Textfarbe für Tage, welche nicht im aktuellen Monat liegen (nicht unterstützt auf Windows Vista+)
+  @#PB_Gadget_TitleBackColor : Hintergrundfarbe für den Monatstitel (nicht unterstützt auf Windows Vista+ und macOS)
+  @#PB_Gadget_TitleFrontColor: Textfarbe für den Monatstitel (nicht unterstützt auf Windows Vista+ und macOS)
+  @#PB_Gadget_GrayTextColor  : Textfarbe für Tage, welche nicht im aktuellen Monat liegen (nicht unterstützt auf Windows Vista+ und macOS)
 @EndFixedFont
 
 @Example
@@ -588,6 +593,9 @@
                         Unter Windows funktioniert die Transparenz der Gadgets nicht, daher wird der Text der folgenden Gadgets
                         auf einem undurchsichtigen Hintergrund angezeigt: @@CheckBoxGadget, @@FrameGadget, @@HyperlinkGadget,
                         @@OptionGadget, @@TextGadget und @@TrackBarGadget.
+  @#PB_Canvas_NoTabNavigation: Bei Verwendung von TAB oder SHIFT+TAB im Gadget, werden die Tastenanschläge als reguläre @#PB_EventType_KeyDown
+                       Ereignisse empfangen, anstatt zum nächsten oder vorherigen Gadget zu wechseln. Damit dies funktioniert, ist das Flag
+					   @#PB_Canvas_Keyboard erforderlich.
 @EndFixedFont
   Das @#PB_Canvas_Keyboard Flag wird benötigt, um jegliche Tastatur-Ereignisse im Gadget zu empfangen. Wenn Sie dieses Flag
   verwenden, sollten Sie die @#PB_EventType_Focus und @#PB_EventType_LostFocus Ereignisse überprüfen,
@@ -776,8 +784,8 @@
   @#PB_Cursor_Arrows         : Pfeile in alle Richtungen (nicht verfügbar auf Mac OSX)
   @#PB_Cursor_LeftRight      : links und rechts Pfeile
   @#PB_Cursor_UpDown         : hoch und runter Pfeile
-  @#PB_Cursor_LeftUpRightDown: diagonale Pfeile (nur auf Windows)
-  @#PB_Cursor_LeftDownRightUp: diagonale Pfeile (nur auf Windows)
+  @#PB_Cursor_LeftUpRightDown: diagonale Pfeile (nicht verfügbar auf macOS)
+  @#PB_Cursor_LeftDownRightUp: diagonale Pfeile (nicht verfügbar auf macOS)
   @#PB_Cursor_Invisible      : versteckt den Cursor
 @EndFixedFont
 @EndIndent
@@ -1154,8 +1162,8 @@
   @#PB_Cursor_Arrows         : Pfeile in alle Richtungen (nicht verfügbar auf Mac OSX)
   @#PB_Cursor_LeftRight      : links und rechts Pfeile
   @#PB_Cursor_UpDown         : hoch und runter Pfeile
-  @#PB_Cursor_LeftUpRightDown: diagonale Pfeile (nur auf Windows)
-  @#PB_Cursor_LeftDownRightUp: diagonale Pfeile (nur auf Windows)
+  @#PB_Cursor_LeftUpRightDown: diagonale Pfeile (nicht verfügbar auf macOS)
+  @#PB_Cursor_LeftDownRightUp: diagonale Pfeile (nicht verfügbar auf macOS)
   @#PB_Cursor_Invisible      : versteckt den Cursor
 @EndFixedFont
 @EndIndent
@@ -1688,7 +1696,62 @@
 @Image disablegadget.png
 
 @SeeAlso
-  @@HideGadget
+  @@HideGadget, @@DisableGadgetRedraw
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function DisableGadgetRedraw(#Gadget, Status)
+
+@Description
+  Deaktiviert oder aktiviert das Neuzeichnen eines Gadgets.
+@LineBreak
+@LineBreak
+  Wenn einem Gadget wie dem @@ListIconGadget, @@ComboBoxGadget, @@TreeGadget oder @@ListViewGadget eine große Anzahl von
+  Elementen hinzugefügt wird, löst jeder Einfügevorgang normalerweise eine Neuzeichnung aus, was die
+  Aktualisierung verlangsamen und zu Flackern führen kann. Wird die Neuzeichnung vor der Masseneinfügung
+  deaktiviert und anschließend wieder aktiviert, erfolgt nur eine einzige Neuzeichnung, sobald alle
+  Elemente eingefügt sind.
+@LineBreak
+@LineBreak
+  Jeder Aufruf, der die Neuzeichnung deaktiviert, muss mit einem Aufruf gepaart werden, der sie wieder
+  aktiviert. Das Aktivieren der Neuzeichnung aktualisiert automatisch den Inhalt des Gadgets. Die
+  aktuelle Auswahl und die Scroll-Position bleiben während des Vorgangs erhalten.
+
+@Parameter "#Gadget"
+  Das zu aktualisierende Gadget.
+
+@Parameter "Status"
+@FixedFont
+  @#False: Das Gadget wird erneut gezeichnet und sein Inhalt aktualisiert. 
+  @#True : Das Gadget wird erst wieder gezeichnet, wenn es erneut aktiviert wird.
+@EndFixedFont
+
+@NoReturnValue
+
+@Remarks
+  Unter Linux gilt die Optimierung für das @@ListIconGadget, @@ListViewGadget, @@ComboBoxGadget und @@TreeGadget. Bei
+  allen anderen Gadgets sowie unter OS X fasst das Grafik-Toolkit die Zeichenoperationen bereits
+  zusammen; daher hat der Befehl keine Auswirkung und dient lediglich der Kompatibilität des Quellcodes.
+
+@Example
+@Code
+  If OpenWindow(0, 0, 0, 320, 250, "DisableGadgetRedraw", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    ListIconGadget(0, 10, 10, 300, 230, "Items", 280)
+
+    DisableGadgetRedraw(0, #True)     ; Neuzeichnung während des Massen-Einfügens deaktiveren
+    For i = 1 To 5000
+      AddGadgetItem(0, -1, "Item " + i)
+    Next
+    DisableGadgetRedraw(0, #False)    ; Aktivieren und einmal neuzeichnen
+
+    Repeat : Until WaitWindowEvent() = #PB_Event_CloseWindow
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@AddGadgetItem, @@HideGadget
 
 @SupportedOS
 
@@ -1714,6 +1777,7 @@
                             komplett angezeigt werden.
   @#PB_Editor_TabNavigation: Bei Verwendung der TAB-Taste im Editor-Gadget wird zum nächsten Gadget
                             gewechselt, anstatt ein TAB-Zeichen einzufügen.
+  @#PB_Editor_Centered     : der Text wird im Gadget zentriert.
 @EndFixedFont
 
 @ReturnValue
@@ -2197,6 +2261,11 @@
 @LineBreak
 @LineBreak
   Verknüpfte Ereignisse (mittels @@BindEvent) werden beim Freigeben des Gadgets automatisch aufgelöst.
+@LineBreak
+@LineBreak
+  Ein Child-Element ("Kind") eines @@SplitterGadget kann weder freigegeben noch durch ein neues Gadget
+  mit derselben Nummer ersetzt werden: verwenden Sie stattdessen @@SetGadgetAttribute mit
+  @#PB_Splitter_FirstGadget oder @#PB_Splitter_SecondGadget, um es zunächst auszutauschen.
 
 @SeeAlso
   @@IsGadget, @@CloseWindow
@@ -4082,8 +4151,8 @@
   Das zu verwendende Gadget.
 
 @Parameter "Spalte"
-  Die zu entfernende Spalte (die erste Spalte hat den Index 0).
-  @#PB_All kann verwendet werden, um alle Spalten zu entfernen.
+  Die zu entfernende Spalte (die erste Spalte hat den Index 0). @#PB_All kann verwendet werden, um alle
+  Spalten auf einmal zu entfernen (unterstützt beim @@ListIconGadget wie auch dem @@ExplorerListGadget).
 
 @NoReturnValue
 
@@ -4759,6 +4828,12 @@
 
 @NoReturnValue
 
+@Remarks
+  Unter Windows wird bei einem Executable mit 'Pro-Monitor' @ReferenceLink "ide_compiler" "DPI-Aware"-Einstellung
+  die Schriftgröße an die DPI-Auflösung des Bildschirms angepasst, auf dem sich das Gadget befindet. Dies geschieht
+  erneut, falls sein Fenster auf einen Bildschirm mit einem anderen DPI-Wert verschoben wird. @@GetGadgetFont
+  liefert dabei weiterhin die ursprünglich festgelegte FontID zurück.
+
 @Example
 @Code
   If OpenWindow(0, 0, 0, 222, 130, "SetGadgetFont", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
@@ -4818,6 +4893,11 @@
   - @@ListIconGadget:
 @FixedFont
   @#PB_ListIcon_ColumnWidth : Ändert die Breite der angegebenen 'Spalte'. Der Parameter 'Eintrag' wird ignoriert.
+  @#PB_ListIcon_ColumnAlignment: Ändert die Textausrichtung der angegebenen 'Spalte'. Der Parameter 'Wert' kann
+                                einen der folgenden Werte annehmen:
+     - @#PB_ListIcon_Left  : Text wird linksbündig ausgerichtet (Standard).
+     - @#PB_ListIcon_Right : Text wird rechtsbündig ausgerichtet.
+     - @#PB_ListIcon_Center: Text wird zentriert.
 @EndFixedFont
 
 @SeeAlso
@@ -5024,7 +5104,8 @@
 @Parameter "ImageID"
   Das neue Bild, welches für den Gadget-Eintrag verwendet werden soll.
   Das verwendete Bild sollte in der Standard 16x16 Größe sein. Verwenden Sie den @@ImageID Befehl,
-  um die ID für diesen Parameter zu ermitteln.
+  um die ID für diesen Parameter zu ermitteln. Das Gadget behält seine eigene Kopie des Bildes,
+  sodass dieses nach dem Aufruf freigegeben oder verändert werden kann.
   
 @NoReturnValue
 
@@ -5261,6 +5342,9 @@
 @LineBreak
   - @@ButtonGadget: ändert den Text des ButtonGadgets.
 @LineBreak
+  - @@ButtonImageGadget: legt eine Beschriftung für Screenreader fest (nur unter Windows). Die Beschriftung
+    wird nicht auf dem Gadget angezeigt.
+@LineBreak
   - @@ComboBoxGadget: ändert den angezeigten Text. Ist das ComboBoxGadget nicht editierbar, muss sich der Text in der Aufklapp-Liste befinden.
 @LineBreak
   - @@DateGadget: ändert die Eingabemaske für das Datum im Gadget. Siehe @@FormatDate für das Format des 'Text$' Parameters.
@@ -5479,6 +5563,10 @@
 
 @Remarks
   Zu diesem Gadget kann mittels @@GadgetToolTip eine 'Mini-Hilfe' hinzugefügt werden.
+@LineBreak
+@LineBreak
+  #Gadget1 und #Gadget2 können nicht freigegeben oder durch ein neues Gadget mit derselben
+  Nummer ersetzt werden, solange sie sich im Splitter befinden.
 @LineBreak
 @LineBreak
   Die folgenden Befehle können verwendet werden, um auf das SplitterGadget zuzugreifen:
@@ -6061,7 +6149,8 @@
 
   - @@GetGadgetItemText: Die folgenden Konstanten können verwendet werden, um Informationen zu erhalten: (nur auf Windows)
 @FixedFont
-  @#PB_Web_HtmlCode     : Ermittelt den Html-Code vom Gadget.
+  @#PB_Web_HtmlCode     : Ermittelt den aktuellen Html-Code vom Gadget, einschließlich der durch Skripte oder den Benutzer
+                         (zum Beispiel in einem 'contenteditable'-Element) vorgenommenen Änderungen.
   @#PB_Web_PageTitle    : Ermittelt den aktuellen Titel der angezeigten Seite.
   @#PB_Web_StatusMessage: Ermittelt die aktuelle Statusleisten-Nachricht.
   @#PB_Web_SelectedText : Ermittelt den aktuell selektierten Text innerhalb des Gadgets.

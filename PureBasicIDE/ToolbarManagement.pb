@@ -5,9 +5,9 @@
 ; --------------------------------------------------------------------------------------------
 
 CompilerIf #SpiderBasic
-  #NB_ToolbarMenuItems = 99-22 ; menu items specified in the datasection
+  #NB_ToolbarMenuItems = 101-22 ; menu items specified in the datasection
 CompilerElse
-  #NB_ToolbarMenuItems = 99 ; menu items specified in the datasection
+  #NB_ToolbarMenuItems = 101 ; menu items specified in the datasection
 CompilerEndIf
 ;#NB_InternalIcons = 45
 
@@ -16,6 +16,7 @@ Global Dim ToolbarMenuName$(#NB_ToolbarMenuItems)
 Global Dim ToolbarMenuIcon(#NB_ToolbarMenuItems)
 
 Procedure InitToolbar()
+  Protected i
   
   ; read the possible menu items
   ;
@@ -44,6 +45,8 @@ Procedure InitToolbar()
 EndProcedure
 
 Procedure ToolbarMenuImage(MenuItem)
+  Protected Image, i
+  
   Image = 0
   
   For i = 1 To #NB_ToolbarMenuItems
@@ -58,6 +61,7 @@ EndProcedure
 
 
 Procedure CreateIDEToolBar()
+  Protected flags, NbSpaceButtons, i, MenuID, Flag, ToolTip$, a, Found
   
   CompilerIf #CompileMac
     flags = #PB_ToolBar_Large
@@ -167,6 +171,7 @@ Procedure CreateIDEToolBar()
 EndProcedure
 
 Procedure FreeIDEToolbar()
+  Protected i
   
   If IsToolBar(#TOOLBAR)
     FreeToolBar(#TOOLBAR)
@@ -243,6 +248,7 @@ Procedure.s ConvertToolbarIconName(OldName$)
 EndProcedure
 
 Procedure UpdatePrefsToolbarList()
+  Protected i, Text$
   
   For i = 1 To PreferenceToolbarCount
     
@@ -257,7 +263,7 @@ Procedure UpdatePrefsToolbarList()
         Text$ = Language("Preferences","ThemeIcon") + ": " + StringField(PreferenceToolbar(i)\Name$, 2, ":")
         
       Case "External"
-        Text$ = Language("Preferences","ExternalIcon") + ": " + StringField(PreferenceToolbar(i)\Name$, 2, ":")
+        Text$ = Language("Preferences","ExternalIcon") + ": " + Right(PreferenceToolbar(i)\Name$, Len(PreferenceToolbar(i)\Name$)-9)
         
       Default: Text$ = ""
     EndSelect
@@ -281,6 +287,7 @@ Procedure UpdatePrefsToolbarList()
 EndProcedure
 
 Procedure UpdatePrefsToolbarItem(FirstCall=#False)
+  Protected index, i
   Static SelectedItem
   
   ; StartFlickerFix(#WINDOW_Preferences) ; - Don't use it as it makes the whole window flicker on XP (quite interesting huh ?)
@@ -481,6 +488,7 @@ DataSection
   Data.l #MENU_NewlineLinux:        Data$ "Menu:NewlineLinux"
   Data.l #MENU_NewlineMacOS:        Data$ "Menu:NewlineMacOS"
   ;Data.l #MENU_SortSources:         Data$ "Menu:SortSources"
+  Data.l #MENU_ShowInFolder:        Data$ "Menu:ShowInFolder"
   Data.l #MENU_Preference:          Data$ "Menu:Preferences"
   Data.l #MENU_History:             Data$ "Menu:EditHistory"
   Data.l #MENU_Exit:                Data$ "Menu:Quit"
@@ -490,6 +498,7 @@ DataSection
   Data.l #MENU_Cut:                 Data$ "Menu:Cut"
   Data.l #MENU_Copy:                Data$ "Menu:Copy"
   Data.l #MENU_Paste:               Data$ "Menu:Paste"
+  Data.l #MENU_PasteAsComment:      Data$ "Menu:PasteComment"
   Data.l #MENU_CommentSelection:    Data$ "Menu:InsertComment"
   Data.l #MENU_UnCommentSelection:  Data$ "Menu:RemoveComment"
   Data.l #MENU_AutoIndent:          Data$ "Menu:AutoIndent"

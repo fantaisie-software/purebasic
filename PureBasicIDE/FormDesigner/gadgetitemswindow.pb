@@ -5,6 +5,8 @@
 ; --------------------------------------------------------------------------------------------
 Global items_gadget, items_grid
 Procedure FD_UpdateItems()
+  Protected pos
+  
   grid_DeleteAllRows(items_grid)
   PushListPosition(FormWindows()\FormGadgets())
   ChangeCurrentElement(FormWindows()\FormGadgets(),items_gadget)
@@ -82,6 +84,8 @@ EndProcedure
 
 Global column_gadget, column_grid
 Procedure FD_UpdateColumns()
+  Protected pos
+  
   grid_DeleteAllRows(column_grid)
   PushListPosition(FormWindows()\FormGadgets())
   ChangeCurrentElement(FormWindows()\FormGadgets(),column_gadget)
@@ -157,6 +161,9 @@ Procedure FormColumnsWindowEvents(EventID)
       FD_CloseColumns()
       redraw = 1
       
+    Case #PB_Event_Menu
+      FD_GridClipboardEvent(column_grid, EventMenu())
+      
   EndSelect
 EndProcedure
 
@@ -169,6 +176,9 @@ Procedure FormItemsWindowEvents(EventID)
     Case #PB_Event_CloseWindow
       FD_CloseItems()
       redraw = 1
+      
+    Case #PB_Event_Menu
+      FD_GridClipboardEvent(items_grid, EventMenu())
       
   EndSelect
 EndProcedure

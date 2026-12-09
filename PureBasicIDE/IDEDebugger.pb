@@ -42,6 +42,7 @@ EndProcedure
 ; For Project files which are not included in the debugged source, this returns nothing
 ;
 Procedure IsDebuggedFile(*Source.SourceFile)
+  Protected *Debugger, *Cursor, i, FileName$
   
   ; no source passed (not loaded yet maybe?)
   ;
@@ -93,6 +94,7 @@ EndProcedure
 ; For Projects, this returns the "Project Debugger" for all project files
 ;
 Procedure GetDebuggerForFile(*Source.SourceFile)
+  Protected *Debugger
   
   ; This function is called during IDE startup when no files are loaded, so handle this case
   If *Source = 0
@@ -114,6 +116,7 @@ EndProcedure
 
 
 Procedure GetDebuggerFileNumber(*Debugger.DebuggerData, *Source.SourceFile)
+  Protected *Cursor, i
   
   If *Source\FileName$ = "" ; can only be the main source
     If IsDebuggedFile(*Source) = *Debugger
@@ -144,6 +147,8 @@ EndProcedure
 
 
 Procedure UpdateErrorLogMenuState()
+  Protected State, Size
+  
   If *ActiveSource And AlwaysHideLog = 0
     DisableMenuItem(#MENU, #MENU_ShowLog, 0) ; the log is always viewable, as it displays compiler errors too
     
@@ -172,6 +177,7 @@ EndProcedure
 
 
 Procedure SetDebuggerMenuStates()
+  Protected IsEnabled, *Target.CompileTarget, NonPBFile, *Debugger.DebuggerData
   
   IsEnabled = 0
   *Target.CompileTarget = GetActiveCompileTarget()
@@ -391,6 +397,8 @@ Procedure SetDebuggerMenuStates()
 EndProcedure
 
 Procedure Debugger_AddLog_BySource(*Source.SourceFile, Message$, TimeStamp)
+  Protected i
+  
   If LogTimeStamp
     Message$ = "[" + FormatDate(Language("Debugger","TimeStamp"), TimeStamp) + "] " + Message$
   EndIf
@@ -432,6 +440,8 @@ Procedure Debugger_AddLog_BySource(*Source.SourceFile, Message$, TimeStamp)
 EndProcedure
 
 Procedure Debugger_AddLog(*Debugger.DebuggerData, Message$, TimeStamp)
+  Protected MaxLines, i
+  
   If LogTimeStamp And TimeStamp <> 0
     Message$ = "[" + FormatDate(Language("Debugger","TimeStamp"), TimeStamp) + "] " + Message$
   EndIf
@@ -439,6 +449,20 @@ Procedure Debugger_AddLog(*Debugger.DebuggerData, Message$, TimeStamp)
   ; add message to the gadget
   ;
   If ((*ActiveSource = *ProjectInfo Or *ActiveSource\ProjectFile) And *Debugger\ID = ProjectDebuggerID) Or (*Debugger = IsDebuggedFile(*ActiveSource))
+    
+    ; limit the gadget to the size of the stored log (which is what a refresh shows anyway),
+    ; as a constantly growing list makes each addition slower (ie: with the debug output in the log)
+    ;
+    If *Debugger\ID = ProjectDebuggerID
+      MaxLines = #MAX_ErrorLog*10
+    Else
+      MaxLines = #MAX_ErrorLog
+    EndIf
+    
+    While CountGadgetItems(#GADGET_ErrorLog) >= MaxLines
+      RemoveGadgetItem(#GADGET_ErrorLog, 0)
+    Wend
+    
     AddGadgetItem(#GADGET_ErrorLog, -1, Message$)
     SetGadgetState(#GADGET_ErrorLog, CountGadgetItems(#GADGET_ErrorLog)-1)
   EndIf
@@ -487,6 +511,7 @@ EndProcedure
 ; in the source file
 ;
 Procedure Debugger_SaveWatchlist(*Debugger.DebuggerData)
+  Protected *Target.CompileTarget, Gadget, i, size, ProcName$
   
   ; Find the target that triggered the compile
   ;
@@ -554,6 +579,8 @@ Procedure Debugger_SaveWatchlist(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure Debugger_Started(*Debugger.DebuggerData)
+  Protected File, Line, Command.CommandInfo, *Target.CompileTarget, Gadget, i, index, Entry$
+  Protected ProcIndex, Variable$, ProcName$, *pointer, Proc$, ModName$, UTF8Length, VariableUTF8$
   
   ; Output warnings for the various internal debugging features
   ;
@@ -680,6 +707,7 @@ Procedure Debugger_Started(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure Debugger_Ended(*Debugger.DebuggerData)
+  Protected ThisDebugger, OtherDebugger, *FileDebugger.DebuggerData, *Cursor, i, FileName$
   
   Debugger_SaveWatchlist(*Debugger)
   
@@ -762,6 +790,8 @@ EndProcedure
 
 ; returns true/false
 Procedure Debugger_SwitchToFile(*Debugger.DebuggerData, Line)
+  Protected FileName$, result, *Form.FormWindow
+  
   FileName$ = GetDebuggerFile(*Debugger, Line)
   
   CompilerIf #SpiderBasic
@@ -775,6 +805,8 @@ Procedure Debugger_SwitchToFile(*Debugger.DebuggerData, Line)
       ; SpiderBasic can only have one active debugger, so it's always the active source if the file wasn't saved
       result = 1
     CompilerElse
+      Protected *Source.SourceFile
+      
       *Source.SourceFile = FindTargetFromID(*Debugger\SourceID)
       If *Source And *Source\IsProject = 0 ; sanity check
         If *Source <> *ActiveSource        ; check to reduce flickering (especially for step)
@@ -792,10 +824,22 @@ Procedure Debugger_SwitchToFile(*Debugger.DebuggerData, Line)
     result = LoadSourceFile(FileName$)
   EndIf
   
+  ; A form file is opened in the design view, so switch it to the code view to see the debugged line
+  If result And *ActiveSource And *ActiveSource <> *ProjectInfo And *ActiveSource\IsForm
+    *Form.FormWindow = *ActiveSource\IsForm
+    If *Form\current_view = 0
+      FD_ProcessMenuEvent(#MENU_FormSwitch)
+    EndIf
+  EndIf
+  
   ProcedureReturn result
 EndProcedure
 
 Procedure DebuggerCallback(*Debugger.DebuggerData)
+  Protected Text$, Command.CommandInfo, *Target.CompileTarget, FileName$, LineNumber
+  Protected *Point.DataBreakPoint, Message$, String$, Name$, CodePage, *Buffer, *Pointer, Type$
+  Protected Count, WorkAreaWidth, WorkAreaHeight, NbDesktops, i, ToolTipMouseX, ToolTipMouseY
+  Protected MaxLenLine, MaxLineTop, TextHeight, MaxLineBottom, MaxLine, type, sublevel, Line$
   
   CompilerIf #PB_Compiler_Debugger
     InDebuggerCallback = #True
@@ -1151,19 +1195,47 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
             ;
             ; Windows 10, 11 has thin invisible borders on left, right and bottom. It is used to grip the mouse for resizing. Use SPI_GETWORKAREA instead of OpenWindow
             CompilerIf #PB_Compiler_OS = #PB_OS_Windows
+              Protected wr.RECT
+              
               SystemParametersInfo_(#SPI_GETWORKAREA, 0, @wr.RECT, 0)
               WorkAreaWidth  = wr\right - wr\left
               WorkAreaHeight = wr\bottom - wr\top
+              ToolTipMouseX  = DesktopMouseX()
+              ToolTipMouseY  = DesktopMouseY()
             CompilerElse
-              DummyWindow = OpenWindow(#PB_Any,0,0,0,0,"",#PB_Window_Invisible | #PB_Window_Maximize | #PB_Window_MaximizeGadget | #PB_Window_NoActivate)
-              WorkAreaWidth  = DesktopScaledX(WindowWidth(DummyWindow, #PB_Window_FrameCoordinate))
-              WorkAreaHeight = DesktopScaledY(WindowHeight(DummyWindow, #PB_Window_FrameCoordinate))
-              CloseWindow(DummyWindow)
+              ; Don't use an invisible maximized window to get the work area: GTK never maximizes a window which isn't shown,
+              ; so it stays 30x30 and the computed MaxLenLine was negative, turning every structure field into " ..."
+              ; Use the size of the desktop under the mouse instead (the mouse coordinates are relative to its origin below).
+              WorkAreaWidth  = 0
+              WorkAreaHeight = 0
+              NbDesktops = ExamineDesktops()
+              For i = 0 To NbDesktops-1
+                If DesktopMouseX() >= DesktopX(i) And DesktopMouseX() < DesktopX(i) + DesktopWidth(i) And DesktopMouseY() >= DesktopY(i) And DesktopMouseY() < DesktopY(i) + DesktopHeight(i)
+                  WorkAreaWidth  = DesktopX(i) + DesktopWidth(i)
+                  WorkAreaHeight = DesktopY(i) + DesktopHeight(i)
+                  Break
+                EndIf
+              Next i
+
+              If WorkAreaWidth = 0 And NbDesktops > 0 ; Mouse not found on any desktop, use the main one
+                WorkAreaWidth  = DesktopX(0) + DesktopWidth(0)
+                WorkAreaHeight = DesktopY(0) + DesktopHeight(0)
+              EndIf
+
+              ; The desktop and mouse coordinates are real pixels on Linux (the IDE is DPI aware), but Scintilla measures
+              ; its text in GTK (logical) units: convert them, or the tooltip can be twice too large with a desktop scale.
+              WorkAreaWidth  = DesktopToWindowX(WorkAreaWidth)
+              WorkAreaHeight = DesktopToWindowY(WorkAreaHeight)
+              ToolTipMouseX  = DesktopToWindowX(DesktopMouseX())
+              ToolTipMouseY  = DesktopToWindowY(DesktopMouseY())
             CompilerEndIf
-            
+
             ; ToolTip width enlarged according to the available space between the mouse position and the right desktop border, rather than 100 hard-coded chars
             ; To be aligned with the mouse position. For a full ToolTip, adjusted to the desktop width, use: MaxLenLine = WorkAreaWidth  / SendEditorMessage(#SCI_TEXTWIDTH, #STYLE_DEFAULT, ToAscii("A"))
-            MaxLenLine = (WorkAreaWidth - DesktopMouseX()) / SendEditorMessage(#SCI_TEXTWIDTH, #STYLE_DEFAULT, ToAscii("A")) +1   ; +1 for Chr(10), #LF$
+            MaxLenLine = (WorkAreaWidth - ToolTipMouseX) / SendEditorMessage(#SCI_TEXTWIDTH, #STYLE_DEFAULT, ToAscii("A")) +1   ; +1 for Chr(10), #LF$
+            If MaxLenLine < 20 ; Always display a meaningful part of each field, even if the work area couldn't be determined correctly
+              MaxLenLine = 20
+            EndIf
 
             ; Number of lines from top: Remove a line for "Structure: " + Name$ and a second line to ensure that the tooltip is displayed with its borders. 
             MaxLineTop = SendEditorMessage(#SCI_LINEFROMPOSITION, MouseDwellPosition, 0) - SendEditorMessage(#SCI_GETFIRSTVISIBLELINE, 0, 0) - 2
@@ -1171,8 +1243,8 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
 
             ; Number of lines to bottom : (from mouse position + height of 1 line) to bottom and remove a line for "Structure: " + Name$
             TextHeight = SendEditorMessage(#SCI_TEXTHEIGHT, 1, 0)
-            MaxLineBottom = Round((WorkAreaHeight -  DesktopMouseY() - TextHeight) / TextHeight, #PB_Round_Down) - 1
-            Debug "ToolTip: Max Line To Bottom = " + Str(MaxLineBottom) + " = Round((" + Str(WorkAreaHeight) + " - " + Str(DesktopMouseY()) + " - " + Str(TextHeight) + ") / " + Str(TextHeight) + ", #PB_Round_Down) - 1"
+            MaxLineBottom = Round((WorkAreaHeight -  ToolTipMouseY - TextHeight) / TextHeight, #PB_Round_Down) - 1
+            Debug "ToolTip: Max Line To Bottom = " + Str(MaxLineBottom) + " = Round((" + Str(WorkAreaHeight) + " - " + Str(ToolTipMouseY) + " - " + Str(TextHeight) + ") / " + Str(TextHeight) + ", #PB_Round_Down) - 1"
             
             MaxLine = Max(MaxLineTop, MaxLineBottom)
             If Count > MaxLine
@@ -1181,7 +1253,7 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
             
             For i = 1 To Count
               type        = PeekB(*Pointer): *Pointer + 1
-              dynamictype = PeekB(*Pointer): *Pointer + 1
+              *Pointer + 1 ; skip the dynamic type
               sublevel    = PeekL(*Pointer): *Pointer + 4
               Name$       = PeekS(*Pointer, -1, #PB_Ascii): *Pointer + Len(Name$) + 1
               Line$       = Chr(10) + Space(sublevel*2 + 1) + "\" + Name$
@@ -1281,8 +1353,8 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure Debugger_ShowLine(*Debugger.DebuggerData, Line)
+  Protected LineNumber
   
-  FileName$ = GetDebuggerFile(*Debugger, Line)
   LineNumber = DebuggerLineGetLine(Line) + 1
   
   If Debugger_SwitchToFile(*Debugger, Line)
@@ -1313,6 +1385,8 @@ EndProcedure
 ; when the menu is disabled!
 ;
 Procedure Debugger_Run(*Debugger.DebuggerData = 0)
+  Protected Command.CommandInfo
+  
   If *Debugger = 0 ; get the activesource debugger if none is supplied
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
   EndIf
@@ -1329,6 +1403,8 @@ Procedure Debugger_Run(*Debugger.DebuggerData = 0)
 EndProcedure
 
 Procedure Debugger_Stop(*Debugger.DebuggerData = 0)
+  Protected Command.CommandInfo
+  
   If *Debugger = 0 ; get the activesource debugger if none is supplied
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
   EndIf
@@ -1345,6 +1421,8 @@ Procedure Debugger_Stop(*Debugger.DebuggerData = 0)
 EndProcedure
 
 Procedure Debugger_Step(*Debugger.DebuggerData = 0)
+  Protected Command.CommandInfo
+  
   If *Debugger = 0 ; get the activesource debugger if none is supplied
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
   EndIf
@@ -1365,6 +1443,7 @@ Procedure Debugger_Step(*Debugger.DebuggerData = 0)
 EndProcedure
 
 Procedure Debugger_StepX(*Debugger.DebuggerData = 0)
+  Protected StepString$, Command.CommandInfo
   Static LastStepValue
   
   If LastStepValue <= 1
@@ -1401,6 +1480,8 @@ Procedure Debugger_StepX(*Debugger.DebuggerData = 0)
 EndProcedure
 
 Procedure Debugger_StepOver(*Debugger.DebuggerData = 0)
+  Protected Command.CommandInfo
+  
   If *Debugger = 0 ; get the activesource debugger if none is supplied
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
   EndIf
@@ -1421,6 +1502,8 @@ Procedure Debugger_StepOver(*Debugger.DebuggerData = 0)
 EndProcedure
 
 Procedure Debugger_StepOut(*Debugger.DebuggerData = 0)
+  Protected Command.CommandInfo
+  
   If *Debugger = 0 ; get the activesource debugger if none is supplied
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
   EndIf
@@ -1482,6 +1565,7 @@ EndProcedure
 ; the changes when there is a running debugger
 ;
 Procedure Debugger_BreakPoint(Line)
+  Protected Action, *Debugger.DebuggerData, Command.CommandInfo
   
   If *ActiveSource <> *ProjectInfo
     If GetBreakPoint(*ActiveSource, Line) = Line ; there is a breakpoint on this line
@@ -1506,6 +1590,7 @@ EndProcedure
 
 
 Procedure Debugger_ClearBreakPoints()
+  Protected *Debugger.DebuggerData, Command.CommandInfo
   
   If *ActiveSource <> *ProjectInfo
     ClearAllBreakPoints(*ActiveSource)
@@ -1523,6 +1608,8 @@ Procedure Debugger_ClearBreakPoints()
 EndProcedure
 
 Procedure Debugger_EvaluateAtCursor(position)
+  Protected *Debugger.DebuggerData, Expr$, selStart, selEnd, range.TextRange, Line, linestart
+  Protected column, Line$, Command.CommandInfo
   
   If *ActiveSource <> *ProjectInfo
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
@@ -1563,19 +1650,8 @@ Procedure Debugger_EvaluateAtCursor(position)
         linestart = SendEditorMessage(#SCI_POSITIONFROMLINE, line, 0)
         column    = CountCharacters(*ActiveSource\EditorGadget, linestart, position)
         Line$     = GetLine(line)
-        
-        If Line$ <> ""
-          GetWordBoundary(@Line$, Len(Line$), column, @selStart, @selEnd, 1) ; include * or #
-          If Mid(Line$, selEnd+2, 2) = "()"
-            selEnd + 2
-          EndIf
-          If Mid(Line$, selStart, 1) = "$" Or Mid(Line$, selStart, 1) = "%"
-            selStart-1
-          EndIf
-          
-          Expr$ = Mid(Line$, selStart+1, selEnd - selStart + 1)
-          IsVariableExpression = 1
-        EndIf
+        Expr$     = GetDebuggerTooltipExpression(Line$, column)
+        IsVariableExpression = 1
       EndIf
       
       ; Evaluate if there is a debugger...
@@ -1655,6 +1731,7 @@ EndProcedure
 ; (they remove all shortcuts before the list update, and add them again after)
 ;
 Procedure Debugger_RemoveExtraShortcuts()
+  Protected i
   
   ForEach RunningDebuggers()
     For i = 0 To #DEBUGGER_WINDOW_LAST-1
@@ -1714,6 +1791,7 @@ Procedure Debugger_RemoveExtraShortcuts()
 EndProcedure
 
 Procedure Debugger_AddExtraShortcuts()
+  Protected i
   
   ForEach RunningDebuggers()
     For i = 0 To #DEBUGGER_WINDOW_LAST-1
@@ -1727,6 +1805,8 @@ EndProcedure
 
 
 Procedure Debugger_ProcessShortcuts(EventWindowID, EventID)
+  Protected result, i
+  
   result = 0
   
   If EventID = #PB_Event_Menu
@@ -1762,7 +1842,11 @@ Procedure Debugger_ProcessShortcuts(EventWindowID, EventID)
               Debugger_StepOver(@RunningDebuggers())
               
             Case #MENU_Debugger_Kill
-              Debugger_Kill(@RunningDebuggers())
+              CompilerIf #SpiderBasic
+                SetWebViewUrl("") ; Like #MENU_Kill: stops the JS program. The debugger has to stay, as the WebView callback uses it
+              CompilerElse
+                Debugger_Kill(@RunningDebuggers())
+              CompilerEndIf
               
             Case #MENU_Debugger_DebugOutput
               OpenDebugWindow(@RunningDebuggers(), #True)

@@ -1879,7 +1879,7 @@ Exemple: CreateMeshLodLevels(@#Mesh, 3, 100, 0.75) @LineBreak
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function SaveMesh(#Mesh, Fichier$)
+@Function Resultat = SaveMesh(#Mesh, Fichier$)
 
 @Description
   Enregistre le mesh. 
@@ -1895,11 +1895,15 @@ Exemple: CreateMeshLodLevels(@#Mesh, 3, 100, 0.75) @LineBreak
   interprété par rapport au dossier 
   @Link "FileSystem/GetCurrentDirectory" "courant".
 
-@NoReturnValue
-
+@ReturnValue
+  Renvoie une valeur non nulle si le mesh a été enregistré, zéro sinon.
+  
 @Remarks
-  Le mesh sauvegardé peut être rechargé 
-  avec la commande @@LoadMesh.
+  Le mesh sauvegardé peut être rechargé avec la commande @@LoadMesh.
+@LineBreak
+@LineBreak
+  Si le fichier existe déjà, il n'est remplacé qu'une fois que le nouveau contenu a été entièrement 
+  écrit sur le disque. En cas d'erreur (par exemple : Disque plein), le fichier existant reste intact.
 
 
 @SeeAlso

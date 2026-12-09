@@ -17,6 +17,7 @@ EndProcedure
 
 
 Procedure GotoWindowEvents(EventID)
+  Protected GadgetID, Quit, ChangeLine
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...
@@ -56,3 +57,9 @@ Procedure GotoWindowEvents(EventID)
   
 EndProcedure
 
+
+DataSection
+  DialogXml_Goto:
+  IncludeBinary "dialogs/Goto.xml"
+  DialogXml_Goto_End:
+EndDataSection

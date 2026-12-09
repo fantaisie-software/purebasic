@@ -6,6 +6,7 @@
 
 
 Procedure OpenFindWindow(Replace = #False)
+  Protected i, LineEnd, LineStart, RowEnd, RowStart, Line$
   Protected FindFromSelection
   
   If IsWindow(#WINDOW_Find) = 0
@@ -83,8 +84,6 @@ EndProcedure
 
 Procedure UpdateFindWindow()
   
-  FindWindowDialog\LanguageUpdate()
-  
   While FindHistorySize < CountGadgetItems(#GADGET_Find_FindWord)
     RemoveGadgetItem(#GADGET_Find_FindWord, CountGadgetItems(#GADGET_Find_FindWord)-1)
   Wend
@@ -100,6 +99,7 @@ EndProcedure
 
 
 Procedure FindWindowEvents(EventID)
+  Protected GadgetID, Quit, Reverse, *Debugger.DebuggerData, i
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...
@@ -137,7 +137,7 @@ Procedure FindWindowEvents(EventID)
             FindAutoWrap      = GetGadgetState(#GADGET_Find_AutoWrap)
             FindDoReplace     = GetGadgetState(#GADGET_Find_DoReplace)
             FindSearchString$ = GetGadgetText(#Gadget_Find_FindWord)
-            FindReplaceString$= SearchString$
+            FindReplaceString$= GetGadgetText(#GADGET_Find_ReplaceWord)
             UpdateFindComboBox(#Gadget_Find_FindWord)
             UpdateFindComboBox(#GADGET_Find_ReplaceWord)
             
@@ -238,3 +238,10 @@ Procedure FindWindowEvents(EventID)
   EndIf
   
 EndProcedure
+
+
+DataSection
+  DialogXml_Find:
+  IncludeBinary "dialogs/Find.xml"
+  DialogXml_Find_End:
+EndDataSection

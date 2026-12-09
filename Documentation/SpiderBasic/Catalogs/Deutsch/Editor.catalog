@@ -27,7 +27,7 @@ SaveAs            = Speichern &als...
 SaveAll           = Alles s&peichern
 Reload            = Datei ne&u laden
 Close             = S&chließen
-CloseAll          = A&lles schließen
+CloseAll          = Alles sc&hließen
 DiffCurrent       = &Änderungen anzeigen
 FileFormat        = &Datei-Format
 EncodingPlain     = Codierung: &Reiner Text
@@ -284,6 +284,7 @@ VersionLow        = Die Versionsnummer der Projekt-Datei ist niedriger als die a
 VersionHigh       = Die Versionsnummer der Projekt-Datei ist höher als die aktuelle. %newline%Beim Laden können einige Daten des Projekt verloren gehen.
 VersionTooHigh    = Projekt-Dateien mit dieser Version können nicht geladen werden.
 LoadAnyway        = Möchten Sie sie trotzdem laden?
+CloseAnyway       = Möchten Sie es trotzdem schließen?
 ProjectFile       = Projekt-Datei
 ProjectVersion    = Projekt-Version
 CurrentVersion    = Aktuelle Version
@@ -1039,7 +1040,7 @@ Back        = Zurück
 
 [FileViewer]
 Title        = Dateibetrachter
-Pattern      = Bild-Dateien (*.bmp, *.png, *.jpg, *.jpeg, *.tga, *.ico)|*.bmp;*.png;*.jpg;*.jpeg;*.tga;*.ico|HTML-Dokumente (*.html, *.htm)|*.html;*.htm|Text-Dokumente (*.txt)|*.txt|Alle Dateien (*.*)|*.*
+Pattern      = Bild-Dateien (*.bmp, *.png, *.jpg, *.jpeg, *.gif, *.tga, *.tif, *.tiff, *.ico)|*.bmp;*.png;*.jpg;*.jpeg;*.gif;*.tga;*.tif;*.tiff;*.ico|HTML-Dokumente (*.html, *.htm)|*.html;*.htm|Text-Dokumente (*.txt)|*.txt|Alle Dateien (*.*)|*.*
 Open         = Datei öffnen
 Close        = Datei schließen
 Next         = Nächste Datei zeigen

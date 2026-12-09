@@ -5,6 +5,9 @@
 ; --------------------------------------------------------------------------------------------
 UseJPEGImageDecoder()
 UsePNGImageDecoder()
+UseGIFImageDecoder()
+UseTGAImageDecoder()
+UseTIFFImageDecoder()
 
 Global P_WinHeight, P_Status, P_Menu, P_Toolbar, P_Font.s, P_FontSize, P_FontSizeL
 Global P_FontGadget.s, P_FontGadgetSize, P_FontMenu.s, P_FontMenuSize, P_FontColumn.s, P_FontColumnSize, P_FontGrid.s
@@ -358,9 +361,11 @@ Declare FD_UpdateCode()
 Declare FD_CutEvent()
 Declare FD_CopyEvent()
 Declare FD_PasteEvent()
+Declare FD_GridClipboardEvent(*grid, MenuID)
 Declare FD_DuplicateGadget()
 Declare FD_Open(file.s,update = 0)
 Declare FD_PrepareTestCode(compile = 1)
+Declare FD_ProcessMenuEvent(menu_event)
 
 ; Version Warnings Preference Items
 EnumerationBinary 
@@ -820,7 +825,7 @@ AddElement(Gadgets()\Flags()) : Gadgets()\Flags()\name = "#PB_Explorer_NoSort"
 Gadgets()\Flags()\value = #PB_Explorer_NoSort : Gadgets()\Flags()\ivalue = #FDI_Explorer_NoSort
 AddElement(Gadgets()\Flags()) : Gadgets()\Flags()\name = "#PB_Explorer_AutoSort"
 Gadgets()\Flags()\value = #PB_Explorer_AutoSort : Gadgets()\Flags()\ivalue = #FDI_Explorer_AutoSort
-AddElement(Gadgets()\Flags()) : Gadgets()\Flags()\name = "#PB_Explorer_AutoSort"
+AddElement(Gadgets()\Flags()) : Gadgets()\Flags()\name = "#PB_Explorer_HiddenFiles"
 Gadgets()\Flags()\value = #PB_Explorer_HiddenFiles : Gadgets()\Flags()\ivalue = #FDI_Explorer_HiddenFiles
 AddElement(Gadgets()\Events()) : Gadgets()\Events()\name = "#PB_EventType_Change"
 AddElement(Gadgets()\Events()) : Gadgets()\Events()\name = "#PB_EventType_LeftClick"
@@ -902,7 +907,7 @@ Gadgets()\name = "Image"
 Gadgets()\icon = #IMAGE_FormIcons_Image
 AddElement(Gadgets()\Flags()) : Gadgets()\Flags()\name = "#PB_Image_Border"
 Gadgets()\Flags()\value = #PB_Image_Border : Gadgets()\Flags()\ivalue = #FDI_Image_Border
-AddElement(Gadgets()\Flags()) : Gadgets()\Flags()\name = "#PB_Image_Border"
+AddElement(Gadgets()\Flags()) : Gadgets()\Flags()\name = "#PB_Image_Raised"
 Gadgets()\Flags()\value = #PB_Image_Raised : Gadgets()\Flags()\ivalue = #FDI_Image_Raised
 AddElement(Gadgets()\Events()) : Gadgets()\Events()\name = "#PB_EventType_LeftClick"
 AddElement(Gadgets()\Events()) : Gadgets()\Events()\name = "#PB_EventType_RightClick"
@@ -1388,6 +1393,12 @@ Procedure InitVars()
       ScrollAreaW = 20
       Panel_Height = 29
   EndSelect
+  
+  ; the form is drawn in screen pixels (its coordinates are scaled when it's loaded), so are its bars
+  P_WinHeight = DesktopScaledY(P_WinHeight)
+  P_Status = DesktopScaledY(P_Status)
+  P_Menu = DesktopScaledY(P_Menu)
+  P_Toolbar = DesktopScaledY(P_Toolbar)
 
   CompilerIf #PB_Compiler_OS = #PB_OS_MacOS
     P_FontSize + 3

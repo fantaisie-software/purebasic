@@ -22,6 +22,8 @@ Global AutoComplete_StructureStart
 Global AutoComplete_IsModule
 Global AutoComplete_ModuleStart
 Global AutoComplete_StartColumn
+Global AutoComplete_AutoPopup ; the window was opened by the auto-popup (not by the AutoComplete shortcut)
+Global AutoComplete_InStructure ; inside a Structure or Interface block: no functions and only the keywords allowed there
 
 Global AutoCompleteTree.RadixTree       ; indexes AutoCompleteList() for fast prefix access and ordering
 Global NewList *AutoCompleteItems()     ; for temp storage while enumerating only
@@ -44,6 +46,7 @@ Global NewMap AutoComplete_ContextConstants.AutoCompleteConstants(4096)
 Global NewMap PredefinedPBConstants.l(4096)
 
 Procedure CreateAutoCompleteWindow()
+  Protected Flags
   ;
   ; Create the autocomplete window (hidden), so it is later only hidden/shown
   ;
@@ -61,6 +64,7 @@ Procedure CreateAutoCompleteWindow()
     ListViewGadget(#GADGET_AutoComplete_List, 0, 0, 0, 0)
     
     CompilerIf #CompileLinuxGtk
+      Protected *Widget.GtkWidget
       ; remove window taskbar icon
       ; Note: this marks the window as a "menu", so the WM does not add the taskbar icon,
       ;       but for normal windows this should probably not be used, as i don't know what
@@ -102,6 +106,7 @@ EndProcedure
 ; Called after LoadConstantList() so the constant list is valid
 ;
 Procedure AutoComplete_InitContextConstants()
+  Protected Entry$, Fields, Function$, Index$, *Entry.AutoCompleteConstants, f, Constant$, Prefix, i
   
   ClearMap(AutoComplete_ContextConstants())
   Restore BasicFunctionConstants ; ConstantsData.pbi
@@ -168,7 +173,21 @@ EndProcedure
 
 
 Procedure AutoComplete_AddItem(*Item.SourceItem)
+  Protected Entry$
+  
   Entry$ = *Item\Name$
+  
+  If AutoComplete_InStructure
+    Select *Item\Type
+      Case #ITEM_Procedure, #ITEM_Declare, #ITEM_Import
+        ProcedureReturn
+        
+      Case #ITEM_Macro
+        If FindString(*Item\Prototype$, "(") ; function macro
+          ProcedureReturn
+        EndIf
+    EndSelect
+  EndIf
   
   If AutoCompleteAddBrackets
     Select *Item\Type
@@ -214,17 +233,22 @@ EndProcedure
 ; Also we now have special handling for PB_ constants in context sensitive mode
 ;
 Procedure AutoComplete_AddConstantsFromSorted(*Parser.ParserData, Prefix$, *Ignore.SourceItem, *Context.AutoCompleteConstants)
+  Protected *Item.SourceItem
   
   ; Note:
   ; The source parser detects all constants in the code, even If they are just Read And Not defined).
   ; So we also have builtin PB constants in these lists. In context sensitive mode we do not want them so
   ; they are explicitly ignored in this case.
+  ; With a module prefix (Module::#) they are ignored too, as they are not part of the module.
   
   If *Parser\SortedValid
     ForEach AutoCompleteModules()
       RadixEnumeratePrefix(*Parser\Modules(UCase(AutoCompleteModules()))\Sorted\Constants, Prefix$, *AutoCompleteItems())
       ForEach *AutoCompleteItems()
         *Item.SourceItem = *AutoCompleteItems()
+        If AutoComplete_IsModule And RadixLookupValue(ConstantTree, *Item\Name$)
+          Continue
+        EndIf
         If *Item <> *Ignore And (*Context = 0 Or FindMapElement(PredefinedPBConstants(), *Item\Name$) = 0)
           AutoComplete_AddEntry(*Item\Name$)
         EndIf
@@ -235,6 +259,7 @@ Procedure AutoComplete_AddConstantsFromSorted(*Parser.ParserData, Prefix$, *Igno
 EndProcedure
 
 Procedure AutoComplete_AddFromSorted(*Parser.ParserData, Prefix$, *Ignore.SourceItem, SingleModuleOnly)
+  Protected Type
   
   If *Parser\SortedValid
     For Type = 0 To #ITEM_LastSorted
@@ -278,6 +303,9 @@ Procedure AutoComplete_AddFromSorted(*Parser.ParserData, Prefix$, *Ignore.Source
 EndProcedure
 
 Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$, FunctionParameter)
+  Protected Length, FirstChar$, *CurrentItem, SingleModuleOnly, *ModuleStart.SourceItem
+  Protected ModuleStartLine, *Context.AutoCompleteConstants, PrefixLength, FirstMatch, LastMatch, i
+  Protected *Item.SourceItem, Line, SkipTo
   ; Declares are treated like procedures in AutoComplete and they have no
   ; separate prefs item, so just sync the settings for simplicity
   ;
@@ -375,7 +403,7 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
       If AutoCompleteProject And *ActiveSource\ProjectFile
         ForEach ProjectFiles()
           If ProjectFiles()\Source = 0
-            AutoComplete_AddConstantsFromSorted(@ProjectFiles()\Parser, WordStart$, *CurrentItem, *Contex)
+            AutoComplete_AddConstantsFromSorted(@ProjectFiles()\Parser, WordStart$, *CurrentItem, *Context)
           ElseIf ProjectFiles()\Source And ProjectFiles()\Source <> *ActiveSource
             AutoComplete_AddConstantsFromSorted(@ProjectFiles()\Source\Parser, WordStart$, *CurrentItem, *Context)
           EndIf
@@ -402,6 +430,10 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
     If AutocompletePBOptions(#PBITEM_Keyword) And SingleModuleOnly = #False
       If RadixFindRange(BasicKeywordsTree, WordStart$, @FirstMatch, @LastMatch)
         For i = FirstMatch To LastMatch ; tree does not store "index+1"
+          If AutoComplete_InStructure And IsStructureBlockKeyword(BasicKeywordsReal(i), 0, 0) = #False
+            Continue
+          EndIf
+          
           If AutoCompleteAddSpaces
             AutoComplete_AddEntry(BasicKeywordsReal(i) + BasicKeywordsSpaces(i))
           Else
@@ -419,7 +451,7 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
       EndIf
     EndIf
     
-    If AutocompletePBOptions(#PBITEM_Function) And SingleModuleOnly = #False
+    If AutocompletePBOptions(#PBITEM_Function) And SingleModuleOnly = #False And AutoComplete_InStructure = #False
       If RadixFindRange(BasicFunctionsTree, WordStart$, @FirstMatch, @LastMatch)
         For i = FirstMatch-1 To LastMatch-1 ; tree stores index+1
           If AutoCompleteAddBrackets
@@ -435,7 +467,7 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
       EndIf
     EndIf
     
-    If AutocompletePBOptions(#PBITEM_APIFunction) And SingleModuleOnly = #False
+    If AutocompletePBOptions(#PBITEM_APIFunction) And SingleModuleOnly = #False And AutoComplete_InStructure = #False
       If RadixFindRange(APIFunctionsTree, WordStart$, @FirstMatch, @LastMatch)
         For i = FirstMatch-1 To LastMatch-1 ; tree stores index+1
           If AutoCompleteAddBrackets
@@ -478,7 +510,6 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
     ; (do this only if needed)
     ;
     If SingleModuleOnly = #False And (AutocompleteOptions(#ITEM_Variable) | AutocompleteOptions(#ITEM_Array) | AutocompleteOptions(#ITEM_LinkedList) | AutocompleteOptions(#ITEM_Map))
-      *ProcedureStart = 0
       
       If *CurrentItem
         ; we have a current item
@@ -584,6 +615,8 @@ EndProcedure
 ; AutoCompleteStack() contains any sub-structures that we are in
 ;
 Procedure AutoComplete_FillStructured(WordStart$, StructName$, *BaseItem.SourceItem, BaseItemLine)
+  Protected OutType, Type$, IsOffsetOf, Subitem$, SubItemFound, Bracket$, Entry$, EntryType$
+  Protected *ProtoItem.SourceItem
   
   If *BaseItem And StructName$ = ""  ; normal structure mode
                                      ; Only accept BaseItems that can be a structure
@@ -737,6 +770,7 @@ EndProcedure
 ; Returns "StructName" if true or empty string otherwise
 ;
 Procedure.s AutoComplete_IsOffsetOf(Line$, Column)
+  Protected *Buffer, *Cursor.Character, *NameEnd, Name$
   
   ; search the line backwards
   *Buffer = @Line$
@@ -835,7 +869,22 @@ Procedure.s AutoComplete_IsOffsetOf(Line$, Column)
   ProcedureReturn ""
 EndProcedure
 
-Procedure OpenAutoCompleteWindow()
+; An exact single match is not displayed, except a keyword with an 'End' keyword (like Module), so the matching
+; 'End' keyword can still be added, like for the keywords that have other matches (like Procedure)
+;
+Procedure AutoComplete_HideExactMatch(Word$)
+  If AutoCompleteAddEndKeywords And AutoComplete_IsStructure = 0 And BasicKeywordsEndKeywords(IsBasicKeyword(Word$)) <> ""
+    ProcedureReturn #False
+  EndIf
+  
+  ProcedureReturn #True
+EndProcedure
+
+Procedure OpenAutoCompleteWindow(AutoPopup = #False)
+  Protected *BaseItem.SourceItem, WordStart$, Line$, Column, EndIndex, StartIndex, found
+  Protected ModulePrefix$, StructName$, BaseItemLine, *Buffer, *Cursor.Character
+  Protected ContinuationStartOffset, ContinuedLine$, EnclosingFunction$, FunctionParameter
+  Protected FunctionStartPosition, OutType, Width, Height, X, Y
   ;
   ; Note: We have a problem here:
   ;   On linux, OpenWindow() contains a PB_FlushEvents(), which can cause the ScintillaCallback
@@ -990,6 +1039,8 @@ Procedure OpenAutoCompleteWindow()
     
     AutoComplete_Clear()
     
+    AutoComplete_InStructure = IsInsideStructureBlock(*ActiveSource\CurrentLine-1)
+    
     If AutoComplete_IsStructure
       AutoComplete_FillStructured(WordStart$, StructName$, *BaseItem, BaseItemLine)
     ElseIf WordStart$ <> "" Or AutoComplete_IsModule
@@ -1017,7 +1068,7 @@ Procedure OpenAutoCompleteWindow()
         ;
         If ListSize(*AutoCompleteDisplay()) = 1 And WordStart$
           FirstElement(*AutoCompleteDisplay())
-          If CompareMemoryString(*AutoCompleteDisplay(), @WordStart$, 1) = 0
+          If CompareMemoryString(*AutoCompleteDisplay(), @WordStart$, 1) = 0 And AutoComplete_HideExactMatch(WordStart$)
             AutoCompleteWindowOpen = 0
             ProcedureReturn
           EndIf
@@ -1063,10 +1114,14 @@ Procedure OpenAutoCompleteWindow()
         ; so the blinking cursor remains visible
         SendEditorMessage(#SCI_SETFOCUS, 1, 0)
         
+        ; The window must be flagged as open before the update, else an AutoComplete_Close() from
+        ; it does nothing and leaves an empty window open
+        AutoCompleteWindowOpen = 1
+        AutoComplete_AutoPopup = AutoPopup
+        
         ; Update the selected item
         ; signal that this is the initial open, so we can select the last inserted item in structure or module mode
         AutoComplete_WordUpdate(#True)
-        AutoCompleteWindowOpen = 1
 
       EndIf
     EndIf
@@ -1092,6 +1147,8 @@ EndProcedure
 
 
 Procedure AutoComplete_ChangeSelectedItem(Direction)
+  Protected Index
+  
   If AutoCompleteWindowOpen
     Index = GetGadgetState(#GADGET_AutoComplete_List)
     
@@ -1106,6 +1163,8 @@ EndProcedure
 
 
 Procedure AutoComplete_Insert()
+  Protected index, String$
+  
   If AutoCompleteWindowOpen
     index = GetGadgetState(#GADGET_AutoComplete_List)
     If index <> -1
@@ -1137,11 +1196,11 @@ Procedure AutoComplete_Insert()
       
       If AutoComplete_IsStructure And Right(String$, 1) = "\" And AutoComplete_CheckAutoPopup()
         ; In structure mode, when inserting "substruct\", we should trigger a new autocomplete (when autopopup is on)
-        OpenAutoCompleteWindow()
+        OpenAutoCompleteWindow(#True)
         
       ElseIf Right(String$, 2) = "::" And AutoComplete_CheckAutoPopup()
         ; same thing for module prefixes
-        OpenAutoCompleteWindow()
+        OpenAutoCompleteWindow(#True)
         
       EndIf
       
@@ -1150,6 +1209,8 @@ Procedure AutoComplete_Insert()
 EndProcedure
 
 Procedure AutoComplete_InsertEndKeyword()
+  Protected position
+  
   If AutoCompleteKeywordInserted
     position = SendEditorMessage(#SCI_GETCURRENTPOS, 0, 0)
     SendEditorMessage(#SCI_REPLACESEL, 0, ToAscii(BasicKeywordsEndKeywords(AutoCompleteKeywordInserted)))  ; add the end word
@@ -1159,6 +1220,7 @@ Procedure AutoComplete_InsertEndKeyword()
 EndProcedure
 
 Procedure AutoCompleteWindowEvents(EventID)
+  Protected MenuID, EventGadgetID
   
   If AutoCompleteWindowOpen
       
@@ -1223,6 +1285,7 @@ EndProcedure
 
 
 Procedure AutoComplete_CheckAutoPopup()
+  Protected Line$, Column, EndIndex, StartIndex, found, *Buffer, *Cursor.Character
   
   If AutoPopupNormal Or AutoPopupStructures Or AutoPopupModules
     
@@ -1272,6 +1335,8 @@ EndProcedure
 
 
 Procedure AutoComplete_WordUpdate(IsInitial=#False)
+  Protected Word$, LastChar, Line$, Column, EndIndex, StartIndex, found, *Buffer, *Cursor.Character
+  Protected BeforeLastChar, Previous$, result
   
   Word$ = ""
   LastChar = 0
@@ -1317,12 +1382,13 @@ Procedure AutoComplete_WordUpdate(IsInitial=#False)
   ElseIf AutoComplete_IsModule And (*ActiveSource\CurrentColumnChars <= AutoComplete_ModuleStart Or (Word$ = "" And (Not (LastChar = ':' And BeforeLastChar = ':'))))
     AutoComplete_Close()
     
-  ElseIf AutoComplete_IsStructure = 0 And AutoComplete_IsModule = 0 And (Word$ = "" Or Word$ = "*" Or Word$ = "#" Or (AutoPopupNormal And Len(Word$) < AutoCompletePopupLength))
+  ElseIf AutoComplete_IsStructure = 0 And AutoComplete_IsModule = 0 And (Word$ = "" Or Word$ = "*" Or Word$ = "#" Or (AutoComplete_AutoPopup And Len(Word$) < AutoCompletePopupLength))
+    ; the minimum word length only applies to the auto-popup, the AutoComplete shortcut works with any word
     AutoComplete_Close()
     
   ElseIf AutoComplete_IsStructure = 0 And AutoComplete_IsModule = 0 And Column < AutoComplete_StartColumn
     ; We now have a shorter start word than what is indexed in our current tree... must rebuild it
-    OpenAutoCompleteWindow()
+    OpenAutoCompleteWindow(AutoComplete_AutoPopup)
     
   Else
     ; "Only Words that match the typed word" is on, we must find out which
@@ -1340,7 +1406,7 @@ Procedure AutoComplete_WordUpdate(IsInitial=#False)
     ;
     If ListSize(*AutoCompleteDisplay()) = 1
       FirstElement(*AutoCompleteDisplay())
-      If Word$ <> "" And CompareMemoryString(*AutoCompleteDisplay(), @Word$, 1) = 0
+      If Word$ <> "" And CompareMemoryString(*AutoCompleteDisplay(), @Word$, 1) = 0 And AutoComplete_HideExactMatch(Word$)
         AutoComplete_Close()
         ProcedureReturn
       EndIf

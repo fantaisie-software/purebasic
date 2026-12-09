@@ -11,6 +11,7 @@
 
 
 Procedure.s CheckPureBasicKeyWords(CurrentWord$)
+  Protected Topic$
   
   If Right(CurrentWord$, 1) = "$"
     CurrentWord$ = Left(CurrentWord$, Len(CurrentWord$)-1)
@@ -130,6 +131,9 @@ Procedure.s CheckPureBasicKeyWords(CurrentWord$)
     Case "SIZEOF", "OFFSETOF", "TYPEOF", "SUBSYSTEM", "DEFINED", "CLEARSTRUCTURE", "COPYSTRUCTURE", "RESETSTRUCTURE", "INITIALIZESTRUCTURE", "BOOL", "COMPARESTRUCTURE"
       Topic$ = "Reference/compilerfunctions"
       
+    Case "AND", "OR", "XOR", "NOT"
+      Topic$ = "Reference/variables"
+      
   EndSelect
   
   ProcedureReturn Topic$
@@ -173,6 +177,8 @@ EndProcedure
 ; Compare two directories like strings, but give the common sublevels priority
 ;
 Procedure CompareDirectories(Directory1$, Directory2$)
+  Protected Item1$, Item2$, Result, Index1, Index2
+  
   Item1$ = StringField(Directory1$, 1, #Separator)
   Item2$ = StringField(Directory2$, 1, #Separator)
   

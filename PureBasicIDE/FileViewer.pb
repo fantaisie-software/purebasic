@@ -16,11 +16,14 @@ Global NewList FileViewer.FileViewer()
 
 UseJPEGImageDecoder()
 UsePNGImageDecoder()
+UseGIFImageDecoder()
 UseTGAImageDecoder()
+UseTIFFImageDecoder()
 
 Global FileViewerOpen
 
 Procedure FileViewer_UpdateButtonStates()
+  Protected count, index
   
   count = ListSize(FileViewer())
   If count = 0
@@ -54,6 +57,7 @@ Procedure FileViewer_UpdateButtonStates()
 EndProcedure
 
 Procedure ResizeFileViewer()
+  Protected PanelWidth, PanelHeight
   
   ResizeGadget(#GADGET_FileViewer_Panel, 0, ToolbarTopOffset, WindowWidth(#WINDOW_FileViewer), WindowHeight(#WINDOW_FileViewer)-ToolbarHeight-StatusBarHeight)
   
@@ -70,6 +74,7 @@ Procedure ResizeFileViewer()
 EndProcedure
 
 Procedure OpenFileViewerWindow()
+  Protected flags
   
   If IsWindow(#WINDOW_FileViewer) = 0
     
@@ -139,6 +144,7 @@ Procedure OpenFileViewerWindow()
 EndProcedure
 
 Procedure IsBinaryFile(*Buffer, Length)
+  Protected BinaryCount, IsBinary, *Pointer.Ascii
   ; Check if the Data is text only or binary (search for bytes <= 30, except cr,lf,tab)
   ; Note: we use a binary count as old PB file used a zero char to separate the bottom options from the real code
   ; Also JaPBe uses some similar trick.
@@ -161,6 +167,8 @@ Procedure IsBinaryFile(*Buffer, Length)
 EndProcedure
 
 Procedure FileViewer_OpenFile(Filename$)
+  Protected Ext$, SizeMB.f, Found, Image, ImageGadget, Length, *Buffer, Text$, *Buffer2, *Pointer2
+  Protected *Pointer.Ascii, HexData$, String$, i
   
   AddTools_RunFileViewer = 1 ; to tell if some tool has been executed
   AddTools_File$ = FileName$
@@ -173,7 +181,7 @@ Procedure FileViewer_OpenFile(Filename$)
   EndIf
   
   If AddTools_RunFileViewer
-    If Ext$ <> "bmp" And Ext$ <> "png" And Ext$ <> "jpg" And Ext$ <> "jpeg" And Ext$ <> "tga" And Ext$ <> "ico" And Ext$ <> "txt"
+    If Ext$ <> "bmp" And Ext$ <> "png" And Ext$ <> "jpg" And Ext$ <> "jpeg" And Ext$ <> "gif" And Ext$ <> "tga" And Ext$ <> "tif" And Ext$ <> "tiff" And Ext$ <> "ico" And Ext$ <> "txt"
       AddTools_Execute(#TRIGGER_FileViewer_Unknown, 0)
     EndIf
   EndIf
@@ -217,7 +225,7 @@ Procedure FileViewer_OpenFile(Filename$)
   Else
     
     ; find out if it is an image file..
-    If Ext$ = "bmp" Or Ext$ = "png" Or Ext$ = "jpg" Or Ext$ = "jpeg" Or Ext$ = "tga" Or Ext$ = "ico"
+    If Ext$ = "bmp" Or Ext$ = "png" Or Ext$ = "jpg" Or Ext$ = "jpeg" Or Ext$ = "gif" Or Ext$ = "tga" Or Ext$ = "tif" Or Ext$ = "tiff" Or Ext$ = "ico"
       
       Image = LoadImage(#PB_Any, FileName$)
       If Image
@@ -343,7 +351,7 @@ Procedure FileViewer_OpenFile(Filename$)
             
           EndIf
           
-          SetGadgetAttribute(FileViewer()\Gadget, #PB_Editor_ReadOnly, 1)
+          ScintillaSendMessage(FileViewer()\Gadget, #SCI_SETREADONLY, 1, 0) ; #PB_Editor_ReadOnly is an EditorGadget() attribute, it has no effect on a ScintillaGadget()
         Else
           MessageRequester(#ProductName$, Language("FileStuff","MiscLoadError"), #FLAG_Error)
         EndIf
@@ -366,6 +374,7 @@ Procedure FileViewer_OpenFile(Filename$)
 EndProcedure
 
 Procedure FileViewerWindowEvents(EventID)
+  Protected Files$, Count, i, File$, Pattern$, FileName$, index
   
   If EventID = #PB_Event_GadgetDrop Or EventID = #PB_Event_WindowDrop
     Files$ = EventDropFiles()

@@ -6,6 +6,8 @@
 
 
 Procedure.s DebugOutput_Selection(*Debugger.DebuggerData)
+  Protected Gadget, Buffer$, max, State, multiselect, i
+  
   Gadget  = *Debugger\Gadgets[#DEBUGGER_GADGET_Debug_List]
   Buffer$ = ""
   
@@ -40,6 +42,7 @@ Procedure.s DebugOutput_Selection(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure DebugOutput_EvaluateExpression(*Debugger.DebuggerData)
+  Protected Expr$, Test$, length, Command.CommandInfo
   
   If *Debugger\ProgramState = -1
     
@@ -87,7 +90,35 @@ Procedure DebugOutput_EvaluateExpression(*Debugger.DebuggerData)
   
 EndProcedure
 
+CompilerIf #CompileWindows
+  ; The rich edit scrolls to the caret when it gets the focus. New output puts the caret at the end,
+  ; so the first click after scrolling up jumped back to the end: keep the scroll position instead
+  ; https://www.purebasic.fr/english/viewtopic.php?t=66634
+  ;
+  Procedure DebugOutput_EditorCallback(Window, Message, wParam, lParam)
+    Protected Callback, Position.POINT, Result
+    
+    Callback = GetProp_(Window, @"DebugOutput_Callback")
+    
+    If Message = #WM_SETFOCUS
+      SendMessage_(Window, #EM_GETSCROLLPOS, 0, @Position.POINT)
+      Result = CallWindowProc_(Callback, Window, Message, wParam, lParam)
+      SendMessage_(Window, #EM_SETSCROLLPOS, 0, @Position)
+      ProcedureReturn Result
+      
+    ElseIf Message = #WM_NCDESTROY
+      RemoveProp_(Window, @"DebugOutput_Callback")
+      
+    EndIf
+    
+    ProcedureReturn CallWindowProc_(Callback, Window, Message, wParam, lParam)
+  EndProcedure
+CompilerEndIf
+
 Procedure DebugWindowEvents(*Debugger.DebuggerData, EventID)
+  Protected FileName$, result, File, max, i, Width, Height, ButtonHeight, CopyWidth, SaveWidth
+  Protected ClearWidth, DisplayWidth, TextHeight, TextWidth, EntryHeight, StatusHeight, Y
+  Protected Saved
   
   If EventID = #PB_Event_ActivateWindow
     CompilerIf #CompileWindows
@@ -142,13 +173,20 @@ Procedure DebugWindowEvents(*Debugger.DebuggerData, EventID)
             EndIf
           EndIf
           
-          File = CreateFile(#PB_Any, FileName$)
+          Saved = #False
+          File = CreateFile(#PB_Any, FileName$, #PB_File_Atomic)
           If File
             max = CountGadgetItems(*Debugger\Gadgets[#DEBUGGER_GADGET_Debug_List])-1
             For i = 0 To max
               WriteStringN(File, GetGadgetItemText(*Debugger\Gadgets[#DEBUGGER_GADGET_Debug_List], i, 0))
             Next i
-            CloseFile(File)
+            
+            If CloseFile(File)
+              Saved = #True
+            EndIf
+          EndIf
+          
+          If Saved
             DebuggerOutputFile$ = FileName$ ; store for next time
           Else
             MessageRequester("PureBasic Debugger",ReplaceString(Language("Debugger","SaveError"), "%filename%", FileName$, 1), #FLAG_Error)
@@ -223,6 +261,8 @@ EndProcedure
 ; this window is always open and only shown when needed
 ;
 Procedure CreateDebugWindow(*Debugger.DebuggerData)
+  Protected EditorID
+  Protected Flags, Window
   
   Flags = #PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_SizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget
   If DebugWindowMaximize
@@ -234,6 +274,10 @@ Procedure CreateDebugWindow(*Debugger.DebuggerData)
     *Debugger\Windows[#DEBUGGER_WINDOW_Debug] = Window
     
     *Debugger\Gadgets[#DEBUGGER_GADGET_Debug_List]    = EditorGadget(#PB_Any, 0, 0, 0, 0, #PB_Editor_ReadOnly)
+    CompilerIf #CompileWindows
+      EditorID = GadgetID(*Debugger\Gadgets[#DEBUGGER_GADGET_Debug_List])
+      SetProp_(EditorID, @"DebugOutput_Callback", SetWindowLongPtr_(EditorID, #GWL_WNDPROC, @DebugOutput_EditorCallback()))
+    CompilerEndIf
     *Debugger\Gadgets[#DEBUGGER_GADGET_Debug_Entry]   = ComboBoxGadget(#PB_Any, 0, 0, 0, 0, #PB_ComboBox_Editable)
     *Debugger\Gadgets[#DEBUGGER_GADGET_Debug_Display] = ButtonGadget(#PB_Any, 0, 0, 0, 0, Language("Debugger","Display"))
     *Debugger\Gadgets[#DEBUGGER_Gadget_Debug_Text]    = TextGadget(#PB_Any, 0, 0, 0, 0, Language("Debugger","Debug")+":")
@@ -319,6 +363,7 @@ EndProcedure
 
 
 Procedure UpdateDebugOutputWindow(*Debugger.DebuggerData)
+  Protected Gadget
   
   If *Debugger\IsDebugMessage ; We can use DebugMessage$ as we could want to have Debug ""
     
@@ -340,6 +385,8 @@ EndProcedure
 ; the command field contains the needed data
 ;
 Procedure DebugOutput_DebuggerEvent(*Debugger.DebuggerData)
+  Protected FileName$, File, Message$, Expr$, Entry, Count, i
+  Protected Saved
   
   ; This command does not mean that the Window should be shown
   ; automatically, so handle it first
@@ -359,11 +406,17 @@ Procedure DebugOutput_DebuggerEvent(*Debugger.DebuggerData)
           FileName$ = PeekS(*Debugger\CommandData, *Debugger\Command\DataSize)
           
           UpdateDebugOutputWindow(*Debugger) ; Ensure we are flushing the remaining cached text
-          File = CreateFile(#PB_Any, FileName$)
+          Saved = #False
+          File = CreateFile(#PB_Any, FileName$, #PB_File_Atomic)
           If File
             WriteString(File, GetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_Debug_List])) ; We now use an EditorGadget() so we can get the text in one call
-            CloseFile(File)
-          Else
+            
+            If CloseFile(File)
+              Saved = #True
+            EndIf
+          EndIf
+          
+          If Saved = #False
             MessageRequester("PureBasic Debugger",ReplaceString(Language("Debugger","SaveError"), "%filename%", FileName$, 1), #FLAG_Error)
           EndIf
         EndIf
@@ -402,8 +455,6 @@ Procedure DebugOutput_DebuggerEvent(*Debugger.DebuggerData)
       Message$ = ""
     EndIf
     
-    Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Debug_List]
-    
     StatusBarText(*Debugger\OutputStatusbar, 0, "")
     
     If *Debugger\Command\Command = #COMMAND_Debug
@@ -440,7 +491,7 @@ Procedure DebugOutput_DebuggerEvent(*Debugger.DebuggerData)
       Select *Debugger\Command\Value2 ; result code
           
         Case 0 ; error
-          StatusBarText(*Debugger\OutputStatusbar, 0, "Error: "+PeekAscii(*Debugger\CommandData))
+          StatusBarText(*Debugger\OutputStatusbar, 0, "Error: "+PeekS(*Debugger\CommandData, -1, #PB_UTF8))
           
           ; it will select the whole text, so only do it if the focus was lost
           ; (for example when the "display" button was pressed with the mouse.)

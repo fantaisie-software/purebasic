@@ -35,6 +35,7 @@ CompilerIf #CompileLinux
   Global AlreadyRunning
   
   Procedure OSStartupCode()
+    Protected Home$
     Shared DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger
     
     Home$ = GetEnvironmentVariable("HOME")
@@ -141,7 +142,10 @@ CompilerIf #CompileLinux
     ;
     If system_(ToAscii("which gnome-terminal > "+TempPath$+"PB_TerminalTest.txt 2>/dev/null")) = 0
       GUITerminalParameters$ = "-- "
-      
+
+    ElseIf system_(ToAscii("which ptyxis > "+TempPath$+"PB_TerminalTest.txt 2>/dev/null")) = 0 ; default terminal on recent Ubuntu/Fedora GNOME
+      GUITerminalParameters$ = "-- "
+
     ElseIf system_(ToAscii("which konsole > "+TempPath$+"PB_TerminalTest.txt 2>/dev/null")) = 0
       GUITerminalParameters$ = " -e "
       
@@ -162,7 +166,10 @@ CompilerIf #CompileLinux
       
     ElseIf system_(ToAscii("which io.elementary.terminal > "+TempPath$+"PB_TerminalTest.txt 2>/dev/null")) = 0
       GUITerminalParameters$ = " -e "
-    
+
+    ElseIf system_(ToAscii("which x-terminal-emulator > "+TempPath$+"PB_TerminalTest.txt 2>/dev/null")) = 0 ; Debian alternative, '-e' is required by the policy
+      GUITerminalParameters$ = " -e "
+
     Else
       GUITerminalParameters$ = ""
       
@@ -197,6 +204,7 @@ CompilerIf #CompileLinux
   
   
   Declare RunOnce_MessageFilter(*XEvent.XClientMessageEvent, *Event.GdkEventClient, user_data)
+  Declare RunOnce_Timer()
   
   
   ; determine things like StatusBarHeight once after the GUI is created.
@@ -210,18 +218,26 @@ CompilerIf #CompileLinux
     ; MenuHeight = MenuHeight() ; returns a fixed value!
     ;
     CompilerIf #CompileLinuxGtk
+      Protected MenuSize.GtkRequisition
+      
       MenuSize.GtkRequisition;
       gtk_widget_size_request_(MenuID(#MENU), @MenuSize)
       MenuHeight = MenuSize\height
     CompilerElse
-      MenuHeight = 0
+      MenuHeight = MenuHeight() ; WindowHeight() includes the menu bar on Qt as well
     CompilerEndIf
     
     ; Set up the callback for the RunOnce event
     ; (don't do this in OSStartupCode(), because at this point it is not determined if there is already an editor Window)
     ;
-    CompilerIf #CompileLinuxGtk2 ; TODO-GTK3 TODO-QT
+    CompilerIf #CompileLinuxGtk2
       gdk_add_client_message_filter_(gdk_atom_intern_("PureBasic_RunOnceSignal", 0), @RunOnce_MessageFilter(), 0)
+    CompilerElse
+      ; GTK3 has no client message filter anymore, so check regularly if another instance has written the RunOnce file
+      ; (and delete any file left over from a previous session first)
+      DeleteFile(RunOnceFile$)
+      AddWindowTimer(#WINDOW_Main, #TIMER_RunOnce, 500)
+      BindEvent(#PB_Event_Timer, @RunOnce_Timer(), #WINDOW_Main, #TIMER_RunOnce)
     CompilerEndIf
     
   EndProcedure
@@ -261,6 +277,8 @@ CompilerIf #CompileLinux
   EndProcedure
   
   Procedure RunOnceSignalReceived()
+    Protected FileName$
+    
     If ReadFile(#FILE_RunOnce, RunOnceFile$)
       
       While Eof(#FILE_RunOnce) = 0
@@ -311,27 +329,37 @@ CompilerIf #CompileLinux
     
   EndProcedure
   
-  ; Return true of PID is a running instance of this IDE
+  Procedure RunOnce_Timer()
+    If Editor_RunOnce And FileSize(RunOnceFile$) >= 0
+      RunOnceSignalReceived()
+    EndIf
+  EndProcedure
+  
+  ; Return true if PID is a running instance of this IDE
   Procedure IsRunningIDEInstance(PID)
-    IsRunning = 0
+    Protected IsRunning, Executable$, Length, *Buffer, ReadLength
     
-    ; the other Instance isn't running (kill with '0' doesn't kill if it is still running, but returns > 0 if the PID is invalid)
-    If kill_(PID, 0) = 0
+    ; kill() with signal 0 doesn't kill: it returns 0 if the process exists and we may signal it,
+    ; and -1 otherwise (no such process, belongs to another user, ...).
+    ; PID 0 (empty or invalid lock file or session entry) would test the own process group.
+    ; Our own PID is not another instance (possible after a crash and reboot,
+    ; as the session history keeps the old PID).
+    If PID > 0 And PID <> getpid_() And kill_(PID, 0) = 0
       ;
-      ; if the IDE crashes, and then the PC is restarted, the PID in this file could be
+      ; if the IDE crashes, and then the PC is restarted, the PID handed to this procedure could be
       ; in use by another process, which will stop the IDE from starting.
       ; /proc/PID/exe is a symbolic link, so simply check if that leads to the IDE exe
       ;
-      ; This code is what ProgramFilename() does, so it can be compared
+      ; readlink() works with UTF-8 bytes and the result is not 0-terminated, so use the
+      ; byte length and decode it as UTF-8.
       ;
       Executable$ = ProgramFilename()
-      length      = Len(Executable$)
-      File$       = "/proc/"+Str(PID)+"/exe"
-      *Buffer     = AllocateMemory(length+20) ; do not use the exe length alone, as else we cannot tell if the link name is longer than that
+      Length = StringByteLength(Executable$, #PB_UTF8)
+      *Buffer = AllocateMemory(Length+1) ; do not use the exe length alone, as else we cannot tell if the link name is longer
       
       If *Buffer
-        readlength = readlink_(ToAscii(File$), *Buffer, length+20)
-        If readlength = length And PeekS(*Buffer, length, #PB_Ascii) = Executable$ ; *Buffer is not 0-terminated!
+        ReadLength = readlink_(ToAscii("/proc/"+Str(PID)+"/exe"), *Buffer, Length+1)
+        If ReadLength = Length And PeekS(*Buffer, Length, #PB_UTF8 | #PB_ByteLength) = Executable$
           IsRunning = 1
         EndIf
         
@@ -343,6 +371,8 @@ CompilerIf #CompileLinux
   EndProcedure
   
   Procedure IsEditorRunning()
+    Protected IsRunning, PID
+    
     IsRunning = 0
     
     If ReadFile(#FILE_RunOnce, TempPath$ + ".purebasic.running")
@@ -369,6 +399,8 @@ CompilerIf #CompileLinux
   Procedure EmitRunOnceSignal()
     
     CompilerIf #CompileLinuxGtk2 ; TODO-GTK3 TODO-QT
+      Protected Event.GdkEventClient
+      
       Event.GdkEventClient
       Event\type         = #GDK_CLIENT_EVENT
       Event\send_event   = 1
@@ -381,10 +413,14 @@ CompilerIf #CompileLinux
   EndProcedure
   
   Procedure RunOnce_Startup(InitialSourceLine)
+    Protected Result, TempFile$
+    
     Result = #False ; do not close IDE
     
     If IsEditorRunning()
-      If CreateFile(#FILE_RunOnce, RunOnceFile$)
+      ; Write to a temporary file first, so the running instance never reads it half written (it checks for the file with a timer on GTK3)
+      TempFile$ = RunOnceFile$ + "." + Str(getpid_())
+      If CreateFile(#FILE_RunOnce, TempFile$)
         ForEach OpenFilesCommandline()
           WriteStringN(#FILE_RunOnce, OpenFilesCommandline())
         Next OpenFilesCommandline()
@@ -392,6 +428,7 @@ CompilerIf #CompileLinux
           WriteStringN(#FILE_RunOnce, "--LINE "+Str(InitialSourceLine)) ; send this option on to the opened IDE (always as last one!)
         EndIf
         CloseFile(#FILE_RunOnce)
+        RenameFile(TempFile$, RunOnceFile$)
         
         EmitRunOnceSignal()
         Result = #True ; close IDE
@@ -416,6 +453,7 @@ CompilerIf #CompileLinux
   
   ; Dead session detection
   Procedure Session_IsRunning(OSSessionID$)
+    Protected PID
     ; The OSSessionID is the PID of the process
     PID = Val(OSSessionID$)
     ProcedureReturn IsRunningIDEInstance(PID)
@@ -445,6 +483,7 @@ CompilerIf #CompileLinux
     EndProcedure
     
     ProcedureC AutoComplete_GtkTabHandler(*Widget, *Event.GdkEventKey, user_data)
+      Protected Accelerators, Key, NbEntriesFound
     
     
       If AutoCompleteWindowOpen
@@ -489,6 +528,7 @@ CompilerIf #CompileLinux
   
   CompilerIf #CompileLinuxQt
     ProcedureC AutoComplete_QtEventFilter(*Event)
+      Protected Type, Key
       
       If AutoCompleteWindowOpen
         Type = QT_EventType(*Event)
@@ -579,4 +619,33 @@ CompilerIf #CompileLinux
     ProcedureReturn #False
   EndProcedure
   
+CompilerEndIf
+
+CompilerIf #CompileLinuxGtk2
+
+  ; No help tool on GTK2 (see PureBasic.pb): F1 opens the online documentation in the browser
+  ;
+  Procedure DisplayHelp(CurrentWord$)
+    Protected Url$, HelpDirectory$
+    
+    Url$ = "https://www." + LCase(#ProductName$) + ".com/documentation/" ; www.spiderbasic.com for SpiderBasic
+
+    If CurrentWord$ <> ""
+      If CheckPureBasicKeyWords(CurrentWord$) <> ""
+        Url$ + LCase(CheckPureBasicKeyWords(CurrentWord$)) + ".html"
+      Else
+        ForceDefaultCompiler()
+        If CompilerReady
+          CompilerWrite("HELPDIRECTORY"+Chr(9)+CurrentWord$)
+          HelpDirectory$ = CompilerRead()
+          If HelpDirectory$ <> "" And HelpDirectory$ <> "UNKNOWN" And HelpDirectory$ <> "API"
+            Url$ + LCase(HelpDirectory$ + "/" + CurrentWord$) + ".html"
+          EndIf
+        EndIf
+      EndIf
+    EndIf
+
+    OpenWebBrowser(Url$)
+  EndProcedure
+
 CompilerEndIf

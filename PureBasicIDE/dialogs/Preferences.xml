@@ -2,7 +2,7 @@
 
 <!-- Preferences Dialog for the PureBasic IDE -->
 
-<window label="Dialog_Preferences" id="#WINDOW_Preferences" lang="Preferences:Title" invisible="yes" height="510">
+<window flags="#PB_Window_SystemMenu" margin="10" name="Dialog_Preferences" id="#WINDOW_Preferences" lang="Preferences:Title" invisible="yes" height="510">
   <vbox spacing="10" expand="item:1">
     <hbox spacing="10">
       <tree id="#GADGET_Preferences_Tree" width="#DEFAULT_PreferencesTreeWidth" flags="#PB_Tree_AlwaysShowSelection">
@@ -540,9 +540,8 @@
                   <column lang="ToolsPanel:Priority" width="80" />                
                 </listicon>
                 
-                <hbox expand="item:3">
+                <hbox expand="item:2">
                   <button id="#GADGET_Preferences_NewIssue" lang="Misc:New" width="80" />
-                  <button id="#GADGET_Preferences_UpdateIssue" lang="Misc:Update" width="80" />
                   <empty/>
                   <button id="#GADGET_Preferences_DeleteIssue" lang="Misc:Delete" width="80" />
                 </hbox>
@@ -584,6 +583,11 @@
                   <option id="#GADGET_Preferences_IssueCodeLine" lang="Preferences:IssueCodeLine" />
                   <empty/>               
                 </gridbox>
+                
+                <hbox expand="item:1">
+                  <empty/>
+                  <button id="#GADGET_Preferences_UpdateIssue" lang="Misc:Update" width="80" />
+                </hbox>
               </vbox>
             </vbox>              
           </frame>          
@@ -710,7 +714,15 @@
                   <checkbox id="#GADGET_Preferences_Thread"     lang="Compiler:EnableThread" />
                   <checkbox id="#GADGET_Preferences_Optimizer"  lang="Compiler:Optimizer" />
   
-                  <checkbox id="#GADGET_Preferences_DPIAware"   lang="Compiler:DPIAware" colspan="2"/>
+                  <hbox spacing="5" colspan="2">
+                    <checkbox id="#GADGET_Preferences_DPIAware"   lang="Compiler:DPIAware" />
+                    <compiler if="#CompileWindows">
+                      <combobox id="#GADGET_Preferences_DPIAwareMode" width="100">
+                        <item lang="Compiler:DPIAwareModeSystem" />
+                        <item lang="Compiler:DPIAwareModePerMonitor" />
+                      </combobox>
+                    </compiler>
+                  </hbox>
   
                   <checkbox id="#GADGET_Preferences_XPSkin"     lang="Compiler:EnableXP" colspan="2"/>
                   <checkbox id="#GADGET_Preferences_VistaAdmin" lang="Compiler:EnableAdmin" colspan="2" />
@@ -927,19 +939,19 @@
                 <gridbox colspacing="10" colexpand="item:2">
                   <text lang="Preferences:WarnNotRecognized" text=": " />
                   <combobox id="#GADGET_Preferences_FormNotRecognized">
-                    <item lang="Form:Option_Never" />
-                    <item lang="Form:Option_Always" />
+                    <item lang="Preferences:Option_Never" />
+                    <item lang="Preferences:Option_Always" />
                   </combobox>
                   <text lang="Preferences:WarnUpgrade" text=": " />
                   <combobox id="#GADGET_Preferences_FormUpgrade">
-                      <item lang="Form:Option_Never" />
-                      <item lang="Form:Option_Backward" />
-                      <item lang="Form:Option_Always" />
+                      <item lang="Preferences:Option_Never" />
+                      <item lang="Preferences:Option_Backward" />
+                      <item lang="Preferences:Option_Always" />
                   </combobox>
                   <text lang="Preferences:WarnDowngrade" text=": " />
                   <combobox id="#GADGET_Preferences_FormDowngrade">
-                      <item lang="Form:Option_Never" />
-                      <item lang="Form:Option_Always" />
+                      <item lang="Preferences:Option_Never" />
+                      <item lang="Preferences:Option_Always" />
                   </combobox>
                 </gridbox>
               </vbox>

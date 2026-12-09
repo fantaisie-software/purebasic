@@ -10,6 +10,7 @@ Global RunOnceMessageID ; setup in WindowsMisc.pb, handled in here, because mess
 #WINDOW_Main_Flags = #PB_Window_Invisible | #PB_Window_SizeGadget | #PB_Window_MaximizeGadget | #PB_Window_MinimizeGadget | #PB_Window_SystemMenu
 
 Procedure StartupCheckScreenReader()
+  Protected i, *Source, *ToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface
   
   ; Only ask this on the first start so we do not annoy the user
   If ScreenReaderChecked = #False 
@@ -81,6 +82,7 @@ EndProcedure
 
 
 Procedure CreateIDEMenu()
+  Protected Result
   
   ; note: there is no flicker fix directly in here. The code that calls CreateIDEMenu()
   ; is responsible for calling Start.../StopFlickerFix()
@@ -359,6 +361,7 @@ Procedure CreateIDEMenu()
 EndProcedure
 
 Procedure CreateIDEPopupMenu()
+  Protected *Popup
   
   If IsMenu(#POPUPMENU)
     FreeMenu(#POPUPMENU)
@@ -479,6 +482,8 @@ EndProcedure
 
 
 Procedure ResizeTools()
+  Protected Window, Tool.ToolsPanelInterface, Height
+  
   Window = AvailablePanelTools()\ToolWindowID
   Tool.ToolsPanelInterface = @AvailablePanelTools()
   
@@ -492,29 +497,17 @@ Procedure ResizeTools()
 EndProcedure
 
 
-Declare UpdateSourceContainer()
-Declare ResizeHelpSplitterContent()
 Declare ResizeFileViewer()
 
-CompilerIf #CompileMacCocoa
-  Declare ResizeHelpWindow()
-CompilerEndIf
-
 Procedure RealtimeSizeWindowEventHandler()
+  Protected Window
   
   Window = EventWindow()
-  Gadget = EventGadget()
-  EventType = EventType()
   
   Select Window
     Case #WINDOW_Main
       ResizeMainWindow()
-      
-      CompilerIf #CompileMacCocoa
-      Case #WINDOW_Help
-        ResizeHelpWindow()
-      CompilerEndIf
-      
+
     Case #WINDOW_FileViewer
       ResizeFileViewer()
       
@@ -618,9 +611,9 @@ EndProcedure
 CompilerIf #CompileMacCocoa
   
   Procedure CocoaGadgetEventHandler()
+    Protected Gadget
     
     Gadget = EventGadget()
-    EventType = EventType()
     
     Select Gadget
       Case #GADGET_ToolsSplitter ; Resize current ToolsPanel Item
@@ -636,21 +629,20 @@ CompilerIf #CompileMacCocoa
         If ErrorLogVisible
           UpdateSourceContainer()
         EndIf
-        
-      Case #GADGET_Help_Splitter
-        ResizeHelpSplitterContent()
-        
+
     EndSelect
   EndProcedure
   
 CompilerEndIf
 
 Procedure CustomizeTabBarGadget()
+  Protected CGColor, NbComponents, *Components, c, r, g, b
+  
   TabBarGadgetInclude\EnableDoubleClickForNewTab = #False
   ;TabBarGadgetInclude\EnableMiddleClickForCloseTab = #False
   
-  TabBarGadgetInclude\ArrowWidth = 18
-  TabBarGadgetInclude\ArrowHeight = 18
+  TabBarGadgetInclude\ArrowWidth = DesktopScaledX(18)
+  TabBarGadgetInclude\ArrowHeight = DesktopScaledY(18)
   
   ; determine colors and font in an OS-specific way
   ;
@@ -668,12 +660,12 @@ Procedure CustomizeTabBarGadget()
     TabBarGadgetInclude\TextColor = $FF<<24 | RGB(*Style\fg[#GTK_STATE_NORMAL]\red >> 8, *Style\fg[#GTK_STATE_NORMAL]\green >> 8, *Style\fg[#GTK_STATE_NORMAL]\blue >> 8)
     
     ; some adjustments to the generally larger fonts on Linux
-    TabBarGadgetInclude\CloseButtonSize = 15
+    TabBarGadgetInclude\CloseButtonSize = DesktopScaledX(15)
   CompilerEndIf
   
   CompilerIf #CompileLinuxQt
     TabBarGadgetInclude\TabBarColor = QT_WindowBackgroundColor(WindowID(#WINDOW_Main))
-    TabBarGadgetInclude\CloseButtonSize = 15
+    TabBarGadgetInclude\CloseButtonSize = DesktopScaledX(15)
   CompilerEndIf
   
   CompilerIf #CompileMac
@@ -728,6 +720,8 @@ Procedure CustomizeTabBarGadget()
 EndProcedure
 
 Procedure CreateGUI()
+  Protected Success, PanelFlags
+  
   Success = 0
   
   LoadEditorFonts()
@@ -839,6 +833,15 @@ Procedure CreateGUI()
   EndIf
   
   GetWindowMetrics()
+  
+  CompilerIf #CompileMac
+    ; Adding the toolbar moves the window down and takes part of its height from the window content,
+    ; so restore the requested position and height, else the window moves down and gets smaller on each start
+    If WindowY(#WINDOW_Main) <> EditorWindowY Or WindowHeight(#WINDOW_Main) <> EditorWindowHeight
+      ResizeWindow(#WINDOW_Main, #PB_Ignore, EditorWindowY, #PB_Ignore, EditorWindowHeight)
+    EndIf
+  CompilerEndIf
+  
   ResizeMainWindow()
   
   ; For the toolpanel auto-hide stuff
@@ -864,11 +867,19 @@ Procedure CreateGUI()
 EndProcedure
 
 Procedure ActivateMainWindow()
+  Protected *Form.FormWindow
+  
   SetActiveWindow(#WINDOW_Main)
   
   If *ActiveSource
     If *ActiveSource = *ProjectInfo
       ; todo
+    ElseIf *ActiveSource\IsForm
+      ; The editor is hidden in the design view, typing in it crashes the IDE (https://www.purebasic.fr/english/viewtopic.php?t=67111)
+      *Form.FormWindow = *ActiveSource\IsForm
+      If *Form\current_view = 1
+        SetActiveGadget(*ActiveSource\EditorGadget)
+      EndIf
     Else
       SetActiveGadget(*ActiveSource\EditorGadget)
     EndIf
@@ -878,6 +889,7 @@ EndProcedure
 ; Update menu item states after a source switch (except debugger/error log)
 ;
 Procedure UpdateMenuStates()
+  Protected IsProjectSource, NonPBFile, Index, NoRealSource, Item
   
   ; Can be 0 during startup. in this case we need no change as it will be
   ; applied when creating the first source.
@@ -1029,6 +1041,8 @@ EndProcedure
 ; Update the main window title with new filename
 ;
 Procedure UpdateMainWindowTitle()
+  Protected Title$
+  
   Title$ = DefaultCompiler\VersionString$
   Title$ = RemoveString(Title$, "Windows - ") ; remove the OS part as it is redundant information
   Title$ = RemoveString(Title$, "Linux - ")
@@ -1057,6 +1071,7 @@ EndProcedure
 ; Note: a new sticky message always overwrites an old one, no matter how long it is to stay on.
 ;
 Procedure ChangeStatus(Message$, StickyTime)
+  Protected time.q
   Shared StatusMessageTimeout.q ; shared for the special access in QuickHelpFromLine()
   
   time.q = ElapsedMilliseconds()
@@ -1078,6 +1093,7 @@ Procedure ChangeStatus(Message$, StickyTime)
 EndProcedure
 
 Procedure ChangeCurrentFile(Previous)
+  Protected NbFiles, Index
   
   NbFiles = ListSize(FileList())-1
   
@@ -1107,6 +1123,10 @@ Procedure ChangeCurrentFile(Previous)
 EndProcedure
 
 Procedure MainMenuEvent(MenuItemID)
+  Protected Quit, NbFiles, i, Reverse, *Target.CompileTarget, Index, StartLine, EndLine, RangeStart
+  Protected RangeEnd, LineCount, FoldStart, Line, LineEnd, LineStart, RowEnd, *Debugger.DebuggerData
+  Protected ShowLog, Text$, *Current
+  
   Quit = 0
   
   Select MenuItemID
@@ -1128,7 +1148,10 @@ Procedure MainMenuEvent(MenuItemID)
       ReloadSource()
       
     Case #MENU_Close
-      If CheckSourceSaved() = 1  ; -1 means user abort, 0=error
+      If *ActiveSource = *ProjectInfo
+        ; 'Close' on the project tab (tab popup menu, shortcut) closes the project (https://www.purebasic.fr/english/viewtopic.php?t=68181)
+        CloseProject()
+      ElseIf CheckSourceSaved() = 1  ; -1 means user abort, 0=error
         RemoveSource()
       EndIf
       
@@ -1518,9 +1541,16 @@ Procedure MainMenuEvent(MenuItemID)
       EndIf
       
     Case #MENU_ZoomDefault
-      If *ActiveSource And *ActiveSource\IsForm = 0 And *ActiveSource <> *ProjectInfo
-        ZoomDefault()
-      EndIf
+      CompilerIf #CompileLinuxGtk2 = 0
+        If HelpTool_ResetZoom() ; the focus is in a help page: its zoom, not the one of the editor
+        ElseIf *ActiveSource And *ActiveSource\IsForm = 0 And *ActiveSource <> *ProjectInfo
+          ZoomDefault()
+        EndIf
+      CompilerElse ; no help tool with GTK2 (HelpTool.pb isn't included, see PureBasic.pb)
+        If *ActiveSource And *ActiveSource\IsForm = 0 And *ActiveSource <> *ProjectInfo
+          ZoomDefault()
+        EndIf
+      CompilerEndIf
       
     Case #MENU_ToggleFolds
       *ActiveSource\ToggleFolds = 1-*ActiveSource\ToggleFolds
@@ -1640,7 +1670,15 @@ Procedure MainMenuEvent(MenuItemID)
             
     Case #MENU_BreakPoint
       UpdateCursorPosition() ; to get the current line
-      Debugger_BreakPoint(*ActiveSource\CurrentLine-1)
+      Line = *ActiveSource\CurrentLine
+      
+      ; When full lines are selected (like with a click on the line numbers), the caret is at the start of the next line
+      GetSelection(@LineStart, 0, @LineEnd, @RowEnd)
+      If Line = LineEnd And LineEnd > LineStart And RowEnd <= 1
+        Line - 1
+      EndIf
+      
+      Debugger_BreakPoint(Line-1)
       
     Case #MENU_BreakClear
       Debugger_ClearBreakPoints()
@@ -1819,7 +1857,9 @@ Procedure MainMenuEvent(MenuItemID)
           If AutoCompleteKeywordInserted And KeyboardShortcuts(#MENU_AutoComplete_OK) = #PB_Shortcut_Return
             AutoComplete_InsertEndKEyword()
           Else
+            SendEditorMessage(#SCI_BEGINUNDOACTION) ; undo the newline and its auto indentation in one step
             SendEditorMessage(#SCI_NEWLINE, 0, 0)
+            SendEditorMessage(#SCI_ENDUNDOACTION)
           EndIf
           
         ; See ProjectInfo_EnterKeyHandler() in ProjectManagement.pb for Linux specific handling of this
@@ -1949,6 +1989,7 @@ EndProcedure
 
 
 Procedure UpdateSourceContainer()
+  Protected EditWidth, EditHeight, PanelTabHeight
   
   EditWidth  = GadgetWidth(#GADGET_SourceContainer)
   EditHeight = GadgetHeight(#GADGET_SourceContainer)
@@ -1974,13 +2015,23 @@ EndProcedure
 
 
 Procedure MainWindowEvents(EventID)
+  Protected Quit, *Form.FormWindow, Files$, count, i, File$, EventGadgetID
+  Protected ToolsSplitterCurrentState, LogSplitterCurrentState, *TabBarGadget.TabBarGadget, TabIndex
+  Protected Disabled, Index, *Source, OldIndex, NewIndex, *Other, *ProjectFiles.ProjectFile
   Static LogSplitterState, ToolsSplitterState
   Quit = 0
   
   If EventID = #PB_Event_ActivateWindow
     If GetActiveWindow() = #WINDOW_Main  ; check if it still got the focus and it is not just a delayed focus event!
-      If *ActiveSource And *ActiveSource <> *ProjectInfo And *ActiveSource\IsForm = 0
-        SetActiveGadget(*ActiveSource\EditorGadget) ; Always give back the focus to the editor when the window gets activated
+      If *ActiveSource And *ActiveSource <> *ProjectInfo
+        If *ActiveSource\IsForm = 0
+          SetActiveGadget(*ActiveSource\EditorGadget) ; Always give back the focus to the editor when the window gets activated
+        Else
+          *Form.FormWindow = *ActiveSource\IsForm
+          If *Form\current_view = 0
+            AddStringShortcuts() ; Restore the 4 string shortcuts in Form Designer design view, removed by #SCN_FOCUSOUT after F5 Compile/Run
+          EndIf
+        EndIf
       EndIf
       FileMonitorEvent()
     EndIf
@@ -2224,9 +2275,12 @@ Procedure MainWindowEvents(EventID)
         
       Case #GADGET_ToolsPanel ; set new current ToolsPanel tool and resize it
         If ToolsPanelMode And GetGadgetState(#GADGET_ToolsPanel) >= 0
+          RememberToolWidth() ; width of the tool we leave (CurrentTool is still the old one)
           SelectElement(UsedPanelTools(), GetGadgetState(#GADGET_ToolsPanel))
           CurrentTool = UsedPanelTools()
-          CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))
+          If ApplyToolWidth() = #False ; else the tool is resized by the splitter event
+            CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))
+          EndIf
         EndIf
         
       Case #GADGET_ErrorLog
@@ -2336,6 +2390,8 @@ EndProcedure
 
 
 Procedure ResizeMainWindow()
+  Protected EditTop, EditHeight, PanelTabHeight, EditWidth, EditLeft, ImageTop
+  
   EditorWindowWidth  = WindowWidth(#WINDOW_Main)   ; update the global variables to speed up things like splitter movement
   EditorWindowHeight = WindowHeight(#WINDOW_Main)
   
@@ -2494,6 +2550,7 @@ EndProcedure
 ; on some special event conditions and react
 ;
 Procedure EventLoopCallback()
+  Protected Word$
   
   ; See the main ScintillaCallback with #SCN_DOUBLECLICK for the cause of this
   CompilerIf #CompileLinux = 0
@@ -2524,6 +2581,8 @@ EndProcedure
 ; Moved into a procedure, so it can be called from the FlushEvents() too, so no events are lost.
 ;
 Procedure DispatchEvent(EventID)
+  Protected ID
+  Protected Window, Tool.ToolsPanelInterface
   
   CompilerIf #PB_Compiler_Debugger
     If InDebuggerCallback
@@ -2673,14 +2732,7 @@ Procedure DispatchEvent(EventID)
       
     Case #WINDOW_Updates
       UpdateWindowEvents(EventID)
-      
-      CompilerIf #CompileLinux | #CompileMac
-        
-      Case #WINDOW_Help
-        HelpWindowEvents(EventID)
-        
-      CompilerEndIf
-      
+
       CompilerIf #DEBUG
         
       Case #WINDOW_Debugging
@@ -2699,25 +2751,32 @@ Procedure DispatchEvent(EventID)
           ForEach AvailablePanelTools()
             If AvailablePanelTools()\IsSeparateWindow And AvailablePanelTools()\ToolWindowID = EventWindow()
               If EventID = #PB_Event_CloseWindow
-                
-                If AvailablePanelTools()\NeedDestroyFunction
-                  Tool.ToolsPanelInterface = @AvailablePanelTools()
-                  Tool\DestroyFunction()
-                EndIf
-                
+
                 If MemorizeWindow
                   Window = AvailablePanelTools()\ToolWindowID
-                  If IsWindowMinimized(Window) = 0
-                    AvailablePanelTools()\ToolWindowX      = WindowX(Window)
+                  If IsWindowMinimized(Window) = 0 And IsWindowMaximized(Window) = 0
+                    AvailablePanelTools()\ToolWindowX     = WindowX(Window)
                     AvailablePanelTools()\ToolWindowY      = WindowY(Window)
                     AvailablePanelTools()\ToolWindowWidth  = WindowWidth(Window)
                     AvailablePanelTools()\ToolWindowHeight = WindowHeight(Window)
                   EndIf
                 EndIf
-                CloseWindow(AvailablePanelTools()\ToolWindowID)
-                AvailablePanelTools()\ToolWindowID = -1
-                AvailablePanelTools()\IsSeparateWindow = 0
-                
+
+                If AvailablePanelTools()\ToolID$ = "WebView" ; SpiderBasic
+                  ; Really closed, as it stops the program running in it
+                  If AvailablePanelTools()\NeedDestroyFunction
+                    Tool.ToolsPanelInterface = @AvailablePanelTools()
+                    Tool\DestroyFunction()
+                  EndIf
+                  CloseWindow(AvailablePanelTools()\ToolWindowID)
+                  AvailablePanelTools()\ToolWindowID = -1
+                  AvailablePanelTools()\IsSeparateWindow = 0
+                Else
+                  ; The window is only hidden (the tool stays created), so it can be displayed again instantly with
+                  ; ActivateTool(). It is really closed by ToolsPanel_Update() and when the IDE quits.
+                  HideWindow(AvailablePanelTools()\ToolWindowID, #True)
+                EndIf
+
               ElseIf EventID = #PB_Event_Gadget
                 If #DEFAULT_CanWindowStayOnTop And EventGadget() = AvailablePanelTools()\ToolStayOnTop
                   AvailablePanelTools()\IsToolStayOnTop = GetGadgetState(AvailablePanelTools()\ToolStayOnTop)
@@ -2777,6 +2836,8 @@ EndProcedure
 
 
 Procedure ErrorLog_Refresh()
+  Protected i
+  
   ClearGadgetItems(#GADGET_ErrorLog)
   
   If *ActiveSource
@@ -2853,6 +2914,8 @@ Procedure ErrorLog_Hide()
 EndProcedure
 
 Procedure ErrorLog_SyncState(DoResize = #True) ; make sure the errorlog reflects the show/hide state of the current source
+  Protected Show
+  
   If *ActiveSource = *ProjectInfo Or *ActiveSource\ProjectFile
     Show = ProjectShowLog
   Else

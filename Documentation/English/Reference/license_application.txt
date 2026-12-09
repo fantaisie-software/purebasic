@@ -40,7 +40,7 @@ Optimized ANSI C code for the Rijndael cipher (now AES)
 
 This code is hereby placed in the public domain.
 
-THIS SOFTWARE IS PROVIDED BY THE AUTHORS ''AS IS'' AND ANY EXPRESS
+THIS SOFTWARE IS PROVIDED BY THE AUTHORS "AS IS" AND ANY EXPRESS
 OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
 WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
 ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHORS OR CONTRIBUTORS BE
@@ -431,45 +431,49 @@ IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 Component: pcre
 --------------------------------------------------------------------
 
-PCRE LICENCE
-------------
+PCRE2 License
+-------------
 
-PCRE is a library of functions to support regular expressions whose syntax
+SPDX-License-Identifier: BSD-3-Clause WITH PCRE2-exception
+
+PCRE2 is a library of functions to support regular expressions whose syntax
 and semantics are as close as possible to those of the Perl 5 language.
 
-Release 8 of PCRE is distributed under the terms of the "BSD" licence, as
-specified below. The documentation for PCRE, supplied in the "doc"
-directory, is distributed under the same terms as the software itself. The data
-in the testdata directory is not copyrighted and is in the public domain.
+Releases 10.00 and above of PCRE2 are distributed under the terms of the "BSD"
+licence, as specified below, with one exemption for certain binary
+redistributions. The documentation for PCRE2, supplied in the "doc" directory,
+is distributed under the same terms as the software itself. The data in the
+testdata directory is not copyrighted and is in the public domain.
 
 The basic library functions are written in C and are freestanding. Also
-included in the distribution is a set of C++ wrapper functions, and a
-just-in-time compiler that can be used to optimize pattern matching. These
-are both optional features that can be omitted when the library is built.
+included in the distribution is a just-in-time compiler that can be used to
+optimize pattern matching. This is an optional feature that can be omitted when
+the library is built.
 
 
 THE BASIC LIBRARY FUNCTIONS
 ---------------------------
 
 Written by: Philip Hazel
-Email local part: ph10
-Email domain: cam.ac.uk
+Email local part: Philip.Hazel
+Email domain: gmail.com
 
-University of Cambridge Computing Service,
+Retired from University of Cambridge Computing Service,
 Cambridge, England.
 
-Copyright (c) 1997-2020 University of Cambridge
+Copyright (c) 1997-2007 University of Cambridge
+Copyright (c) 2007-2024 Philip Hazel
 All rights reserved.
 
 
-PCRE JUST-IN-TIME COMPILATION SUPPORT
+PCRE2 JUST-IN-TIME COMPILATION SUPPORT
 -------------------------------------
 
 Written by: Zoltan Herczeg
 Email local part: hzmester
 Email domain: freemail.hu
 
-Copyright(c) 2010-2020 Zoltan Herczeg
+Copyright(c) 2010-2024 Zoltan Herczeg
 All rights reserved.
 
 
@@ -480,17 +484,17 @@ Written by: Zoltan Herczeg
 Email local part: hzmester
 Email domain: freemail.hu
 
-Copyright(c) 2009-2020 Zoltan Herczeg
+Copyright(c) 2009-2024 Zoltan Herczeg
 All rights reserved.
 
 
-THE C++ WRAPPER FUNCTIONS
--------------------------
+ALL OTHER CONTRIBUTIONS
+-----------------------
 
-Contributed by: Google Inc.
-
-Copyright (c) 2007-2012, Google Inc.
-All rights reserved.
+Many other contributors have participated in the authorship of PCRE2. As PCRE2
+has never required a Contributor Licensing Agreement, or other copyright
+assignment agreement, all contributions have copyright retained by each
+original contributor or their employer.
 
 
 THE "BSD" LICENCE
@@ -499,17 +503,16 @@ THE "BSD" LICENCE
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are met:
 
-* Redistributions of source code must retain the above copyright notice,
+* Redistributions of source code must retain the above copyright notices,
 this list of conditions and the following disclaimer.
 
 * Redistributions in binary form must reproduce the above copyright
-notice, this list of conditions and the following disclaimer in the
+notices, this list of conditions and the following disclaimer in the
 documentation and/or other materials provided with the distribution.
 
-* Neither the name of the University of Cambridge nor the name of Google
-Inc. nor the names of their contributors may be used to endorse or
-promote products derived from this software without specific prior
-written permission.
+* Neither the name of the University of Cambridge nor the names of any
+contributors may be used to endorse or promote products derived from this
+software without specific prior written permission.
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
 AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
@@ -522,6 +525,15 @@ INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
 CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
 ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
+
+EXEMPTION FOR BINARY LIBRARY-LIKE PACKAGES
+-----------------------------------------
+
+The second condition in the BSD licence (covering binary redistributions) does
+not apply all the way down a chain of software. If binary package A includes
+PCRE2, it must respect the condition, but if package B is software that
+includes package A, the condition is not imposed on package B unless it uses
+PCRE2 independently.
 
 --------------------------------------------------------------------
 Component: scintilla
@@ -651,7 +663,7 @@ contributors may be used to endorse or promote products derived from
 this software without specific prior written permission.
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
 LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
 A PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE FOUNDATION
 OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
@@ -706,7 +718,7 @@ GNU LESSER GENERAL PUBLIC LICENSE
 
 Version 3, 29 June 2007
 
-Copyright Â© 2007 Free Software Foundation, Inc. <https://fsf.org/>
+Copyright © 2007 Free Software Foundation, Inc. <https://fsf.org/>
 
 Everyone is permitted to copy and distribute verbatim copies of this license
 document, but changing it is not allowed.
@@ -716,22 +728,22 @@ conditions of version 3 of the GNU General Public License, supplemented by the
 additional permissions listed below. 0. Additional Definitions.
 
 As used herein, â€œthis Licenseâ€ refers to version 3 of the GNU Lesser General
-Public License, and the â€œGNU GPLâ€ refers to version 3 of the GNU General Public
+Public License, and the GNU GPL refers to version 3 of the GNU General Public
 License.
 
-â€œThe Libraryâ€ refers to a covered work governed by this License, other than an
+The Library refers to a covered work governed by this License, other than an
 Application or a Combined Work as defined below.
 
-An â€œApplicationâ€ is any work that makes use of an interface provided by the
+An Application is any work that makes use of an interface provided by the
 Library, but which is not otherwise based on the Library. Defining a subclass of
 a class defined by the Library is deemed a mode of using an interface provided
 by the Library.
 
-A â€œCombined Workâ€ is a work produced by combining or linking an Application with
+A Combined Work is a work produced by combining or linking an Application with
 the Library. The particular version of the Library with which the Combined Work
-was made is also called the â€œLinked Versionâ€.
+was made is also called the â€œLinked Version.
 
-The â€œMinimal Corresponding Sourceâ€ for a Combined Work means the Corresponding
+The Minimal Corresponding Sourceâ€ for a Combined Work means the Corresponding
 Source for the Combined Work, excluding any source code for portions of the
 Combined Work that, considered in isolation, are based on the Application, and
 not on the Linked Version.
@@ -825,7 +837,7 @@ new problems or concerns.
 
 Each version is given a distinguishing version number. If the Library as you
 received it specifies that a certain numbered version of the GNU Lesser General
-Public License â€œor any later versionâ€ applies to it, you have the option of
+Public License for any later version applies to it, you have the option of
 following the terms and conditions either of that published version or of any
 later version published by the Free Software Foundation. If the Library as you
 received it does not specify a version number of the GNU Lesser General Public

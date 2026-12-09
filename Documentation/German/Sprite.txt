@@ -1,7 +1,7 @@
 ﻿;
 ;     Sprite library documentation
 ;
-;      (c) 2025 - Fantaisie Software
+;      (c) 2026 - Fantaisie Software
 ;
 
 @Library Sprite
@@ -22,10 +22,10 @@
 @LineBreak
 @LineBreak
 @LineBreak
-@Bold "Windows": DirectX 9 wird für das Sprite-Handling benutzt, was Ihren Programmen die 
+@Bold "Windows": OpenGL wird für das Sprite-Handling benutzt, was Ihren Programmen die 
   Verwendung von Hardwarebeschleunigung (sofern verfügbar) ermöglicht.
   Zwei weitere @ReferenceLink "ide_compiler" "Subsysteme" sind ebenfalls verfügbar, je
-  nach Ihren Bedürfnissen: "OpenGL" und "DirectX11", welche OpenGL bzw. DirectX11 für
+  nach Ihren Bedürfnissen: "DirectX9" und "DirectX11", welche DirectX 9 bzw. DirectX 11 für
   die Screen-Erstellung verwenden.
 @LineBreak
 @LineBreak
@@ -80,6 +80,8 @@ Hardware-Beschleunigung ermöglicht.
   @@UseTIFFImageDecoder
 @LineBreak
   @@UseTGAImageDecoder
+@LineBreak
+  @@UseWebPImageDecoder
 
 @Parameter "#Sprite"
   Eine Nummer zum Identifizieren des neuen Sprites. @ReferenceLink "purebasic_objects" "#PB_Any"
@@ -204,7 +206,7 @@ Hardware-Beschleunigung ermöglicht.
   @#PB_Sprite_AlphaBlending : Das Sprite wird mit per Pixel Alpha-Kanal Unterstützung erstellt, benötigt
                              für @@DisplayTransparentSprite.
   @#PB_Sprite_Transparent   : Das Sprite wird vollständig transparent erstellt (Alphakanalwert auf 0 gesetzt). Falls verwendet,
-                             sollte @@DrawingMode bei Verwendung von @@SpriteOutput auf @#PB_DrawingMode_AllChannels gesetzt werden.
+                             sollte @@DrawingMode bei Verwendung von @@SpriteOutput auf @#PB_2DDrawing_AllChannels gesetzt werden.
 @EndFixedFont
 
 @ReturnValue
@@ -409,8 +411,9 @@ Hardware-Beschleunigung ermöglicht.
 @OS Windows
 @LineBreak
 @LineBreak
-  Dieser Befehl versucht, DirectX 9 zu initialisieren. Wenn er also fehlschlägt,
-  liegt dies möglicherweise an einem fehlenden oder zu alten DirectX. 
+  Dieser Befehl versucht, OpenGL zu initialisieren (oder DirectX mit den "DirectX9" und "DirectX11"
+  @ReferenceLink "subsystems" "Subsystemen"). Wenn er also fehlschlägt, liegt dies möglicherweise
+  an einem fehlenden oder zu alten OpenGL bzw. DirectX.
 
 @OS Linux
 @LineBreak
@@ -471,6 +474,8 @@ Hardware-Beschleunigung ermöglicht.
   @@UseTIFFImageDecoder
 @LineBreak
   @@UseTGAImageDecoder
+@LineBreak
+  @@UseWebPImageDecoder
 
 @Parameter "#Sprite"
   Eine Nummer zum Identifizieren des neu geladenen Sprites. @ReferenceLink "purebasic_objects" "#PB_Any"
@@ -507,7 +512,9 @@ Hardware-Beschleunigung ermöglicht.
 @Description
   Speichert das angegebene Sprite auf Disk. Standardmäßig wird es im 24Bit
   BMP-Format gespeichert. Sehr nützlich für "Screenshots" (Schnappschüsse vom
-  Bildschirminhalt) in Zusammenspiel mit dem @@GrabSprite Befehl.
+  Bildschirminhalt) in Zusammenspiel mit dem @@GrabSprite Befehl. @LineBreak
+  Falls die Datei bereits existiert, wird sie erst dann ersetzt, wenn der neue Inhalt vollständig
+  geschrieben wurde: tritt ein Fehler auf (z.B. Festplatte voll), bleibt die vorhandene Datei unverändert.
 
 @Parameter "#Sprite"
   Das zu speichernde Sprite.
@@ -522,6 +529,7 @@ Hardware-Beschleunigung ermöglicht.
   @#PB_ImagePlugin_JPEG     : Speichert das Bild als JPEG (der Befehl @@UseJPEGImageEncoder muss verwendet werden)
   @#PB_ImagePlugin_JPEG2000 : Speichert das Bild als JPEG2000 (der Befehl @@UseJPEG2000ImageEncoder muss verwendet werden)
   @#PB_ImagePlugin_PNG      : Speichert das Bild als PNG  (der Befehl @@UsePNGImageEncoder muss verwendet werden)
+  @#PB_ImagePlugin_WEBP     : Speichert das Bild als WebP (der Befehl @@UseWebPImageEncoder muss verwendet werden)
 @EndFixedFont
 
 @OptionalParameter "Flags"
@@ -692,7 +700,7 @@ Hardware-Beschleunigung ermöglicht.
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function OutputID = SpriteOutput(#Sprite)
+@Function OutputID = SpriteOutput(#Sprite [, Flags])
 
 @Description
   Ermittelt die OutputID des angegebenen Sprites, um darauf
@@ -701,6 +709,13 @@ Hardware-Beschleunigung ermöglicht.
 @Parameter "#Sprite"
   Das Sprite, auf dem gezeichnet werden soll.
 
+@OptionalParameter "Flags"
+  Dies kann folgender Wert sein:
+@FixedFont
+  @#PB_Sprite_Overwrite: Der vorherige Inhalt des Sprites wird nicht eingelesen - der Zeichenvorgang beginnt auf einer vollständig
+                        transparenten Ausgabefläche. Dies ist schneller, wenn das gesamte Sprite neu gezeichnet wird.
+@EndFixedFont
+
 @ReturnValue
   Die OutputID - oder Null, wenn Zeichnen nicht möglich ist. Dieser Wert sollte direkt
   an die @@StartDrawing Funktion übergeben werden, um die Zeichenoperation zu starten.
@@ -708,7 +723,7 @@ Hardware-Beschleunigung ermöglicht.
   werden.
 
 @Remarks
-  SpriteOutput() muss im selben Thread aufgerufen werden, in dem @@OpenScreen aufgerufen wurde. 
+  SpriteOutput() muss in demselben Thread aufgerufen werden, in dem auch @@OpenScreen aufgerufen wurde.
 
 @Example
 @Code
@@ -716,6 +731,89 @@ Hardware-Beschleunigung ermöglicht.
     ; hier folgen die Zeichenoperationen...
   StopDrawing()
 @EndCode
+
+@SeeAlso
+  @@SpriteVectorOutput
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function VectorOutputID = SpriteVectorOutput(#Sprite [, Flags])
+
+@Description
+  Gibt die OutputID des Sprites zurück, um darauf @LibraryLink "vectordrawing" "2D-Vektorzeichenoperationen" auszuführen.
+  Der Zeichenvorgang erfolgt in einem Zwischenpuffer, der mit @@StopVectorDrawing zurück in das Sprite kopiert wird.
+
+@Parameter "#Sprite"
+  Das Sprite, auf dem gezeichnet werden soll.
+
+@OptionalParameter "Flags
+  Legt die Einheit fest, die zur Messung von Entfernungen in der Zeichenausgabe verwendet wird. Die Standardeinheit
+  für Sprites ist @#PB_Unit_Pixel.
+@FixedFont
+  @#PB_Unit_Pixel     : Werte werden in Pixeln gemessen
+  @#PB_Unit_Point     : Werte werden in Punkten (1/72 Zoll) gemessen
+  @#PB_Unit_Inch      : Werte werden in Zoll (Inch) gemessen
+  @#PB_Unit_Millimeter: Werte werden in Millimetern gemessen
+@EndFixedFont
+  Dies kann mithilfe des bitweisen OR-Operators '|' mit dem folgenden Flag kombiniert werden:
+@FixedFont
+  @#PB_Sprite_Overwrite: Der vorherige Inhalt des Sprites wird nicht eingelesen - der Zeichenvorgang beginnt auf einer vollständig
+                        transparenten Ausgabefläche. Dies ist schneller, wenn das gesamte Sprite neu gezeichnet wird.
+@EndFixedFont
+
+@ReturnValue
+  Die Ausgabe-ID - oder Null, wenn Zeichnen nicht möglich ist. Dieser Wert sollte direkt
+  an die @@StartDrawing Funktion übergeben werden, um die Zeichenoperation zu starten.
+  Der Rückgabewert ist nur für eine Zeichenoperation gültig und kann nicht wiederverwendet
+  werden.
+
+@Remarks
+  SpriteVectorOutput() muss in demselben Thread aufgerufen werden, in dem auch @@OpenScreen aufgerufen wurde.
+  Um die Transparenz der Zeichnung zu erhalten, sollte das Sprite mit dem Flag @#PB_Sprite_AlphaBlending erstellt
+  und mittels @@DisplayTransparentSprite angezeigt werden. Die Pixel-Kollisionsmaske wird nach dem Zeichnen aktualisiert,
+  sofern das Sprite mit dem Flag @#PB_Sprite_PixelCollision erstellt wurde.
+@LineBreak
+@LineBreak
+  Dieser Befehl wird unter Linux mit dem Qt-Subsystem nicht unterstützt (er liefert null zurück).
+
+@Example
+@Code
+  If InitSprite() And OpenWindow(0, 0, 0, 320, 240, "SpriteVectorOutput", #PB_Window_ScreenCentered | #PB_Window_SystemMenu)
+    If OpenWindowedScreen(WindowID(0), 0, 0, 320, 240)
+      CreateSprite(0, 128, 128, #PB_Sprite_AlphaBlending)
+
+      If StartVectorDrawing(SpriteVectorOutput(0, #PB_Sprite_Overwrite))
+        AddPathCircle(64, 64, 60)
+        VectorSourceColor(RGBA(255, 128, 0, 255))
+        FillPath()
+        AddPathCircle(32, 32, 8)
+        VectorSourceColor(RGBA(255, 0, 0, 255))
+        FillPath()
+        StopVectorDrawing()
+      EndIf
+
+      Repeat
+        Repeat
+          Event = WindowEvent()
+          If Event = #PB_Event_CloseWindow
+            End
+          EndIf
+        Until Event = 0
+
+        ClearScreen(RGB(0, 0, 64))
+        DisplayTransparentSprite(0, 96, 56)
+        Delay(10)
+        RotateSprite(0, 10, #PB_Relative)
+        FlipBuffers()
+      ForEver
+    EndIf
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@StartVectorDrawing, @@SpriteOutput
 
 @SupportedOS
 
@@ -809,7 +907,8 @@ Hardware-Beschleunigung ermöglicht.
 @Function SpriteQuality(Qualität)
 
 @Description
-  Ändert die Art der Sprite-Darstellung ("Rendering"). 
+  Ändert die Art der Sprite-Darstellung ("Rendering"). Der Befehl kann vor dem Öffnen eines Bildschirms
+  aufgerufen werden; die Einstellung bleibt beim Öffnen eines neuen Bildschirms erhalten.
 
 @Parameter "Qualität"
   Die Darstellungsqualität des Sprites. Dies kann einer der folgenden Werte sein:

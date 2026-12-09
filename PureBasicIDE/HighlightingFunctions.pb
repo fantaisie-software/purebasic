@@ -26,76 +26,8 @@ CreateRegularExpression(#REGEX_FloatNumber, "^[\+\-]?[0-9]+\.[0-9]*$")
 CreateRegularExpression(#REGEX_ScienceNumber, "^[\+\-]?[0-9]+\.?[0-9]*[eE][\+\-]?[0-9]+$")
 
 
-; Retrieve the boundary of a word (start index and end index from a buffer, given the
-; position in the buffer)
-;
-; NOTE: When modifying this function, be sure to report to standalone debugger
-;
-Procedure GetWordBoundary(*Buffer, BufferLength, Position, *StartIndex.INTEGER, *EndIndex.INTEGER, Mode)
-  *WordStart.Character = *Buffer
-  *WordEnd.Character   = *Buffer + BufferLength * #CharSize
-  
-  If Position >= 0 And Position < BufferLength+#CharSize And (Mode = 1 Or Position < BufferLength)
-    *Cursor.Character = *Buffer + Position*#CharSize
-    
-    If Mode = 1 ; Needed for Auto-complete
-      *Cursor-#CharSize
-    ElseIf ValidCharacters(*Cursor\c) = 0 ; Needed, so F1 help works nicely
-      *Cursor-#CharSize
-    EndIf
-    
-    While *Cursor >= *Buffer
-      If ValidCharacters(*Cursor\c) = 0 And (Mode = 0 Or (*Cursor\c <> '#' And *Cursor\c <> '*'))
-        *WordStart = *Cursor + #CharSize
-        Break
-      EndIf
-      *Cursor - #CharSize
-      Found = 1
-    Wend
-    
-    *Cursor.Character = *Buffer + Position*#CharSize
-    While *Cursor\c
-      If ValidCharacters(*Cursor\c) = 0 And *Cursor\c <> '$'
-        *WordEnd = *Cursor - #CharSize
-        Break
-      EndIf
-      *Cursor + #CharSize
-      Found = 1
-    Wend
-    
-    ; Special case: "var1*var2" is detected as one word! (also handle 1*2*3*4*word correctly)
-    If Found
-      Repeat
-        *Cursor = FindMemoryCharacter(*WordStart+#CharSize, (*WordEnd - *WordStart) / #CharSize - 1, '*')
-        If *Cursor
-          If *Cursor <= *Buffer + Position*#CharSize ; the cursor is on the second word
-            *WordStart = *Cursor+#CharSize
-          ElseIf *Cursor < *WordEnd ; cursor on the first word
-            *WordEnd = *Cursor
-          EndIf
-        EndIf
-      Until *Cursor = 0
-      
-      ; Another special case: *#CONSTANT (https://www.purebasic.fr/english/viewtopic.php?f=4&t=40104)
-      *NextCharacter.Character = *WordStart+#CharSize
-      If *WordStart\c = '*' And *NextCharacter\c = '#'
-        *WordStart+1
-      EndIf
-    EndIf
-  EndIf
-  
-  CompilerIf #PB_Compiler_Unicode
-    *StartIndex\i = (*WordStart - *Buffer)/#CharSize
-    *EndIndex\i   = (*WordEnd   - *Buffer)/#CharSize
-  CompilerElse
-    *StartIndex\i = *WordStart - *Buffer
-    *EndIndex\i   = *WordEnd   - *Buffer
-  CompilerEndIf
-  
-  ProcedureReturn Found
-EndProcedure
-
 Procedure.s GetWord(*Buffer, BufferLength, Position)
+  Protected EndIndex, StartIndex
   
   If GetWordBoundary(*Buffer, BufferLength, Position, @StartIndex, @EndIndex, 0)
     If EndIndex-StartIndex+1 > 0
@@ -104,8 +36,29 @@ Procedure.s GetWord(*Buffer, BufferLength, Position)
   EndIf
 EndProcedure
 
+; Check that a match is a whole word: the chars around it must not be identifier chars (ascii/utf8 buffer)
+; Used by Find and Find in Files. Scintilla's #SCFIND_WHOLEWORD can't be used, as the editor word chars also
+; contain the extra chars for the double-click selection ("$#*%" by default, see #WORDCHARS_Default), so "Abc"
+; was not found in "3*Abc" (https://www.purebasic.fr/english/viewtopic.php?t=43010)
+;
+Procedure IsWholeWordMatch(*BufferStart, *BufferEnd, *Match, Length)
+  
+  ; Only check an edge where the match itself starts / ends with a word character
+  ; (like Notepad++), so a search such as "[ZC-" or "#" can still be a whole word.
+  If *Match > *BufferStart And ValidCharacters(PeekA(*Match)) And ValidCharacters(PeekA(*Match-1))
+    ProcedureReturn #False
+  EndIf
+  
+  If Length > 0 And *Match+Length < *BufferEnd And ValidCharacters(PeekA(*Match+Length-1)) And ValidCharacters(PeekA(*Match+Length))
+    ProcedureReturn #False
+  EndIf
+  
+  ProcedureReturn #True
+EndProcedure
+
 
 Procedure.s GetModulePrefix(*Buffer, BufferLength, Position)
+  Protected *Cursor.Character, *LastChar, *FirstChar
   
   If Position > 1 And Position <= BufferLength
     *Cursor.Character = *Buffer + (Position - 1) * #CharSize
@@ -160,6 +113,7 @@ Procedure.s GetCurrentLine()
 EndProcedure
 
 Procedure.s GetCurrentWord()
+  Protected Line$, CurrentWord$
   
   Line$ = GetCurrentLine()
   If Line$
@@ -173,6 +127,8 @@ EndProcedure
 ; Does not guarantee that the output is a correct number.
 ; The regular expressions at the top can be used to verify this easily
 Procedure.s GetNumber(Line$, Position) ; position is 0-based
+  Protected *Buffer, *Pointer.Character, *Start
+  
   If Position >= Len(Line$)            ; 0-based
     ProcedureReturn ""
   EndIf
@@ -362,7 +318,23 @@ Procedure.s GetNumber(Line$, Position) ; position is 0-based
 EndProcedure
 
 
+; Expand the folds hiding any of these lines (0-based), before changing them in one undo action.
+; Changing a hidden line expands its fold in the middle of the change (#SCN_NEEDSHOWN), and the
+; highlighting done then toggles #SCI_SETUNDOCOLLECTION, which ends the undo action. The change
+; could then only be undone line by line.
+;
+Procedure EnsureLinesVisible(FirstLine, LastLine)
+  Protected Line
+  
+  For Line = FirstLine To LastLine
+    If SendEditorMessage(#SCI_GETLINEVISIBLE, Line, 0) = 0
+      SendEditorMessage(#SCI_ENSUREVISIBLE, Line, 0)
+    EndIf
+  Next Line
+EndProcedure
+
 Procedure InsertComments()
+  Protected LineEnd, LineStart, RowEnd, index
   
   If *ActiveSource\IsCode = 0
     ProcedureReturn
@@ -374,6 +346,7 @@ Procedure InsertComments()
     LineEnd - 1
   EndIf
   
+  EnsureLinesVisible(LineStart-1, LineEnd-1)
   SendEditorMessage(#SCI_BEGINUNDOACTION, 0, 0)
   For index = LineStart-1 To LineEnd-1
     SetLine(index, "; " + GetLine(index))
@@ -392,6 +365,7 @@ EndProcedure
 
 
 Procedure RemoveComments()
+  Protected LineEnd, LineStart, RowEnd, index, Line$, position
   
   If *ActiveSource\IsCode = 0
     ProcedureReturn
@@ -403,6 +377,7 @@ Procedure RemoveComments()
     LineEnd - 1
   EndIf
   
+  EnsureLinesVisible(LineStart-1, LineEnd-1)
   SendEditorMessage(#SCI_BEGINUNDOACTION, 0, 0)
   For index = LineStart-1 To LineEnd-1
     Line$ = GetLine(index)
@@ -431,6 +406,7 @@ Procedure RemoveComments()
 EndProcedure
 
 Procedure InsertTab()
+  Protected LineEnd, LineStart, RowEnd, Add$, index
   
   GetSelection(@LineStart, 0, @LineEnd, @RowEnd)
   
@@ -445,6 +421,7 @@ Procedure InsertTab()
     Add$ = Space(TabLength)
   EndIf
   
+  EnsureLinesVisible(LineStart-1, LineEnd-1)
   SendEditorMessage(#SCI_BEGINUNDOACTION, 0, 0)
   For index = LineStart-1 To LineEnd-1
     SetLine(index, Add$ + GetLine(index))
@@ -468,6 +445,7 @@ Procedure InsertTab()
 EndProcedure
 
 Procedure RemoveTab()
+  Protected LineEnd, LineStart, RowEnd, index, Line$, cut, i
   
   GetSelection(@LineStart, 0, @LineEnd, @RowEnd)
   
@@ -476,6 +454,7 @@ Procedure RemoveTab()
     LineEnd - 1
   EndIf
   
+  EnsureLinesVisible(LineStart-1, LineEnd-1)
   SendEditorMessage(#SCI_BEGINUNDOACTION, 0, 0)
   For index = LineStart-1 To LineEnd-1
     Line$ = GetLine(index)
@@ -515,6 +494,7 @@ Procedure RemoveTab()
 EndProcedure
 
 Procedure AutoIndent()
+  Protected LineEnd, LineStart, RowEnd
   
   If *ActiveSource\IsCode = 0
     ProcedureReturn
@@ -574,6 +554,8 @@ Procedure FormatSourceIndentation()
 EndProcedure
 
 Procedure ShiftComments(IsRight)
+  Protected LineEnd, LineStart, RowEnd, MinColumn, MaxColumn, MaxCodeColumn, LineOffset, i, Comment
+  Protected Prefix$, Column, CodeColumn, Comment$
   
   If *ActiveSource\IsCode = 0
     ProcedureReturn
@@ -686,19 +668,23 @@ EndProcedure
 ; Returns a position in bytes!
 ;
 Procedure BlockSelect_SkipKeyword(*Item.SourceItem, *Line.INTEGER)
+  Protected Column, LineCount, Line$, Offset, *Pointer.PTR, *ScanStart, Encoding
   
-  Column = *Item\Position + *Item\Length
+  ; Column is in bytes (like the SourceItem positions), Line$ is in chars: the scan moves
+  ; the pointer only, the bytes it skipped are added to Column at the end
+  Column   = *Item\Position + *Item\Length
+  Encoding = *ActiveSource\Parser\Encoding
   
   LineCount = SendEditorMessage(#SCI_GETLINECOUNT, 0, 0)
   Line$ = GetContinuationLine(*Line\i, @Offset)
-  *Pointer.PTR = @Line$ + Offset + Column
+  *Pointer.PTR = @Line$ + (Offset + BytesToChars(Line$, Offset, Encoding, Column)) * #CharSize
+  *ScanStart = *Pointer
   
   ; scan forward
   While *Pointer\c
     
     If *Pointer\c = ':' And *Pointer\c[1] = ':'
       *Pointer + 2*#CharSize ; a :: module separator
-      Column + 2
       
     ElseIf *Pointer\c = ':'
       Break ; found a command separator
@@ -710,50 +696,52 @@ Procedure BlockSelect_SkipKeyword(*Item.SourceItem, *Line.INTEGER)
       If *Pointer\c = 10
         *Pointer + #CharSize
       EndIf
+      *ScanStart = *Pointer
       
     ElseIf *Pointer\c = 10
       *Line\i + 1
       Column = 0
       *Pointer + #CharSize
+      *ScanStart = *Pointer
       
     ElseIf *Pointer\c = '"'
-      *Pointer + #CharSize: Column + 1
+      *Pointer + #CharSize
       While *Pointer\c And *Pointer\c <> '"' And *Pointer\c <> 13 And *Pointer\c <> 10
-        *Pointer + #CharSize: Column + 1
+        *Pointer + #CharSize
       Wend
       If *Pointer\c = '"'
-        *Pointer + #CharSize: Column + 1
+        *Pointer + #CharSize
       EndIf
       
     ElseIf *Pointer\c = '~' And *Pointer\c[1] = '"'
-      *Pointer + (2 * #CharSize): Column + 2
+      *Pointer + (2 * #CharSize)
       While *Pointer\c And *Pointer\c <> '"' And *Pointer\c <> 13 And *Pointer\c <> 10
         If *Pointer\c = '\' And *Pointer\c[1] <> 13 And *Pointer\c[1] <> 10
-          *Pointer + (2 * #CharSize): Column + 2
+          *Pointer + (2 * #CharSize)
         Else
-          *Pointer + #CharSize: Column + 1
+          *Pointer + #CharSize
         EndIf
       Wend
       If *Pointer\c = '"'
-        *Pointer + #CharSize: Column + 1
+        *Pointer + #CharSize
       EndIf
       
     ElseIf *Pointer\c = 39 ; '
-      *Pointer + #CharSize: Column + 1
+      *Pointer + #CharSize
       While *Pointer\c And *Pointer\c <> 39 And *Pointer\c <> 13 And *Pointer\c <> 10
-        *Pointer + #CharSize: Column + 1
+        *Pointer + #CharSize
       Wend
       If *Pointer\c = 39
-        *Pointer + #CharSize: Column + 1
+        *Pointer + #CharSize
       EndIf
       
     ElseIf *Pointer\c = ';'
       While *Pointer\c And *Pointer\c <> 13 And *Pointer\c <> 10
-        *Pointer + #CharSize: Column + 1
+        *Pointer + #CharSize
       Wend
       
     Else
-      *Pointer + #CharSize: Column + 1
+      *Pointer + #CharSize
       
     EndIf
     
@@ -767,36 +755,37 @@ Procedure BlockSelect_SkipKeyword(*Item.SourceItem, *Line.INTEGER)
     
   Else
     ; We are somewhere in side the line at a ':'
-    ProcedureReturn Column
+    ProcedureReturn Column + CharsToBytes(Line$, (*ScanStart - @Line$) / #CharSize, Encoding, (*Pointer - *ScanStart) / #CharSize)
     
   EndIf
   
 EndProcedure
 
 Procedure BlockSelect_AddBlock(*StartItem.SourceItem, StartLine, IncludeStart, *EndItem.SourceItem, EndLine, IncludeEnd)
+  Protected Line$, StartColumn, EndColumn, StartPosition, EndPosition
   
   Line$ = GetLine(StartLine)
   If IncludeStart
     ; If the stuff before the start item is only whitespace then select the entire line
     ; The start is a block keyword, so there can be no line continuation here
-    StartColumn = BytesToChars(Line$, 0, Encoding, *StartItem\Position)
-    If StartColumn > 0 And RemoveString(RemoveString(Left(Line$, StartColumn), Chr(9)), " ") = ""
+    StartColumn = *StartItem\Position ; bytes, like the Scintilla positions
+    If StartColumn > 0 And RemoveString(RemoveString(Left(Line$, BytesToChars(Line$, 0, *ActiveSource\Parser\Encoding, StartColumn)), Chr(9)), " ") = ""
       StartColumn = 0
     EndIf
   Else
     ; Skip the keyword
-    StartColumn = BytesToChars(Line$, 0, *ActiveSource\Parser\Encoding, BlockSelect_SkipKeyword(*StartItem, @StartLine))
+    StartColumn = BlockSelect_SkipKeyword(*StartItem, @StartLine)
   EndIf
   
   Line$ = GetLine(EndLine)
   If IncludeEnd
     ; Skip the keyword
-    EndColumn = BytesToChars(Line$, 0, *ActiveSource\Parser\Encoding, BlockSelect_SkipKeyword(*EndItem, @EndLine))
+    EndColumn = BlockSelect_SkipKeyword(*EndItem, @EndLine)
   Else
     ; If the stuff before the end item is only whitespace then select only the previous line
     ; The start is a block keyword, so there can be no line continuation here
-    EndColumn = BytesToChars(Line$, 0, Encoding, *EndItem\Position)
-    If EndLine > 0 And RemoveString(RemoveString(Left(Line$, EndColumn), Chr(9)), " ") = ""
+    EndColumn = *EndItem\Position ; bytes, like the Scintilla positions
+    If EndLine > 0 And RemoveString(RemoveString(Left(Line$, BytesToChars(Line$, 0, *ActiveSource\Parser\Encoding, EndColumn)), Chr(9)), " ") = ""
       EndLine - 1
       EndColumn = SendEditorMessage(#SCI_LINELENGTH, EndLine, 0)
     EndIf
@@ -816,6 +805,8 @@ Procedure BlockSelect_AddBlock(*StartItem.SourceItem, StartLine, IncludeStart, *
 EndProcedure
 
 Procedure BlockSelect_BuildStack()
+  Protected StartPosition, EndPosition, Line, Column, StartLine, *StartItem.SourceItem, IncludeSelf
+  Protected NextLine, *NextItem.SourceItem
   
   StartPosition = SendEditorMessage(#SCI_GETSELECTIONSTART, 0, 0)
   EndPosition   = SendEditorMessage(#SCI_GETSELECTIONEND, 0, 0)
@@ -945,6 +936,7 @@ EndProcedure
 ;   3 = char const
 ;
 Procedure IsCommentOrString(Prefix$)
+  Protected *Cursor.Character
   
   *Cursor.Character = @Prefix$
   
@@ -987,7 +979,7 @@ Procedure IsCommentOrString(Prefix$)
         *Cursor + #CharSize
         If *Cursor\c = '"'
           ; escaped string
-          *Cursor\c + #CharSize
+          *Cursor + #CharSize
           While *Cursor\c <> '"'
             If *Cursor\c = 0
               ProcedureReturn 2
@@ -1001,7 +993,7 @@ Procedure IsCommentOrString(Prefix$)
               *Cursor + #CharSize
             EndIf
           Wend
-          *Cursor\c + #CharSize
+          *Cursor + #CharSize
         EndIf
         
       Default
@@ -1013,6 +1005,7 @@ Procedure IsCommentOrString(Prefix$)
 EndProcedure
 
 Procedure CheckSearchStringComment(line, column, IsAutoComplete) ; line & column are 0 based!
+  Protected Result
   
   Result = IsCommentOrString(Left(GetLine(line), column))
   
@@ -1042,6 +1035,7 @@ EndProcedure
 ; Checks if given cursor pos is inside a string or comment
 ;
 Procedure CheckStringComment(Cursor)
+  Protected line, linestart, position, Result
   
   line      = SendEditorMessage(#SCI_LINEFROMPOSITION, Cursor, 0)
   linestart = SendEditorMessage(#SCI_POSITIONFROMLINE, line, 0)
@@ -1057,6 +1051,7 @@ Procedure CheckStringComment(Cursor)
 EndProcedure
 
 Procedure FindQuickHelpFromSorted(*Parser.ParserData, Word$, List ModuleNames.s())
+  Protected *Module.SortedModule, *Item.SourceItem
   
   ForEach ModuleNames()
     
@@ -1092,6 +1087,7 @@ Procedure FindQuickHelpFromSorted(*Parser.ParserData, Word$, List ModuleNames.s(
 EndProcedure
 
 Procedure.s GenerateQuickHelpFromWord(Line$, Word$, line, Column)
+  Protected index, Text$, *Item.SourceItem, ModuleStartLine, *ModuleStart.SourceItem
   Static LastWord$, LastText$, LastLine, *LastActiveSource ; position is the word start, not cursor
   
   ; We do some caching here, as looking at all open sources
@@ -1220,6 +1216,9 @@ EndProcedure
 ; Generate the quick help text for a structured item (prototype or interface)
 ;
 Procedure.s GenerateQuickHelpFromStructure(Word$, *BaseItem.SourceItem, BaseItemLine, List Stack.s())
+  Protected Message$, OutType, Type$, Subitem$, SubitemFound, Entry$, EntryType$
+  Protected *ProtoItem.SourceItem, Proto$
+  
   Message$ = ""
   
   If *BaseItem\Type = #ITEM_Variable Or *BaseItem\Type = #ITEM_Array Or *BaseItem\Type = #ITEM_LinkedList Or *BaseItem\Type = #ITEM_Map Or *BaseItem\Type = #ITEM_UnknownBraced
@@ -1299,6 +1298,8 @@ Procedure.s GenerateQuickHelpFromStructure(Word$, *BaseItem.SourceItem, BaseItem
 EndProcedure
 
 Procedure.s GenerateQuickHelpText(Line$, Word$, Line, Column)
+  Protected BaseItemLine, *BaseItem.SourceItem, *Item.SourceItem, OutType, Type$
+  Protected *ProtoItem.SourceItem
   
   ; For the structure and prototype check we must ensure that the line data is up to date
   ;
@@ -1330,6 +1331,12 @@ Procedure.s GenerateQuickHelpText(Line$, Word$, Line, Column)
     EndIf
   EndIf
   
+  ; Fields and methods can be named like a function or keyword, so no help for them
+  ;
+  If IsInsideStructureBlock(line) And IsStructureBlockKeyword(Word$, 0, 0) = #False
+    ProcedureReturn ""
+  EndIf
+  
   ; Use the old routine to check for PB functions and other stuff
   ;
   ProcedureReturn GenerateQuickHelpFromWord(Line$, Word$, line, Column)
@@ -1342,6 +1349,7 @@ EndProcedure
 ; *Parameter\i will be the parameter index in the function (1 based)
 ;
 Procedure.s FindEnclosingFunction(Line$, Cursor, *StartPosition.INTEGER, *Parameter.INTEGER)
+  Protected ScanLine$, Stack, *LineStart, *Pointer.Ascii, FoundChar, *Start
   
   ScanLine$ = UCase(Left(Line$, Cursor)) ; cut everything after the current position
   
@@ -1463,8 +1471,16 @@ Procedure.s FindEnclosingFunction(Line$, Cursor, *StartPosition.INTEGER, *Parame
 EndProcedure
 
 
+Define StatusMessageTimeout.q
+Define StatusBarOwnerDrawText$ ; also used by the Windows status bar drawing
+
 Procedure QuickHelpFromLine(line, cursorposition) ; position is 0 based!
+  Protected Line$, StartOffset, Argument, EnclosingFunction$, FunctionStart, FunctionLine
+  Protected FunctionLineStart, FunctionLine$, Message$, Test$, position, length, depth
+  Protected *Cursor.Character, Endposition, time.q, FrameList, Frame, LabelList, Label, EndIndex
+  Protected StartIndex, Word$
   Shared StatusMessageTimeout.q                   ; shared for the special access in QuickHelpFromLine()
+  Static *LastSource, LastLine, LastFunctionStart, LastLine$, LastFunction$, LastMessage$
   
   If *ActiveSource\IsCode = 0
     ChangeStatus("", 0)
@@ -1481,7 +1497,30 @@ Procedure QuickHelpFromLine(line, cursorposition) ; position is 0 based!
   EnclosingFunction$ = FindEnclosingFunction(Line$, cursorposition, @FunctionStart, @Argument)
 
   If EnclosingFunction$ <> ""
-    Message$ = GenerateQuickHelpText(Line$, EnclosingFunction$, line, FunctionStart)
+    ; Line$ may span several lines with continuation, but the source item lookup needs the
+    ; line and column of the function name itself (it can be on a previous line)
+    FunctionLine = line - CountString(Left(Line$, StartOffset), #LF$) + CountString(Left(Line$, FunctionStart), #LF$)
+    FunctionLineStart = FindString(ReverseString(Left(Line$, FunctionStart)), #LF$)
+    If FunctionLineStart
+      FunctionLineStart = FunctionStart - FunctionLineStart + 1
+    EndIf
+    FunctionLine$ = StringField(Mid(Line$, FunctionLineStart + 1), 1, #LF$)
+    FunctionLine$ = RTrim(FunctionLine$, #CR$)
+    
+    ; Only generate the help text again if the function or its line changed (this is called on
+    ; every caret move). Moving to another line always generates it again, as the help may have
+    ; changed meanwhile (for example a procedure's parameters edited elsewhere)
+    If *ActiveSource = *LastSource And line = LastLine And FunctionStart = LastFunctionStart And EnclosingFunction$ = LastFunction$ And Line$ = LastLine$
+      Message$ = LastMessage$
+    Else
+      Message$ = GenerateQuickHelpText(FunctionLine$, EnclosingFunction$, FunctionLine, FunctionStart - FunctionLineStart)
+      *LastSource       = *ActiveSource
+      LastLine          = line
+      LastFunctionStart = FunctionStart
+      LastLine$         = Line$
+      LastFunction$     = EnclosingFunction$
+      LastMessage$      = Message$
+    EndIf
     
     If Message$ = "" Or FindString(Message$, "(", 1) = 0 Or FindString(Message$, ")", 1) = 0
       ChangeStatus(Message$, 0)
@@ -1680,6 +1719,7 @@ EndProcedure
 #EncodingChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz1234567890+-"
 
 Procedure.s CreateFoldingInformation()
+  Protected foldpoints, count, Output$, bit, value, i
   
   If *ActiveSource\IsCode = 0
     ProcedureReturn ""
@@ -1718,6 +1758,7 @@ Procedure.s CreateFoldingInformation()
 EndProcedure
 
 Procedure DecodeNextLineState(Input$)
+  Protected i, result
   Static Buffer$, value, bit
   
   If Input$ <> ""   ; this sets the internal buffer (start of decoding)
@@ -1755,6 +1796,7 @@ Procedure DecodeNextLineState(Input$)
 EndProcedure
 
 Procedure ApplyFoldingInformation(Folding$)
+  Protected count, openfolds, closefolds, i, state
   
   If Folding$ <> "" And *ActiveSource\IsCode
     

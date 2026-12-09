@@ -6,6 +6,8 @@
 
 
 Procedure DisableOptionGadgets()
+  Protected UseVersion, i
+  Protected UseMainFile, Gadget, UseIcon, CustomDebugger
   
   If Options_IsProjectMode
     UseMainFile = #False ; do disable any of these options
@@ -48,6 +50,8 @@ Procedure DisableOptionGadgets()
   
   ; disable / enable the resource options
   CompilerIf #CompileWindows And Not #SpiderBasic
+    DisableGadget(#GADGET_Option_DPIAwareMode, 1-GetGadgetState(#GADGET_Option_DPIAware))
+
     DisableGadget(#GADGET_Option_IncludeVersion, UseMainFile)
     
     UseVersion = GetGadgetState(#GADGET_Option_IncludeVersion)
@@ -70,7 +74,6 @@ Procedure DisableOptionGadgets()
     DisableGadget(#GADGET_Option_UseIcon, 1)
     DisableGadget(#GADGET_Option_IconName, 1)
     DisableGadget(#GADGET_Option_SelectIcon, 1)
-    DisableGadget(#GADGET_Option_DPIAware, 1)
   CompilerEndIf
   
   CompilerIf #CompileLinux | #CompileMac And Not #SpiderBasic ; this stuff is Windows only
@@ -91,6 +94,8 @@ EndProcedure
 ; (in uppercase, spaces replaced by '_', separated by comma)
 ;
 Procedure.s CompilerWindow_EnabledToolsList()
+  Protected Result$, i
+  
   Result$ = ""
   
   For i = 0 To CountGadgetItems(#GADGET_Option_ToolsList)-1
@@ -108,6 +113,8 @@ EndProcedure
 
 
 Procedure SetTargetOptions(*Target.CompileTarget)
+  Protected *Compiler.Compiler, last, index, i, Tool$
+  
   SetGadgetText(#GADGET_Option_MainFile, *Target\MainFile$)
   If Options_IsProjectMode
     SetGadgetText(#GADGET_Option_OutputFile, *Target\OutputFile$)
@@ -168,6 +175,9 @@ Procedure SetTargetOptions(*Target.CompileTarget)
     SetGadgetState(#GADGET_Option_EnableUser   , *Target\EnableUser)
     SetGadgetState(#GADGET_Option_DllProtection, *Target\DllProtection)
     SetGadgetState(#GADGET_Option_SharedUCRT   , *Target\SharedUCRT)
+    CompilerIf #CompileWindows
+      SetGadgetState(#GADGET_Option_DPIAwareMode, *Target\DPIAwareMode)
+    CompilerEndIf
     SetGadgetState(#GADGET_Option_EnableOnError, *Target\EnableOnError)
     
     SetGadgetState(#GADGET_Option_SelectDebugger, *Target\CustomDebugger)
@@ -250,6 +260,8 @@ EndProcedure
 ; returns #true if changes were made
 ;
 Procedure TargetOptionsChanged(*Target.CompileTarget)
+  Protected Changed, Count, i
+  
   Changed = 0
   If Options_IsProjectMode
     If *Target\OutputFile$     <> GetGadgetText(#GADGET_Option_OutputFile): Changed = 1: EndIf
@@ -282,6 +294,9 @@ Procedure TargetOptionsChanged(*Target.CompileTarget)
     If *Target\EnableUser        <> GetGadgetState(#GADGET_Option_EnableUser): Changed = 1: EndIf
     If *Target\DllProtection     <> GetGadgetState(#GADGET_Option_DllProtection): Changed = 1: EndIf
     If *Target\SharedUCRT        <> GetGadgetState(#GADGET_Option_SharedUCRT): Changed = 1: EndIf
+    CompilerIf #CompileWindows
+      If *Target\DPIAwareMode    <> GetGadgetState(#GADGET_Option_DPIAwareMode): Changed = 1: EndIf
+    CompilerEndIf
     If *Target\EnableOnError     <> GetGadgetState(#GADGET_Option_EnableOnError): Changed = 1: EndIf
     If *Target\CPU               <> GetGadgetState(#GADGET_Option_CPU): Changed = 1: EndIf
     If *Target\ExecutableFormat  <> GetGadgetState(#GADGET_Option_ExecutableFormat): Changed = 1: EndIf
@@ -358,6 +373,7 @@ EndProcedure
 
 
 Procedure GetTargetOptions(*Target.CompileTarget)
+  Protected i
   
   If Options_IsProjectMode = 0
     *Target\UseMainFile = GetGadgetState(#GADGET_Option_UseMainFile)
@@ -387,6 +403,9 @@ Procedure GetTargetOptions(*Target.CompileTarget)
     *Target\EnableUser       = GetGadgetState(#GADGET_Option_EnableUser)
     *Target\DllProtection    = GetGadgetState(#GADGET_Option_DllProtection)
     *Target\SharedUCRT       = GetGadgetState(#GADGET_Option_SharedUCRT)
+    CompilerIf #CompileWindows
+      *Target\DPIAwareMode   = GetGadgetState(#GADGET_Option_DPIAwareMode)
+    CompilerEndIf
     *Target\EnableOnError    = GetGadgetState(#GADGET_Option_EnableOnError)
     *Target\CPU              = GetGadgetState(#GADGET_Option_CPU)
     *Target\TemporaryExePlace= GetGadgetState(#GADGET_Option_TemporaryExe)
@@ -463,11 +482,11 @@ Procedure GetTargetOptions(*Target.CompileTarget)
       *Target\ResourceFiles$[i] = Trim(GetGadgetItemText(#GADGET_Option_ResourceList, i, 0))
     Next i
   CompilerEndIf
-  
-  ProcedureReturn Changed
 EndProcedure
 
 Procedure UpdateTargetGadgets()
+  Protected State, Count
+  
   State = GetGadgetState(#GADGET_Option_TargetList)
   
   If State = -1
@@ -562,6 +581,8 @@ Procedure ProjectTargetImage(*Target.CompileTarget)
 EndProcedure
 
 Procedure OpenOptionWindow(ForceProjectOptions, *InitialTarget.CompileTarget = 0)
+  Protected i, Count, s, Value$
+  Protected *Popup, CurrentIndex
   
   If IsWindow(#WINDOW_Option) = 0
     
@@ -577,6 +598,15 @@ Procedure OpenOptionWindow(ForceProjectOptions, *InitialTarget.CompileTarget = 0
     
     If OptionWindowDialog
       EnsureWindowOnDesktop(#WINDOW_Option)
+      
+      CompilerIf #CompileWindows
+        ; right align the custom version field names, like the labels above them (no such flag for the StringGadget)
+        For i = 18 To 20
+          If IsGadget(#GADGET_Option_VersionValue0+i)
+            SetWindowLongPtr_(GadgetID(#GADGET_Option_VersionValue0+i), #GWL_STYLE, GetWindowLongPtr_(GadgetID(#GADGET_Option_VersionValue0+i), #GWL_STYLE) | #ES_RIGHT)
+          EndIf
+        Next i
+      CompilerEndIf
       
       EnableGadgetDrop(#GADGET_Option_MainFile,   #PB_Drop_Files, #PB_Drag_Copy)
       
@@ -762,6 +792,10 @@ EndProcedure
 
 
 Procedure OptionWindowEvents(EventID)
+  Protected Files$, Count
+  Protected GadgetID, Quit, File$, Path$, OldEnableASM, Pattern$, Extension$, Ext$, Result, index
+  Protected Text$, i, State, Name$, found, Temp.CompileTarget, NewState, IsDefault, *Current
+  Protected Selected
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...
@@ -906,7 +940,10 @@ Procedure OptionWindowEvents(EventID)
           
         Case #GADGET_Option_Debugger
           ; No action here anymore, as the menu item is disabled anyway for consistency
-          
+
+        Case #GADGET_Option_DPIAware
+          DisableOptionGadgets()
+
           
         Case #GADGET_Option_SelectMainFile
           File$ = ResolveRelativePath(Options_CurrentBasePath$, GetGadgetText(#GADGET_Option_MainFile))
@@ -1051,6 +1088,16 @@ Procedure OptionWindowEvents(EventID)
         Case #GADGET_Option_ConstantAdd
           Text$ = GetGadgetText(#GADGET_Option_ConstantLine)
           index = CountGadgetItems(#GADGET_Option_ConstantList)
+          
+          ; do not add the same constant twice, select the existing one instead
+          For i = 0 To index-1
+            If LCase(GetGadgetItemText(#GADGET_Option_ConstantList, i, 0)) = LCase(Text$)
+              SetGadgetState(#GADGET_Option_ConstantList, i)
+              Text$ = ""
+              Break
+            EndIf
+          Next i
+          
           If Text$ <> "" And index < #MAX_Constants-1
             AddGadgetItem(#GADGET_Option_ConstantList, index, Text$)
             SetGadgetItemState(#GADGET_Option_ConstantList, index, #PB_ListIcon_Checked)
@@ -1425,6 +1472,7 @@ Procedure OptionWindowEvents(EventID)
 EndProcedure
 
 Procedure UpdateOptionWindow()
+  Protected OldSelection$, *Compiler.Compiler, last, index, *Popup
   
   ; Update the compiler list
   ;
@@ -1514,6 +1562,12 @@ Procedure UpdateOptionWindow()
     Next ProjectOptionTargets()
   EndIf
   
-  OptionWindowDialog\LanguageUpdate()
   OptionWindowDialog\GuiUpdate()
 EndProcedure
+
+
+DataSection
+  DialogXml_CompilerOptions:
+  IncludeBinary "dialogs/CompilerOptions.xml"
+  DialogXml_CompilerOptions_End:
+EndDataSection

@@ -7,6 +7,7 @@
 
 
 Procedure BuildShortcutNamesTable()
+  Protected index, i
   
   ShortcutNames(0)  = ""
   ShortcutValues(0) = 0
@@ -52,6 +53,7 @@ EndProcedure
 
 
 Procedure CreateKeyboardShortcuts(Window)
+  Protected item
   
   For item = 0 To #MENU_LastShortcutItem
     If KeyboardShortcuts(item) <> -1 And KeyboardShortcuts(item) <> 0
@@ -71,6 +73,7 @@ Procedure CreateKeyboardShortcuts(Window)
 EndProcedure
 
 Procedure GetBaseKeyIndex(Shortcut)
+  Protected i
   
   If Shortcut
     For i = 0 To #NbShortcutKeys
@@ -84,6 +87,8 @@ Procedure GetBaseKeyIndex(Shortcut)
 EndProcedure
 
 Procedure.s GetShortcutText(Shortcut)
+  Protected Key
+  Protected Text$, KeyName$
   
   If Shortcut = -1
     ProcedureReturn ""
@@ -128,12 +133,26 @@ Procedure.s GetShortcutText(Shortcut)
     
   CompilerEndIf
   
-  Text$ + "+" + ShortcutNames(GetBaseKeyIndex(Shortcut))
-  
+  KeyName$ = ShortcutNames(GetBaseKeyIndex(Shortcut))
+
+  CompilerIf #CompileWindows
+    ; The keys which depend on the keyboard layout (like ` or [) are not in the table,
+    ; so display the char typed by the key on the current layout (https://www.purebasic.fr/english/viewtopic.php?t=59882)
+    If KeyName$ = ""
+      Key = MapVirtualKey_(Shortcut & ~(#PB_Shortcut_Control|#PB_Shortcut_Alt|#PB_Shortcut_Shift|#PB_Shortcut_Command), 2) & $FFFF ; #MAPVK_VK_TO_CHAR, the top bit is set for a dead key
+      If Key > ' '
+        KeyName$ = Chr(Key)
+      EndIf
+    EndIf
+  CompilerEndIf
+
+  Text$ + "+" + KeyName$
+
   ProcedureReturn Right(Text$, Len(Text$)-1)
 EndProcedure
 
 Procedure ShortcutMenuItem(MenuItemID, Text$)
+  Protected ImageID, Shortcut$
   
   Select MenuItemID
       
@@ -160,6 +179,7 @@ EndProcedure
 
 
 Procedure FillShortcutList()
+  Protected item, MenuTitle$, MenuItem$, DefaultShortcut, Text$
   
   ClearGadgetItems(#GADGET_Preferences_ShortcutList)
   Restore ShortcutItems
@@ -183,6 +203,7 @@ EndProcedure
 
 
 Procedure.s GetShortcutOwner(Shortcut)
+  Protected i, MenuTitle$, MenuItem$, DefaultShortcut, ReservedShortcut
   
   ; check main window shortcuts
   ;
@@ -271,7 +292,30 @@ Procedure.s GetShortcutOwner(Shortcut)
   
 EndProcedure
 
+Procedure AddStringShortcuts()
+  Protected item
+  ; Add the 4 main keyboard shortcuts (Ctrl+C,Ctrl+X,Ctrl+V,Ctrl+A) used by Form Designer and Scintilla
+  ; It was previously removed to Restore the Default StringGadget behavior
+  ;
+  For item = 0 To #MENU_LastShortcutItem
+    Select KeyboardShortcuts(item)
+      Case #PB_Shortcut_Command | #PB_Shortcut_C, #PB_Shortcut_Command | #PB_Shortcut_X, #PB_Shortcut_Command | #PB_Shortcut_V, #PB_Shortcut_Command | #PB_Shortcut_A
+        AddKeyboardShortcut(#WINDOW_Main, KeyboardShortcuts(item), item)
+    EndSelect
+  Next
+EndProcedure
+
+Procedure DelStringShortcuts()
+  ; Remove the 4 main keyboard shortcuts (Ctrl+C,Ctrl+X,Ctrl+V,Ctrl+A) to restore the default StringGadget behavior
+  ;
+  RemoveKeyboardShortcut(#WINDOW_Main, #PB_Shortcut_Command | #PB_Shortcut_C)
+  RemoveKeyboardShortcut(#WINDOW_Main, #PB_Shortcut_Command | #PB_Shortcut_X)
+  RemoveKeyboardShortcut(#WINDOW_Main, #PB_Shortcut_Command | #PB_Shortcut_V)
+  RemoveKeyboardShortcut(#WINDOW_Main, #PB_Shortcut_Command | #PB_Shortcut_A)
+EndProcedure
+      
 Procedure IsShortcutUsed(Shortcut, CurrentPrefsItem, *CurrentAddTool)
+  Protected i, ReservedShortcut
   
   If Shortcut = 0 Or Shortcut = -1
     ProcedureReturn 0
@@ -355,6 +399,7 @@ Procedure IsShortcutUsed(Shortcut, CurrentPrefsItem, *CurrentAddTool)
 EndProcedure
 
 Procedure.s ShortcutToIndependentName(Shortcut)
+  Protected Text$
   
   If Shortcut = -1
     ProcedureReturn ""
@@ -385,6 +430,7 @@ Procedure.s ShortcutToIndependentName(Shortcut)
 EndProcedure
 
 Procedure IndependentNameToShortcut(Name$)
+  Protected Index, Shortcut
   
   Name$ = RemoveString(RemoveString(UCase(Name$), " "), Chr(9))
   
@@ -858,9 +904,13 @@ DataSection
   CompilerIf #CompileWindows
     Data.l #VK_OEM_PLUS
     Data.l #VK_OEM_MINUS ; Key107
+    Data.l #VK_OEM_PERIOD
+    Data.l #VK_OEM_COMMA ; Key109 (https://www.purebasic.fr/english/viewtopic.php?t=48514)
   CompilerElse
     Data.l '='
     Data.l '-' ; Key107
+    Data.l '.'
+    Data.l ',' ; Key109
   CompilerEndIf
   
 EndDataSection

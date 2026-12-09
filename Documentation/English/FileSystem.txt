@@ -23,6 +23,11 @@ possible to read a directory content, create a new directory and more...
   Specific OS path separator characters are available @#PS, @#NPS, @ConstantColor "#PS$" ('\') and @ConstantColor "#NPS$" ('/').
 @LineBreak
 @LineBreak
+  On Windows, a path longer than the historical 260 character limit is supported transparently: it doesn't need to be prefixed
+  with the special "\\?\" long path form, PureBasic will use it automatically when needed. An explicit "\\?\" (or "\\?\UNC\")
+  prefix supplied by the program is still honored as-is.
+@LineBreak
+@LineBreak
   In addition to the functions in this library you will also find functions for manipulating file contents in the @LibraryLink "file" "File"
   library. To get the name of a running program use the function @@ProgramFilename from the
   @LibraryLink "process" "Process" library.
@@ -151,6 +156,11 @@ possible to read a directory content, create a new directory and more...
 @ReturnValue
   Returns nonzero if the operation was successful or zero if it failed.
 
+@Remarks
+  A symbolic link or (on Windows) a directory junction found inside the deleted tree is removed
+  as the link entry itself, exactly like a normal file: its target is never touched, even if the
+  link points outside the directory being deleted, and even if the link is dangling (its target
+  no longer exists).
 
 @SeeAlso
   @@CreateDirectory, @@ExamineDirectory, @@CopyDirectory
@@ -267,8 +277,8 @@ possible to read a directory content, create a new directory and more...
   Returns the specified date of the current directory entry in the format of the PureBasic @LibraryLink "Date" "Date" library.
 
 @Remarks
-  On Linux and Mac OSX, the date returned for @#PB_Date_Created is the same as the date for
-  @#PB_Date_Modified, because most file systems do not store a file creation date.
+  On Linux, @#PB_Date_Created returns the date for @#PB_Date_Modified if the file system
+  doesn't store a file creation date.
 
 @SeeAlso
   @@ExamineDirectory,
@@ -739,8 +749,8 @@ possible to read a directory content, create a new directory and more...
   Returns the requested date in the format of the PureBasic @LibraryLink "Date" "Date" library.
 
 @Remarks
-  On Linux and Mac OSX, the date returned for @#PB_Date_Created is the same as the date for
-  @#PB_Date_Modified, because most file systems do not store a file creation date.
+  On Linux, @#PB_Date_Created returns the date for @#PB_Date_Modified if the file system
+  doesn't store a file creation date.
 
 @SeeAlso
   @@SetFileDate, @@DirectoryEntryDate
@@ -905,8 +915,9 @@ possible to read a directory content, create a new directory and more...
   Returns nonzero if the operation was successful and zero otherwise.
 
 @Remarks
-  On Linux and Mac OSX, the date used for @#PB_Date_Created is the same as the date for
-  @#PB_Date_Modified, because most file systems do not store a file creation date.
+  On Linux, the file creation date can't be changed: @#PB_Date_Created always fails.
+  On Mac OSX, setting a modification date earlier than the creation date changes the creation
+  date as well.
 
 @SeeAlso
   @@GetFileDate

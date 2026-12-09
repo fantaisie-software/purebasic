@@ -25,6 +25,7 @@ Structure LanguageGroup
 EndStructure
 
 Procedure GetLanguageInfo(FileName$)
+  Protected Name$
   
   If OpenPreferences(FileName$)
     
@@ -52,6 +53,7 @@ Procedure GetLanguageInfo(FileName$)
 EndProcedure
 
 Procedure CollectLanguageInfo()
+  Protected Directory$
   
   ClearList(AvailableLanguages())
   
@@ -106,6 +108,9 @@ EndProcedure
 ; (note that the codepage stuff is windows+unicode only For now.)
 ;
 Procedure.s ReadLanguageEntry(Key$, DefaultValue$)
+  Protected *AsciiBuffer, Length
+  Protected Result$
+  
   Result$ = ReadPreferenceString(Key$, DefaultValue$)
   
   CompilerIf #CompileWindows
@@ -122,7 +127,7 @@ Procedure.s ReadLanguageEntry(Key$, DefaultValue$)
         Length = MultiByteToWideChar_(#CP_OEMCP, 0, *AsciiBuffer, -1, 0, 0)
         Result$ = Space(Length)
         
-        MultiByteToWideChar_(CodePage, 0, *AsciiBuffer, -1, @Result$, Length)
+        MultiByteToWideChar_(#CP_ACP, 0, *AsciiBuffer, -1, @Result$, Length)
         Result$ = PeekS(@Result$)
         
         FreeMemory(*AsciiBuffer)
@@ -135,6 +140,7 @@ Procedure.s ReadLanguageEntry(Key$, DefaultValue$)
 EndProcedure
 
 Procedure LoadLanguage()
+  Protected Name$, String$, Group, StringIndex, i, char, Found, IsUTF8, FileID
   
   ; do a quick count in the datasection:
   ;
@@ -302,6 +308,15 @@ Procedure LoadLanguage()
   EndIf
   
   BuildShortcutNamesTable() ; update the array of names for the Shortcuts
+  
+  ; The 'lang' attributes of the dialogs (dialogs/*.xml) use the "Group:Key" texts. This also updates the opened dialogs.
+  NewMap DialogTexts$(NbLanguageStrings)
+  For Group = 1 To NbLanguageGroups
+    For StringIndex = LanguageGroups(Group)\GroupStart To LanguageGroups(Group)\GroupEnd
+      DialogTexts$(LanguageGroups(Group)\Name$ + ":" + LanguageNames(StringIndex)) = ReplaceString(LanguageStrings(StringIndex), "%newline%", #NewLine, #PB_String_NoCase)
+    Next StringIndex
+  Next Group
+  DialogLanguage(DialogTexts$())
   
 EndProcedure
 
@@ -640,7 +655,7 @@ DataSection
   Data$ "CloseOverWrite",   "Do you want to close that tab and overwrite it?"
   
   Data$ "SaveConfigError",  "Cannot save Compiler options to file"
-  Data$ "Modified",         "The file '%filename%'has been modified.%newline%Do you want to save the changes?"
+  Data$ "Modified",         "The file '%filename%' has been modified.%newline%Do you want to save the changes?"
   Data$ "ModifiedNew",      "This new file has not been saved yet. Do you want to save it now?"
   Data$ "ReloadModified",   "This file has been modified.%newline%Should the changes be discarded by reloading it?"
   Data$ "DeletedOnDisk",    "The file '%filename%' has been deleted from the disk.%newline%Do you want to save it now?"
@@ -738,6 +753,7 @@ DataSection
   Data$ "VersionHigh",      "The version number of the project file is higher than the current one. %newline%If loaded, some data of the project may be lost."
   Data$ "VersionTooHigh",   "Project files with this version cannot be loaded."
   Data$ "LoadAnyway",       "Do you want to load it anyway?"
+  Data$ "CloseAnyway",      "Do you want to close it anyway?"
   Data$ "ProjectFile",      "Project file"
   Data$ "ProjectVersion",   "Project version"
   Data$ "CurrentVersion",   "Current version"
@@ -1109,9 +1125,9 @@ DataSection
   Data$ "WarnNotRecognized",   "For an unrecognised file"
   Data$ "WarnDowngrade",       "For a version downgrade"
   Data$ "WarnUpgrade",         "For a version upgrade"
-  Data$ "Option_Always",       "Always warn"
-  Data$ "Option_Backward",     "Warn if backward compatibility is affected"
-  Data$ "Option_Never",        "Never warn"
+  Data$ "Option_Always",       "Always"
+  Data$ "Option_Backward",     "If backward compatibility is affected"
+  Data$ "Option_Never",        "Never"
   
   Data$ "Issues",             "Issues"
   Data$ "IssueNameShort",     "Name"
@@ -1321,7 +1337,9 @@ DataSection
     Data$ "SourcePattern",   "SpiderBasic Files (*.sb, *.sbi)|*.sb;*.sbi|SpiderBasic Sourcecodes (*.sb)|*.sb|PureBasic Includefiles (*.sbi)|*.sbi|All Files (*.*)|*.*"
     Data$ "DPIAware",         "Enable DPI aware application"
   CompilerElse
-    Data$ "DPIAware",         "Enable DPI aware executable (Windows and macOS)"
+    Data$ "DPIAware",         "Enable DPI aware executable"
+    Data$ "DPIAwareModeSystem",     "System"
+    Data$ "DPIAwareModePerMonitor", "Per-Monitor"
     Data$ "SourcePattern",   "PureBasic Files (*.pb, *.pbi)|*.pb;*.pbi|PureBasic Sourcecodes (*.pb)|*.pb|PureBasic Includefiles (*.pbi)|*.pbi|All Files (*.*)|*.*"
   CompilerEndIf
   
@@ -1725,6 +1743,8 @@ DataSection
   Data$ "Key105",           "Scroll Lock"
   Data$ "Key106",           "Plus"
   Data$ "Key107",           "Minus"
+  Data$ "Key108",           "Period"
+  Data$ "Key109",           "Comma"
   
   
   ; ===================================================
@@ -1732,24 +1752,14 @@ DataSection
   Data$ "_GROUP_",            "Help"
   ; ===================================================
   
-  Data$ "Title",            "Help"
-  Data$ "Contents",         "Contents"
-  Data$ "Index",            "Index"
-  Data$ "Search",           "Search"
-  Data$ "StartSearch",      "Search"
-  Data$ "Back",             "Go back"
-  Data$ "Forward",          "Go forward"
-  Data$ "Home",             "Reference"
-  Data$ "Next",             "Next Topic"
-  Data$ "Previous",         "Previous Topic"
-  Data$ "OpenHelp",         "Open Help"
-  Data$ "OpenF1",           "Open sidebar help on F1"
-  Data$ "NoResults",        "No results found."
-  
-  ; for Linux viewer
-  Data$ "Parent",           "Up"
-  Data$ "Back",             "Back"
-  
+  Data$ "HelpSource",       "Help source directory (or .zip archive):"
+  Data$ "HelpLanguage",     "Help language:"
+  Data$ "LanguageDefault",  "Default (IDE language)"
+  Data$ "LanguageEnglish",  "English"
+  Data$ "LanguageGerman",   "German"
+  Data$ "LanguageFrench",   "French"
+  Data$ "Initializing",     "Initializing..."
+
   
   ; ===================================================
   ;- Group - FileViewer
@@ -1757,7 +1767,7 @@ DataSection
   ; ===================================================
   
   Data$ "Title",            "File Viewer"
-  Data$ "Pattern",          "Image Files (*.bmp, *.png, *.jpg, *.jpeg, *.tga, *.ico)|*.bmp;*.png;*.jpg;*.jpeg;*.tga;*.ico|HTML Documents (*.html, *.htm)|*.html;*.htm|Text Documents (*.txt)|*.txt|All Files (*.*)|*.*"
+  Data$ "Pattern",          "Image Files (*.bmp, *.png, *.jpg, *.jpeg, *.gif, *.tga, *.tif, *.tiff, *.ico)|*.bmp;*.png;*.jpg;*.jpeg;*.gif;*.tga;*.tif;*.tiff;*.ico|HTML Documents (*.html, *.htm)|*.html;*.htm|Text Documents (*.txt)|*.txt|All Files (*.*)|*.*"
   Data$ "Open",             "Open File"
   Data$ "Close",            "Close File"
   Data$ "Next",             "Show next File"
@@ -1921,6 +1931,7 @@ DataSection
   Data$ "CurrentPosition",  "Current Code position"
   Data$ "ShowVariables",    "Variables"
   Data$ "Updating",         "Updating data, please wait."
+  Data$ "HistoryTruncated", "%count% outer procedure calls are not displayed."
   Data$ "CallCount",        "Call count"
   Data$ "Reset",            "Reset"
   Data$ "ResetAll",         "Reset All"
@@ -2126,9 +2137,6 @@ DataSection
   Data$ "MessageOlder",       "This file was created with an older version of the designer (%s%) and will be upgraded to the current version."
   Data$ "MessageBackward",    "This file was created with an older version of the designer (%s%).%newline%Backward compatibility may be affected if upgraded."
   Data$ "MessageNotDesign",   "This file does not appear to contain a form design.%newline%The content may not be imported properly."
-  Data$ "Option_Always",      "Always"
-  Data$ "Option_Backward",    "If backward compatibility is affected"
-  Data$ "Option_Never",       "Never"
   
   ;Data$ "_GROUP_",            "StatusWindow"
   ; ===================================================

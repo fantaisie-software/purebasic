@@ -1,4 +1,4 @@
-; --------------------------------------------------------------------------------------------
+﻿; --------------------------------------------------------------------------------------------
 ;  Copyright (c) Fantaisie Software. All rights reserved.
 ;  Dual licensed under the GPL and Fantaisie Software licenses.
 ;  See LICENSE and LICENSE-FANTAISIE in the project root for license information.
@@ -111,7 +111,6 @@ Runtime Enumeration 1 ; 0 is reserved
   #WINDOW_Warnings
   #WINDOW_ProjectOptions
   #WINDOW_Build
-  #WINDOW_Help
   #WINDOW_Diff
   #WINDOW_DiffDirectory
   #WINDOW_DiffDialog
@@ -203,13 +202,6 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Ascii_InsertAscii
   #GADGET_Ascii_InsertHex
   #GADGET_Ascii_InsertHtml
-  
-  ; help viewer gadget (windows only right now)
-  #GADGET_HelpTool_Viewer
-  #GADGET_HelpTool_Back
-  #GADGET_HelpTool_Forward
-  #GADGET_HelpTool_Home
-  #GADGET_HelpTool_Help
   
   CompilerIf #SpiderBasic
     #GADGET_WebView_Url
@@ -350,6 +342,7 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Preferences_VistaAdmin
   #GADGET_Preferences_VistaUser
   #GADGET_Preferences_DPIAware
+  #GADGET_Preferences_DPIAwareMode
   #GADGET_Preferences_DllProtection
   #GADGET_Preferences_SharedUCRT
   #GADGET_Preferences_Thread
@@ -471,7 +464,11 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Preferences_IndentAfter
   #GADGET_Preferences_IndentAdd
   #GADGET_Preferences_IndentRemove  ; last to auto disable
-  #GADGET_Preferences_UseHelpToolF1
+  #GADGET_Preferences_HelpSourceText
+  #GADGET_Preferences_HelpSource
+  #GADGET_Preferences_HelpSourceBrowse
+  #GADGET_Preferences_HelpLanguageText
+  #GADGET_Preferences_HelpLanguage
   #GADGET_Preferences_FormVariable
   #GADGET_Preferences_FormVariableCaption
   #GADGET_Preferences_FormGrid
@@ -604,6 +601,7 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Option_SelectCompiler
   #GADGET_Option_Optimizer
   #GADGET_Option_DPIAware
+  #GADGET_Option_DPIAwareMode
   CompilerIf #SpiderBasic
     #GADGET_Option_WindowTheme
     #GADGET_Option_SelectWindowTheme
@@ -879,28 +877,7 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Issues_SingleFile
   #GADGET_Issues_MultiFile
   #GADGET_Issues_Export
-  
-  ; Help viewer for Linux and OSX
-  #GADGET_Help_Panel
-  #GADGET_Help_Tree
-  #GADGET_Help_Index
-  #GADGET_Help_IndexText
-  #GADGET_Help_SearchValue
-  #GADGET_Help_SearchGo
-  #GADGET_Help_SearchResults
-  #GADGET_Help_Forward
-  #GADGET_Help_Back
-  #GADGET_Help_Home
-  #GADGET_Help_Next
-  #GADGET_Help_Previous
-  #GADGET_Help_Viewer
-  #GADGET_Help_Container
-  #GADGET_Help_Splitter
-  
-  ; Linux only
-  #GADGET_Help_Editor
-  #GADGET_Help_Parent
-  
+
   CompilerIf #SpiderBasic
     #GADGET_WebApp_Name
     #GADGET_WebApp_Icon
@@ -1523,9 +1500,13 @@ Enumeration 1 ; 0 is reserved for uninitialized #PB_Any objects
   #IMAGE_Help_Back
   #IMAGE_Help_Forward
   #IMAGE_Help_Home
-  #IMAGE_Help_Previous
-  #IMAGE_Help_Next
-  #IMAGE_Help_OpenHelp
+  #IMAGE_Help_LoadCode
+  #IMAGE_Help_RunCode
+  #IMAGE_Help_Favorite
+  #IMAGE_Help_Edit
+  #IMAGE_Help_Index
+  #IMAGE_Help_Branch
+  #IMAGE_Help_Leaf
   
   #IMAGE_Diff_Open1
   #IMAGE_Diff_Open2
@@ -1600,15 +1581,19 @@ Enumeration 1
   #TIMER_ToolPanelAutoHide
   ; Timer for the 'Multicolored Procedure List' for automatic selection of the procedure according to the cursor position in the editor.
   #TIMER_ProcedureBrowser
+  ; Timer for the help tool, to reload the help when its source is edited
+  #TIMER_HelpTool
+  ; Timer to check for files sent by another IDE instance (RunOnce on Linux, when there is no client message filter)
+  #TIMER_RunOnce
 EndEnumeration
 
 ;- Custom PostEvent event types
 ;
 Enumeration #PB_EventType_FirstCustomValue
-  #EVENTTYPE_WordUpdate       ; Linux specific
-  #EVENTTYPE_LoadHelpPage     ; Linux specific
+  #EVENTTYPE_WordUpdate ; Linux specific
+  #EVENTTYPE_JsMessage  ; WebView callback actions are deferred to the event loop
 EndEnumeration
-  
+ 
 ;- Some predefined color values
 ;
 #COLOR_FilePanelFront  = $000000 ; text color for FilePanel tabs with non-OS color
@@ -2002,6 +1987,7 @@ EndStructure
 #INDICATOR_KeywordMatch    = 0
 #INDICATOR_KeywordMismatch = 1
 #INDICATOR_SelectionRepeat = 2
+#INDICATOR_Issue           = 3 ; issue background (the color is the indicator value)
 
 ;- UpdateCheck
 
@@ -2185,6 +2171,7 @@ Structure CompileTarget
   EnableAdmin.l
   EnableUser.l
   DPIAware.l
+  DPIAwareMode.l      ; 0 = System, 1 = Per-Monitor (DPIWINDOWAWARE), Windows only
   DllProtection.l
   SharedUCRT.l
   EnableOnError.l
@@ -2298,6 +2285,11 @@ Structure SourceFile Extends CompileTarget
   ; procedure list and parser data
   ModifiedSinceUpdate.l
   
+  ; Text changes (insert/delete) counted in #SCN_MODIFIED, and that count at the last full scan done by a
+  ; tab change or a load (-1 = never scanned). A tab change only scans the whole source again when they differ.
+  TextChangeCount.i
+  ScannedTextChangeCount.i
+  
   ToggleFolds.l ; last state of the "toggle folds" menu command
   
   LineHistory.l[#MAX_LineHistory] ; history of recently edited lines
@@ -2318,6 +2310,8 @@ Structure SourceFile Extends CompileTarget
   HistoryName.s       ; either the filename or a unique id string for unsaved files
   ExcludeFromHistory.l; exclude from history (too large size)
   FreshFile.l         ; true if the file was new and not saved yet
+  
+  LineNumberDigits.l  ; number of digits the line number margin was last sized for
 EndStructure
 
 ;- ProjectFile structure
@@ -2433,6 +2427,8 @@ Structure Issue
   Regex.i    ; compiled regex (#PB_Any)
   Style.l    ; code style (if ColorMode=1) -1 if not used
   Marker.l   ; code marker (if ColorMode=2) -1 if not used
+  HasDisplayGroup.l ; regex has a 'display' named group
+  HasMarkGroup.l    ; regex has a 'mark' named group
 EndStructure
 
 Structure FoundIssue
@@ -2452,6 +2448,8 @@ EndStructure
 ;
 ;- ToolsPanel Plugin Stuff
 ;
+
+#ToolsPanel_MinStoredWidth = 30 ; narrower widths are never stored nor loaded (same as the #GADGET_ToolsSplitter minimum size)
 
 Interface ToolsPanelInterface
   CreateFunction()               ; called when the panelitem was created. The current gadgetlist is the panel item or tool window
@@ -2506,6 +2504,7 @@ Structure ToolsPanelEntry
   ToolMinWindowHeight.l
   ToolStayOnTop.i        ; a #PB_Any Gadget
   IsToolStayOnTop.l
+  PanelWidth.l           ; width of the tools panel while this tool is displayed (0 = not set), saved in the preferences
   
   ; values set up in the init procedure
   ;
@@ -2525,7 +2524,7 @@ Structure ToolsPanelEntry
   PanelTitle$        ; title in the PanelGadget
   ToolName$          ; tool name (used in the Preferences)
   
-  ; PanelTabOrder must be > 0 for tools available in the Tool Panel (ProcedureBrowser, ProjectPanel, Explorer, Form and WebView)
+  ; PanelTabOrder must be > 0 for tools available in the Tool Panel (ProcedureBrowser, ProjectPanel, Explorer, Form, WebView and HelpTool)
   ; This defines the default tab (tool) order in the Tool Panel when a new fresh PureBasic is installed or without PureBasic.prefs
   ; Once PureBasic.prefs is used, the tabs (tools) order is defined using KeyName: Tool_1,2,..,5
   ;
@@ -2543,11 +2542,7 @@ EndStructure
 
 Structure ZipEntry
   Name$
-  *Content
-  Crc32.l
-  Compression.l
-  Compressed.l
-  Uncompressed.l
+  Uncompressed.i
 EndStructure
 
 ;- Diff Implementation
@@ -2623,8 +2618,10 @@ Global Memorize_EditorWidth, Memorize_EditorHeight, Save_EditorWidth, Save_Edito
 Global AutoReload, MemorizeWindow, CurrentLanguage$, EnableColoring, EnableCaseCorrection, EnableKeywordBolding
 Global AutoSave, AutoSaveAll, Editor_RunOnce, ShowMainToolbar, TabLength, MemorizeCursor, VisualDesigner$
 Global ToolsPanelMode, ToolsPanelWidth, ToolsPanelSide, SplitterMoving, SplitterCursor, SelectedFilePattern
+
+Global ToolsPanelWidthsReady ; set once the startup width is applied: before that, nothing is stored nor applied
+
 Global FileViewerX, FileViewerY, FileViewerWidth, FileViewerHeight, FileViewerPattern, FileViewerMaximize
-Global HelpWindowX, HelpWindowY, HelpWindowWidth, HelpWindowHeight, HelpWindowMaximized, HelpWindowSplitter
 Global ProcedureBrowserMode, ProcedureBrowserSort, RealTab, EnableFolding, NbFoldStartWords, NbFoldEndWords
 Global ToolbarItemCount.l, PreferenceToolbarCount.l, ToolbarPreferenceMode, ToolbarPreferenceAction
 Global SaveProjectSettings
@@ -2640,12 +2637,32 @@ Global NbSchemes
 Global ScreenReaderChecked
 Global ProcedureMulticolor
 
-; Dialog Window data
+; Dialog Window data (see DialogLibrary.pb)
 ;
+; Represents the size/position info for a dialog
+;
+Structure DialogPosition
+  x.l
+  y.l
+  Width.l
+  Height.l
+  IsMaximized.l
+EndStructure
+
+Interface DialogWindow
+  Window()          ; Get the #Window number of the dialog window
+  Gadget(Name$)     ; Get the #Gadget number of the gadget where the 'name' tag is set to Name$ (case insensitive)
+  Fold(Name$, State); Fold/Unfold an object based on its 'name' tag
+  GuiUpdate()       ; Re-calculate and resize gui (call this when for example font sizes have changed)
+  SizeUpdate()      ; call this after a #PB_Event_SizeWindow for a resizable dialog. (updates all sizes to fit the current window size)
+  Close(*Sizing.DialogPosition = 0) ; close the window and free all data. fill the *Sizing structrue with data if present
+EndInterface
+
 Global FindWindowDialog.DialogWindow, FindWindowPosition.DialogPosition
 Global FindDoReplace, FindCaseSensitive, FindWholeWord, FindSelectionOnly, FindNoComments, FindNoStrings
 Global FindAutoWrap
 Global FindHistorySize, FindSearchString$, FindReplaceString$
+Global FindLastSetSelection = -1, FindLastSearchString$, FindSearchContinueMarker ; tracks FindText() continuation state; invalidated on document edits
 Global WarningWindowPosition.DialogPosition
 Global *WarningWindowSource.SourceFile
 Global FileMonitorWindowDialog.DialogWindow
@@ -2669,7 +2686,7 @@ Global StructureViewerStayOnTop
 
 Global GotoWindowDialog.DialogWindow
 Global SortSourcesWindowDialog.DialogWindow, SortSourcesWindowPosition.DialogPosition
-Global AddToolsWindowDialog.DialogWindow, AddToolsWindowPosition.DialogPosition
+Global AddToolsWindowDialog.DialogWindow, AddToolsWindowPosition.DialogPosition, AddToolsColumnSize1, AddToolsColumnSize2, AddToolsColumnSize3, AddToolsOpenColumnSize1, AddToolsOpenColumnSize2, AddToolsOpenColumnSize3
 Global EditToolsWindowDialog.DialogWindow, EditToolsWindowPosition.DialogPosition
 Global AboutWindowDialog.DialogWindow, AboutWindowPosition.DialogPosition
 Global PreferenceWindowDialog.DialogWindow, PreferenceWindowPosition.DialogPosition
@@ -2680,7 +2697,7 @@ CompilerIf #SpiderBasic
 CompilerEndIf
 
 Global OptionWindowDialog.DialogWindow, OptionWindowPosition.DialogPosition, ProjectOptionWindowPosition.DialogPosition
-Global OptionDebugger, OptionPurifier, OptionOptimizer, OptionInlineASM, OptionXPSkin, OptionWayland, OptionVistaAdmin, OptionVistaUser, OptionDPIAware, OptionDllProtection, OptionSharedUCRT, OptionThread, OptionOnError, OptionExeFormat, OptionCPU
+Global OptionDebugger, OptionPurifier, OptionOptimizer, OptionInlineASM, OptionXPSkin, OptionWayland, OptionVistaAdmin, OptionVistaUser, OptionDPIAware, OptionDPIAwareMode, OptionDllProtection, OptionSharedUCRT, OptionThread, OptionOnError, OptionExeFormat, OptionCPU
 Global OptionNewLineType, OptionSubSystem$, OptionErrorLog, OptionEncoding
 Global OptionUseCompileCount, OptionUseBuildCount, OptionUseCreateExe, OptionTemporaryExe
 Global OptionCustomCompiler, OptionCompilerVersion$
@@ -2734,6 +2751,7 @@ Global FilesHistorySize, DisplayedRecentFiles, DisplayedRecentProjects, Compiler
 Global EnableLineNumbers, EnableMarkers, EnableAccessibility
 Global AddTools_CompiledFile$, AddTools_PatternStrings$, AddTools_File$
 Global AddTools_RunFileViewer, AddHelpFiles_Count, AddTools_ExecutableName$
+Global AddTools_WaitingTools ; number of tools the IDE is currently waiting for (no file monitor check meanwhile)
 Global CurrentTheme$, CodeFileExtensions$
 
 Global AutoCompleteAddBrackets, AutoCompleteAddSpaces, AutoCompleteAddEndKeywords
@@ -2744,7 +2762,7 @@ Global AutoCompleteProject, AutoCompleteAllFiles
 Global AutoPopupNormal, AutoPopupStructures, AutoPopupModules
 Global CtrlDoubleClickHappened
 
-Global UseHelpToolF1, HelpToolOpen
+Global HelpToolOpen
 Global IssueMultiFile, IssueToolOpen, SelectedIssue, IssuesCol1, IssuesCol2, IssuesCol3, IssuesCol4, IssuesCol5
 
 Global CurrentTool.ToolsPanelInterface, CurrentPreferenceTool.ToolsPanelInterface
@@ -2873,7 +2891,7 @@ Global Dim FoldEnd$(#MAX_FoldWords)
 
 Global Dim ConfigLines$(#MAX_ConfigLines) ; for temporary storage of source settings while loading/saving
 
-#NbShortcutKeys  = 107
+#NbShortcutKeys  = 109
 
 
 Global Dim ShortcutNames.s(#NbShortcutKeys)
@@ -2915,6 +2933,7 @@ Global NewList Compilers.Compiler()
 
 Global NewList Issues.Issue()
 Global NewList PreferenceIssues.Issue()
+Global Dim IssueStyleColor(0) ; color of each issue style (index is Style - #STYLE_FirstIssue)
 
 Global NewList BlockSelectionStack.SelectedBlock()
 Global BlockSelectionUpdated
@@ -2971,3 +2990,4 @@ CompilerEndIf
 
 UseMD5Fingerprint()
 UseCRC32Fingerprint()
+UseZipPacker()

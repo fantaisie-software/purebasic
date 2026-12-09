@@ -4,207 +4,7 @@
 ;  See LICENSE and LICENSE-FANTAISIE in the project root for license information.
 ; --------------------------------------------------------------------------------------------
 
-; Change: Now *every* file in the source tree is included from this main file
-; This will reduce the number of XIncludeFile's in each file, and there is no more need to check dependencies.
-; Even platform specific files are always included. Whether their code is compiled
-; is decided in each file.
-
-XIncludeFile "CompilerFlags.pb"
-XIncludeFile "Build/BuildInfo.pb"
-XIncludeFile ".." + #Separator + "DialogManager" + #Separator + "Common.pb" ; must be before Common.pb
-XIncludeFile "Common.pb"                                                    ; must be before DebuggerCommon.pb
-XIncludeFile #DEFAULT_DebuggerSource + "DebuggerCommon.pb"                  ; must be before Declarations.pb
-XIncludeFile "Declarations.pb"
-XIncludeFile "Macro.pb"
-XIncludeFile ".." + #Separator + "PureBasicConfigPath.pb" ; for the config directory
-XIncludeFile "FormDesigner/declare.pb"
-; must be here to affect all OpenWindow() calls with a macro
-XIncludeFile "LinuxWindowIcon.pb"
-XIncludeFile "ZLib.pb"
-
-; include the TabBarGadget. Note: It has an EnableExplicit inside
-XIncludeFile "TabBarGadget.pbi"
-DisableExplicit
-
-; dialog manager
-; We need the explorer and scintilla support for it (for Templates window and Projects)
-#DIALOG_USE_SCINTILLA = 1
-#DIALOG_USE_EXPLORER  = 1
-
-IncludePath ".." + #Separator + "DialogManager" + #Separator ; so that the dialog manager files are found
-XIncludeFile "DialogManager.pb"
-IncludePath ""
-
-; debugging functions and macros (mostly active in debug mode only)
-XIncludeFile "WindowsDebugging.pb"
-XIncludeFile "LinuxDebugging.pb"
-
-; should be before the debugger files, as they need some of this
-XIncludeFile "WindowsExtensions.pb"
-XIncludeFile "LinuxExtensions.pb"
-XIncludeFile "MacExtensions.pb"
-
-; debugger external files
-XIncludeFile #DEFAULT_DebuggerSource + "Misc.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "VariableGadget.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "Communication_PipeWindows.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "Communication_PipeUnix.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "Communication.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "DebugOutput.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "AsmDebug.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "MemoryViewer.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "VariableDebug.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "History.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "WatchList.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "DataBreakPoints.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "Profiler.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "LibraryViewer.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "Purifier.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "DebuggerGUI.pb"
-
-
-; Plugins for the LibraryViewer
-XIncludeFile #DEFAULT_DebuggerSource + "Plugin_Image.pb"
-XIncludeFile #DEFAULT_DebuggerSource + "Plugin_Xml.pb"
-
-
-; debugger ide-files
-XIncludeFile "IDEDebugger.pb"
-
-XIncludeFile "CompilerInterface.pb"
-XIncludeFile "Language.pb"
-XIncludeFile "ZipManagement.pb"
-XIncludeFile "ToolbarManagement.pb"
-XIncludeFile "ThemeManagement.pb"
-XIncludeFile "HighlightingEngine.pb"
-XIncludeFile "HighlightingFunctions.pb"
-XIncludeFile "ShortcutManagement.pb"
-XIncludeFile "ProjectManagement.pb"
-XIncludeFile "FormDesigner/grid.pbi"
-XIncludeFile "FormDesigner/undoredo.pb"
-XIncludeFile "FormDesigner/helpingfunctions.pb"
-XIncludeFile "FormDesigner/gadgetitemswindow.pb"
-XIncludeFile "FormDesigner/imageslistwindow.pb"
-XIncludeFile "FormDesigner/splitterwindow.pb"
-XIncludeFile "FormDesigner/codeviewer.pb"
-XIncludeFile "FormDesigner/mainevents.pb"
-XIncludeFile "FormDesigner/copypaste.pb"
-XIncludeFile "FormDesigner/opensave.pb"
-XIncludeFile "FormDesigner/mainwindow.pb"
-XIncludeFile "FormDesigner/FormManagement.pb"
-XIncludeFile "SourceManagement.pb"
-XIncludeFile "SourceParser.pb"
-XIncludeFile "UserInterface.pb"
-XIncludeFile "Misc.pb"
-XIncludeFile "FileSystem.pb"
-XIncludeFile "IDEMisc.pb"
-XIncludeFile "RecentFiles.pb"
-XIncludeFile "AddTools.pb"
-XIncludeFile "AboutWindow.pb"
-XIncludeFile "FileViewer.pb"
-XIncludeFile "GotoWindow.pb"
-XIncludeFile "StructureViewer.pb"
-XIncludeFile "StructureFunctions.pb"
-XIncludeFile "FindWindow.pb"
-XIncludeFile "GrepWindow.pb"
-XIncludeFile "CompilerWindow.pb"
-XIncludeFile "CompilerWarnings.pb"
-XIncludeFile "CompilerOptions.pb"
-XIncludeFile "AddHelpFiles.pb"
-XIncludeFile "ColorSchemes.pb"
-XIncludeFile "AutoComplete.pb"
-XIncludeFile "Preferences.pb"
-XIncludeFile "Preferences.pb"
-XIncludeFile "StandaloneDebuggerControl.pb"
-XIncludeFile "ErrorHandler.pb"
-XIncludeFile "Commandline.pb"
-XIncludeFile "DiffAlgorithm.pb"
-XIncludeFile "DiffWindow.pb"
-XIncludeFile "LinuxHelp.pb"
-XIncludeFile "EditHistory.pb"
-XIncludeFile "UpdateCheck.pb"
-XIncludeFile "RadixTree.pb"
-
-CompilerIf #SpiderBasic
-  XIncludeFile "CreateApp.pb"
-CompilerEndIf
-
-; compiled dialogs
-XIncludeFile "Build/Find.pb"
-XIncludeFile "Build/Grep.pb"
-XIncludeFile "Build/Diff.pb"
-XIncludeFile "Build/Goto.pb"
-XIncludeFile "Build/AddTools.pb"
-XIncludeFile "Build/About.pb"
-XIncludeFile "Build/Preferences.pb"
-XIncludeFile "Build/Templates.pb"
-XIncludeFile "Build/StructureViewer.pb"
-XIncludeFile "Build/Projects.pb"
-XIncludeFile "Build/Build.pb"
-XIncludeFile "Build/FileMonitor.pb"
-XIncludeFile "Build/History.pb"
-XIncludeFile "Build/HistoryShutdown.pb"
-XIncludeFile "Build/Updates.pb"
-
-CompilerIf #SpiderBasic
-  XIncludeFile "Build/CreateApp.pb"
-CompilerEndIf
-
-; Here is the trick:
-;   We need two slightly different versions of the Compiler options dialog,
-;   so to not duplicate all the stuff, we generate the file once from the xml
-;   and then include it here twice, with the #IDE_ProjectCompilerOptions defined
-;   for only one of them to make the few changes.
-;
-;   To not get a duplicate label error, the generated label in the file is actually
-;   a macro which is replaced with the real label on compilation
-;
-Macro Dialog_CompilerOptionsMacro()
-  CompilerIf Defined(IDE_ProjectCompilerOptions, #PB_Constant)
-    Dialog_ProjectCompilerOptions:
-  CompilerElse
-    Dialog_CompilerOptions:
-  CompilerEndIf
-EndMacro
-
-IncludeFile "Build/CompilerOptions.pb"
-#IDE_ProjectCompilerOptions = 1
-IncludeFile "Build/CompilerOptions.pb"
-
-
-; toolspanel plugins
-XIncludeFile "AsciiTable.pb"
-XIncludeFile "Explorer.pb"
-XIncludeFile "ProjectPanel.pb"
-XIncludeFile "ColorPicker.pb"
-XIncludeFile "ProcedureBrowser.pb"
-XIncludeFile "VariableViewer.pb"
-XIncludeFile "HelpTool.pb"
-XIncludeFile "Issues.pb"
-CompilerIf #SpiderBasic
-  XIncludeFile "WebView.pb"
-CompilerEndIf
-
-; windows specific
-XIncludeFile "WindowsMisc.pb"
-XIncludeFile "WindowsHelp.pb"
-
-; linux specific
-XIncludeFile "LinuxMisc.pb"
-XIncludeFile "HelpViewer.pb"
-
-; macos specific
-XIncludeFile "MacMisc.pb"
-
-; highlighting files
-XIncludeFile "ScintillaHighlighting.pb"
-XIncludeFile "CodeViewer.pb"
-XIncludeFile "DisplayMacroError.pb"
-XIncludeFile "Templates.pb"
-XIncludeFile "ToolsPanel.pb"
-
-; crossplatform debugging helpers
-XIncludeFile "Debugging.pb"
+XIncludeFile "PureBasicIncludes.pb" ; all the source files, see there
 
 ;W__time.q = ElapsedMilliseconds()
 
@@ -240,6 +40,7 @@ CompilerIf #CompileMac
   If OSVersion() >= #PB_OS_MacOSX_10_14
     ; Force Appearance Aqua
     If Not DisplayDarkMode
+      Define NSApp.i, NSAppearanceAqua
       NSApp.i = CocoaMessage(0, 0, "NSApplication sharedApplication")
       NSAppearanceAqua = CocoaMessage(0, 0, "NSAppearance appearanceNamed:$", @"NSAppearanceNameAqua")
       CocoaMessage(0, NSApp, "setAppearance:", NSAppearanceAqua)
@@ -296,6 +97,8 @@ If CommandlineBuild = 0 And NoSplashScreen = 0
       If StartDrawing(ImageOutput(#IMAGE_Startup))
         DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
         
+        Define OffsetX, Version$, CopyRight$
+
         CompilerIf #SpiderBasic
           FrontColor($777777) ; SpiderBasic splash screen background is white, so change the font color to a dark one
           OffsetX = DesktopScaledX(130) ; Spider has a logo at the left of the window, so shift the text display
@@ -392,6 +195,13 @@ SetupFileMonitor()
 ; Can be done only after the gadget is displayed
 CompilerIf #CompileLinux
   ToolsPanelHiddenWidth = GetGadgetAttribute(#GADGET_ToolsPanel, #PB_Panel_TabHeight)
+  CompilerIf #CompileLinuxGtk
+    ; The vertical tabs of the hidden panel can need more width than the horizontal tab height (GTK3),
+    ; else they are pushed outside of the window and their labels can't be seen
+    Define FakePanelSize.GtkRequisition
+    gtk_widget_size_request_(GadgetID(#GADGET_ToolsPanelFake), @FakePanelSize.GtkRequisition)
+    ToolsPanelHiddenWidth = Max(ToolsPanelHiddenWidth, FakePanelSize\width)
+  CompilerEndIf
   If ToolsPanelVisible = 0
     ResizeMainWindow()
   EndIf
@@ -405,12 +215,24 @@ Else
   ErrorLogHeight_Hidden = ErrorLogHeight ; simply set the "hidden" value to the prefs one
 EndIf
 
+ToolsPanelWidthsReady = #True ; the events dispatched before this point must not store a width
+
 If ToolsPanelVisible
   If ToolsPanelSide = 0
     SetGadgetState(#GADGET_ToolsSplitter, GadgetWidth(#GADGET_ToolsSplitter)-ToolsPanelWidth)
   Else
     SetGadgetState(#GADGET_ToolsSplitter, ToolsPanelWidth)
   EndIf
+  
+  ApplyToolWidth() ; width of the first tool, if it has one
+  
+  CompilerIf #CompileMac
+    ; SetGadgetState() doesn't send a splitter event on OS X, so resize the current tool here,
+    ; else it keeps the size it had before the window got its final size
+    If CurrentTool
+      CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))
+    EndIf
+  CompilerEndIf
 Else
   ToolsPanelWidth_Hidden = ToolsPanelWidth
 EndIf
@@ -432,6 +254,7 @@ CompilerEndIf
 ; First try to load a project if provided on the commandline
 ; Do this before opening the last open project!
 ; Note: if there are multiple projects, only open the last one (we can only have one project open at a time)
+Define CommandLineProject$
 CommandLineProject$ = ""
 ForEach OpenFilesCommandLine()
   If IsProjectFile(OpenFilesCommandLine())
@@ -442,6 +265,8 @@ Next OpenFilesCommandLine()
 If CommandLineProject$ <> ""
   LoadProject(CommandLineProject$)
 EndIf
+
+Define *LastLoadedSource
 
 ; Now load the default project (or LastOpen one) (only if there was not a project loaded from commandline)
 ; Always load the project first, so it does look better as all project files are also saved as opened file
@@ -514,6 +339,7 @@ CloseSplashScreen()
 FlushEvents()
 
 CompilerIf #Demo
+  Define DemoText$
   DemoText$ = "This is the free version of "+DefaultCompiler\VersionString$+#NewLine
   DemoText$ + "Please have a look at the 'Examples' folder for test programs."+#NewLine+#NewLine
   DemoText$ + "Free version limitations:"+#NewLine
@@ -570,6 +396,7 @@ Repeat
   CompilerIf #CompileLinux | #CompileMacCocoa
     If ListSize(OpenFilesCommandLine()) > 0
       ForEach OpenFilesCommandLine()
+        Define FileName$
         FileName$ = OpenFilesCommandLine()
         
         If Left(FileName$, 7) = "--LINE "
@@ -609,6 +436,8 @@ End
 
 
 Procedure ShutdownIDE()
+  Protected *PanelToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface, Tool.ToolsPanelInterface
+  Protected Window
   ; This is now packed in a procedure, so the #WM_ENDSESSION message
   ; can call it as well for an orderly shutdown.
   ; (maybe this can be implemented for #SIGTERM on unix as well)
@@ -684,13 +513,7 @@ Procedure ShutdownIDE()
   EndIf
   
   ; OptionWindow is closed when the source is closed
-  
-  CompilerIf #CompileLinux | #CompileMac
-    If IsWindow(#WINDOW_Help)
-      HelpWindowevents(#PB_Event_CloseWindow)
-    EndIf
-  CompilerEndIf
-  
+
   ; call the destroy function for all ToolsPanel items that have one
   ;
   ForEach UsedPanelTools()
@@ -710,7 +533,7 @@ Procedure ShutdownIDE()
         Tool\DestroyFunction()
       EndIf
       
-      If MemorizeWindow And IsWindowMinimized(AvailablePanelTools()\ToolWindowID) = 0
+      If MemorizeWindow And IsWindowMinimized(AvailablePanelTools()\ToolWindowID) = 0 And IsWindowMaximized(AvailablePanelTools()\ToolWindowID) = 0
         Window = AvailablePanelTools()\ToolWindowID
         AvailablePanelTools()\ToolWindowX      = WindowX(Window)
         AvailablePanelTools()\ToolWindowY      = WindowY(Window)
@@ -747,15 +570,10 @@ Procedure ShutdownIDE()
     ErrorLogHeight = ErrorLogHeight_Hidden
   EndIf
   
-  If ToolsPanelVisible
-    If ToolsPanelSide = 0
-      ToolsPanelWidth = GadgetWidth(#GADGET_ToolsSplitter) - GetGadgetState(#GADGET_ToolsSplitter)
-    Else
-      ToolsPanelWidth = GetGadgetState(#GADGET_ToolsSplitter)
-    EndIf
-  Else
-    ToolsPanelWidth = ToolsPanelWidth_Hidden
-  EndIf
+  RememberToolWidth() ; width of the displayed tool, saved by SavePreferences()
+  
+  ; ToolsPanelWidth is not updated from the panel: each tool has its own width, and ToolsPanelWidth
+  ; stays the width given to the tools that have none (else it would be the last displayed tool's width)
   
   ; Close main window, macOS hide window (Fix IDE Crash)
   CompilerIf #CompileMac

@@ -275,7 +275,7 @@
 @LineBreak
 @LineBreak
 
-@Bold "DPI-kompatibles Executable (Windows) erstellen" (nur auf Windows)
+@Bold "DPI-kompatibles Executable erstellen"
 @LineBreak
   Diese Option aktiviert die DPI-Erkennung beim Erstellen eines Executable. Dies bedeutet, dass
   die in PureBasic erstellte GUI automatisch skaliert wird, wenn die DPI des Bildschirms über
@@ -290,6 +290,16 @@
   Aktiviert den 'DLL-Vorablade'-Schutz (englisch: "DLL preloading") für das Executable. Er verhindert, dass System-DLLs
   zuerst im Programmverzeichnis statt im System32-Verzeichnis des Windows-Betriebssystems gesucht
   werden.
+
+@LineBreak
+@LineBreak
+
+@Bold "Gemeinsam genutzte UCRT verwenden (Windows 10 und höher)" (nur auf Windows)
+@LineBreak
+  Verwendet beim Erstellen der ausführbaren Datei oder DLL die dynamische universelle CRT (UCRT) von Windows. Dies wird
+  empfohlen, wenn die ausführbare Datei oder DLL ältere Windows-Versionen vor Windows 10 nicht unterstützen muss. Die
+  resultierende Executable-Datei oder DLL ist kleiner und erhält automatische Sicherheitsfixes vom CRT, wenn Microsoft sie
+  aktualisiert. Diese Option ist unter PureBasic für Windows arm64 immer aktiviert.
 
 @LineBreak
 @LineBreak

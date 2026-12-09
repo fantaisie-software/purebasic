@@ -5,6 +5,7 @@
 ; --------------------------------------------------------------------------------------------
 
 Procedure OpenAboutWindow()
+  Protected ProductQuote$, FormerDevelopers$, Text$
   
   If IsWindow(#WINDOW_About) = 0
     
@@ -45,7 +46,7 @@ Procedure OpenAboutWindow()
               #NewLine +
               FormerDevelopers$ +
               #ProductName$ + ", all the provided tools and components" + #NewLine +
-              "are copyright © 1998-2025 Fantaisie Software" + #NewLine +
+              "are copyright © 1998-2026 Fantaisie Software" + #NewLine +
               #NewLine +
               #ProductWebSite$ + #NewLine +
               #NewLine +
@@ -60,7 +61,7 @@ Procedure OpenAboutWindow()
               "Thanks to Neil Hodgson for the scintilla" + #NewLine +
               "editing component." + #NewLine +
               #NewLine +
-              "Scintilla © 1998-2025 Neil Hodgson <neilh@scintilla.org> " + #NewLine +
+              "Scintilla © 1998-2026 Neil Hodgson <neilh@scintilla.org> " + #NewLine +
               #NewLine +
               "Thanks to Wimer Hazenberg for Monokai color palette." + #NewLine +
               "http://www.monokai.nl/"
@@ -72,6 +73,7 @@ Procedure OpenAboutWindow()
       Text$ + "Branch: " + #BUILDINFO_Branch + "  Revision: " + #BUILDINFO_Revision + #NewLine
       
       CompilerIf #CompileWindows
+        Protected Format.PARAFORMAT
         ; Let's have a cool centered text box on Windows
         ; must be before the SetGadgetText!
         ;
@@ -122,6 +124,7 @@ EndProcedure
 
 
 Procedure AboutWindowEvents(EventID)
+  Protected GadgetID, Quit
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...
@@ -160,4 +163,11 @@ DataSection
       IncludeBinary "data/purebasiclogo_hdpi.png"
     CompilerEndIf
 
+EndDataSection
+
+
+DataSection
+  DialogXml_About:
+  IncludeBinary "dialogs/About.xml"
+  DialogXml_About_End:
 EndDataSection

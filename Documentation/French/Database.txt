@@ -705,10 +705,8 @@ Les valeur du type peuvent être:
   enregistrement n'est disponible. 
 
 @Remarks
-  Attention, l'option 
-  @#PB_Database_DynamicCursor doit être 
-  spécifiée pour que la fonction 
-  @@DatabaseQuery puisse fonctionner.
+  Attention, l'option @#PB_Database_DynamicCursor doit être doit être spécifiée lors de l'appel à la 
+  fonction @@DatabaseQuery pour que FirstDatabaseRow() puisse fonctionner.
 @LineBreak
 @LineBreak
   Pour accéder aux informations à 
@@ -1299,10 +1297,8 @@ Les valeur du type peuvent être:
   (début de fichier). 
 
 @Remarks
-  Attention, l'option 
-  @#PB_Database_DynamicCursor doit être 
-  spécifiée pour que la fonction 
-  @@DatabaseQuery puisse fonctionner.
+  Attention, l'option @#PB_Database_DynamicCursor doit être doit être spécifiée lors de l'appel à la 
+  fonction @@DatabaseQuery pour que FirstDatabaseRow() puisse fonctionner.
 @LineBreak
 @LineBreak
   Si cette commande renvoie zéro même s'il y

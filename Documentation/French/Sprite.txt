@@ -31,18 +31,19 @@
 @LineBreak
 @LineBreak
 @OS Windows
-  DirectX 9 est utilisé pour gérer les 
+  OpenGL est utilisé pour gérer les 
   sprites. Cela permet d'utiliser 
   l'accélération matérielle si elle est 
-  disponible. Une version récente de 
-  DirectX 9 doit être installée (voir ici: 
-  @InternetLink "http://www.microsoft.com/en-us/download/details.aspx?id=35" "DirectX 9 runtime installer"). 
+  disponible. 
 @LineBreak
 @LineBreak
   Deux @ReferenceLink "ide_compiler" "sous-systèmes" 
-  supplémentaires, "OpenGL" et "DirectX11", 
+  supplémentaires, "DirectX9" et "DirectX11", 
   sont également disponibles pour gérer 
-  les sprites. 
+  les sprites. Le sous-système "DirectX9" 
+  nécessite une version récente de 
+  DirectX 9 (voir ici: 
+  @InternetLink "http://www.microsoft.com/en-us/download/details.aspx?id=35" "DirectX 9 runtime installer"). 
 @EndOS
 
 @OS Linux
@@ -114,7 +115,8 @@
   @@UseJPEG2000ImageDecoder @LineBreak
   @@UsePNGImageDecoder @LineBreak
   @@UseTIFFImageDecoder @LineBreak
-  @@UseTGAImageDecoder 
+  @@UseTGAImageDecoder @LineBreak
+  @@UseWebPImageDecoder
 @LineBreak
 @LineBreak
   Avant de charger un sprite, un écran doit 
@@ -306,7 +308,7 @@ Delay(3000)
   @#PB_Sprite_PixelCollision: Ajoute des informations spéciales pour gérer les collisions de pixels à travers @@SpritePixelCollision.
   @#PB_Sprite_AlphaBlending : Le sprite est créé avec un canal alpha (transparence), nécessaire pour utiliser @@DisplayTransparentSprite.
   @#PB_Sprite_Transparent   : Le sprite est créé de manière totalement transparente (valeur du canal alpha définie sur 0). 
-                             Si vous utilisez @@DrawingMode, définissez @#PB_DrawingMode_AllChannels sur @@SpriteOutput.
+                             Si vous utilisez @@DrawingMode, définissez @#PB_2DDrawing_AllChannels sur @@SpriteOutput.
 @EndFixedFont
 
 @ReturnValue
@@ -606,10 +608,12 @@ Delay(3000)
 @OS Windows
 @LineBreak
 @LineBreak
-  Cette fonction tente d'initialiser DirectX 
-  9. Les causes probables d'un échec sont 
-  l'absence de DirectX ou une version trop 
-  ancienne.
+  Cette fonction tente d'initialiser OpenGL 
+  (ou DirectX avec les @ReferenceLink "subsystems" "sous-systèmes" 
+  "DirectX9" et "DirectX11"). Les causes 
+  probables d'un échec sont l'absence 
+  d'OpenGL ou de DirectX, ou une version 
+  trop ancienne.
 @EndOS
 
 @OS Linux
@@ -693,7 +697,8 @@ Delay(3000)
   @@UseJPEG2000ImageDecoder @LineBreak
   @@UsePNGImageDecoder @LineBreak
   @@UseTIFFImageDecoder @LineBreak
-  @@UseTGAImageDecoder 
+  @@UseTGAImageDecoder @LineBreak
+  @@UseWebPImageDecoder 
 @LineBreak 
 @LineBreak  
   Avant de charger un sprite, un écran 
@@ -748,6 +753,7 @@ Delay(3000)
   @#PB_ImagePlugin_JPEG     : Enregistre l'image en JPEG (la commande @@UseJPEGImageEncoder doit être utilisée)
   @#PB_ImagePlugin_JPEG2000 : Enregistre l'image en JPEG2000 (la commande @@UseJPEG2000ImageEncoder doit être utilisée)
   @#PB_ImagePlugin_PNG      : Enregistre l'image en PNG  (la commande @@UsePNGImageEncoder doit être utilisée)
+  @#PB_ImagePlugin_WEBP     : Enregistre l'image en WebP (la commande @@UseWebPImageEncoder doit être utilisée).
 @EndFixedFont
 
 @OptionalParameter "Options"
@@ -768,6 +774,10 @@ Delay(3000)
   a été sauvegardé avec succès, zéro sinon.
   
 @Remarks
+  Si le fichier existe déjà, il n'est remplacé qu'une fois que le nouveau contenu a été entièrement 
+  écrit sur le disque. En cas d'erreur (par exemple : Disque plein), le fichier existant reste intact.
+@LineBreak
+@LineBreak
   Par défaut, le format de sauvegarde est 
   le BMP 24 bits. @LineBreak
   Très utile avec la fonction @@GrabSprite 
@@ -1201,7 +1211,7 @@ Delay(5000)
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Resultat = SpriteOutput(#Sprite)
+@Function Resultat = SpriteOutput(#Sprite [, Options])
 
 @Description
   Renvoie l'identifiant d'un Sprite 
@@ -1210,6 +1220,13 @@ Delay(5000)
   
 @Parameter "#Sprite"
   Le sprite sur lequel on dessinera.
+  
+@OptionalParameter "Options"
+  Peut prendre la valeur suivante :
+@FixedFont
+  @#PB_Sprite_Overwrite: Le contenu précédent du sprite n'est pas lu ; le dessin commence sur une sortie 
+                        entièrement transparente. C'est plus rapide lorsque le sprite entier est redessiné.
+@EndFixedFont
 
 @ReturnValue
   Renvoie l'OutputID du Sprite s'il est 
@@ -1237,7 +1254,101 @@ Delay(5000)
     ; Dessin ici ...
   StopDrawing()
 @EndCode 
+
+@SeeAlso
+  @@SpriteVectorOutput
   
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Resultat = SpriteVectorOutput(#Sprite [, Options])
+
+@Description
+  Renvoie l'identifiant d'un Sprite nécessaire à la bibliothèque @LibraryLink "vectordrawing" "VectorDrawing".
+
+@Parameter "#Sprite"
+  Le sprite sur lequel dessiner.
+
+@OptionalParameter "Options"
+  Spécifie l'unité de mesure des distances sur le dessin. 
+@LineBreak
+@LineBreak
+  L'unité par défaut pour les sprites est @#PB_Unit_Pixel. 
+@FixedFont
+  @#PB_Unit_Pixel      : Les valeurs sont mesurées en pixels.
+  @#PB_Unit_Point      : Les valeurs sont mesurées en points (1/72 pouce).
+  @#PB_Unit_Inch       : Les valeurs sont mesurées en pouces.
+  @#PB_Unit_Millimeter : Les valeurs sont mesurées en millimètres.
+@EndFixedFont
+  Peut être combiné avec l'option suivante à l'aide de l'opérateur OU binaire "|" :
+@FixedFont
+  @#PB_Sprite_Overwrite : Le contenu du sprite précédent n'est pas lu ; le dessin commence sur une sortie entièrement
+                         transparente. Plus rapide lorsque le sprite entier est redessiné.
+@EndFixedFont
+
+@ReturnValue
+  Renvoie l'ID de sortie ou zéro si le dessin est impossible. 
+@LineBreak
+@LineBreak
+  Cette valeur doit être passée directement à la fonction @@StartVectorDrawing pour démarrer l'opération 
+  de dessin.@LineBreak 
+  La valeur de retour est valide pour une seule opération de dessin et ne peut pas être réutilisée.
+
+@Remarks
+  Le dessin est réalisé dans une mémoire tampon intermédiaire, puis recopié sur le sprite par @@StopVectorDrawing.
+@LineBreak
+@LineBreak
+  La fonction SpriteVectorOutput() doit être appelée dans le même thread que @@OpenScreen.
+@LineBreak
+@LineBreak
+  Pour conserver la transparence du dessin, le sprite doit être créé avec l'option @#PB_Sprite_AlphaBlending
+  et affiché avec @@DisplayTransparentSprite. 
+@LineBreak
+@LineBreak
+  Le masque de collision des pixels est mis à jour après le dessin si le sprite a été créé avec l'option 
+  @#PB_Sprite_PixelCollision.
+@LineBreak
+@LineBreak
+  Cette commande n'est pas prise en charge sous Linux avec le sous-système Qt (elle renvoie zéro).
+
+@Example
+@Code
+  If InitSprite() And OpenWindow(0, 0, 0, 320, 240, "SpriteVectorOutput", #PB_Window_ScreenCentered | #PB_Window_SystemMenu)
+    If OpenWindowedScreen(WindowID(0), 0, 0, 320, 240)
+      CreateSprite(0, 128, 128, #PB_Sprite_AlphaBlending)
+
+      If StartVectorDrawing(SpriteVectorOutput(0, #PB_Sprite_Overwrite))
+        AddPathCircle(64, 64, 60)
+        VectorSourceColor(RGBA(255, 128, 0, 255))
+        FillPath()
+        AddPathCircle(32, 32, 8)
+        VectorSourceColor(RGBA(255, 0, 0, 255))
+        FillPath()
+        StopVectorDrawing()
+      EndIf
+
+      Repeat
+        Repeat
+          Event = WindowEvent()
+          If Event = #PB_Event_CloseWindow
+            End
+          EndIf
+        Until Event = 0
+
+        ClearScreen(RGB(0, 0, 64))
+        DisplayTransparentSprite(0, 96, 56)
+        Delay(10)
+        RotateSprite(0, 10, #PB_Relative)
+        FlipBuffers()
+      ForEver
+    EndIf
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@StartVectorDrawing, @@SpriteOutput
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -1555,9 +1666,12 @@ Next
 
 @NoReturnValue
 
+@Remarks
+  Cette fonction peut être appelée avant l'ouverture d'un écran, et le paramètre est conservé lors de 
+  l'ouverture d'un nouvel écran.
+
 @Example
 @Code
-
 
 InitSprite()
 OpenScreen(800,600,32,"Sprite")

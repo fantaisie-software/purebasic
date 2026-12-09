@@ -69,7 +69,7 @@
    allouée.
    La cause de ce genre d'erreur peut être 
    trouvée en utilisant le
-   @ReferenceLink "ide_debugtools" "purificateur 
+   @ReferenceLink "ide_debugtools" "purificateur".
    
 @Example
 @Code
@@ -443,7 +443,7 @@
   L'adresse de la zone de mémoire à libérer.
 @LineBreak
 @LineBreak
-  Ce doit être la valeur renvoyée par @@AllocateMemory, @@ReAllocateMemory, @@Ascii ou @@UTF8. 
+  Ce doit être la valeur renvoyée par @@AllocateMemory, @@ReAllocateMemory, @@Ascii, @@Unicode ou @@UTF8. 
  
 @NoReturnValue
 
@@ -476,7 +476,7 @@
 @EndCode  
 
 @SeeAlso
-  @@AllocateMemory, @@ReAllocateMemory, @@Ascii, @@UTF8
+  @@AllocateMemory, @@ReAllocateMemory, @@Ascii, @@Unicode, @@UTF8
     
 @SupportedOS
 
@@ -552,7 +552,7 @@
   L'adresse de la zone mémoire à utiliser. 
 @LineBreak
 @LineBreak
-  Ce doit être la valeur renvoyée par @@AllocateMemory, @@ReAllocateMemory, @@Ascii ou @@UTF8. 
+  Ce doit être la valeur renvoyée par @@AllocateMemory, @@ReAllocateMemory, @@Ascii, @@Unicode ou @@UTF8. 
 
 @ReturnValue
   Renvoie la taille de la zone mémoire, en octets.
@@ -577,7 +577,7 @@
 @EndCode
     
 @SeeAlso
-  @@AllocateMemory, @@ReAllocateMemory, @@FreeMemory, @@Ascii, @@UTF8
+  @@AllocateMemory, @@ReAllocateMemory, @@FreeMemory, @@Ascii, @@Unicode, @@UTF8
   
 @SupportedOS
 
@@ -946,7 +946,12 @@
   L'adresse mémoire à lire.
 
 @ReturnValue
+<<<<<<< HEAD
+  Renvoie la valeur du 
+  @ReferenceLink "variables" "long".
+=======
   Renvoie la valeur du @ReferenceLink "variables" "long".
+>>>>>>> b15b7eaa7f7943196367e54ccb5edb9af57ac416
 
 @Remarks
   Représente 4 octets signé de -2 147 483 648 à + 2 147 483 647.

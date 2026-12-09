@@ -21,6 +21,9 @@ Global Loading_FirstVisibleLine, Loading_CurrentLine, Loading_CurrentColumn
 Global Loading_FoldingState$
 
 Procedure UpdateCursorPosition()
+  Protected StartPosition, EndPosition, Text$
+  Static LastText$, LastStatusBar ; only update the status bar when the text changed
+  
   GetCursorPosition() ; sets the SourceFile fields also used by other functions
   
   StartPosition = SendEditorMessage(#SCI_GETSELECTIONSTART, 0, 0)
@@ -34,10 +37,17 @@ Procedure UpdateCursorPosition()
     
   EndIf
   
-  StatusBarText(#STATUSBAR, 0, Text$, #PB_StatusBar_Center)
+  ; this is called on every key press and caret move, so only set the text if it changed
+  ; (the status bar can be re-created when the GUI is rebuilt, so check that too)
+  If Text$ <> LastText$ Or StatusBarID(#STATUSBAR) <> LastStatusBar
+    LastText$ = Text$
+    LastStatusBar = StatusBarID(#STATUSBAR)
+    StatusBarText(#STATUSBAR, 0, Text$, #PB_StatusBar_Center)
+  EndIf
 EndProcedure
 
 Procedure RefreshSourceTitle(*Source.SourceFile)
+  Protected Index
   
   PushListPosition(FileList())
   ChangeCurrentElement(FileList(), *Source)
@@ -72,7 +82,8 @@ Procedure RefreshSourceTitle(*Source.SourceFile)
       
     CompilerElse
       
-      SetTabBarGadgetItemColor(#GADGET_FilesPanel, Index, #PB_Gadget_FrontColor, #COLOR_FilePanelFront)
+      ; Use the system text color (#COLOR_BTNTEXT), as the background is the system one: a fixed black is unreadable with a dark theme
+      SetTabBarGadgetItemColor(#GADGET_FilesPanel, Index, #PB_Gadget_FrontColor, TabBarGadgetInclude\TextColor)
       SetTabBarGadgetItemColor(#GADGET_FilesPanel, Index, #PB_Gadget_BackColor, #PB_Default)
     
     CompilerEndIf
@@ -82,6 +93,7 @@ EndProcedure
 
 ; get the title string for the current element in FileList()
 Procedure.s GetSourceTitle(*Source.SourceFile)
+  Protected Title$, Modified
   
   If *Source = *ProjectInfo
     ;Title$ = "> " + Language("Project","TabTitle")
@@ -139,6 +151,7 @@ EndProcedure
 ;       events could change the active source again and really mess things up!
 ;
 Procedure ChangeActiveSourcecode(*OldSource.SourceFile = 0)
+  Protected *OldForm.FormWindow, selStart, selEnd
   
   If *OldSource = 0
     *OldSource = *ActiveSource
@@ -148,6 +161,13 @@ Procedure ChangeActiveSourcecode(*OldSource.SourceFile = 0)
   ; a quick access. Does nothing if the data is up to date
   If *OldSource And *OldSource <> *ProjectInfo And *OldSource\IsForm = 0
     SortParserData(*OldSource\Parser, *OldSource)
+  ElseIf *OldSource And *OldSource <> *ProjectInfo And *OldSource\IsForm
+    *OldForm.FormWindow = *OldSource\IsForm
+    If *OldForm\current_view = 0 ; design view: the editor gadget is not up to date, so scan the generated code
+      FormSourceScan(*OldSource)
+    Else
+      SortParserData(*OldSource\Parser, *OldSource)
+    EndIf
   EndIf
   
   ; preserve procedure browser scroll position
@@ -187,12 +207,19 @@ Procedure ChangeActiveSourcecode(*OldSource.SourceFile = 0)
   ErrorLog_Refresh()   ; always update, even if hidden
   ErrorLog_SyncState(#False) ; update the display state
   
-  ResizeMainWindow()  ; make sure the EditorGadget is correctly sized
+  ; Make sure the EditorGadget is correctly sized. The main window layout doesn't change here (ErrorLog_SyncState()
+  ; does the full resize itself if the log is shown/hidden), and a full ResizeMainWindow() would resize the ToolsSplitter
+  ; and force a redraw of the whole tools panel at each tab change
+  UpdateSourceContainer()
   
   If *ActiveSource = *ProjectInfo
     EnsureListIconSelection(#GADGET_ProjectInfo_Files)
     HideGadget(#GADGET_ProjectInfo, 0)
     SetActiveGadget(#GADGET_ProjectInfo_Files)
+    
+    ; Remove the 4 main keyboard shortcuts (Ctrl+C,Ctrl+X,Ctrl+V,Ctrl+A) to restore the default StringGadget behavior
+    ; Useful here, if the previous tab was a Form, with shortcuts created. For other tabs (Scintilla), it's already done on #SCN_FOCUSOUT event
+    DelStringShortcuts()
     
   Else
     If *ProjectInfo
@@ -243,6 +270,11 @@ Procedure ChangeActiveSourcecode(*OldSource.SourceFile = 0)
       RemoveKeyboardShortcut(#WINDOW_Main, #PB_Shortcut_Return)
       RemoveKeyboardShortcut(#WINDOW_Main, #PB_Shortcut_Tab)
       RemoveKeyboardShortcut(#WINDOW_Main, #PB_Shortcut_Shift | #PB_Shortcut_Tab)
+      
+      ; Add the 4 main keyboard shortcuts (Ctrl+C,Ctrl+X,Ctrl+V,Ctrl+A) used by Form Designer
+      AddStringShortcuts()
+      
+      ActivateTool("Form", #True) ; show the toolbox and properties of this form
     Else
       HideGadget(#GADGET_Form, 1)
       HideEditorGadget(*ActiveSource\EditorGadget, 0)
@@ -280,9 +312,17 @@ Procedure ChangeActiveSourcecode(*OldSource.SourceFile = 0)
   UpdateCursorPosition()
   
   ; enabled the folding update again, as strangely the fold mark in first line disappears otherwise !?
+  ; The whole source is only scanned again when its text changed since the last full scan (this was
+  ; done on every tab change, and twice for a loaded file); otherwise only the first lines' folding
+  ; is updated for the fold mark problem above.
   If *ActiveSource <> *ProjectInfo And Not *ActiveSource\IsForm
-    FullSourceScan(*ActiveSource)
-    UpdateFolding(*ActiveSource, 0, -1)
+    If *ActiveSource\ScannedTextChangeCount <> *ActiveSource\TextChangeCount
+      FullSourceScan(*ActiveSource)
+      UpdateFolding(*ActiveSource, 0, -1)
+      *ActiveSource\ScannedTextChangeCount = *ActiveSource\TextChangeCount
+    Else
+      UpdateFolding(*ActiveSource, 0, 2)
+    EndIf
   EndIf
   
   UpdateProcedureList(*ActiveSource\ProcedureBrowserScroll) ; apply previous scroll position (if any)
@@ -310,6 +350,8 @@ Procedure ChangeActiveSourcecode(*OldSource.SourceFile = 0)
 EndProcedure
 
 Procedure NewSource(FileName$, ExecuteTool)
+  Protected *OldSource, Title$, Pos
+  
   *OldSource = *ActiveSource
   
   LastElement(FileList())
@@ -345,6 +387,7 @@ Procedure NewSource(FileName$, ExecuteTool)
   FileList()\EnableAdmin      = OptionVistaAdmin
   FileList()\EnableUser       = OptionVistaUser
   FileList()\DPIAware         = OptionDPIAware
+  FileList()\DPIAwareMode     = OptionDPIAwareMode
   FileList()\DllProtection    = OptionDllProtection
   FileList()\SharedUCRT       = OptionSharedUCRT
   FileList()\EnableThread     = OptionThread
@@ -385,8 +428,8 @@ Procedure NewSource(FileName$, ExecuteTool)
   
   SetTabBarGadgetState(#GADGET_FilesPanel, CountTabBarGadgetItems(#GADGET_FilesPanel)-1)
   UpdateSourceStatus(0)
-  ResizeMainWindow()
-  
+  UpdateSourceContainer() ; the tab bar may need more lines, but the main window layout isn't changed (see ChangeActiveSourcecode())
+
   ; if configured and needed, execute tool for new sources
   If ExecuteTool
     AddTools_Execute(#TRIGGER_NewSource, *ActiveSource)
@@ -404,6 +447,7 @@ EndProcedure
 
 
 Procedure DetectNewLineType(*Buffer, BufferSize)
+  Protected *Pointer.HighlightPTR, *BufferEnd, DetectedType
   
   *Pointer.HighlightPTR = *Buffer
   *BufferEnd = *Buffer + BufferSize
@@ -451,6 +495,7 @@ EndProcedure
 
 
 Procedure ChangeNewLineType(*ptrBuffer.INTEGER, *ptrBufferSize.INTEGER, NewLineType)
+  Protected *NewBuffer, *BufferEnd, *ReadCursor.HighlightPTR, *WriteCursor.HighlightPTR
   
   *NewBuffer = AllocateMemory(*ptrBufferSize\i + 1000000)
   *BufferEnd = *ptrBuffer\i + *ptrBufferSize\i
@@ -524,6 +569,7 @@ EndProcedure
 ;
 
 Procedure AsciiToUTF8(*out.ASCII, *outlen.LONG, *in.ASCII, *inlen.LONG)
+  Protected *in_end, *out_start
   
   *in_end    = *in + *inlen\l   ; copy to local vars for access speed
   *out_start = *out
@@ -564,6 +610,8 @@ Procedure AsciiToUTF8(*out.ASCII, *outlen.LONG, *in.ASCII, *inlen.LONG)
 EndProcedure
 
 Procedure UTF8ToAscii(*out.ASCII, *outlen.LONG, *in.ASCII, *inlen.LONG)
+  Protected *in_end, *out_start, c
+  
   *in_end    = *in + *inlen\l   ; copy to local vars for access speed
   *out_start = *out
   
@@ -642,6 +690,7 @@ Procedure UTF8ToAscii(*out.ASCII, *outlen.LONG, *in.ASCII, *inlen.LONG)
 EndProcedure
 
 Procedure ChangeTextEncoding(*Source.SourceFile, NewEncoding)
+  Protected OldLength.l, *OldBuffer, NewLength.l, *NewBuffer
   
   If NewEncoding <> *Source\Parser\Encoding
     
@@ -710,6 +759,8 @@ EndMacro
 ; Also used to append Project settings to a temp file, so it must handle a CompileTarget input
 ;
 Procedure SaveProjectSettings(*Target.CompileTarget, IsCodeFile, IsTempFile, ReportErrors)
+  Protected *Source.SourceFile, NbLines, FirstLine, FoldingInfo$, Markers$, Type, i, index, NewLine$
+  Protected Line$
   
   If SaveProjectSettings = #SAVESETTINGS_DoNotSave And IsTempFile = 0 ; don't save anything
     ProcedureReturn
@@ -883,7 +934,11 @@ Procedure SaveProjectSettings(*Target.CompileTarget, IsCodeFile, IsTempFile, Rep
   EndIf
   If *Target\DPIAware And IsCodeFile
     NbLines + 1
-    ConfigLines$(NbLines) = "DPIAware"
+    If *Target\DPIAwareMode = 1
+      ConfigLines$(NbLines) = "DPIWindowAware"
+    Else
+      ConfigLines$(NbLines) = "DPIAware"
+    EndIf
   EndIf
   If *Target\DllProtection And IsCodeFile
     NbLines + 1
@@ -1111,11 +1166,14 @@ Procedure SaveProjectSettings(*Target.CompileTarget, IsCodeFile, IsTempFile, Rep
     Next i
     
   ElseIf *Source And SaveProjectSettings = #SAVESETTINGS_PerFileCfg ; save in "filename.pb.cfg"
-    If CreateFile(#FILE_SaveConfig, *Source\FileName$+".cfg")
+    If CreateFile(#FILE_SaveConfig, *Source\FileName$+".cfg", #PB_File_Atomic)
       For i = 1 To NbLines
         WriteStringN(#FILE_SaveConfig, ConfigLines$(i))
       Next i
-      CloseFile(#FILE_SaveConfig)
+      
+      If CloseFile(#FILE_SaveConfig) = 0 And ReportErrors
+        MessageRequester(#ProductName$, Language("FileStuff","SaveConfigError")+":"+#NewLine+*Source\FileName$+".cfg", #FLAG_Error)
+      EndIf
     ElseIf ReportErrors
       MessageRequester(#ProductName$, Language("FileStuff","SaveConfigError")+":"+#NewLine+*Source\FileName$+".cfg", #FLAG_Error)
     EndIf
@@ -1172,6 +1230,8 @@ EndProcedure
 ; Handles source files with *old* settings format
 ;
 Procedure AnalyzeSettings_Old(*Source.SourceFile, *Buffer, Length)
+  Protected ExecutableFormat$, *Cursor.Ascii, Found, *LastPointer, Line$
+  
   ExecutableFormat$   = "WINDOWS"
   
   *Cursor.Ascii = *Buffer+Length
@@ -1238,6 +1298,8 @@ Procedure AnalyzeSettings_Old(*Source.SourceFile, *Buffer, Length)
 EndProcedure
 
 Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the ConfigLines$ array
+  Protected ExecutableFormat$, i, index, Name$, Value$, IsDuplicateConstant, ConstantIndex, fieldnr
+  
   ExecutableFormat$   = ""
   MarkerLines$ = ""
   
@@ -1246,6 +1308,7 @@ Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the Con
   ; These configs are enabled by default, so if not present, should be 0
   *Source\EnableXP      = 0
   *Source\DPIAware      = 0
+  *Source\DPIAwareMode  = 0
   *Source\DllProtection = 0
   *Source\SharedUCRT    = 0
   *Source\EnableWayland = 0
@@ -1340,7 +1403,8 @@ Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the Con
       Case "ENABLEWAYLAND":    *Source\EnableWayland = 1
       Case "ENABLEADMIN":      *Source\EnableAdmin = 1
       Case "ENABLEUSER":       *Source\EnableUser = 1
-      Case "DPIAWARE":         *Source\DPIAware = 1
+      Case "DPIAWARE":         *Source\DPIAware = 1: *Source\DPIAwareMode = 0
+      Case "DPIWINDOWAWARE":   *Source\DPIAware = 1: *Source\DPIAwareMode = 1
       Case "DLLPROTECTION":    *Source\DllProtection = 1
       Case "SHAREDUCRT":       *Source\SharedUCRT = 1
       Case "ENABLETHREAD":     *Source\EnableThread = 1
@@ -1418,16 +1482,22 @@ Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the Con
         *Source\EnablePurifier = 0
         *Source\PurifierGranularity$ = Value$
         
-      Case "CONSTANT"
-        *Source\Constant$[*Source\NbConstants] = Value$
-        *Source\ConstantEnabled[*Source\NbConstants] = #True
-        *Source\NbConstants + 1
-        
-      Case "CONSTANTOFF"
-        *Source\Constant$[*Source\NbConstants] = Value$
-        *Source\ConstantEnabled[*Source\NbConstants] = #False
-        *Source\NbConstants + 1
-        
+      Case "CONSTANT", "CONSTANTOFF"
+        ; only keep unique constants, as some files have the same line many times (https://www.purebasic.fr/english/viewtopic.php?t=49041)
+        IsDuplicateConstant = #False
+        For ConstantIndex = 0 To *Source\NbConstants-1
+          If LCase(*Source\Constant$[ConstantIndex]) = LCase(Value$)
+            IsDuplicateConstant = #True
+            Break
+          EndIf
+        Next ConstantIndex
+        ; the array is fixed size: more lines overwrote the memory after it
+        If IsDuplicateConstant = #False And *Source\NbConstants < #MAX_Constants
+          *Source\Constant$[*Source\NbConstants] = Value$
+          *Source\ConstantEnabled[*Source\NbConstants] = Bool(Name$ = "CONSTANT")
+          *Source\NbConstants + 1
+        EndIf
+
       Case "ADDRESOURCE"
         If *Source\NbResourceFiles < #MAX_ResourceFiles
           *Source\ResourceFiles$[*Source\NbResourceFiles] = Value$
@@ -1485,6 +1555,7 @@ Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the Con
 EndProcedure
 
 Procedure AnalyzeSettings_SourceFile(*Source.SourceFile, *Buffer, Length)
+  Protected *Cursor.Ascii, NbLines, OptionsFound, *LastPointer, Line$
   
   *Cursor.Ascii = *Buffer+Length
   NbLines = 0
@@ -1547,6 +1618,7 @@ Procedure AnalyzeSettings_SourceFile(*Source.SourceFile, *Buffer, Length)
 EndProcedure
 
 Procedure AnalyzeSettings_ConfigFile(*Source.SourceFile)
+  Protected NbLines
   
   If ReadFile(#FILE_ReadConfig, *Source\FileName$ + ".cfg")
     NbLines = 0
@@ -1569,6 +1641,7 @@ Procedure AnalyzeSettings_ConfigFile(*Source.SourceFile)
 EndProcedure
 
 Procedure AnalyzeSettings_ProjectFile(*Source.SourceFile)
+  Protected NbLines, Line$
   
   If ReadFile(#FILE_ReadConfig, GetPathPart(*Source\FileName$) + "project.cfg")
     NbLines = 0
@@ -1609,6 +1682,7 @@ Procedure AnalyzeSettings_ProjectFile(*Source.SourceFile)
 EndProcedure
 
 Procedure AnalyzeProjectSettings(*Source.SourceFile, *Buffer, Length, IsTempFile)
+  Protected ReturnValue, Result
   
   
   If SaveProjectSettings = #SAVESETTINGS_DoNotSave And IsTempFile = 0 ; don't save anything
@@ -1625,6 +1699,7 @@ Procedure AnalyzeProjectSettings(*Source.SourceFile, *Buffer, Length, IsTempFile
     *Source\EnableAdmin   = 0
     *Source\EnableUser    = 0
     *Source\DPIAware      = 1
+    *Source\DPIAwareMode  = 0
     *Source\DllProtection = 0
     *Source\SharedUCRT    = 0
     *Source\EnableOnError = 0
@@ -1713,6 +1788,9 @@ Procedure FindSourceFile(FileName$)
 EndProcedure
 
 Procedure LoadSourceFile(FileName$, Activate = 1, AddToRecentFiles = 1)
+  Protected success, Format, FileLength, *EmptySource, *Buffer, IsBinary, *Debugger.DebuggerData
+  Protected *Source.SourceFile, i
+  
   success = 0
   
   ; Check if this is a project file
@@ -1782,7 +1860,6 @@ Procedure LoadSourceFile(FileName$, Activate = 1, AddToRecentFiles = 1)
         If IsCodeFile(FileName$) = 0 ;exclude all code files, even those the user added
           AddTools_RunFileViewer = 1 ; to check if some tool has been executed
           AddTools_File$ = FileName$
-          Ext$ = LCase(GetExtensionPart(FileName$))
           CloseFile(#FILE_LoadSource) ;better close the file here, or the tools might have problems to access it
           AddTools_Execute(#TRIGGER_OpenFile_Special, 0) ; special open file tools have highest priority
           If AddTools_RunFileViewer
@@ -1852,6 +1929,7 @@ Procedure LoadSourceFile(FileName$, Activate = 1, AddToRecentFiles = 1)
       AddTools_Execute(#TRIGGER_SourceLoad, *ActiveSource)
       FullSourceScan(*ActiveSource)
       UpdateFolding(*ActiveSource, 0, -1)
+      *ActiveSource\ScannedTextChangeCount = *ActiveSource\TextChangeCount ; just scanned
       UpdateSelectionRepeat()
       
       ; check if the first source was an empty new file and remove that..
@@ -1939,6 +2017,7 @@ EndProcedure
 
 
 Procedure SaveSourceFile(FileName$)
+  Protected Saved, FileLength, *Buffer, OldFileName$, OldIsCode, Result
   
   If *ActiveSource = *ProjectInfo
     ProcedureReturn 0
@@ -1960,78 +2039,89 @@ Procedure SaveSourceFile(FileName$)
   
   ChangeStatus(Language("FileStuff","StatusSaving"), -1)
   
-  If CreateFile(#FILE_SaveSource, FileName$)
-    PreviousIsCode = *ActiveSource\IsCode
-    ; Save As transformations must follow the target extension, not the source's previous mode.
-    *ActiveSource\IsCode = IsCodeFile(FileName$)
-
-    If FormatIndentationOnSave Or RemoveTrailingWhitespaceOnSave Or NormalizeSourceFileEndOnSave
-      ; Keep all enabled save-time transformations in one undo action.
-      SendEditorMessage(#SCI_BEGINUNDOACTION, 0, 0)
-      If FormatIndentationOnSave
-        FormatSourceIndentation()
-      EndIf
-      If RemoveTrailingWhitespaceOnSave
-        RemoveTrailingWhitespace()
-      EndIf
-      If NormalizeSourceFileEndOnSave
-        NormalizeSourceFileEnd()
-      EndIf
-      SendEditorMessage(#SCI_ENDUNDOACTION, 0, 0)
+  Saved = #False
+  OldIsCode = *ActiveSource\IsCode
+  
+  ; Save As transformations must follow the target extension, not the source's previous mode.
+  *ActiveSource\IsCode = IsCodeFile(FileName$)
+  
+  If FormatIndentationOnSave Or RemoveTrailingWhitespaceOnSave Or NormalizeSourceFileEndOnSave
+    ; Keep all enabled save-time transformations in one undo action.
+    SendEditorMessage(#SCI_BEGINUNDOACTION, 0, 0)
+    If FormatIndentationOnSave
+      FormatSourceIndentation()
     EndIf
-
-    If *ActiveSource\Parser\Encoding = 0
-      WriteStringFormat(#FILE_SaveSource, #PB_Ascii)
-    Else
-      WriteStringFormat(#FILE_SaveSource, #PB_UTF8)
+    If RemoveTrailingWhitespaceOnSave
+      RemoveTrailingWhitespace()
     EndIf
-    
-    FileLength = GetSourceLength()
-    
-    If FileLength > 0
-      *Buffer = AllocateMemory(FileLength+1)
+    If NormalizeSourceFileEndOnSave
+      NormalizeSourceFileEnd()
     EndIf
+    SendEditorMessage(#SCI_ENDUNDOACTION, 0, 0)
+  EndIf
+  
+  ; The content is prepared first: if this fails, the file on disk is not touched at all
+  FileLength = GetSourceLength()
+  
+  If FileLength > 0
+    *Buffer = AllocateMemory(FileLength+1)
     
     If *Buffer
       StreamTextOut(*Buffer, FileLength)
       
       ; set the newline back to what it was before in the file
       ChangeNewLineType(@*Buffer, @FileLength, *ActiveSource\NewLineType)
-      
-      WriteData(#FILE_SaveSource, *Buffer, FileLength)
-      FreeMemory(*Buffer)
     EndIf
-    
-    If *Buffer Or FileLength = 0
+  EndIf
+  
+  If *Buffer Or FileLength = 0
+    If CreateFile(#FILE_SaveSource, FileName$, #PB_File_Atomic) ; the old file stays until the new one is completely written
+      If *ActiveSource\Parser\Encoding = 0
+        WriteStringFormat(#FILE_SaveSource, #PB_Ascii)
+      Else
+        WriteStringFormat(#FILE_SaveSource, #PB_UTF8)
+      EndIf
+      
+      If *Buffer
+        WriteData(#FILE_SaveSource, *Buffer, FileLength)
+      EndIf
+      
+      OldFileName$ = *ActiveSource\FileName$
+      
       *ActiveSource\FileName$ = FileName$ ; SaveProjectSettings() needs an updated FileName$ (https://www.purebasic.fr/english/viewtopic.php?f=4&t=59566)
       
       SaveProjectSettings(*ActiveSource, *ActiveSource\IsCode, 0, 1)
-      CloseFile(#FILE_SaveSource)
       
-      ; update the file monitor info
-      *ActiveSource\ExistsOnDisk  = #True
-      *ActiveSource\LastWriteDate = GetFileDate(Filename$, #PB_Date_Modified)
-      *ActiveSource\DiskFileSize  = FileSize(Filename$)
-      *ActiveSource\DiskChecksum  = FileFingerprint(Filename$, #PB_Cipher_MD5)
-      
-      ChangeStatus(Language("FileStuff","StatusSaved"), 1000)
-      Result = 1
-      
-      UpdateSourceStatus(0)
-      
-      RecentFiles_AddFile(FileName$, #False)
-      
-      AddTools_Execute(#TRIGGER_SourceSave, *ActiveSource)
-      
-    Else
-      *ActiveSource\IsCode = PreviousIsCode
-      CloseFile(#FILE_SaveSource)
-      DeleteFile(FileName$)
-      MessageRequester(#ProductName$, Language("FileStuff","SaveError")+#NewLine+FileName$, #FLAG_Error)
-      ChangeStatus(Language("FileStuff","SaveError"), 3000)
-      Result = 0
+      If CloseFile(#FILE_SaveSource)
+        Saved = #True
+      Else
+        *ActiveSource\FileName$ = OldFileName$
+      EndIf
     EndIf
+  EndIf
+  
+  If *Buffer
+    FreeMemory(*Buffer)
+  EndIf
+  
+  If Saved
+    ; update the file monitor info
+    *ActiveSource\ExistsOnDisk  = #True
+    *ActiveSource\LastWriteDate = GetFileDate(Filename$, #PB_Date_Modified)
+    *ActiveSource\DiskFileSize  = FileSize(Filename$)
+    *ActiveSource\DiskChecksum  = FileFingerprint(Filename$, #PB_Cipher_MD5)
+    
+    ChangeStatus(Language("FileStuff","StatusSaved"), 1000)
+    Result = 1
+    
+    UpdateSourceStatus(0)
+    
+    RecentFiles_AddFile(FileName$, #False)
+    
+    AddTools_Execute(#TRIGGER_SourceSave, *ActiveSource)
+    
   Else
+    *ActiveSource\IsCode = OldIsCode
     MessageRequester(#ProductName$, Language("FileStuff","SaveError")+#NewLine+FileName$, #FLAG_Error)
     ChangeStatus(Language("FileStuff","SaveError"), 3000)
     Result = 0
@@ -2046,6 +2136,7 @@ EndProcedure
 
 
 Procedure LoadTempFile(FileName$)  ; load the specified file over the current opened source
+  Protected Success, Format, FileLength, *Buffer, *Debugger.DebuggerData, *Source.SourceFile, i
   
   If *ActiveSource = *ProjectInfo
     ProcedureReturn 0
@@ -2163,6 +2254,7 @@ Procedure LoadTempFile(FileName$)  ; load the specified file over the current op
 EndProcedure
 
 Procedure SaveTempFile(FileName$)
+  Protected FileLength, *Buffer, Result
   
   If *ActiveSource = *ProjectInfo
     ProcedureReturn 0
@@ -2215,6 +2307,7 @@ EndProcedure
 
 
 Procedure LoadSource()
+  Protected Path$, FileName$
   
   If *ActiveSource = *ProjectInfo And IsProject
     Path$ = GetPathPart(ProjectFile$)
@@ -2250,8 +2343,9 @@ EndProcedure
 
 
 Procedure OpenIncludeOnDoubleClick()
+  Protected Line$, NameStart, NameEnd, FileName$
+  
   UpdateCursorPosition()
-  CurrentWord$ = LCase(GetCurrentWord())
   Line$ = GetCurrentLine()
   
   NameStart = *ActiveSource\CurrentColumnChars
@@ -2276,11 +2370,9 @@ Procedure OpenIncludeOnDoubleClick()
     
     If FileSize(FileName$) > -1  ; check if the result is valid..
       
-      If CurrentWord$ = "includebinary"
-        FileViewer_OpenFile(FileName$)
-      Else
-        LoadSourceFile(FileName$)
-      EndIf
+      ; Also for IncludeBinary: text files (like dialog .xml) are opened in the editor,
+      ; LoadSourceFile() sends binary files (images etc) to the FileViewer
+      LoadSourceFile(FileName$)
       
     EndIf
     
@@ -2290,6 +2382,7 @@ EndProcedure
 
 
 Procedure SaveSourceAs()
+  Protected FileName$, ForceFileCheck, *SourceBeingClosed, Result
   Static NewSourcePath$
   
   If *ActiveSource = *ProjectInfo
@@ -2339,7 +2432,6 @@ Procedure SaveSourceAs()
     ForEach FileList()
       If @FileList() <> *ActiveSource
         If IsEqualFile(FileList()\FileName$, FileName$)
-          PromptedUser = 1
           If MessageRequester(#ProductName$, Language("FileStuff","FileIsOpen")+#NewLine+Language("FileStuff","CloseOverWrite"), #PB_MessageRequester_YesNo|#FLAG_Warning) = #PB_MessageRequester_Yes
             *SourceBeingClosed = @FileList()
             Break
@@ -2384,6 +2476,7 @@ Procedure SaveSourceAs()
 EndProcedure
 
 Procedure SaveSource()
+  Protected Result
   
   If *ActiveSource\FileName$ = ""
     ProcedureReturn SaveSourceAs()
@@ -2399,6 +2492,7 @@ EndProcedure
 
 
 Procedure RemoveSource(*Source.SourceFile = 0)
+  Protected DeleteCurrent, *Debugger, Gadget, Index, PopList
   
   FlushEvents()
   
@@ -2444,6 +2538,7 @@ Procedure RemoveSource(*Source.SourceFile = 0)
   EndIf
   
   Gadget = *Source\EditorGadget
+  SetGadgetData(Gadget, 0) ; the gadget is freed after this source (see ScintillaCallBack())
   
   FreeSourceItemArray(@*Source\Parser)
   
@@ -2534,6 +2629,7 @@ Procedure RemoveSource(*Source.SourceFile = 0)
 EndProcedure
 
 Procedure CheckSourceSaved(*Source.SourceFile = 0)
+  Protected PromptUser, Text$, Result, Status
   
   If *Source = 0
     *Source = *ActiveSource
@@ -2614,6 +2710,7 @@ Procedure CheckSourceSaved(*Source.SourceFile = 0)
 EndProcedure
 
 Procedure SaveAll()  ; saves all sources, but does not close them!
+  Protected *CurrentSource, *DisplayedSource
   
   *CurrentSource   = *ActiveSource ; to restore at the end
   *DisplayedSource = *ActiveSource ; for switching to "Save as..." source
@@ -2653,6 +2750,7 @@ EndProcedure
 ; this function is called when exiting the editor
 ; Note: now does not remove the source!
 Procedure CheckAllSourcesSaved()
+  Protected *Displayed, NbFiles, i, Result
   
   ; to avoid flicker, we only switch sources for real if there
   ; is some user interaction needed (ie a "do you want to save" dialog)
@@ -2710,6 +2808,7 @@ EndProcedure
 
 
 Procedure AutoSave()  ; called before compiling / creating executable to do the autosaveProcedure AutoSave()  ; called before compiling / creating executable to do the autosave
+  Protected *RealActiveSource
   
   If AutoSaveAll ; save all sources
     
@@ -2742,6 +2841,8 @@ Procedure AutoSave()  ; called before compiling / creating executable to do the 
 EndProcedure
 
 Procedure ShowInFolder()
+  Protected FileToShow$
+  
   If *ActiveSource
     If *ActiveSource = *ProjectInfo
       FileToShow$ = ProjectFile$
@@ -2808,6 +2909,7 @@ EndProcedure
 Global FileMonitorWindowOpen
 
 Procedure FileMonitorWindowEvents(EventID)
+  Protected GadgetID, Quit
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...
@@ -2880,7 +2982,9 @@ EndProcedure
 
 
 Procedure FileMonitorEvent()
-  If MonitorFileChanges And FileMonitorWindowOpen = 0 ; do not check when the requester is open!
+  Protected Size, *Current, Message$
+  
+  If MonitorFileChanges And FileMonitorWindowOpen = 0 And AddTools_WaitingTools = 0 ; do not check when the requester is open, or while waiting for a tool to quit!
     
     ForEach FileList()
       If @FileList() <> *ProjectInfo And FileList()\ExistsOnDisk And FileList()\FileName$ And FileList()\IsForm = #False ; only check saved files (ignore form files as they don't use the same save routines)
@@ -2913,10 +3017,12 @@ Procedure FileMonitorEvent()
           FileList()\LastWriteDate = GetFileDate(FileList()\Filename$, #PB_Date_Modified)
           FileList()\DiskFileSize  = FileSize(FileList()\Filename$)
           FileList()\DiskChecksum  = FileFingerprint(FileList()\Filename$, #PB_Cipher_MD5)
-          
+
+          *Current = @FileList()
           ChangeActiveSourceCode()  ; show the file to the user
           FlushEvents()
-          
+          ChangeCurrentElement(FileList(), *Current) ; FlushEvents() can change the current element
+
           If GetSourceModified() ; different message if the file is modified
             Message$ = LanguagePattern("FileStuff","ModifiedOnDisk2", "%filename%", GetFilePart(FileList()\Filename$))
           Else
@@ -2946,3 +3052,10 @@ Procedure FileMonitorEvent()
     ChangeCurrentElement(FileList(), *ActiveSource)
   EndIf
 EndProcedure
+
+
+DataSection
+  DialogXml_FileMonitor:
+  IncludeBinary "dialogs/FileMonitor.xml"
+  DialogXml_FileMonitor_End:
+EndDataSection

@@ -1,7 +1,7 @@
 ﻿;
 ;     Xml library documentation
 ;
-;      (c) 2025 - Fantaisie Software
+;      (c) 2026 - Fantaisie Software
 ;
 
 @Library XML
@@ -454,7 +454,9 @@
 @Function Ergebnis = SaveXML(#XML, DateiName$ [, Flags])
 
 @Description
-  Speichert den #XML Baum in der angegebenen Datei.
+  Speichert den #XML Baum in der angegebenen Datei. @LineBreak
+  Falls die Datei bereits existiert, wird sie erst dann ersetzt, wenn der neue Inhalt vollständig
+  geschrieben wurde: tritt ein Fehler auf (z.B. Festplatte voll), bleibt die vorhandene Datei unverändert.
 
 @Parameter "#XML"
   Die zu speichernde XML-Struktur (Baum).
@@ -660,7 +662,8 @@
 
 @OptionalParameter "EinrückungsSchritt"
   Die anzuwendende Einrückung (in Zeichen) bei der Anwendung der @#PB_XML_ReFormat bzw. @#PB_XML_ReIndent Flags.
-  
+  Negative Werte werden als 0 behandelt.
+
 @NoReturnValue
   
 @SeeAlso
@@ -785,7 +788,7 @@
   außerhalb jeglicher XML-Knoten (es kann sich kein Text außerhalb von Knoten befinden).
   Die Unterknoten (englisch "Children") dieses Knotens sind der @Link "MainXMLNode" "Hauptknoten"
   und jegliche Kommentare außerhalb des Hauptknotens. Der @Link "XMLNodeType" "Typ" dieses Knotens
-  ist @#PB_Xml_Root.
+  ist @#PB_XML_Root.
 
 @Parameter "#XML"
   Die zu verwendende XML-Struktur (Baum).
@@ -807,7 +810,7 @@
   "main" oder "document" Knoten beinhalten, welcher alle anderen Knoten beinhaltet. Neben diesem
   Knoten können sich nur noch Kommentare auf der ersten Ebene (englisch "Level") unterhalb des
   @Link "RootXMLNode" "Wurzelknotens" befinden. Der @Link "XMLNodeType" "Typ" dieses Knotens
-  ist @#PB_Xml_Normal.
+  ist @#PB_XML_Normal.
 
 @Parameter "#XML"
   Die zu verwendende XML-Struktur (Baum).

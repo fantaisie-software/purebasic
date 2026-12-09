@@ -234,6 +234,7 @@ Structure Grid_Struct
   *font
   *hwnd
   hidden.b
+  initialized.b ; set at the end of GridGadget(), the timer can fire before (ie: when GTK flushes events during gadget creation)
   gadgetlist.i
   parent_item.i
   
@@ -414,7 +415,7 @@ Procedure grid_BuildScrollbarSize(*grid.Grid_Struct)
   
   current_column = 0
   
-  While drawing_x < *grid\innerwidth
+  While drawing_x < DesktopScaledX(*grid\innerwidth)
     If current_column < *grid\maxnumcols
       
       If FindMapElement(*grid\cols(), Str(*grid\col(current_column)))
@@ -481,7 +482,7 @@ Procedure grid_BuildScrollbarSize(*grid.Grid_Struct)
   
   current_row = 0
   
-  While  drawing_y < *grid\innerheight
+  While  drawing_y < DesktopScaledY(*grid\innerheight)
     If current_row < *grid\maxnumrows
       If FindMapElement(*grid\rows(), Str(*grid\row(current_row)))
         If *grid\rows()\visible ; don't draw
@@ -544,28 +545,56 @@ Procedure grid_BuildScrollbarSize(*grid.Grid_Struct)
   EndIf
 EndProcedure
 
+; The canvas draws in real pixels: scale a size given for 100% DPI
+Procedure grid_Scaled(value.d)
+  ProcedureReturn Round(value * DesktopResolutionX(), #PB_Round_Nearest)
+EndProcedure
+
+; Width of the button of the combobox and spin cells, in pixels
+Procedure grid_ComboButtonWidth()
+  ProcedureReturn grid_Scaled(22)
+EndProcedure
+
+; Small arrow of the combobox and spin cells, centered in the button drawn by grid_DrawCombo(),
+; whose outline spans x2 - grid_ComboButtonWidth() - 1 to x2 - 3
+Procedure grid_DrawComboArrow(x2, y, down)
+  Protected i, rows, cx, bx1, bx2
+  
+  rows = grid_Scaled(5)
+  bx1 = x2 - grid_ComboButtonWidth() - 1
+  bx2 = x2 - 3
+  cx = bx1 + (bx2 - bx1) / 2
+  For i = 0 To rows - 1
+    If down
+      Line(cx - (rows - 1 - i), y + i, (rows - 1 - i) * 2 + 1, 1, RGB(40,40,40))
+    Else
+      Line(cx - i, y + i, i * 2 + 1, 1, RGB(40,40,40))
+    EndIf
+  Next
+EndProcedure
+
 Procedure grid_DrawCheckbox(*grid.Grid_Struct)
-  *grid\checkboximgno = CreateImage(#PB_Any,16,16)
-  *grid\checkboximgyes = CreateImage(#PB_Any,16,16)
+  Protected size, border, t
+  
+  size = grid_Scaled(16)
+  border = grid_Scaled(1)
+  *grid\checkboximgno = CreateImage(#PB_Any,size,size)
+  *grid\checkboximgyes = CreateImage(#PB_Any,size,size)
   
   StartDrawing(ImageOutput(*grid\checkboximgno))
-  Box(0,0,16,16,RGB(128,128,128))
-  Box(1,1,14,14,RGB(255,255,255))
+  Box(0,0,size,size,RGB(128,128,128))
+  Box(border,border,size-border*2,size-border*2,RGB(255,255,255))
   StopDrawing()
   
   StartDrawing(ImageOutput(*grid\checkboximgyes))
-  Box(0,0,16,16,RGB(128,128,128))
-  Box(1,1,14,14,RGB(255,255,255))
+  Box(0,0,size,size,RGB(128,128,128))
+  Box(border,border,size-border*2,size-border*2,RGB(255,255,255))
   
-  ; check drawing right part
-  LineXY(6,10,12,4,RGB(128,128,128))
-  LineXY(7,10,12,5,RGB(128,128,128))
-  LineXY(7,11,12,6,RGB(128,128,128))
-  
-  ; check drawing left part
-  LineXY(4,8,4,6,RGB(128,128,128))
-  LineXY(5,9,5,7,RGB(128,128,128))
-  LineXY(6,9,6,8,RGB(128,128,128))
+  ; check mark, 3 pixels thick at 100%
+  For t = 0 To grid_Scaled(3) - 1
+    LineXY(grid_Scaled(4), grid_Scaled(6) + t, grid_Scaled(6.5), grid_Scaled(8.5) + t, RGB(128,128,128))
+    LineXY(grid_Scaled(6.5), grid_Scaled(8.5) + t, grid_Scaled(12), grid_Scaled(4) + t, RGB(128,128,128))
+  Next
   StopDrawing()
 EndProcedure
 
@@ -723,7 +752,9 @@ Procedure GridGadget(x, y, width, height, hwnd, maxcols = 20000, maxrows = 10000
   StickyWindow(*grid\ac_window,1)
   SetActiveWindow(*grid\hwnd)
   UseGadgetList(oldgadgetlist)
-  
+
+  *grid\initialized = #True
+
   ProcedureReturn *grid
 EndProcedure
 
@@ -798,7 +829,7 @@ Procedure grid_SetGadgetAttribute(*grid.Grid_Struct, attribute, value)
     Case #Grid_Caption_Col
       *grid\header_col_hidden = value
       If value = 0
-        *grid\header_col_height = 21
+        *grid\header_col_height = DesktopScaledY(21)
       Else
         *grid\header_col_height = 0
       EndIf
@@ -935,7 +966,7 @@ Procedure.i grid_GetGadgetAttribute(*grid.Grid_Struct, attribute)
       
       current_column = *grid\xscroll
       
-      While drawing_x < *grid\innerwidth
+      While drawing_x < DesktopScaledX(*grid\innerwidth)
         If current_column < *grid\maxnumcols
           indexed_current_column = *grid\col(current_column)
           
@@ -957,11 +988,11 @@ Procedure.i grid_GetGadgetAttribute(*grid.Grid_Struct, attribute)
       EndIf
       
     Case #Grid_VisibleRows
-      drawing_y = 22
+      drawing_y = *grid\header_col_height + 1
       
       current_row = *grid\yscroll
       
-      While  drawing_y < *grid\innerheight
+      While  drawing_y < DesktopScaledY(*grid\innerheight)
         If current_row < *grid\maxnumrows
           indexed_current_row = *grid\row(current_row)
           
@@ -1228,7 +1259,7 @@ Procedure grid_SetColumnWidth(*grid.Grid_Struct, index, width = -1, padding = 0)
     width = TextWidth(caption)
     
     If *grid\cols()\buttonid
-      width + 17*2
+      width + grid_Scaled(17) * 2
     EndIf
     
     For i = 0 To *grid\maxnumrows - 1
@@ -1236,7 +1267,7 @@ Procedure grid_SetColumnWidth(*grid.Grid_Struct, index, width = -1, padding = 0)
       
       If FindMapElement(*grid\cells(),Str(*grid\col(index))+"x"+Str(*grid\row(i)))
         If *grid\cells()\type = #Grid_Cell_Combobox Or *grid\cells()\type = #Grid_Cell_Combobox_Editable Or *grid\cells()\type = #Grid_Cell_SpinGadget
-          cell_width + 22
+          cell_width + grid_ComboButtonWidth()
         EndIf
       EndIf
       
@@ -1245,8 +1276,8 @@ Procedure grid_SetColumnWidth(*grid.Grid_Struct, index, width = -1, padding = 0)
       EndIf
     Next
     
-    If width >= *grid\innerwidth - 2
-      width = *grid\innerwidth - 2
+    If width >= DesktopScaledX(*grid\innerwidth) - 2
+      width = DesktopScaledX(*grid\innerwidth) - 2
     EndIf
     
     width + padding
@@ -2487,7 +2518,7 @@ Procedure.s grid_GetCurrentCellCombo(*grid.Grid_Struct,x,y)
   
   current_row = *grid\yscroll
   drawing_y = 0
-  While drawing_y < *grid\innerheight
+  While drawing_y < DesktopScaledY(*grid\innerheight)
     If current_row < *grid\maxnumrows
       
       indexed_current_row = *grid\row(current_row)
@@ -2517,7 +2548,7 @@ Procedure.s grid_GetCurrentCellCombo(*grid.Grid_Struct,x,y)
       EndIf
       
       drawing_x = *grid\header_row_width + 1
-      While drawing_x < *grid\innerwidth
+      While drawing_x < DesktopScaledX(*grid\innerwidth)
         If current_column < *grid\maxnumcols
           
           indexed_current_column = *grid\col(current_column)
@@ -2573,7 +2604,7 @@ Procedure.s grid_GetCurrentCell(*grid.Grid_Struct,x,y)
   
   current_row = *grid\yscroll
   drawing_y = 0
-  While drawing_y < *grid\innerheight
+  While drawing_y < DesktopScaledY(*grid\innerheight)
     If current_row < *grid\maxnumrows
       
       indexed_current_row = *grid\row(current_row)
@@ -2604,7 +2635,7 @@ Procedure.s grid_GetCurrentCell(*grid.Grid_Struct,x,y)
       EndIf
       
       drawing_x = *grid\header_row_width + 1
-      While drawing_x < *grid\innerwidth
+      While drawing_x < DesktopScaledX(*grid\innerwidth)
         If current_column < *grid\maxnumcols
           
           indexed_current_column = *grid\col(current_column)
@@ -3313,7 +3344,7 @@ Procedure grid_DoHoverEvent(*grid.Grid_Struct,x, y)
     
     current_row = *grid\yscroll
     drawing_y = 0
-    While drawing_y < *grid\innerheight
+    While drawing_y < DesktopScaledY(*grid\innerheight)
       indexed_current_row = *grid\row(current_row)
       
       If drawing_y < *grid\header_col_height + 1
@@ -3355,7 +3386,7 @@ Procedure grid_DoHoverEvent(*grid.Grid_Struct,x, y)
     Wend
     
     drawing_x = *grid\header_row_width + 1
-    While drawing_x < *grid\innerwidth
+    While drawing_x < DesktopScaledX(*grid\innerwidth)
       indexed_current_column = *grid\col(current_column)
       
       If FindMapElement(*grid\cols(), Str(indexed_current_column))
@@ -3404,7 +3435,7 @@ EndProcedure
 Procedure grid_DrawCombo(drawing_x, drawing_x2, drawing_y,drawing_y2, *grid)
   Protected x1, x2, y1, y2
   
-  x1 = drawing_x2 - 22 - 1
+  x1 = drawing_x2 - grid_ComboButtonWidth() - 1
   x2 = drawing_x2 - 2
   y1 = drawing_y
   y2 = drawing_y2 - 1
@@ -3412,39 +3443,19 @@ Procedure grid_DrawCombo(drawing_x, drawing_x2, drawing_y,drawing_y2, *grid)
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   Box(x1 + 1, y1 + 1, x2 - x1 - 2, (y2 - y1) -2,RGB(235,235,235))
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2,3,3,RGB(250,250,250))
-  RoundBox(x1, y1, x2 - x1, y2 - y1,3,3,RGB(111,111,111))
+  RoundBox(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2, grid_Scaled(3), grid_Scaled(3), RGB(250,250,250))
+  RoundBox(x1, y1, x2 - x1, y2 - y1, grid_Scaled(3), grid_Scaled(3), RGB(111,111,111))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Line(drawing_x2 - 1 - 21 + 5,drawing_y + (drawing_y2 - drawing_y - 5) / 2, 9, 1,RGB(40,40,40))
-  Line(drawing_x2 - 1 - 21 + 6,drawing_y + (drawing_y2 - drawing_y - 5) / 2 + 1, 7, 1,RGB(40,40,40))
-  Line(drawing_x2 - 1 - 21 + 7,drawing_y + (drawing_y2 - drawing_y - 5) / 2 + 2, 5, 1,RGB(40,40,40))
-  Line(drawing_x2 - 1 - 21 + 8,drawing_y + (drawing_y2 - drawing_y - 5) / 2 + 3, 3, 1,RGB(40,40,40))
-  Line(drawing_x2 - 1 - 21 + 9,drawing_y + (drawing_y2 - drawing_y - 5) / 2 + 4, 1, 1,RGB(40,40,40))
+  grid_DrawComboArrow(drawing_x2, drawing_y + (drawing_y2 - drawing_y - grid_Scaled(5)) / 2, #True)
 EndProcedure
 
 Procedure grid_DrawSpin(drawing_x, drawing_x2, drawing_y,drawing_y2, *grid)
-  Protected x1, x2, y1, y2, boxheight
-  
-  x1 = drawing_x2 - 22 - 1
-  x2 = drawing_x2 - 2
-  y1 = drawing_y
-  y2 = drawing_y2 - 1
+  Protected boxheight
   
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   boxheight = (drawing_y2 - drawing_y) / 2
-  ; up
-  Line(drawing_x2 - 1 - 21 + 9,drawing_y + (boxheight - 5) / 2 , 1, 1,RGB(40,40,40))
-  Line(drawing_x2 - 1 - 21 + 8,drawing_y + (boxheight - 5) / 2 + 1, 3, 1,RGB(40,40,40))
-  Line(drawing_x2 - 1 - 21 + 7,drawing_y + (boxheight - 5) / 2 + 2, 5, 1,RGB(40,40,40))
-  Line(drawing_x2 - 1 - 21 + 6,drawing_y + (boxheight - 5) / 2 + 3, 7, 1,RGB(40,40,40))
-  Line(drawing_x2 - 1 - 21 + 5,drawing_y + (boxheight - 5) / 2 + 4, 9, 1,RGB(40,40,40))
-  
-  ; down
-  Line(drawing_x2 - 1 - 21 + 5,drawing_y + boxheight + (boxheight - 5) / 2, 9, 1,RGB(40,40,40))
-  Line(drawing_x2 - 1 - 21 + 6,drawing_y + boxheight + (boxheight - 5) / 2 + 1, 7, 1,RGB(40,40,40))
-  Line(drawing_x2 - 1 - 21 + 7,drawing_y + boxheight + (boxheight - 5) / 2 + 2, 5, 1,RGB(40,40,40))
-  Line(drawing_x2 - 1 - 21 + 8,drawing_y + boxheight + (boxheight - 5) / 2 + 3, 3, 1,RGB(40,40,40))
-  Line(drawing_x2 - 1 - 21 + 9,drawing_y + boxheight + (boxheight - 5) / 2 + 4, 1, 1,RGB(40,40,40))
+  grid_DrawComboArrow(drawing_x2, drawing_y + (boxheight - grid_Scaled(5)) / 2, #False)
+  grid_DrawComboArrow(drawing_x2, drawing_y + boxheight + (boxheight - grid_Scaled(5)) / 2, #True)
 EndProcedure
 
 
@@ -3569,7 +3580,7 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
               DrawText(drawing_x + (*grid\cols()\wh - *grid\cols()\wtext) / 2 ,4,caption)
               
               If *grid\cols()\buttonid
-                DrawAlphaImage(*grid\cols()\buttonid,drawing_x + *grid\cols()\wh - 17,(*grid\header_col_height - 16)/2)
+                DrawAlphaImage(*grid\cols()\buttonid, drawing_x + *grid\cols()\wh - grid_Scaled(17), (*grid\header_col_height - grid_Scaled(16)) / 2)
               EndIf
               
               LineXY(drawing_x + *grid\cols()\wh,0,drawing_x + *grid\cols()\wh, *grid\header_col_height,*grid\color_linedark)
@@ -3690,7 +3701,7 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
               If FindMapElement(*grid\cells(), cell)
                 Select *grid\cells()\type
                   Case #Grid_Cell_Combobox_Editable, #Grid_Cell_SpinGadget ; Make the edit field 22px smaller to leave space for the combo box button
-                    *grid\edit_x2 - 22
+                    *grid\edit_x2 - grid_ComboButtonWidth()
                   Case #Grid_Cell_Text ; Extend the edit field width according to the cell content if the cell is in text mode.
                     If *grid\cells()\halign = #Grid_Align_Right
                       While textwidth > (*grid\edit_x2 - *grid\edit_x)
@@ -3724,9 +3735,9 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
                       
                     Case #Grid_Cell_Checkbox ;{- Draw check box
                       If *grid\cells()\state = 0
-                        DrawImage(ImageID(*grid\checkboximgno), drawing_x + (drawing_x2 - drawing_x - 16) / 2, drawing_y + (drawing_y2 - drawing_y - 16) / 2)
+                        DrawImage(ImageID(*grid\checkboximgno), drawing_x + (drawing_x2 - drawing_x - ImageWidth(*grid\checkboximgno)) / 2, drawing_y + (drawing_y2 - drawing_y - ImageHeight(*grid\checkboximgno)) / 2)
                       Else
-                        DrawImage(ImageID(*grid\checkboximgyes), drawing_x + (drawing_x2 - drawing_x - 16) / 2, drawing_y + (drawing_y2 - drawing_y - 16) / 2)
+                        DrawImage(ImageID(*grid\checkboximgyes), drawing_x + (drawing_x2 - drawing_x - ImageWidth(*grid\checkboximgyes)) / 2, drawing_y + (drawing_y2 - drawing_y - ImageHeight(*grid\checkboximgyes)) / 2)
                       EndIf
                       ;}
                       
@@ -3741,7 +3752,7 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
                         grid_DrawSpin(drawing_x, drawing_x2, drawing_y, drawing_y2, *grid)
                       EndIf
                       
-                      width = drawing_x2 - drawing_x - 22 ; removes 22 as this is the size of the dropdown button
+                      width = drawing_x2 - drawing_x - grid_ComboButtonWidth() ; removes the size of the dropdown button
                       
                       ;{- Compute padding
                       If *grid\cells()\halign = #Grid_Align_Center
@@ -3953,7 +3964,7 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
     
     If redraw_grid
       If *grid\maxnumcols > 0 And Not *grid\header_col_hidden
-        LineXY(0,21,w,21,*grid\color_linedark)
+        LineXY(0, *grid\header_col_height, w, *grid\header_col_height, *grid\color_linedark)
       EndIf
       
       If *grid\header_col_hidden
@@ -4076,10 +4087,10 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
     If (*grid\edit_col > -1 Or *grid\edit_row > -1) And *grid\edit_col >= *grid\xscroll And *grid\edit_col <= *grid\xscroll_end And *grid\edit_row >= *grid\yscroll And *grid\edit_row <= *grid\yscroll_end
       If FindMapElement(*grid\cells(), Str(*grid\col(*grid\edit_col))+"x"+Str(*grid\row(*grid\edit_row)))
         If *grid\cells()\type = #Grid_Cell_Combobox_Editable
-          grid_DrawCombo(*grid\edit_x, *grid\edit_x2 + 22, *grid\edit_y, *grid\edit_y2, *grid)
+          grid_DrawCombo(*grid\edit_x, *grid\edit_x2 + grid_ComboButtonWidth(), *grid\edit_y, *grid\edit_y2, *grid)
         EndIf
         If *grid\cells()\type = #Grid_Cell_SpinGadget
-          grid_DrawSpin(*grid\edit_x, *grid\edit_x2 + 22, *grid\edit_y, *grid\edit_y2, *grid)
+          grid_DrawSpin(*grid\edit_x, *grid\edit_x2 + grid_ComboButtonWidth(), *grid\edit_y, *grid\edit_y2, *grid)
         EndIf
         
       EndIf
@@ -4130,8 +4141,9 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
         height2 = grid_GetCellTextHeight2( *grid,  *grid\edit_col,*grid\edit_row)
         height = grid_GetCellTextHeight( *grid,  *grid\edit_col,*grid\edit_row)
         
+        ; no text yet: the cursor takes the height of a line in the grid font (scaled with the DPI)
         If height = 0
-          height = 16 ;Int(12.0 / 0.75)
+          height = TextHeight("Wg")
         EndIf
         
         If *grid\cells()\valign = #Grid_Align_Top
@@ -4263,7 +4275,8 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
         EndIf
       Else
         xcursor = 0
-        height = Int(12.0 / 0.75) ;TODO: put the max font size of the line instead of 12
+        DrawingFont(FontID(*grid\font))
+        height = TextHeight("Wg")
         
         ; Draw Cursor
         If *grid\timer_edit2
@@ -5330,7 +5343,7 @@ Procedure grid_DoLeftButtonDownEvent(*grid.Grid_Struct, mousex, mousey, rightbut
                   Case #Grid_Cell_SpinGadget ; don't get into edit mode if dbl click on spin button
                     cellcombo.s = grid_GetCurrentCellCombo(*grid,GetGadgetAttribute(*grid\canvas,#PB_Canvas_MouseX),GetGadgetAttribute(*grid\canvas,#PB_Canvas_MouseY))
                     If Val(StringField(cellcombo, 1, "x")) > -1 And Val(StringField(cellcombo, 2, "x")) > -1
-                      If mousex > Val(StringField(cellcombo, 5, "x")) - 22
+                      If mousex > Val(StringField(cellcombo, 5, "x")) - grid_ComboButtonWidth()
                         ok = #False
                       EndIf
                     EndIf
@@ -5455,8 +5468,8 @@ Procedure grid_DoMouseMoveEvent(*grid.Grid_Struct, mousex, mousey)
     If *grid\resize_col <> -1
       *grid\resize_posy = mousex
       
-      If *grid\resize_posy >= *grid\innerwidth - 2
-        *grid\resize_posy = *grid\innerwidth - 2
+      If *grid\resize_posy >= DesktopScaledX(*grid\innerwidth) - 2
+        *grid\resize_posy = DesktopScaledX(*grid\innerwidth) - 2
       ElseIf *grid\resize_posy <= *grid\resize_posx
         *grid\resize_posy = *grid\resize_posx + 1
       EndIf
@@ -5465,8 +5478,8 @@ Procedure grid_DoMouseMoveEvent(*grid.Grid_Struct, mousex, mousey)
     ElseIf *grid\resize_row <> -1
       *grid\resize_posy = mousey
       
-      If *grid\resize_posy >= *grid\innerheight - 2
-        *grid\resize_posy = *grid\innerheight - 2
+      If *grid\resize_posy >= DesktopScaledY(*grid\innerheight) - 2
+        *grid\resize_posy = DesktopScaledY(*grid\innerheight) - 2
       ElseIf *grid\resize_posy <= *grid\resize_posx
         *grid\resize_posy = *grid\resize_posx + 1
       EndIf
@@ -5568,7 +5581,7 @@ Procedure grid_DoLeftButtonUpEvent(*grid.Grid_Struct, mousex, mousey)
       If *grid\cols()\buttonid
         colx = Val(StringField(cell, 3, "x"))
         
-        If mousex > colx + (*grid\cols()\wh - 17)
+        If mousex > colx + (*grid\cols()\wh - grid_Scaled(17))
           AddElement(*grid\events())
           *grid\events()\event = #Grid_Event_Column_ButtonClick
           *grid\events()\event_column = col
@@ -6055,6 +6068,10 @@ Procedure grid_TimerEvent()
   Protected scrollx, scrolly, mousex, mousey
   
   ForEach grid_grids()
+    If grid_grids()\initialized = #False
+      Continue ; grid still being created, its selection list is not set up yet
+    EndIf
+
     Select EventTimer()
       Case 145875
         mousex = grid_NewWindowMouseX(grid_grids()\hwnd) - grid_grids()\x - grid_deltagadgetposx
@@ -6076,13 +6093,13 @@ Procedure grid_TimerEvent()
         EndIf
         
         If grid_grids()\resizing = #False And grid_grids()\edit_selecting = #False
-          If (mousey >= (grid_grids()\innerheight) Or mousey <= (grid_grids()\header_col_height) Or mousex >= (grid_grids()\innerwidth)  Or mousex <= (grid_grids()\header_row_width)) And grid_grids()\lbuttondown
+          If (mousey >= (DesktopScaledY(grid_grids()\innerheight)) Or mousey <= (grid_grids()\header_col_height) Or mousex >= (DesktopScaledX(grid_grids()\innerwidth))  Or mousex <= (grid_grids()\header_row_width)) And grid_grids()\lbuttondown
             If grid_grids()\scrolltimer = 0
               grid_grids()\scrolltimer = 1
             EndIf
             
             LastElement(grid_grids()\sel())
-            If (mousey - grid_grids()\innerheight) >= 0 And grid_grids()\sel()\sel_row <> -1
+            If (mousey - DesktopScaledY(grid_grids()\innerheight)) >= 0 And grid_grids()\sel()\sel_row <> -1
               If grid_grids()\yscroll + 1 < grid_grids()\maxnumrows
                 grid_grids()\scroll_time_y = 1
               Else
@@ -6094,7 +6111,7 @@ Procedure grid_TimerEvent()
               grid_grids()\scroll_time_y = 0
             EndIf
             
-            If (mousex - grid_grids()\innerwidth) >= 0 And grid_grids()\sel()\sel_col <> -1
+            If (mousex - DesktopScaledX(grid_grids()\innerwidth)) >= 0 And grid_grids()\sel()\sel_col <> -1
               If grid_grids()\xscroll + 1 < grid_grids()\maxnumcols
                 grid_grids()\scroll_time_x = 1
               Else
@@ -6213,4 +6230,3 @@ Procedure grid_Event(*grid.Grid_Struct)
   ProcedureReturn event
 EndProcedure
 
-DisableExplicit

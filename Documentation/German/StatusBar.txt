@@ -76,6 +76,10 @@
   Ein Wert ungleich Null, wenn die Statusleiste erfolgreich erstellt wurde,
   andernfalls Null.
 
+@Remarks
+  Ein Fenster kann nur eine Statusleiste haben. Falls das Fenster bereits eine besitzt, wird diese
+  freigegeben und durch die neue Statusleiste ersetzt.
+
 @Example
 @Code
   If OpenWindow(0, 0, 0, 440, 50, "StatusBar", #PB_Window_SystemMenu | #PB_Window_ScreenCentered | #PB_Window_SizeGadget)
@@ -158,7 +162,7 @@
   
 @Parameter "ImageID"
   Das für das angegebene Statusleisten-Feld festzulegende Bild. Dieses kann einfach
-  mittels @ImageID ermittelt werden.
+  mittels @@ImageID ermittelt werden.
 
 @OptionalParameter "Aussehen"
   Dies kann verwendet werden, um das Aussehen des Feldes mit folgenden Werten zu
