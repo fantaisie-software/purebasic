@@ -2995,7 +2995,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ProcedureDLL ScintillaCallBack(EditorGadget, *scinotify.SCNotification)
     Protected selStart, selEnd, OldLine$, HighlightLine$, anchorPos, currentPos, EndStyled, Modified
     Protected position, line, firstLine, lastLine, cursorLine, CloseVisibleWindow, Prefix$
-    Protected range.TextRange, lineNumber, *Buffer, reallength, *Debugger.DebuggerData
+    Protected range.TextRange, lineNumber, *Buffer, reallength, *Debugger.DebuggerData, *ChangedSource.SourceFile
     ; some functions here use ScintillaSendMessage instead of SendEditorMessage, because also not the
     ; active source may receive some events!
     
@@ -3176,7 +3176,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
         
       Case #SCN_MODIFIED
         If *scinotify\modificationType & (#SC_MOD_INSERTTEXT | #SC_MOD_DELETETEXT)
-          *ChangedSource.SourceFile = GetGadgetData(EditorGadget) ; not always the active source (see ChangeTextEncoding())
+          *ChangedSource = GetGadgetData(EditorGadget) ; not always the active source (see ChangeTextEncoding())
           If *ChangedSource
             *ChangedSource\TextChangeCount + 1
           EndIf
