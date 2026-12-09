@@ -135,15 +135,18 @@ ProcedureUnit ViewString_Status()
   Assert(*ViewStringDebugger\StringStatus = #STRINGSTATUS_Missing, "no list")
 EndProcedureUnit
 
-; Selects the item with this real index in a VariableGadget, as a click does
+; Selects the item with this real index in a VariableGadget, as a click does (Other: the other list
+; of the tab), or as GTK does by itself when the list is not focused
 ;
-Procedure SelectItem(Gadget, Index)
+Procedure SelectItem(Gadget, Index, Other, ByUser = #True)
   Protected i
   
   For i = 0 To CountGadgetItems(Gadget) - 1
     If GetGadgetItemData(Gadget, i) = Index
       SetGadgetState(Gadget, i)
-      VariableWindow_SelectionChanged(*ViewStringDebugger, Gadget)
+      If VariableWindow_UserSelection(*ViewStringDebugger, Gadget, Other, ByUser)
+        VariableWindow_SelectionChanged(*ViewStringDebugger, Gadget)
+      EndIf
       Break
     EndIf
   Next i
@@ -153,15 +156,15 @@ ProcedureUnit ViewString_Selection()
   Protected GlobalList = *ViewStringDebugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
   Protected LocalList  = *ViewStringDebugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
   
-  SelectItem(GlobalList, 3)
+  SelectItem(GlobalList, 3, LocalList)
   Assert(*ViewStringDebugger\StringSourceGadget = GlobalList And *ViewStringDebugger\StringIndex = 3)
   AssertString(*ViewStringDebugger\StringName$, "Fixed$")
   
-  SelectItem(LocalList, 0)
+  SelectItem(LocalList, 0, GlobalList)
   AssertString(*ViewStringDebugger\StringName$, "Local$")
   Assert(GetGadgetState(GlobalList) = -1, "selecting a local unselects the global")
   
-  SelectItem(GlobalList, 0)
+  SelectItem(GlobalList, 0, LocalList)
   AssertString(*ViewStringDebugger\StringName$, "Param$")
   Assert(GetGadgetState(LocalList) = -1, "selecting a global unselects the local")
   
@@ -171,4 +174,10 @@ ProcedureUnit ViewString_Selection()
   AssertString(*ViewStringDebugger\StringName$, "Param$", "an empty selection keeps the item")
   VariableWindow_RestoreSelection(*ViewStringDebugger)
   Assert(VariableGadget_GetState(GlobalList) = 0, "selected again")
+  
+  ; GTK selects a row of the other list by itself when its tab is shown: not taken, and removed
+  SelectItem(LocalList, 0, GlobalList, #False)
+  Assert(GetGadgetState(LocalList) = -1, "the automatic selection is removed")
+  AssertString(*ViewStringDebugger\StringName$, "Param$", "the displayed item does not change")
+  Assert(VariableGadget_GetState(GlobalList) = 0, "the selected item stays")
 EndProcedureUnit

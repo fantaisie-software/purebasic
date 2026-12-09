@@ -397,16 +397,7 @@ Procedure VariableWindow_SelectionChanged(*Debugger.DebuggerData, Gadget)
   
   index = VariableGadget_GetState(Gadget)
   If index = -1
-    ; Also received when the selection is removed below, or the list filled again: keep the item
-    ProcedureReturn
-  EndIf
-  
-  ; Only one selection in the 'Variables' tab, as only one string is displayed
-  ;
-  If Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
-    SetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local], -1)
-  ElseIf Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
-    SetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global], -1)
+    ProcedureReturn ; keep the item
   EndIf
   
   *Debugger\StringSourceGadget = Gadget
@@ -438,6 +429,35 @@ Procedure VariableWindow_RestoreSelection(*Debugger.DebuggerData)
       Next i
     EndIf
   EndIf
+EndProcedure
+
+; Called for each #PB_EventType_Change of a list of the variable viewer. Returns #True if the user changed
+; the selection (with the mouse or the keyboard: IsFocused, the list has the focus), and then removes the
+; selection of Other (the other list of the same tab, or 0): a tab never has more than one selected item.
+;
+; Other changes are removed: GTK selects the first row of a list that was never clicked when its tab is
+; shown, which made a tab with 2 lists display 2 selected items. Only the item displayed by the 'View
+; String' tab is kept, as VariableWindow_RestoreSelection() selects it again.
+;
+Procedure VariableWindow_UserSelection(*Debugger.DebuggerData, Gadget, Other, IsFocused)
+  If GetGadgetState(Gadget) = -1
+    ProcedureReturn #False
+  EndIf
+  
+  If IsFocused
+    If Other
+      SetGadgetState(Other, -1)
+    EndIf
+    ProcedureReturn #True
+  EndIf
+  
+  If Gadget <> *Debugger\StringSourceGadget Or VariableGadget_GetState(Gadget) <> *Debugger\StringIndex
+    SetGadgetState(Gadget, -1)
+    If Gadget = *Debugger\StringSourceGadget
+      VariableWindow_RestoreSelection(*Debugger)
+    EndIf
+  EndIf
+  ProcedureReturn #False
 EndProcedure
 
 ; #True if the viewer data being received was requested by the 'View String' tab's Update button:
@@ -701,7 +721,9 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         VariableGadget_Event(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global])
         
         If EventType() = #PB_EventType_Change
-          VariableWindow_SelectionChanged(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global])
+          If VariableWindow_UserSelection(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global], *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local], Bool(GetActiveGadget() = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]))
+            VariableWindow_SelectionChanged(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global])
+          EndIf
             
         ElseIf EventType() = #PB_EventType_RightClick
           PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global]
@@ -722,7 +744,9 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         VariableGadget_Event(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local])
         
         If EventType() = #PB_EventType_Change 
-          VariableWindow_SelectionChanged(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local])
+          If VariableWindow_UserSelection(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local], *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Global], Bool(GetActiveGadget() = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]))
+            VariableWindow_SelectionChanged(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local])
+          EndIf
           
         ElseIf EventType() = #PB_EventType_RightClick
           PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Local]
@@ -743,7 +767,9 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         VariableGadget_Event(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer])
         
         If EventType() = #PB_EventType_Change
-          VariableWindow_SelectionChanged(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer])
+          If VariableWindow_UserSelection(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer], 0, Bool(GetActiveGadget() = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]))
+            VariableWindow_SelectionChanged(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer])
+          EndIf
           
         ElseIf EventType() = #PB_EventType_RightClick
           PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Viewer]
@@ -759,7 +785,10 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         EndIf
         
       Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ArrayInfo]
-        If EventType() = #PB_EventType_RightClick
+        If EventType() = #PB_EventType_Change
+          VariableWindow_UserSelection(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ArrayInfo], *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalArrayInfo], Bool(GetActiveGadget() = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ArrayInfo]))
+          
+        ElseIf EventType() = #PB_EventType_RightClick
           If GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ArrayInfo]) <> -1
             DisplayPopupMenu(#POPUPMENU_ArrayViewer, WindowID(*Debugger\Windows[#DEBUGGER_WINDOW_Variable]))
             PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ArrayInfo]
@@ -767,7 +796,10 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         EndIf
         
       Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalArrayInfo]
-        If EventType() = #PB_EventType_RightClick
+        If EventType() = #PB_EventType_Change
+          VariableWindow_UserSelection(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalArrayInfo], *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ArrayInfo], Bool(GetActiveGadget() = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalArrayInfo]))
+          
+        ElseIf EventType() = #PB_EventType_RightClick
           If GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalArrayInfo]) <> -1
             DisplayPopupMenu(#POPUPMENU_ArrayViewer, WindowID(*Debugger\Windows[#DEBUGGER_WINDOW_Variable]))
             PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalArrayInfo]
@@ -775,7 +807,10 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         EndIf
         
       Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ListInfo]
-        If EventType() = #PB_EventType_RightClick
+        If EventType() = #PB_EventType_Change
+          VariableWindow_UserSelection(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ListInfo], *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalListInfo], Bool(GetActiveGadget() = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ListInfo]))
+          
+        ElseIf EventType() = #PB_EventType_RightClick
           If GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ListInfo]) <> -1
             DisplayPopupMenu(#POPUPMENU_ArrayViewer, WindowID(*Debugger\Windows[#DEBUGGER_WINDOW_Variable]))
             PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ListInfo]
@@ -783,7 +818,10 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         EndIf
         
       Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalListInfo]
-        If EventType() = #PB_EventType_RightClick
+        If EventType() = #PB_EventType_Change
+          VariableWindow_UserSelection(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalListInfo], *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_ListInfo], Bool(GetActiveGadget() = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalListInfo]))
+          
+        ElseIf EventType() = #PB_EventType_RightClick
           If GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalListInfo]) <> -1
             DisplayPopupMenu(#POPUPMENU_ArrayViewer, WindowID(*Debugger\Windows[#DEBUGGER_WINDOW_Variable]))
             PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalListInfo]
@@ -791,7 +829,10 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         EndIf
         
       Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_MapInfo]
-        If EventType() = #PB_EventType_RightClick
+        If EventType() = #PB_EventType_Change
+          VariableWindow_UserSelection(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_MapInfo], *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalMapInfo], Bool(GetActiveGadget() = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_MapInfo]))
+          
+        ElseIf EventType() = #PB_EventType_RightClick
           If GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_MapInfo]) <> -1
             DisplayPopupMenu(#POPUPMENU_ArrayViewer, WindowID(*Debugger\Windows[#DEBUGGER_WINDOW_Variable]))
             PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_MapInfo]
@@ -799,7 +840,10 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         EndIf
         
       Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalMapInfo]
-        If EventType() = #PB_EventType_RightClick
+        If EventType() = #PB_EventType_Change
+          VariableWindow_UserSelection(*Debugger, *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalMapInfo], *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_MapInfo], Bool(GetActiveGadget() = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalMapInfo]))
+          
+        ElseIf EventType() = #PB_EventType_RightClick
           If GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalMapInfo]) <> -1
             DisplayPopupMenu(#POPUPMENU_ArrayViewer, WindowID(*Debugger\Windows[#DEBUGGER_WINDOW_Variable]))
             PopupVariableGadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalMapInfo]
@@ -877,6 +921,11 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
         VariableWindow_UpdateString(*Debugger)
         
       Case *Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel]
+        ; GTK gives the focus to a list of the new tab and selects its first row if it was never clicked:
+        ; take the focus back, so VariableWindow_UserSelection() sees this selection is not the user's
+        ; and removes it
+        SetActiveGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel])
+        
         If GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_Panel]) = #VARIABLE_TAB_String
           VariableWindow_UpdateString(*Debugger) ; display the selected string when the tab is shown
         EndIf
