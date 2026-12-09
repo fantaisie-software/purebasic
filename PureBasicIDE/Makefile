@@ -254,7 +254,8 @@ $(HELPTOOL) : HelpTool.pb $(BUILD)/dummy
 	$(PBCOMPILER) HelpTool.pb $(MAKEEXE) $(HELPTOOL) $(IDEFLAGS)
 
 #
-# build the help folder used by the help tool from the documentation sources
+# build the help folder used by the help tool from the documentation sources (Documentation/SpiderBasic for
+# SpiderBasic)
 #
 help : $(HELPTOOL)
 	$(HELPTOOLRUN) --init "$(HELPSOURCE)" "$(HOME)/Help"

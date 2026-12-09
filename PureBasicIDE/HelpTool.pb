@@ -14,6 +14,17 @@
 DeclareModule HelpTool
   #Standalone = #PB_Compiler_IsMainFile
 
+  ; SpiderBasic IDE (compiled with '/CONSTANT SpiderBasic=1', which is visible in the module)
+  CompilerIf Defined(SpiderBasic, #PB_Constant)
+    CompilerIf #SpiderBasic
+      #HelpProduct$ = "SpiderBasic"
+    CompilerElse
+      #HelpProduct$ = "PureBasic"
+    CompilerEndIf
+  CompilerElse
+    #HelpProduct$ = "PureBasic"
+  CompilerEndIf
+
   ; Callbacks used by the IDE to load/run the examples and edit the help sources
   Prototype ProtoOpenCode(File$, Code$, Run) ; File$ is a real file to load, or Code$ is the code to put in a new tab
   Prototype ProtoEditFile(File$, Line)
@@ -237,7 +248,7 @@ Module HelpTool
                                      "Cette fonction est dépréciée et sera peut-être supprimée dans une future version. Elle ne doit pas être utilisée dans du nouveau code.",
                                      "Diese Funktion ist veraltet und könnte in späteren Versionen entfernt werden. Sie sollte in neuem Code nicht mehr verwendet werden.")
     Text_CommandIndex$   = Translate("Commands Index", "Index des commandes", "Befehlsindex")
-    Text_Constants$      = Translate("PureBasic Constants", "Constantes PureBasic", "PureBasic-Konstanten")
+    Text_Constants$      = Translate(#HelpProduct$ + " Constants", "Constantes " + #HelpProduct$, #HelpProduct$ + "-Konstanten")
     Text_OSFunctions$    = Translate("Platform-dependant Functions", "Fonctions dépendantes de la plateforme", "Plattformabhängige Funktionen")
 
     ; User interface
@@ -2086,7 +2097,13 @@ Module HelpTool
       If FileSize(Path$ + "Examples/3D/" + Name$) > 0
         ProcedureReturn Path$ + "Examples/3D/" + Name$
       EndIf
+      If FileSize(Path$ + "Examples/" + Name$) > 0 ; SpiderBasic: the examples aren't in sub-folders
+        ProcedureReturn Path$ + "Examples/" + Name$
+      EndIf
       If i = 2
+        If FileSize(Path$ + Name$) > 0 ; SpiderBasic install
+          ProcedureReturn Path$ + Name$
+        EndIf
         If FileSize(Path$ + "sources/" + Name$) > 0 ; lowercase: the Linux install (Windows and macOS are not case sensitive)
           ProcedureReturn Path$ + "sources/" + Name$
         EndIf
@@ -2117,6 +2134,9 @@ Module HelpTool
         Code$ = ReadHelpFile("Examples/Sources/" + Name$, #False)
         If Code$ = ""
           Code$ = ReadHelpFile("Examples/3D/" + Name$, #False)
+        EndIf
+        If Code$ = ""
+          Code$ = ReadHelpFile("Examples/" + Name$, #False) ; SpiderBasic
         EndIf
       EndIf
       If Code$ = ""
@@ -2201,6 +2221,9 @@ Module HelpTool
           Code$ = ReadHelpFile("Examples/Sources/" + Value$, #False)
           If Code$ = ""
             Code$ = ReadHelpFile("Examples/3D/" + Value$, #False)
+          EndIf
+          If Code$ = ""
+            Code$ = ReadHelpFile("Examples/" + Value$, #False) ; SpiderBasic
           EndIf
         EndIf
         FileName$ = Value$
@@ -3703,7 +3726,7 @@ CompilerElse
 
 
   Procedure Help_CreateTool(*Entry.ToolsPanelEntry)
-    Protected Source$, OS$, UserLibColor
+    Protected Source$, OS$, UserLibColor, UserLibraries$, Examples$
 
     Source$ = HelpToolSource$
     If Source$ = ""
@@ -3741,7 +3764,19 @@ CompilerElse
       HelpTool::EnableDarkMode(HelpTool_IsDarkAppearance())
     CompilerEndIf
     HelpTool::SetImages(#IMAGE_Help_Back, #IMAGE_Help_Forward, #IMAGE_Help_Home, #IMAGE_Help_Favorite, #IMAGE_Help_Edit, #IMAGE_Help_Index, #IMAGE_Help_Branch, #IMAGE_Help_Leaf, HelpTool_ImageBase64(#IMAGE_Help_LoadCode), HelpTool_ImageBase64(#IMAGE_Help_RunCode))
-    HelpTool::Setup(HelpTool_Language(Source$), OS$, Source$, PureBasicPath$ + "purelibraries/userlibraries/", PureBasicPath$ + "examples/") ; lowercase: the Linux install (Windows and macOS are not case sensitive)
+    ; Lowercase paths: the Linux install (Windows and macOS are not case sensitive)
+    CompilerIf #SpiderBasic
+      UserLibraries$ = PureBasicPath$ + "libraries/userlibraries/"
+    CompilerElse
+      UserLibraries$ = PureBasicPath$ + "purelibraries/userlibraries/"
+    CompilerEndIf
+    Examples$ = PureBasicPath$ + "examples/"
+    CompilerIf #CompileWindows ; the installer puts the examples in ProgramData (ie: C:\ProgramData\SpiderBasic\Examples)
+      If FileSize(PureBasicPath$ + "Examples") <> -2 And FileSize(GetEnvironmentVariable("ProgramData") + "\" + #ProductName$ + "\Examples") = -2
+        Examples$ = GetEnvironmentVariable("ProgramData") + "\" + #ProductName$ + "\Examples\"
+      EndIf
+    CompilerEndIf
+    HelpTool::Setup(HelpTool_Language(Source$), OS$, Source$, UserLibraries$, Examples$)
 
     If *Entry\IsSeparateWindow
       HelpTool::Create(*Entry\ToolWindowID)

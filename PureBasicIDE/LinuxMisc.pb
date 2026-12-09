@@ -628,7 +628,7 @@ CompilerIf #CompileLinuxGtk2
   Procedure DisplayHelp(CurrentWord$)
     Protected Url$, HelpDirectory$
     
-    Url$ = "https://www.purebasic.com/documentation/"
+    Url$ = "https://www." + LCase(#ProductName$) + ".com/documentation/" ; www.spiderbasic.com for SpiderBasic
 
     If CurrentWord$ <> ""
       If CheckPureBasicKeyWords(CurrentWord$) <> ""
