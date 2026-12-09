@@ -1019,7 +1019,7 @@ Procedure VariableWindowEvents(*Debugger.DebuggerData, EventID)
   ElseIf EventID = #PB_Event_CloseWindow
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Variable]) = 0
       VariableViewerMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Variable])
-      Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_Variable, *Debugger\Windows[#DEBUGGER_WINDOW_Variable])
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_Variable)
     EndIf
     
     PopupVariableGadget = 0

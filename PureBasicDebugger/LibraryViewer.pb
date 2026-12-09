@@ -433,7 +433,7 @@ Procedure LibraryViewerEvents(*Debugger.DebuggerData, EventID)
     
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Library]) = 0
       LibraryViewerMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Library])
-      Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_Library, *Debugger\Windows[#DEBUGGER_WINDOW_Library])
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_Library)
       If LibraryViewerMaximize = 0
         LibraryViewerSplitter1 = GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Library_Splitter1])
         LibraryViewerSplitter2 = GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Library_Splitter2])

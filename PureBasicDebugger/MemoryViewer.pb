@@ -661,7 +661,7 @@ Procedure MemoryViewerWindowEvents(*Debugger.DebuggerData, EventID)
     
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Memory]) = 0
       MemoryViewerMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Memory])
-      Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_Memory, *Debugger\Windows[#DEBUGGER_WINDOW_Memory])
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_Memory)
     EndIf
     MemoryDisplayType = GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Memory_ViewType])
     

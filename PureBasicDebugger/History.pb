@@ -129,7 +129,7 @@ Procedure HistoryWindowEvents(*Debugger.DebuggerData, EventID)
   ElseIf EventID = #PB_Event_CloseWindow
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_History]) = 0
       HistoryMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_History])
-      Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_History, *Debugger\Windows[#DEBUGGER_WINDOW_History])
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_History)
     EndIf
     
     If *Debugger\History

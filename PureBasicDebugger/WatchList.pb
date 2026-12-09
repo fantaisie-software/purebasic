@@ -105,7 +105,7 @@ Procedure WatchListWindowEvents(*Debugger.DebuggerData, EventID)
   ElseIf EventID = #PB_Event_CloseWindow
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_WatchList]) = 0
       WatchListWindowMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_WatchList])
-      Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_WatchList, *Debugger\Windows[#DEBUGGER_WINDOW_WatchList])
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_WatchList)
     EndIf
     
     ; do not close window, only hide it

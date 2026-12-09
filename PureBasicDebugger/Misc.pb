@@ -437,8 +437,8 @@ EndProcedure
 
 ; the same for the #DEBUGGER_WINDOW_ windows, by index in DebuggerWindowRect()
 ;
-Procedure Debugger_MemorizeWindowRect(WindowIndex, Window)
-  Debugger_MemorizeRect(@DebuggerWindowRect(WindowIndex), Window)
+Procedure Debugger_MemorizeWindowRect(*Debugger.DebuggerData, WindowIndex)
+  Debugger_MemorizeRect(@DebuggerWindowRect(WindowIndex), *Debugger\Windows[WindowIndex])
 EndProcedure
 
 Procedure Debugger_ReadWindowRect(WindowIndex, Key$, X, Y, Width, Height)

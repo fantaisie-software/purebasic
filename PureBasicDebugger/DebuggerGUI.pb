@@ -156,7 +156,7 @@ Procedure Debugger_ProcessEvents(EventWindowID, EventID)
         EndIf
         
         If EventID = #PB_Event_MoveWindow Or EventID = #PB_Event_SizeWindow
-          Debugger_MemorizeWindowRect(i, EventWindowID)
+          Debugger_MemorizeWindowRect(@RunningDebuggers(), i)
         EndIf
         
         ; dispatch the event to the right procedure

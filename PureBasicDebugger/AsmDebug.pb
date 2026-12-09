@@ -165,7 +165,7 @@ Procedure AsmWindowEvents(*Debugger.DebuggerData, EventID)
   ElseIf EventID = #PB_Event_CloseWindow
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Asm]) = 0
       AsmWindowMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])
-      Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_Asm, *Debugger\Windows[#DEBUGGER_WINDOW_Asm])
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_Asm)
     EndIf
     
     CloseWindow(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])

@@ -241,7 +241,7 @@ Procedure PurifierWindowEvents(*Debugger.DebuggerData, EventID)
   EndIf
   
   If Quit
-    Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_Purifier, *Debugger\Windows[#DEBUGGER_WINDOW_Purifier])
+    Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_Purifier)
     
     CloseWindow(*Debugger\Windows[#DEBUGGER_WINDOW_Purifier])
     *Debugger\Windows[#DEBUGGER_WINDOW_Purifier] = 0

@@ -1207,7 +1207,7 @@ Procedure ProfilerWindowEvents(*Debugger.DebuggerData, EventID)
     
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Profiler]) = 0
       ProfilerMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Profiler])
-      Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_Profiler, *Debugger\Windows[#DEBUGGER_WINDOW_Profiler])
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_Profiler)
     EndIf
     
     If *Debugger\NbIncludedFiles > 0

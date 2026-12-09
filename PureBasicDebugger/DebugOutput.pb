@@ -243,7 +243,7 @@ Procedure DebugWindowEvents(*Debugger.DebuggerData, EventID)
     
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Debug]) = 0
       DebugWindowMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Debug])
-      Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_Debug, *Debugger\Windows[#DEBUGGER_WINDOW_Debug])
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_Debug)
     EndIf
     
     *Debugger\IsDebugOutputVisible = 0  ; special case: only hide the window so it can still receive debug data

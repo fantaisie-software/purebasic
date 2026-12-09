@@ -158,7 +158,7 @@ Procedure DataBreakpointWindowEvents(*Debugger.DebuggerData, EventID)
   ElseIf EventID = #PB_Event_CloseWindow
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints]) = 0
       DataBreakpointWindowMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints])
-      Debugger_MemorizeWindowRect(#DEBUGGER_WINDOW_DataBreakPoints, *Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints])
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_DataBreakPoints)
     EndIf
     
     ; do not close window, only hide it
