@@ -586,6 +586,11 @@ Enumeration
   #DEBUGGER_GADGET_Variable_ViewerProgress
   #DEBUGGER_GADGET_Variable_ViewerContainer
   
+  #DEBUGGER_GADGET_Variable_StringName
+  #DEBUGGER_GADGET_Variable_StringContent
+  #DEBUGGER_GADGET_Variable_ShowNonPrinting
+  #DEBUGGER_GADGET_Variable_UpdateString
+  
   #DEBUGGER_GADGET_History_Panel
   #DEBUGGER_GADGET_History_ScrollArea
   #DEBUGGER_GADGET_History_Update
@@ -832,6 +837,14 @@ Structure DebuggerData
   ;
   Windows.i[#DEBUGGER_WINDOW_LAST]  ; associated windows
   Gadgets.i[#DEBUGGER_GADGET_LAST]  ; associated gadgets
+  
+  ; 'View String' tab of the variable viewer
+  ;
+  StringSourceGadget.i  ; Global, Local or Viewer list where the string was selected (0 if none)
+  StringIndex.i         ; real index of the string item in it
+  StringName$           ; name of the item, to check it is still the same after an update
+  StringStatus.i        ; #STRINGSTATUS_xxx of the displayed string
+  StringPending.i       ; #True if new data was requested for it
   
 EndStructure
 

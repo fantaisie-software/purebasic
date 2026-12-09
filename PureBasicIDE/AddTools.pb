@@ -54,7 +54,7 @@ EndProcedure
 Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
   Protected Filename$
   Protected *Source.SourceFile, *CompileTarget.CompileTarget, ToolArguments$, Test$, File$
-  Protected *CurrentElement, i, LineEnd, LineStart, RowEnd, RowStart, ToolDebugger, FileList$
+  Protected *CurrentElement, i, LineEnd, LineStart, RowEnd, RowStart, ToolDebugger, FileList$, EditorList$
   Protected current, ToolWorkingDir$, Flags, CommandLine$, IsMaximized, Program, Modified, Checksum$
   
   ; If it is not a project target, the *Target is extended by the SourceFile struct

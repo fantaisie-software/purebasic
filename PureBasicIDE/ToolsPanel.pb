@@ -506,7 +506,7 @@ EndProcedure
 ; to ensure correct updates of this
 ;
 Procedure ToolsPanel_CheckAutoHide()
-  Protected MouseX, Offset
+  Protected MouseX, Offset, PanelWidth
   
   If ToolsPanelAutoHide And ToolsPanelMode
     MouseX = WindowMouseX(#WINDOW_Main)
