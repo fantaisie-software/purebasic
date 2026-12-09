@@ -1312,6 +1312,17 @@ Procedure OpenVariableWindow(*Debugger.DebuggerData)
         SendMessage_(GadgetID(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalListInfo]), #LVM_SETCOLUMNWIDTH, 3, #LVSCW_AUTOSIZE_USEHEADER)
         SendMessage_(GadgetID(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_MapInfo]), #LVM_SETCOLUMNWIDTH, 3, #LVSCW_AUTOSIZE_USEHEADER)
         SendMessage_(GadgetID(*Debugger\Gadgets[#DEBUGGER_GADGET_Variable_LocalMapInfo]), #LVM_SETCOLUMNWIDTH, 3, #LVSCW_AUTOSIZE_USEHEADER)
+        
+        ; Keep the selected item visible when the list loses the focus (switching tabs takes it), as the
+        ; 'View String' tab displays the selected item
+        ;
+        Protected ListGadget
+        Restore VariableWindow_Lists
+        Repeat
+          Read.l ListGadget
+          If ListGadget = -1 : Break : EndIf
+          SetWindowLongPtr_(GadgetID(*Debugger\Gadgets[ListGadget]), #GWL_STYLE, GetWindowLongPtr_(GadgetID(*Debugger\Gadgets[ListGadget]), #GWL_STYLE) | #LVS_SHOWSELALWAYS)
+        ForEver
       CompilerEndIf
       
       ; The UpdateVariableWindowState() does not request an update if we are not in singlestep mode,
@@ -2256,3 +2267,13 @@ Procedure VariableDebug_DebuggerEvent(*Debugger.DebuggerData)
   EndIf
   
 EndProcedure
+
+CompilerIf #CompileWindows
+  DataSection
+    VariableWindow_Lists: ; the lists of the variable viewer
+    Data.l #DEBUGGER_GADGET_Variable_Global, #DEBUGGER_GADGET_Variable_Local, #DEBUGGER_GADGET_Variable_Viewer
+    Data.l #DEBUGGER_GADGET_Variable_ArrayInfo, #DEBUGGER_GADGET_Variable_LocalArrayInfo
+    Data.l #DEBUGGER_GADGET_Variable_ListInfo, #DEBUGGER_GADGET_Variable_LocalListInfo
+    Data.l #DEBUGGER_GADGET_Variable_MapInfo, #DEBUGGER_GADGET_Variable_LocalMapInfo, -1
+  EndDataSection
+CompilerEndIf
