@@ -114,6 +114,114 @@ ProcedureUnit DecodeNextLineState_Bits()
   AssertString(Result$, "000000111111", Result$)
 EndProcedureUnit
 
+; Is the Occurrence-th Match$ in Line$ a whole word for the selection repeat? (ASCII line: chars = bytes)
+Procedure WholeWordRangeAt(Line$, Match$, Occurrence = 1)
+  Protected Position = 0, i
+  For i = 1 To Occurrence
+    Position = FindString(Line$, Match$, Position + 1)
+  Next i
+  ProcedureReturn IsWholeWordRange(Position - 1, Len(Match$))
+EndProcedure
+
+Procedure SetEditorText(Gadget, Text$)
+  Protected *Text = UTF8(Text$)
+  ScintillaSendMessage(Gadget, #SCI_SETTEXT, 0, *Text)
+  FreeMemory(*Text)
+EndProcedure
+
+; Double-click at Offset chars into the Occurrence-th Match$ in Line$: Scintilla selects the whole word, then the IDE reduces it.
+; Returns the selection with the chars around it: "prev|selection|next"
+Procedure.s DoubleClickAt(Gadget, Line$, Match$, Offset, Occurrence = 1)
+  Protected Position = 0, i, selStart, selEnd
+  For i = 1 To Occurrence
+    Position = FindString(Line$, Match$, Position + 1)
+  Next i
+  Position - 1 + Offset
+  ScintillaSendMessage(Gadget, #SCI_SETSEL, ScintillaSendMessage(Gadget, #SCI_WORDSTARTPOSITION, Position, #True), ScintillaSendMessage(Gadget, #SCI_WORDENDPOSITION, Position, #True))
+  SelectOperandOnDoubleClick(Position)
+  selStart = ScintillaSendMessage(Gadget, #SCI_GETSELECTIONSTART)
+  selEnd = ScintillaSendMessage(Gadget, #SCI_GETSELECTIONEND)
+  ProcedureReturn Mid(Line$, selStart, 1) + "|" + Mid(Line$, selStart + 1, selEnd - selStart) + "|" + Mid(Line$, selEnd + 1, 1)
+EndProcedure
+
+; '*' is a Scintilla word char (for pointer names), so a multiplication like 'a*b' is a single Scintilla word
+; https://www.purebasic.fr/english/viewtopic.php?t=65191
+ProcedureUnit SelectionRepeat_Multiplication()
+  Protected Source.SourceFile, *OldActiveSource = *ActiveSource, Window, *Text, Result$
+  Protected Line$ = "NewVariable + Variable*Variable*2 + (Variable)*Variable + *Variable"
+  
+  Window = OpenWindow(#PB_Any, 0, 0, 400, 200, "", #PB_Window_Invisible)
+  Assert(Window, "window for the editor")
+  Source\EditorGadget = ScintillaGadget(#PB_Any, 0, 0, 400, 200, 0)
+  *Text = Ascii("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_" + #WORDCHARS_Default)
+  ScintillaSendMessage(Source\EditorGadget, #SCI_SETWORDCHARS, 0, *Text)
+  FreeMemory(*Text)
+  SetEditorText(Source\EditorGadget, Line$)
+  *ActiveSource = @Source
+  
+  Assert(WholeWordRangeAt(Line$, "NewVariable"), "a plain word")
+  Assert(WholeWordRangeAt(Line$, "Variable") = #False, "the end of NewVariable")
+  Assert(WholeWordRangeAt(Line$, "Variable", 2), "before a multiplication '*'")
+  Assert(WholeWordRangeAt(Line$, "Variable", 3), "after a multiplication '*'")
+  Assert(WholeWordRangeAt(Line$, "Variable", 4), "inside parentheses")
+  Assert(WholeWordRangeAt(Line$, "Variable", 5), "after ')*'")
+  Assert(WholeWordRangeAt(Line$, "Variable", 6) = #False, "the name of the pointer *Variable")
+  Assert(WholeWordRangeAt(Line$, "*Variable") = #False, "'*' after an operand is a multiplication, not a pointer")
+  Assert(WholeWordRangeAt(Line$, "*Variable", 2) = #False, "')*Variable' is not a pointer either")
+  Assert(WholeWordRangeAt(Line$, "*Variable", 3), "the pointer *Variable")
+  Assert(WholeWordRangeAt(Line$, "Variable*Variable") = #False, "two operands")
+  
+  ; not a single operand, even if a '*' follows
+  Line$ = "Procedure Foo(*p) : a = Foo(*p) + Variable(i)*2"
+  SetEditorText(Source\EditorGadget, Line$)
+  Assert(WholeWordRangeAt(Line$, "Foo(") = #False, "'Foo(' before a pointer")
+  Assert(WholeWordRangeAt(Line$, "*p"), "the pointer *p")
+  Assert(WholeWordRangeAt(Line$, "Variable(i)") = #False, "'Variable(i)' before a multiplication")
+  
+  ; the modulo '%' is a scintilla word char too (for binary numbers)
+  Line$ = "x = Index%Count + %1010"
+  SetEditorText(Source\EditorGadget, Line$)
+  Assert(WholeWordRangeAt(Line$, "Index"), "before a modulo '%'")
+  Assert(WholeWordRangeAt(Line$, "Count"), "after a modulo '%'")
+  Assert(WholeWordRangeAt(Line$, "%Count") = #False, "'%' after an operand is a modulo")
+  Assert(WholeWordRangeAt(Line$, "%1010"), "a binary number")
+  
+  ; spaces before the operator
+  Line$ = "Total = Price *Quantity : ProcedureReturn *Quantity : Protected.i *Index"
+  SetEditorText(Source\EditorGadget, Line$)
+  Assert(WholeWordRangeAt(Line$, "Quantity"), "after ' *'")
+  Assert(WholeWordRangeAt(Line$, "*Quantity") = #False, "' *' after an operand is a multiplication")
+  Assert(WholeWordRangeAt(Line$, "*Quantity", 2), "a pointer after a keyword")
+  Assert(WholeWordRangeAt(Line$, "Quantity", 2) = #False, "the name of the pointer after a keyword")
+  Assert(WholeWordRangeAt(Line$, "*Index"), "a pointer after a typed keyword")
+  
+  ; double-click: only select the operand under the mouse
+  Line$ = "NewVariable + Variable*Variable*2 + *Variable : x = Index%Count + %1010 + Price *Quantity : Debug *Quantity"
+  SetEditorText(Source\EditorGadget, Line$)
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "Variable*Variable", 2)
+  AssertString(Result$, " |Variable|*", "before a multiplication")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "Variable*Variable", 12)
+  AssertString(Result$, "*|Variable|*", "between 2 multiplications")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "Variable*2", 9)
+  AssertString(Result$, "*|2| ", "after a multiplication")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "Variable*Variable", 8)
+  AssertString(Result$, " |Variable|*", "right before the '*'")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "*Variable", 3, 2)
+  AssertString(Result$, " |*Variable| ", "a pointer")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "Count", 2)
+  AssertString(Result$, "%|Count| ", "after a modulo")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "%1010", 2)
+  AssertString(Result$, " |%1010| ", "a binary number")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "*Quantity", 0)
+  AssertString(Result$, "*|Quantity| ", "on the '*' of ' *'")
+  Result$ = DoubleClickAt(Source\EditorGadget, Line$, "*Quantity", 3, 2)
+  AssertString(Result$, " |*Quantity|", "a pointer after a keyword")
+  
+  *ActiveSource = *OldActiveSource
+  CloseWindow(Window)
+EndProcedureUnit
+
+
 ;- Block selection (Edit / Select block)
 
 ; The keyword item of Line in *Parser
