@@ -4457,7 +4457,7 @@ Procedure FD_LeftUp(x,y)
   Protected var.s, this_parent, parentx1, parenty1, parent_item, gadget, num1, num2, splitter
   Protected *listpos, splitterparent, splitterparentitem, num, i, isselect, after, before, toolx
   Protected newlevel, level, menuy2, oldLevel, check, nextpos, diffLevel, after_level, nextEl
-  Protected movedel
+  Protected movedel, diff
   
   ChangeCurrentElement(FormWindows(),currentwindow)
   
@@ -5032,7 +5032,7 @@ Procedure FD_Redraw()
   Protected this_parent, this_parent_item, scrollx, scrolly, oldparent, dontdraw, x1gadget, y1gadget
   Protected x2gadget, y2gadget, DrawSuccess, menux, menuy, menuspace, level, height, width, finish
   Protected textwidth, submenux, submenuy, nextmenux, nextmenuy, nextel, posy, count, previous_el
-  Protected sub, menuy2, oldLevel, check, duration.q
+  Protected sub, menuy2, oldLevel, check, duration.q, dotwidth, dotheight, iconwidth, iconheight
   
   starttime.q = ElapsedMilliseconds()
   If currentwindow And ListSize(FormWindows())

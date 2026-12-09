@@ -88,8 +88,10 @@ EndProcedure
 ; Trim() only removes spaces, but the code of a form can be indented with tabs
 ; https://www.purebasic.fr/english/viewtopic.php?t=90049
 Procedure.s OpenReadTrim(string.s)
+  Protected previous.s
+  
   Repeat
-    previous.s = string
+    previous = string
     string = Trim(Trim(string), #TAB$)
   Until string = previous
   

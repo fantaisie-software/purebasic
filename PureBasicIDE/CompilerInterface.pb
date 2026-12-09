@@ -1817,7 +1817,7 @@ Define DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger, set in L
 Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
   Protected Executable$, Directory$, NewPath$, PreviousPath$, RootPath$, WebServerAddress$
   Protected MongooseAddress$, ServerName$, IP, Port$, Error, MongooseProgram, MongooseStarted, Line$
-  Protected Url$, LocalDebuggerMode, DebuggerExe$, DebuggerParams$
+  Protected Url$, LocalDebuggerMode, DebuggerExe$, DebuggerParams$, ProcessID
   
   CompilerIf #CompileLinux
     Shared DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger (shared from LinuxMisc.pb)
