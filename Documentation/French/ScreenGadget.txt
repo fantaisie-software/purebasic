@@ -39,15 +39,15 @@
 @SupportedOS
 ;------------------------------------------------------------------------------------
 
-@Function ScreenGadgetsOption(Option, Value)
+@Function ScreenGadgetsOption(Option, Valeur.f)
 
 @Description
-  Fixe les options des gadgets écran.
+  Défiinit les options des gadgets écran.
  
 @Parameter "Option"
 Peut être une des valeurs suivantes:
 @FixedFont
-  @#PB_ScreenGadgetsOption_Oncolor           : Couleur du surlignage lorsque le pointeur survol le gadget.
+  @#PB_ScreenGadgetsOption_Oncolor           : Couleur de surlignage pendant le survol de la souris sur le gadget.
   @#PB_ScreenGadgetsOption_Selectioncolor    : Couleur de la selection (StringScreenGadget, EditorScreenGadget, ListViewScreenGadget, ComboboxScreenGadget)
   @#PB_ScreenGadgetsOption_Cursorcolor       : Couleur du curseur de saisie (StringScreenGadget, EditorScreenGadget).
   @#PB_ScreenGadgetsOption_ControleMode      : 0: Souris, 2:Joystick.
@@ -60,8 +60,9 @@ Peut être une des valeurs suivantes:
   @#PB_ScreenGadgetsOption_DefaultIconColor2 : Couleur2 des icones par défaut.
   @#PB_ScreenGadgetsOption_DefaultIconColor3 : Couleur3 des icones par défaut.
 @EndFixedFont
-@Parameter "Value"
-  La valeur à fixer. Peut etre une valeur de type float.
+
+@Parameter "Valeur"
+  La valeur à définir.
   
 @NoReturnValue
   
@@ -91,7 +92,7 @@ Peut être une des valeurs suivantes:
 @Function ScreenWindowAnimation(#ScreenWindow, Sens, Durée [, AnimTransparence [, AnimZoom, [,X [,Y [, Rotation]]]])
 
 @Description
-  Fait apparaitre/disparaitre la fenêtre avec une animation.
+  Fait apparaitre ou disparaitre la fenêtre avec une animation.
  
 @Parameter "#ScreenWindow"
   La fenêtre à animer.
@@ -311,7 +312,8 @@ Peut être une des valeurs suivantes:
 @Parameter "PoliceID"
   Le numéro d'identification de la police à utiliser. 
  
-@NoReturnValue
+@ReturnValue
+  Renvoie une valeur non nulle en cas de succès, zéro sinon.
 
 @SupportedOS
 
@@ -329,7 +331,8 @@ Peut être une des valeurs suivantes:
   @#True  : Le pointeur de la souris est visible.
 @EndFixedFont
  
-@NoReturnValue
+@ReturnValue
+  Renvoie une valeur non nulle en cas de succès, zéro sinon.
 
 @SupportedOS
 
@@ -340,7 +343,7 @@ Peut être une des valeurs suivantes:
 @Description
   Définit les dimensions virtuelles de l'écran pour ajuster automatiquement la position des gadgets.
  
-@Parameter "VirtualWidth, VirtuelHeight"
+@Parameter "LargeurVirtuelle, HauteurVirtuelle"
   Les dimensions virtuelles de l'écran. 
  
 @ReturnValue
@@ -358,8 +361,8 @@ Peut être une des valeurs suivantes:
 @Example
 @Code
   ...
-    fontratio.f = ScreenVirtualSize(1000, 500)
-    SetScreenGadgetFont(#PB_Default, LoadFont(0, "Arial", 24*fontratio))
+    policeratio.f = ScreenVirtualSize(1000, 500)
+    SetScreenGadgetFont(#PB_Default, LoadFont(0, "Arial", 24*policeratio))
   ...
 @EndCode
 

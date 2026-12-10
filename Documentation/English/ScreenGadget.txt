@@ -242,7 +242,7 @@
 
 ;------------------------------------------------------------------------------------
 
-@Function SetScreenGadgetFont(#ScreenGadget, FontID)
+@Function Result = SetScreenGadgetFont(#ScreenGadget, FontID)
 
 @Description
   Change the font of a gadget.
@@ -254,13 +254,14 @@
 @Parameter "FontID"
   The font identification number to use. @@FontID can be used to get a valid FontID.
  
-@NoReturnValue
+@ReturnValue
+  Returns a non-zero value on success, zero otherwise.
 
 @SupportedOS
 
 ;------------------------------------------------------------------------------------
 
-@Function ScreenMouseVisible(State)
+@Function Result = ScreenMouseVisible(State)
 
 @Description
   Shows or hides the mouse pointer.
@@ -270,7 +271,8 @@
   @LineBreak
   1: The mouse pointer is visible.
  
-@NoReturnValue
+@ReturnValue
+  Returns a non-zero value on success, zero otherwise.
 
 @SupportedOS
 
