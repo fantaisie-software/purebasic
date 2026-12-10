@@ -398,6 +398,48 @@
 @LineBreak
 @LineBreak
 
+@Bold "Beim Speichern"
+@LineBreak
+  Diese Optionen sind standardmäßig deaktiviert. Sie gelten nur für Codedateien (also Dateien mit
+  Endungen, die von der IDE als Code erkannt werden) und nur dann, wenn der Quellcode seit dem
+  letzten Speichervorgang geändert wurde. Wenn mehrere Optionen aktiviert sind, erfolgt die
+  Formatierung der Einrückungen vor dem Entfernen von Leerzeichen; die dadurch vorgenommenen
+  Änderungen lassen sich zudem in einem einzigen Schritt rückgängig machen. Sollte die Datei
+  nicht gespeichert werden können, werden die Änderungen wieder rückgängig gemacht.
+
+@LineBreak
+@LineBreak
+
+@indent
+
+@underline "Nachfolgende Leerzeichen entfernen"
+@LineBreak
+  Entfernt Leerzeichen und Tabulatoren am Ende jeder Quelltextzeile vor dem Speichern.
+  Leerzeichen direkt vor dem Cursor bleiben erhalten, damit die Einrückung einer neuen,
+  leeren Zeile nicht verloren geht.
+
+@LineBreak
+@LineBreak
+
+@underline "Ende der Quellcodedatei normalisieren"
+@LineBreak
+  Entfernt Zeilenumbruchzeichen vom Ende des Quellcodes und fügt anschließend einen
+  abschließenden Zeilenumbruch hinzu, sofern der Quellcode nicht leer ist. Das gewählte
+  Zeilenumbruchformat bleibt dabei erhalten.
+
+@LineBreak
+@LineBreak
+
+@underline "Einrückung formatieren"
+@LineBreak
+  Wendet denselben Vorgang wie "Einrückung formatieren" im Menü "Bearbeiten" auf den
+  gesamten Quellcode an.
+
+@endindent
+
+@LineBreak
+@LineBreak
+
 ;-------------------------------------------------------------------------------------------------------------------
 ; Editor - Bearbeiten
 ;-------------------------------------------------------------------------------------------------------------------

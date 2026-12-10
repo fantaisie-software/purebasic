@@ -352,15 +352,23 @@ einen Pfeil <img src="../HelpPictures/debugger_struct1.png"> gekennzeichnet.
 
 @Bold "Das Register 'String anzeigen'"
 @LineBreak
-Verwenden Sie dieses Register, um den vollständigen Inhalt eines Strings anzuzeigen, der zu lang ist, um in den 
-anderen Registern vollständig dargestellt zu werden.
+  Verwenden Sie dieses Register, um den vollständigen Inhalt eines Strings anzuzeigen, der zu lang ist, um in den 
+  anderen Registern vollständig dargestellt zu werden. Hier können auch Zeilenumbrüche, Tabulatoren und andere
+  nicht druckbare Zeichen angezeigt werden. So lässt sich der genaue Inhalt auch komplexerer Strings leichter
+  untersuchen.
+@LineBreak
+@LineBreak
+  Wählen Sie eine String-Variable oder ein Strukturfeld im Register "Variablen" aus, oder ein String-Element im
+  Register "Array/Liste/Map anzeigen" – dieses Register zeigt dieses Element an, sobald es eingeblendet wird.
+  Eine Variable oder ein Feld erhält zudem bei jedem Programmstopp einen neuen Wert. Betätigen Sie "Aktualisieren",
+  um den aktuellen Wert während der Programmausführung abzurufen (nach Programmende bleibt der zuletzt abgerufene
+  Wert weiterhin sichtbar).
+@LineBreak
+@LineBreak
+  Der angezeigte Text ist schreibgeschützt: Er führt zu keiner Änderung der Variable. Der Debugger überträgt
+  maximal 256.000 Zeichen einer Zeichenkette (ein Hinweis neben dem Namen zeigt an, wenn dieses Limit erreicht
+  wurde); bei Programmen mit vielen großen Zeichenketten kann die übertragene Menge auch geringer ausfallen.
 
-Hier können auch Zeilenumbrüche, Tabulatoren und andere nicht druckbare Zeichen angezeigt werden. So lässt sich 
-der genaue Inhalt auch komplexerer Strings leichter untersuchen.
-@LineBreak
-@LineBreak
-Der Inhalt dieses Registers wird nicht automatisch aktualisiert. Klicken Sie auf "Aktualisieren", um die Anzeige 
-zu erneuern.
 
 @Section Der Profiler
 
