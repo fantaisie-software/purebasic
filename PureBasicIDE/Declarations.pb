@@ -482,6 +482,7 @@ Declare.s LanguagePattern(Group$, Name$, Pattern$, ReplacementString$) ; return 
 
 ;- Misc.pb
 ;
+Declare OpenUrlInBrowser(Browser$, Url$)
 Declare EnsureWindowOnDesktop(Window)
 Declare GetUniqueID()
 Declare OptionalImageID(Image)

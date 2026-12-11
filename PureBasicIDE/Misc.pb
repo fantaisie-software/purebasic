@@ -365,3 +365,35 @@ Procedure CodePageLength(CodePage, String$)
   ProcedureReturn StringByteLength(String$, Format)
 EndProcedure
 
+
+; Open the Url$ in the Browser$ (a program path, or an application name on macOS), or in the default browser if
+; Browser$ is empty. Used to run a SpiderBasic page by the IDE and by the standalone debugger.
+Procedure OpenUrlInBrowser(Browser$, Url$)
+  
+  If Url$ = ""
+    ProcedureReturn
+  EndIf
+  
+  CompilerIf #CompileWindows
+    If Browser$
+      RunProgram(Browser$, Url$, "")
+    Else
+      RunProgram(Url$) ; Will launch the default browser
+    EndIf
+    
+  CompilerElseIf #CompileMac
+    If Browser$
+      RunProgram("open", "-a " + #DQUOTE$ + Browser$ + #DQUOTE$ + " " + Url$, "") ; the name can have spaces ('Google Chrome')
+    Else
+      RunProgram("open", Url$, "") ; Will launch the default browser
+    EndIf
+    
+  CompilerElse
+    If Browser$
+      RunProgram(Browser$, Url$, "")
+    Else
+      RunProgram("xdg-open", Url$, "") ; Will launch the default browser
+    EndIf
+  CompilerEndIf
+  
+EndProcedure

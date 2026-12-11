@@ -49,12 +49,17 @@ XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"Misc.pb"
 XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"Language.pb"
 XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"HighlightingEngine.pb"
 
+CompilerIf #SpiderBasic
+  XIncludeFile ".."+#Separator+"PureBasicIDE"+#Separator+"WebServer.pb" ; before Communication_Http.pb, like in the IDE
+CompilerEndIf
+
 ; include shared debugger files
 ;
 XIncludeFile "Misc.pb"
 XIncludeFile "VariableGadget.pb"
 XIncludeFile "Communication_PipeWindows.pb"
 XIncludeFile "Communication_PipeUnix.pb"
+XIncludeFile "Communication_Http.pb" ; SpiderBasic only
 XIncludeFile "Communication.pb"
 XIncludeFile "DebugOutput.pb"
 XIncludeFile "AsmDebug.pb"

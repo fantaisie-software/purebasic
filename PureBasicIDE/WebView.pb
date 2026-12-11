@@ -84,33 +84,7 @@ EndProcedure
 
 
 Procedure OpenSpiderWebBrowser(Url$)
-  
-  If Url$ = ""
-    ProcedureReturn
-  EndIf
-  
-  CompilerIf #CompileWindows
-    If OptionWebBrowser$
-      RunProgram(OptionWebBrowser$, Url$, "")
-    Else
-      RunProgram(Url$) ; Will launch the default browser
-    EndIf
-    
-  CompilerElseIf #CompileLinux
-    If OptionWebBrowser$
-      RunProgram(OptionWebBrowser$, Url$, "")
-    Else
-      RunProgram("xdg-open", Url$, "") ; Will launch the default browser
-    EndIf
-    
-  CompilerElseIf #CompileMac
-    If OptionWebBrowser$
-      RunProgram("open", "-a " + OptionWebBrowser$ + " " + Url$, "")
-    Else
-      RunProgram("open", Url$, "") ; Will launch the default browser
-    EndIf
-  CompilerEndIf
-  
+  OpenUrlInBrowser(OptionWebBrowser$, Url$)
 EndProcedure
 
 

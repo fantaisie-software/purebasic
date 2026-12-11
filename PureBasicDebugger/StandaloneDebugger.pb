@@ -43,7 +43,11 @@ CompilerSelect #PB_Compiler_OS
     EndIf
     
   CompilerDefault
-    PureBasicPath$ = GetEnvironmentVariable("PUREBASIC_HOME")
+    CompilerIf #SpiderBasic
+      PureBasicPath$ = GetEnvironmentVariable("SPIDERBASIC_HOME")
+    CompilerElse
+      PureBasicPath$ = GetEnvironmentVariable("PUREBASIC_HOME")
+    CompilerEndIf
     
     If PureBasicPath$ = ""
       PureBasicPath$ = GetPathPart(ProgramFilename())
@@ -57,7 +61,11 @@ CompilerSelect #PB_Compiler_OS
       
       ; check if what we have here is a valid path. (if /proc is not mounted, ProgramFileName() may return a relative path
       If FileSize(PureBasicPath$) <> -2
-        PureBasicPath$ = "/usr/share/purebasic/" ; absolute fallback
+        CompilerIf #SpiderBasic
+          PureBasicPath$ = "" ; no fallback, reported by Standalone_StartWebProgram()
+        CompilerElse
+          PureBasicPath$ = "/usr/share/purebasic/" ; absolute fallback
+        CompilerEndIf
       EndIf
     EndIf
     
@@ -249,17 +257,124 @@ If OptionsFile$ <> "" And OptionsFile$ <> "/tmp/.pbstandalone.out"
     CloseFile(0)
   Else
     ; Don't use Language() here, as it's not yet initialized
-    MessageRequester("PureBasic Debugger","Can't read option file: "+OptionsFile$, #FLAG_Warning)
+    MessageRequester(#ProductName$ + " Debugger","Can't read option file: "+OptionsFile$, #FLAG_Warning)
   EndIf
 EndIf
 
 If PreferenceFile$ = "" ; only set if not done through the options file
-  CompilerIf #CompileWindows
+  CompilerIf #SpiderBasic
+    PreferenceFile$ = PureBasicConfigPath() + #PreferenceFileName$ ; the one of the IDE
+  CompilerElseIf #CompileWindows
     PreferenceFile$ = PureBasicConfigPath() + "PureBasic.prefs"
   CompilerElse
     PreferenceFile$ = PureBasicConfigPath() + "purebasic.prefs"
   CompilerEndIf
 EndIf
+
+CompilerIf #SpiderBasic
+  
+  ; A SpiderBasic program is a page: the .html file created by the compiler with the debugger (sbcompiler -d). Like
+  ; the IDE, the debugger serves its directory with a web server (and the SpiderBasic libraries on /spiderbasic/), and
+  ; the page connects to the debugger with the 'spiderdebug' parameter of its address (see Communication_Http.pb).
+  ;
+  Global Standalone_WebUrl$
+  Global Standalone_WebError$ ; why Standalone_StartWebProgram() failed, when it isn't the file
+  
+  Procedure Standalone_StartWebProgram(FileName$)
+    Protected *Debugger.DebuggerData, Server, Port, Attempt, FastDev$, File$
+    
+    CompilerIf #CompileWindows
+      If Mid(FileName$, 2, 1) = ":" Or Left(FileName$, 2) = "\\" Or Left(FileName$, 2) = "//"
+        ; absolute path
+      ElseIf Left(FileName$, 1) = "\" Or Left(FileName$, 1) = "/"
+        ; relative to the root of the current drive ('\dir\page.html')
+        If Mid(CurrentDirectory$, 2, 1) = ":"
+          FileName$ = Left(CurrentDirectory$, 2) + FileName$
+        EndIf
+      Else
+        FileName$ = CurrentDirectory$ + FileName$
+      EndIf
+    CompilerElse
+      If Left(FileName$, 1) <> "/"
+        FileName$ = CurrentDirectory$ + FileName$
+      EndIf
+    CompilerEndIf
+    
+    If FileSize(FileName$) < 0
+      ProcedureReturn 0
+    EndIf
+    
+    If PureBasicPath$ = ""
+      Standalone_WebError$ = "Can't locate the SpiderBasic install directory." + #LF$ + "Please export the 'SPIDERBASIC_HOME' env variable before starting the debugger."
+      ProcedureReturn 0
+    EndIf
+    
+    WebServer::AddFolder("/spiderbasic/", PureBasicPath$)
+    
+    ; To use the libraries of the source tree, when the compiler is built with FASTDEV (like the IDE)
+    FastDev$ = GetEnvironmentVariable("PB_FASTDEV")
+    If FastDev$
+      WebServer::AddFolder("/spiderbasic_build/", FastDev$ + "/Build")
+      WebServer::AddFolder("/spiderbasic_javascript/", FastDev$)
+    EndIf
+    
+    ; The port of the IDE's server, or the next ones if it's used (by the IDE...)
+    Port = 19080
+    If OpenPreferences(PreferenceFile$)
+      PreferenceGroup("CompilerDefaults")
+      Port = ReadPreferenceLong("WebServerPort", 19080)
+      ClosePreferences()
+    EndIf
+    
+    For Attempt = 1 To 20
+      Server = WebServer::Start("127.0.0.1", Port, GetPathPart(FileName$))
+      If Server
+        Break
+      EndIf
+      Port + 1
+    Next Attempt
+    
+    If Server = 0
+      Standalone_WebError$ = "Can't start the web server on address 127.0.0.1, ports " + Str(Port-20) + " to " + Str(Port-1) + " (may be the ports are in use)"
+      ProcedureReturn 0
+    EndIf
+    
+    *Debugger = Debugger_ExecuteWebProgram()
+    If *Debugger = 0
+      WebServer::StopAll()
+      Standalone_WebError$ = "Can't create the debugger connection of the page."
+      ProcedureReturn 0
+    EndIf
+    
+    ; It stays alive after the page's End, so a reload of the page connects to it again (see Debugger_CheckDestroy())
+    *WebViewDebugger = *Debugger
+    
+    ; URLEncoder() keeps the characters reserved in an URL, which would end the path here
+    File$ = URLEncoder(GetFilePart(FileName$))
+    File$ = ReplaceString(File$, "#", "%23")
+    File$ = ReplaceString(File$, "?", "%3F")
+    File$ = ReplaceString(File$, "&", "%26")
+    
+    Standalone_WebUrl$ = "http://127.0.0.1:" + Str(Port) + "/" + File$ + "?t=" + Str(Date()) + "&spiderdebug=" + *Debugger\Communication\GetInfo()
+    ProcedureReturn *Debugger
+  EndProcedure
+  
+  
+  ; The browser set in the preferences of the IDE, or the default one
+  ;
+  Procedure Standalone_OpenWebBrowser(Url$)
+    Protected Browser$
+    
+    If OpenPreferences(PreferenceFile$)
+      PreferenceGroup("CompilerDefaults")
+      Browser$ = ReadPreferenceString("WebBrowser", "")
+      ClosePreferences()
+    EndIf
+    
+    OpenUrlInBrowser(Browser$, Url$)
+  EndProcedure
+  
+CompilerEndIf
 
 ;- init stuff
 
@@ -271,7 +386,7 @@ If CustomWarningMode <> -1
 EndIf
 
 If Standalone_CreateGUI() = 0
-  MessageRequester("PureBasic Debugger","FATAL ERROR! Cannot create GUI.", #FLAG_Error)
+  MessageRequester(#ProductName$ + " Debugger","FATAL ERROR! Cannot create GUI.", #FLAG_Error)
   End
 EndIf
 
@@ -289,7 +404,7 @@ Standalone_ResizeGUI()
 ;- start executable
 
 If ExeName$ = ""
-  MessageRequester("PureBasic Debugger",Language("StandaloneDebugger","Commandline"), #FLAG_Error)
+  MessageRequester(#ProductName$ + " Debugger",Language("StandaloneDebugger","Commandline"), #FLAG_Error)
   End
 EndIf
 
@@ -306,19 +421,37 @@ CompilerIf #CompileMac
     CurrentDirectory$ = GetPathPart(MainFileName$)
   Else
     CurrentDirectory$ = GetEnvironmentVariable("PWD")
+    If CurrentDirectory$ <> "" And Right(CurrentDirectory$, 1) <> "/" ; it's joined with a relative file name
+      CurrentDirectory$ + "/"
+    EndIf
     SetCurrentDirectory(CurrentDirectory$) ; needed, so RunProgram() finds a local file correctly!
   EndIf
 CompilerEndIf
 
-DebuggerUseFIFO = 0 ; no need for this here
-*DebuggerData = Debugger_ExecuteProgram(ExeName$, CommandLine$, CurrentDirectory$)
+CompilerIf #SpiderBasic
+  *DebuggerData = Standalone_StartWebProgram(ExeName$)
+CompilerElse
+  DebuggerUseFIFO = 0 ; no need for this here
+  *DebuggerData = Debugger_ExecuteProgram(ExeName$, CommandLine$, CurrentDirectory$)
+CompilerEndIf
 If *DebuggerData = 0
-  MessageRequester("PureBasic Debugger",ReplaceString(Language("StandaloneDebugger","ExecuteError"), "%filename%", ExeName$), #FLAG_Error)
+  CompilerIf #SpiderBasic
+    If Standalone_WebError$
+      MessageRequester(#ProductName$ + " Debugger", Standalone_WebError$, #FLAG_Error)
+      End
+    EndIf
+  CompilerEndIf
+  MessageRequester(#ProductName$ + " Debugger",ReplaceString(Language("StandaloneDebugger","ExecuteError"), "%filename%", ExeName$), #FLAG_Error)
   End
 EndIf
 
 Standalone_AddLog(Language("Debugger","Waiting"), Date())
 StatusBarText(#STATUSBAR, 0, Language("Debugger","Waiting"))
+
+CompilerIf #SpiderBasic
+  Standalone_AddLog(Standalone_WebUrl$, Date()) ; to open it in another browser
+  Standalone_OpenWebBrowser(Standalone_WebUrl$)
+CompilerEndIf
 
 
 ;- Event processing
@@ -654,6 +787,10 @@ If ListSize(RunningDebuggers()) <> 0
   Debugger_ForceDestroy(*DebuggerData)
 EndIf
 
+CompilerIf #SpiderBasic
+  WebServer::StopAll()
+CompilerEndIf
+
 If DebuggerMemorizeWindows And IsWindowMinimized(#WINDOW_Main) = 0
   IsDebuggerMaximized = IsWindowMaximized(#WINDOW_Main)
   Debugger_MemorizeRect(@DebuggerMainWindowRect, #WINDOW_Main)
@@ -755,10 +892,30 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
         *Debugger\FileName$ = RealFileName$
       EndIf
       
-      SetWindowTitle(#WINDOW_Main, "PureBasic Debugger - "+GetFilePart(*Debugger\FileName$))
+      SetWindowTitle(#WINDOW_Main, #ProductName$ + " Debugger - "+GetFilePart(*Debugger\FileName$))
       
       ; Do this to update the Filename for all "automatic open" windows (else it remains empty!)
       Debugger_UpdateWindowPreferences()
+      
+      ; A SpiderBasic page sends a new Init each time it is reloaded: enable again the buttons disabled by the End of
+      ; the previous one, and drop its files
+      DisableGadget(#GADGET_Debug, 0)
+      DisableGadget(#GADGET_Watchlist, 0)
+      DisableGadget(#GADGET_Variables, 0)
+      DisableGadget(#GADGET_Profiler, 0)
+      DisableGadget(#GADGET_History, 0)
+      DisableGadget(#GADGET_Memory, 0)
+      DisableGadget(#GADGET_Library, 0)
+      DisableGadget(#GADGET_Assembly, 0)
+      DisableGadget(#GADGET_Purifier, 0)
+      
+      For i = 0 To ArraySize(SourceFiles())
+        If SourceFiles(i)\Gadget
+          FreeGadget(SourceFiles(i)\Gadget)
+        EndIf
+      Next i
+      ClearGadgetItems(#GADGET_SelectSource)
+      HideGadget(#GADGET_Waiting, 0)
       
       NbSourceFiles = *Debugger\NbIncludedFiles
       CurrentSource = 0
@@ -956,7 +1113,8 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
       
       Debugger_End(*Debugger)
       
-      If ListSize(RunningDebuggers()) = 0
+      ; A SpiderBasic page can be reloaded: the debugger stays open until Quit
+      If ListSize(RunningDebuggers()) = 0 And #SpiderBasic = 0
         Standalone_Quit = 1
       Else
         DisableGadget(#GADGET_Debug, 1)
