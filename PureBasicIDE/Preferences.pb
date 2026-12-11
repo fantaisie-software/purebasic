@@ -924,6 +924,7 @@ Procedure LoadPreferences()
     OptionTemporaryExe       = #True ; Always create the output in the source directory as we launch a webserver and don't want to launch it in temp
     OptionWebBrowser$        = ReadPreferenceString("WebBrowser", "")
     OptionWebServerPort      = ReadPreferenceLong("WebServerPort", 19080)
+    OptionLiveReload         = ReadPreferenceLong("LiveReload", 0)
     OptionJDK$               = ReadPreferenceString("JDK", "")
     OptionAppleTeamID$       = ReadPreferenceString("AppleTeamID", "")
   CompilerElse
@@ -1591,6 +1592,7 @@ Procedure SavePreferences()
       SaveDialogPosition(@CreateAppWindowPosition, 0, "CreateApp")
       WritePreferenceString("WebBrowser", OptionWebBrowser$)
       WritePreferenceLong("WebServerPort", OptionWebServerPort)
+      WritePreferenceLong("LiveReload", OptionLiveReload)
       WritePreferenceString("JDK", OptionJDK$)
       WritePreferenceString("AppleTeamID", OptionAppleTeamID$)
     CompilerEndIf

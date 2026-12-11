@@ -160,6 +160,11 @@ Procedure ShortcutMenuItem(MenuItemID, Text$)
     Case #MENU_Debugger, #MENU_EncodingPlain, #MENU_EncodingUtf8, #MENU_NewlineWindows, #MENU_NewlineLinux, #MENU_NewlineMacOS, #MENU_ShowLog
       ImageID = 0
       
+    CompilerIf #SpiderBasic
+    Case #MENU_LiveReload
+      ImageID = 0
+    CompilerEndIf
+      
     Default
       ImageID = ToolbarMenuImage(MenuItemID)
       
@@ -694,6 +699,9 @@ DataSection
   Data$ "Compiler", "SyntaxCheck":       Data.l 0
   Data$ "Compiler", "DebuggerCompile":   Data.l 0
   Data$ "Compiler", "NoDebuggerCompile": Data.l 0
+  CompilerIf #SpiderBasic
+    Data$ "Compiler", "LiveReload":      Data.l 0
+  CompilerEndIf
   Data$ "Compiler", "RestartCompiler":   Data.l 0
   Data$ "Compiler", "CompilerOptions":   Data.l 0
   Data$ "Compiler", "CreateEXE":         Data.l 0

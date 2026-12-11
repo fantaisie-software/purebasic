@@ -5,7 +5,7 @@
 ; --------------------------------------------------------------------------------------------
 
 CompilerIf #SpiderBasic
-  #NB_ToolbarMenuItems = 101-2 ; menu items specified in the datasection
+  #NB_ToolbarMenuItems = 101-1 ; menu items specified in the datasection
 CompilerElse
   #NB_ToolbarMenuItems = 101 ; menu items specified in the datasection
 CompilerEndIf
@@ -110,7 +110,7 @@ Procedure CreateIDEToolBar()
         
         If Toolbar(i)\Action$ = "Menu:VisualDesigner" And VisualDesigner$ = ""
           MenuID = -1
-        ElseIf Toolbar(i)\Action$ = "Menu:Debugger"
+        ElseIf Toolbar(i)\Action$ = "Menu:Debugger" Or Toolbar(i)\Action$ = "Menu:LiveReload"
           Flag = 1 ;#PB_Toolbar_Toggle
         EndIf
         
@@ -164,6 +164,7 @@ Procedure CreateIDEToolBar()
       DisableToolBarButton (#TOOLBAR, #MENU_SyntaxCheck, 1)
     EndIf
     
+    LiveReload_UpdateButtons()
     UpdateToolbarView()
   EndIf
   
@@ -538,6 +539,9 @@ DataSection
   Data.l #MENU_SyntaxCheck:         Data$ "Menu:SyntaxCheck"
   Data.l #MENU_DebuggerCompile:     Data$ "Menu:DebuggerCompile"
   Data.l #MENU_NoDebuggerCompile:   Data$ "Menu:NoDebuggerCompile"
+  CompilerIf #SpiderBasic
+    Data.l #MENU_LiveReload:          Data$ "Menu:LiveReload"
+  CompilerEndIf
   Data.l #MENU_RestartCompiler:     Data$ "Menu:RestartCompiler"
   Data.l #MENU_CompilerOption:      Data$ "Menu:CompilerOptions"
   CompilerIf Not #SpiderBasic
@@ -615,7 +619,11 @@ DataSection
   ;
   ;- ToolbarPureBasic
   ToolbarPureBasic:
-  Data.l 23 ; item count
+  CompilerIf #SpiderBasic
+    Data.l 24 ; item count
+  CompilerElse
+    Data.l 23
+  CompilerEndIf
   Data$ "Menu:New",        "Menu:New"
   Data$ "Menu:Open",       "Menu:Open"
   Data$ "Menu:Save",       "Menu:Save"
@@ -631,6 +639,9 @@ DataSection
   Data$ "Separator",       ""
   Data$ "Menu:Compile",    "Menu:Compile"
   Data$ "Menu:CompilerOptions","Menu:CompilerOptions"
+  CompilerIf #SpiderBasic
+    Data$ "Menu:LiveReload", "Menu:LiveReload"
+  CompilerEndIf
   Data$ "Separator",       ""
   Data$ "Menu:Debugger",   "Menu:Debugger"
   

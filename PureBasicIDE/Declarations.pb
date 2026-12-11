@@ -516,8 +516,25 @@ Declare JumpToProcedure()     ; jump to procedure under cursor (for double-click
 
 ;- WebView.pb
 ;
-Declare SetWebViewUrl(Url$)
+Declare SetWebViewUrl(Url$, Activate = #True)
 Declare OpenSpiderWebBrowser(Url$)
+
+;- LiveReload.pb
+;
+Declare LiveReload_ProgramStarted(*Target.CompileTarget, IsFirstRun)
+Declare LiveReload_ProgramKilled()
+Declare LiveReload_IsCompilerWindowHidden()
+Declare LiveReload_ShowCompilerWindow()
+Declare LiveReload_CheckCompileTime()
+Declare LiveReload_Error(ErrorFile$, ErrorLine, Message$)
+Declare LiveReload_Timer()
+Declare LiveReload_FileSaved(FileName$)
+Declare LiveReload_BeginEvents()
+Declare LiveReload_EndEvents()
+Declare LiveReload_CompileStarted(*Target.CompileTarget)
+Declare LiveReload_IgnoreSaves(State)
+Declare LiveReload_Toggle()
+Declare LiveReload_UpdateButtons()
 
 ;- ProjectManagement.pb
 ;

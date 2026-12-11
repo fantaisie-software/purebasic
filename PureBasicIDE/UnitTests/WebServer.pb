@@ -187,6 +187,95 @@ ProcedureUnit WebServer_Outside()
   AssertString(Status("/..%5csecret.txt"), "403")
 EndProcedureUnit
 
+; Asks for a reload like a page does, and returns the connection. WaitReload() gives the reply
+Procedure AskReload(PageID$)
+  Protected Connection = OpenNetworkConnection("127.0.0.1", #Port)
+  SendNetworkString(Connection, "GET /spiderbasic_reload?page=" + PageID$ + " HTTP/1.1" + #CRLF$ + "X-SpiderBasic: 1" + #CRLF$ + #CRLF$, #PB_Ascii)
+  Delay(200)
+  ProcedureReturn Connection
+EndProcedure
+
+Procedure.s WaitReload(Connection, Timeout = 2000)
+  Protected *Buffer = AllocateMemory(65536), Result$, Size, Event, Start = ElapsedMilliseconds()
+
+  Repeat
+    Event = NetworkClientEvent(Connection)
+    If Event = #PB_NetworkEvent_Data
+      Size = ReceiveNetworkData(Connection, *Buffer, 65536)
+      If Size > 0
+        Result$ + PeekS(*Buffer, Size, #PB_Ascii)
+      EndIf
+    ElseIf Event = #PB_NetworkEvent_None
+      Delay(1)
+    EndIf
+  Until Event = #PB_NetworkEvent_Disconnect Or ElapsedMilliseconds() - Start > Timeout
+  FreeMemory(*Buffer)
+
+  If Event <> #PB_NetworkEvent_Disconnect
+    CloseNetworkConnection(Connection)
+    Delay(200)
+    ProcedureReturn "timeout"
+  EndIf
+
+  ProcedureReturn Mid(Result$, FindString(Result$, #CRLF$ + #CRLF$) + 4)
+EndProcedure
+
+Procedure.s PageID()
+  Protected Html$ = Content("/SpiderBasic_Compilation0.html"), Position = FindString(Html$, "var page = '")
+  If Position
+    ProcedureReturn StringField(Mid(Html$, Position + 12), 1, "'")
+  EndIf
+EndProcedure
+
+ProcedureUnit WebServer_Reload()
+  Protected First, Second, ID$
+  WriteTestFile("www/SpiderBasic_Compilation0.html", "<html><head><title>é</title></head></html>")
+
+  ; No live reload: the page is sent as is
+  AssertString(Content("/SpiderBasic_Compilation0.html"), PeekS(UTF8("<html><head><title>é</title></head></html>"), -1, #PB_Ascii))
+
+  Assert(WebServer::SetPage(Server, "/SpiderBasic_Compilation0.html", "/SpiderBasic_Compilation0.html?t=1", "", #False) = WebServer::#Page_First)
+  Assert(FindString(Content("/SpiderBasic_Compilation0.html"), "<html><head><script>(") = 1)
+  Assert(FindString(Content("/SpiderBasic_Compilation0.html?t=1&webview=1"), "<script>") = 0)
+  AssertString(Content("/SpiderBasic_Compilation0.html", "", "HEAD"), "")
+  AssertString(Content("/file.txt"), "0123456789")
+
+  ; The same page waits, and only one of them gets the debugger
+  ID$ = PageID()
+  Assert(ID$ <> "")
+  AssertString(WaitReload(AskReload(ID$), 500), "timeout")
+  Assert(WebServer::SetPage(Server, "/SpiderBasic_Compilation0.html", "/url2", "", #False) = WebServer::#Page_None)
+  ID$ = PageID()
+  First = AskReload(ID$)
+  Second = AskReload(ID$)
+  Assert(WebServer::SetPage(Server, "/SpiderBasic_Compilation0.html", "/url3", "/debug3", #False) = WebServer::#Page_Reloads)
+  Protected Replies$ = WaitReload(First) + "|" + WaitReload(Second)
+  Assert(Replies$ = "/url3|/debug3" + #LF$ + "/url3" Or Replies$ = "/debug3" + #LF$ + "/url3|/url3") ; with the URL for the other tabs
+
+  ; A page which wasn't waiting reloads as soon as it asks. The IDE opens a new page with the debugger: no other page
+  ; gets it, even before the new page is opened
+  Assert(WebServer::SetPage(Server, "/SpiderBasic_Compilation0.html", "/url4", "/debug4", #False) = WebServer::#Page_None)
+  AssertString(WaitReload(AskReload(ID$)), "/url4")
+
+  ; From another site
+  AssertString(Status("/spiderbasic_reload?page=1"), "403")
+
+  ; An old page is gone
+  Assert(FindString(Request("/SpiderBasic_Compilation1.html"), "Location: /url4" + #CRLF$) > 0)
+
+  ; After a save, no new page is opened: the debugger goes to the first page which asks, also for an old page (it was
+  ; reloading when the program changed again)
+  Assert(WebServer::SetPage(Server, "/SpiderBasic_Compilation0.html", "/url5", "/debug5", #True) = WebServer::#Page_None)
+  Assert(FindString(Request("/SpiderBasic_Compilation1.html"), "Location: /debug5" + #CRLF$) > 0)
+  Assert(FindString(Request("/SpiderBasic_Compilation1.html"), "Location: /url5" + #CRLF$) > 0)
+
+  ; No more live reload
+  ID$ = PageID()
+  WebServer::SetPage(Server, "", "", "", #False)
+  AssertString(WaitReload(AskReload(ID$), 500), "timeout")
+  AssertString(Status("/SpiderBasic_Compilation1.html"), "404")
+EndProcedureUnit
+
 ProcedureUnit WebServer_PortInUse()
   Assert(WebServer::Start("127.0.0.1", #Port, Root$) = 0)
 EndProcedureUnit

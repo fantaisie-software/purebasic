@@ -739,6 +739,7 @@ Structure DebuggerData
   LastProgramState.l ; Programstate after the last received command (that altered ProgramState!)
   ProgramEnded.l     ; On linux, we get a pipe error directly after the end command, so use a flag to ignore it then
   
+  KeepFocus.l        ; the windows opened at the start must not take the focus of the IDE
   CanDestroy.l       ; the strcture is flagged for destructuion, only wait for all windows to be closed
   
   IsDebugOutputVisible.l ; special flag indicating if the debug output is visible or not

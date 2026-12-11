@@ -7,11 +7,14 @@
 Procedure WebView_CreateFunction(*Entry.ToolsPanelEntry)
   
   StringGadget(#GADGET_WebView_Url, 4, 4, 0, 25, "", #PB_String_ReadOnly)
+  ButtonImageGadget(#GADGET_WebView_LiveReload, 0, 4, 25, 25, ImageID(#IMAGE_WebView_LiveReload), #PB_Button_Toggle)
+  GadgetToolTip(#GADGET_WebView_LiveReload, RemoveString(Language("MenuItem", "LiveReload"), "&"))
   ButtonImageGadget(#GADGET_WebView_OpenBrowser, 0, 4, 25, 25, ImageID(#IMAGE_WebView_OpenBrowser))
   
   WebViewGadget(#GADGET_WebView_WebView, 0, 33, 0, 0, #PB_WebView_Debug)
   
   WebViewOpen = #True
+  LiveReload_UpdateButtons()
 EndProcedure
 
 Procedure WebView_DestroyFunction(*Entry.ToolsPanelEntry)
@@ -22,7 +25,8 @@ EndProcedure
 
 Procedure WebView_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight)
   
-  ResizeGadget(#GADGET_WebView_Url        , #PB_Ignore   , #PB_Ignore, PanelWidth-35, #PB_Ignore)
+  ResizeGadget(#GADGET_WebView_Url        , #PB_Ignore   , #PB_Ignore, PanelWidth-63, #PB_Ignore)
+  ResizeGadget(#GADGET_WebView_LiveReload , PanelWidth-55, #PB_Ignore, #PB_Ignore   , #PB_Ignore)
   ResizeGadget(#GADGET_WebView_OpenBrowser, PanelWidth-27, #PB_Ignore, #PB_Ignore   , #PB_Ignore)
   ResizeGadget(#GADGET_WebView_WebView, #PB_Ignore, #PB_Ignore, PanelWidth, PanelHeight-GadgetY(#GADGET_WebView_WebView))
   
@@ -31,8 +35,11 @@ EndProcedure
 Procedure WebView_EventHandler(*Entry.ToolsPanelEntry, EventGadgetID)
   
   Select EventGadgetID
+    Case #GADGET_WebView_LiveReload
+      LiveReload_Toggle()
+      
     Case #GADGET_WebView_OpenBrowser
-      OpenSpiderWebBrowser(GetGadgetText(#GADGET_WebView_Url))
+      OpenSpiderWebBrowser(RemoveString(GetGadgetText(#GADGET_WebView_Url), "&webview=1")) ; see Compiler_Run()
   EndSelect
 
 EndProcedure
@@ -61,12 +68,18 @@ EndProcedure
 Procedure WebView_PreferenceChanged(*Entry.ToolsPanelEntry, IsConfigOpen)
 EndProcedure
 
-Procedure SetWebViewUrl(Url$)
+Procedure SetWebViewUrl(Url$, Activate = #True)
+  If WebViewOpen = #False ; the program runs in a browser
+    ProcedureReturn
+  EndIf
+  
   SetGadgetText(#GADGET_WebView_Url, Url$)
   SetGadgetText(#GADGET_WebView_WebView, Url$)
   
-  ActivateTool("WebView")
-  SetActiveGadget(#GADGET_WebView_WebView)
+  If Activate
+    ActivateTool("WebView")
+    SetActiveGadget(#GADGET_WebView_WebView)
+  EndIf
 EndProcedure
 
 

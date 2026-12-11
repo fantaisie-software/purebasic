@@ -2042,6 +2042,7 @@ Procedure SaveSourceFile(FileName$)
     If FormWindows()\current_view = 0 ; Design view, we need to use the special form save routine. In code view, we just save the code as any other source
       FD_Save(FileName$)
       AddTools_Execute(#TRIGGER_SourceSave, *ActiveSource)
+      LiveReload_FileSaved(FileName$) ; the form can be included by the running program
       ProcedureReturn 1
     EndIf
   EndIf
@@ -2138,6 +2139,8 @@ Procedure SaveSourceFile(FileName$)
     
     AddTools_Execute(#TRIGGER_SourceSave, *ActiveSource)
     
+    LiveReload_FileSaved(FileName$) ; every save (menu, Save As, autosave, close, tools): the running program is compiled again
+    
   Else
     If Changed
       SendEditorMessage(#SCI_UNDO, 0, 0) ; the file wasn't written: don't leave the on-save changes in the source
@@ -2147,7 +2150,9 @@ Procedure SaveSourceFile(FileName$)
     Result = 0
   EndIf
   
-  SetActiveGadget(*ActiveSource\EditorGadget)
+  If LiveReloading = #False ; the saved source can be hidden: it would get what is typed
+    SetActiveGadget(*ActiveSource\EditorGadget)
+  EndIf
   UpdateMenuStates() ; to notice the change from new file to unsaved file (#MENU_DiffCurrent)
   
   ProcedureReturn Result
@@ -2319,7 +2324,9 @@ Procedure SaveTempFile(FileName$)
     Result = 0
   EndIf
   
-  SetActiveGadget(*ActiveSource\EditorGadget)
+  If LiveReloading = #False ; the compiled source can be hidden: it would get what is typed
+    SetActiveGadget(*ActiveSource\EditorGadget)
+  EndIf
   
   ProcedureReturn Result
   

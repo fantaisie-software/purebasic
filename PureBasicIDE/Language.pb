@@ -488,6 +488,7 @@ DataSection
   Data$ "SyntaxCheck",      "&Syntax check"
   Data$ "DebuggerCompile",  "Compile with Debugger"
   Data$ "NoDebuggerCompile","Compile without Debugger"
+  Data$ "LiveReload",       "Run on Sa&ve"
   Data$ "RestartCompiler",  "Re&start Compiler"
   Data$ "CompilerOptions",  "Compiler &Options..."
   CompilerIf #SpiderBasic

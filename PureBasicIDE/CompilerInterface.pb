@@ -437,8 +437,10 @@ Procedure WaitForCompilerReady(NoReadyCall = 0)
     
     While AvailableProgramOutput(CompilerProgram) = 0 And ElapsedMilliseconds() < Timeout
       If CommandlineBuild = 0
+        LiveReload_BeginEvents()
         EventLoopCallback()
         DispatchEvent(WaitWindowEvent(50))
+        LiveReload_EndEvents()
       Else
         Delay(50)
       EndIf
@@ -880,10 +882,14 @@ Procedure Compiler_SetCompiler(*Target.CompileTarget)
   If *Compiler <> *CurrentCompiler Or CompilerProgram = 0 Or *Target\SubSystem$ <> Compiler_SubSystem$
     Compiler_SubSystem$  = *Target\SubSystem$
     
-    If CommandlineBuild = 0
+    If CommandlineBuild = 0 And LiveReload_IsCompilerWindowHidden() = #False ; live reload: no event before the window is shown
       FlushEvents() ; process all waiting messages
     EndIf
     
+    
+    If LiveReload_IsCompilerWindowHidden()
+      LiveReload_ShowCompilerWindow()
+    EndIf
     
     ; a compiler restart is required
     RestartCompiler(*Compiler, #True) ; set #true to not call CompilerReady(), as it re-highlights all code!
@@ -957,20 +963,26 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
   
   CompilationAborted = #False ; clear the flag
   WarningCount       = 0
+  ClearList(CompiledIncludes$())
   
   ; handle any PROGRESS messages
   ;
   Repeat
-    If CommandlineBuild = 0
+    If CommandlineBuild = 0 And LiveReload_IsCompilerWindowHidden() = #False
       FlushEvents() ; flush at least once the events even if data is waiting
     EndIf
     
     ; wait for data to be ready
     While ProgramRunning(CompilerProgram) And AvailableProgramOutput(CompilerProgram) = 0
-      If CommandlineBuild = 0
+      If LiveReload_IsCompilerWindowHidden()
+        Delay(2)
+        LiveReload_CheckCompileTime()
+      ElseIf CommandlineBuild = 0
+        LiveReload_BeginEvents()
         While DispatchEvent(WaitWindowEvent(10))
           EventLoopCallback()
         Wend
+        LiveReload_EndEvents()
       Else
         Delay(50)
       EndIf
@@ -1165,6 +1177,9 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
           
         Case "INCLUDES"
           Include$ = StringField(Response$, 3, Chr(9))
+          AddElement(CompiledIncludes$())
+          CompiledIncludes$() = ResolveRelativePath(GetPathPart(*Target\FileName$), Include$)
+          
           If *Target\FileName$ <> ""
             Include$ = CreateRelativePath(GetPathPart(*Target\FileName$), Include$)
           EndIf
@@ -1285,7 +1300,9 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
         Debugger_AddLog_BySource(*ActiveSource, LanguagePattern("Compiler","WarningTotals", "%warnings%", Str(WarningCount)), Date())
         
         ; display the warning window now
-        DisplayCompilerWarnings()
+        If LiveReloading = #False
+          DisplayCompilerWarnings()
+        EndIf
       EndIf
     EndIf
     
@@ -1340,7 +1357,7 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
     CompilerIf #SpiderBasic
       ; Don't hide the CompilerWindow if an error occurs during the cordova creation so we can look at the logs
       ;
-      If CommandlineBuild = 0 And ErrorLine <> -1
+      If CommandlineBuild = 0 And (ErrorLine <> -1 Or IncludeName$ <> "" Or LiveReloading) ; the line is -1 for an error in an included file too
         HideCompilerWindow()
       Else
         CompilerBusy = 0 ; Clear the compiler busy flag, so we can close the manually the CompilerWindow
@@ -1419,6 +1436,9 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
       BuildLogEntry(LogLine$, InfoIndex)
       
       ; Macro errors are not displayed in this mode
+      
+    ElseIf LiveReloading
+      LiveReload_Error(ErrorFile$, ErrorLine, Line$)
       
     Else
       ; Normal compile mode
@@ -1521,8 +1541,12 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
         Message$ + "..." + #NewLine + LastLine$ ; Add the last line if it has been truncated, as it can be useful
       EndIf
       
-      MessageRequester(#ProductName$ + " - "+Type$, Message$, #FLAG_ERROR)
-      ActivateMainWindow()
+      If LiveReloading
+        LiveReload_Error("", -1, Type$ + #NewLine + Message$)
+      Else
+        MessageRequester(#ProductName$ + " - "+Type$, Message$, #FLAG_ERROR)
+        ActivateMainWindow()
+      EndIf
     EndIf
     
   EndIf
@@ -1804,7 +1828,8 @@ Define DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger, set in L
 Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
   Protected Executable$, Directory$, NewPath$, PreviousPath$, RootPath$, WebServerAddress$
   Protected ServerName$, IP, Error, FastDev$, WebServerAttempt
-  Protected Url$, LocalDebuggerMode, DebuggerExe$, DebuggerParams$
+  Protected Url$, Page$, DebugUrl$, PageState, LocalDebuggerMode, DebuggerExe$, DebuggerParams$
+  Protected Started ; returned: #True if the program has been started
   
   CompilerIf #CompileLinux
     Shared DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger (shared from LinuxMisc.pb)
@@ -1969,7 +1994,9 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
     
     If Error = #False
       
-      Url$ = "http://"+WebLaunchedServers(RootPath$)+"/" + GetFilePart(Executable$) + "?t=" + Date()
+      Page$ = "/" + GetFilePart(Executable$)
+      Url$ = Page$ + "?t=" + Date()
+      DebugUrl$ = Url$
       
       ; Clear all the remaining 'red' error lines before launching a new app
       ;
@@ -2013,9 +2040,10 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
           EndIf
 
           *WebViewDebugger\FileName$ = *Target\RunSourceFileName$
-          Url$ + "&spiderdebug=" + *WebViewDebugger\Communication\GetInfo()
+          DebugUrl$ = Url$ + "&spiderdebug=" + *WebViewDebugger\Communication\GetInfo()
 
           ChangeStatus(Language("Debugger","Waiting"), -1)
+          *WebViewDebugger\KeepFocus = LiveReloading
           Debugger_AddLog(*WebViewDebugger, Language("Debugger","Waiting"), Date())
           SetDebuggerMenuStates()
 
@@ -2026,15 +2054,35 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
         EndIf
       EndIf
 
+      Started = #True
+      LiveReload_ProgramStarted(*Target, IsFirstRun)
+      
+      ; Live reload: the browsers (of a phone...) showing the previous program reload. The WebView doesn't do it itself.
+      ;
+      If OptionLiveReload = 0
+        WebServer::SetPage(WebServers(RootPath$), "", "", "", #False)
+      ElseIf WebViewOpen
+        WebServer::SetPage(WebServers(RootPath$), Page$, Url$, "", #False)
+      Else
+        PageState = WebServer::SetPage(WebServers(RootPath$), Page$, Url$, DebugUrl$, LiveReloading)
+      EndIf
+      
+      DebugUrl$ = "http://" + WebLaunchedServers(RootPath$) + DebugUrl$
+      
       If WebViewOpen
         
         ; Run the app in the built-in webview
         ;
-        SetWebViewUrl(Url$)
+        SetWebViewUrl(DebugUrl$ + "&webview=1", Bool(LiveReloading = #False))
+        
+      ElseIf OptionLiveReload And (PageState = WebServer::#Page_Reloads Or (LiveReloading And PageState = WebServer::#Page_None))
+        
+        ; The browser already has the page. After a save, if it's not waiting for the new one, the user has closed it or
+        ; it's still stopped by the debugger: it will reload when it asks. Keep this test in sync with SetPage().
         
       Else
         
-        OpenSpiderWebBrowser(Url$)
+        OpenSpiderWebBrowser(DebugUrl$)
         
       EndIf
       
@@ -2042,6 +2090,7 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
     
   CompilerElse
     Protected *OldDebugger.DebuggerData
+    Started = #True
     ; now execute the executable with the selected debugger (if any)
     If *Target\RunDebuggerMode
       
@@ -2243,6 +2292,7 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
     SetEnvironmentVariable("DYLD_LIBRARY_PATH", PreviousPath$)
   CompilerEndIf
   
+  ProcedureReturn Started
 EndProcedure
 
 ; Generate a proper temporary filename for the target
@@ -2300,7 +2350,7 @@ EndProcedure
 
 Procedure Compiler_CompileRun(SourceFileName$, *Source.SourceFile, CheckSyntax)
   Protected ResourceFile$
-  Protected TargetFileName$
+  Protected TargetFileName$, PreviousExecutable$
   
   ; Load the correct compiler + unicode mode and subsystem
   ;
@@ -2317,7 +2367,13 @@ Procedure Compiler_CompileRun(SourceFileName$, *Source.SourceFile, CheckSyntax)
   ; Ckean the *ActiveSource here for the MainFile option!
   ; This is for non-project only, so this is ok
   ;
-  If *ActiveSource\RunExecutable$
+  If CheckSyntax = #False
+    LiveReload_CompileStarted(*ActiveSource) ; after the autosave of CompileRun()
+  EndIf
+  
+  If LiveReloading
+    PreviousExecutable$ = *ActiveSource\RunExecutable$ ; after the compilation: if it fails, the program still runs
+  ElseIf *ActiveSource\RunExecutable$
     CompilerIf #SpiderBasic
       DeleteFile(*ActiveSource\RunExecutable$) ; An html file on all plateforms
     CompilerElse
@@ -2418,7 +2474,9 @@ Procedure Compiler_CompileRun(SourceFileName$, *Source.SourceFile, CheckSyntax)
     AddTools_Execute(#TRIGGER_AfterCompile, *ActiveSource)
     
     If CheckSyntax = #False
-      Compiler_Run(*ActiveSource, #True) ; run the file
+      If Compiler_Run(*ActiveSource, #True) And PreviousExecutable$ ; run the file. If it didn't run, the previous one is still shown
+        DeleteFile(PreviousExecutable$)
+      EndIf
     Else
       Debugger_AddLog_BySource(*ActiveSource, "[COMPILER] Syntax check finished ("+Str(*ActiveSource\LastCompiledLines)+" lines)", Date())
     EndIf

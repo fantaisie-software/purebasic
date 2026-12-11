@@ -205,6 +205,7 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   
   CompilerIf #SpiderBasic
     #GADGET_WebView_Url
+    #GADGET_WebView_LiveReload
     #GADGET_WebView_OpenBrowser
     #GADGET_WebView_WebView
   CompilerEndIf
@@ -1017,6 +1018,9 @@ Enumeration 0
   #MENU_SyntaxCheck
   #MENU_DebuggerCompile
   #MENU_NoDebuggerCompile
+  CompilerIf #SpiderBasic
+    #MENU_LiveReload
+  CompilerEndIf
   #MENU_RestartCompiler
   #MENU_CompilerOption
   #MENU_CreateExecutable
@@ -1422,6 +1426,7 @@ Enumeration 1 ; 0 is reserved for uninitialized #PB_Any objects
   #IMAGE_FormIcons_Web
   
   #IMAGE_WebView_OpenBrowser
+  #IMAGE_WebView_LiveReload
   
   ; Form images
   #Img_Up
@@ -1584,6 +1589,8 @@ Enumeration 1
   #TIMER_HelpTool
   ; Timer to check for files sent by another IDE instance (RunOnce on Linux, when there is no client message filter)
   #TIMER_RunOnce
+  ; Timer to run the program again after a save
+  #TIMER_LiveReload
 EndEnumeration
 
 ;- Custom PostEvent event types
@@ -2771,6 +2778,10 @@ Global QuitIDE
 Global AutoCompleteWindowReady = 0
 
 Global ShowCompilerProgress
+
+; Live reload (see LiveReload.pb)
+Global OptionLiveReload, LiveReloading, LiveReloadWindowShown
+Global NewList CompiledIncludes$() ; files included by the last compiled program
 Global CompilerProgram, CompilationAborted
 Global DefaultCompiler.Compiler
 Global *CurrentCompiler.Compiler = @DefaultCompiler

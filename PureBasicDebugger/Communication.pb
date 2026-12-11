@@ -611,7 +611,7 @@ EndProcedure
 ; loop!
 ;
 Procedure Debugger_ProcessIncomingCommands()
-  Protected result, *Debugger.DebuggerData, Message$, Timeout$, RealProgramState, ReopenWindows
+  Protected result, *Debugger.DebuggerData, Message$, Timeout$, RealProgramState, ReopenWindows, RestoreFocus
   Protected Command.CommandInfo, *Pointer, i
   
   result = 0
@@ -764,6 +764,10 @@ Procedure Debugger_ProcessIncomingCommands()
             
             ; open the windows which are set to auto-open
             ;
+            CompilerIf Defined(PUREBASIC_IDE, #PB_Constant)
+              RestoreFocus = Bool(*Debugger\KeepFocus And GetActiveWindow() = #WINDOW_Main)
+            CompilerEndIf
+            
             If AutoOpenDebugOutput
               OpenDebugWindow(*Debugger, #True)
             EndIf
@@ -810,6 +814,12 @@ Procedure Debugger_ProcessIncomingCommands()
               If ReopenWindows & (1 << #DEBUGGER_WINDOW_History)  : OpenHistoryWindow(*Debugger)       : EndIf
               If ReopenWindows & (1 << #DEBUGGER_WINDOW_Library)  : OpenLibraryViewerWindow(*Debugger) : EndIf
               If ReopenWindows & (1 << #DEBUGGER_WINDOW_Profiler) : OpenProfilerWindow(*Debugger)      : EndIf
+            CompilerEndIf
+            
+            CompilerIf Defined(PUREBASIC_IDE, #PB_Constant)
+              If RestoreFocus
+                ActivateMainWindow()
+              EndIf
             CompilerEndIf
             
           Else

@@ -27,6 +27,19 @@ DeclareModule WebServer
   ; Returns the server, or 0 if the port can't be used. The address is an IP address, "" for all the interfaces
   Declare Start(Address$, Port, Directory$)
 
+  ; Sets the running program, reloaded by the browsers when it changes (live reload, see HandleReload()). Path$ is its
+  ; page ("" for no live reload), Url$ its path with the parameters, and DebugUrl$ the one for the debugger: only one
+  ; page of this computer gets it ("" if none). Returns what the pages of this computer do:
+  Enumeration
+    #Page_First   ; there was no live reload on this server yet: no page can reload
+    #Page_None    ; no page waits for a reload
+    #Page_Reloads ; at least one page reloads
+  EndEnumeration
+  ; The IDE opens a new page for #Page_First, and for #Page_None unless Reloading is set (a page which isn't waiting
+  ; will ask later, or it has been closed). DebugUrl$ is only kept for the pages of this computer when no new page is
+  ; opened: it's decided here, so a page can't get it before the new one is opened.
+  Declare SetPage(Server, Path$, Url$, DebugUrl$, Reloading)
+
   Declare Stop(Server)
   Declare StopAll() ; at the end of the program
 
@@ -48,14 +61,24 @@ Module WebServer
   #SendTimeout    = 600 * 1000 ; without any data sent: a browser stops reading when a video is paused
   #CloseTimeout   = 2000       ; for the client to close the connection after the reply
 
+  #ReloadTimeout  = 30 * 1000  ; a page waiting for a reload asks again after this time
+  #ReloadPath     = "/spiderbasic_reload"
+
   Structure Server
     Server.i
+    Address$
     Directory$
+    Page$     ; see SetPage()
+    PageID$   ; changes with each SetPage()
+    Url$
+    DebugUrl$
   EndStructure
 
   Structure Client
-    Server.i
-    Directory$   ; of the server
+    *Server.Server
+    Local.i      ; #True if it's on this computer
+    PageID$      ; the page it has, when it waits for a reload
+    Waiting.i    ; #True when it waits for a reload
     Request$     ; what has been received (one character per byte)
     Replied.i    ; #True when the reply is being sent
     *Buffer      ; data to send
@@ -278,7 +301,7 @@ Module WebServer
       EndIf
     Next
 
-    ProcedureReturn *Client\Directory$ + Path$
+    ProcedureReturn *Client\Server\Directory$ + Path$
   EndProcedure
 
 
@@ -514,6 +537,102 @@ Module WebServer
   EndProcedure
 
 
+  ; Sends the page of the running program, with the script which reloads it when the program changes
+  Procedure ReplyLivePage(*Client.Client, Filename$, SendContent)
+    Protected File, Html$, Script$, Position
+
+    File = ReadFile(#PB_Any, Filename$, #PB_File_SharedRead | #PB_File_SharedWrite)
+    If File = 0
+      ReplyError(*Client, "404 Not Found", SendContent)
+      ProcedureReturn
+    EndIf
+
+    ReadStringFormat(File) ; skips the BOM
+    Html$ = ReadString(File, #PB_UTF8 | #PB_File_IgnoreEOL)
+    CloseFile(File)
+
+    ; The server replies when there is something new (or with nothing, after a while).
+    ; If it's gone (the IDE is closed), the page waits for it to come back.
+    ; The reply is the URL to load, followed by the one for the other pages when it has the debugger (see UpdateWaitingPage()).
+    ;
+    ; A browser opens about 6 connections to a server: the tabs of a page share one request. The one with the lock asks,
+    ; and tells the others (secure context only: on 127.0.0.1, not from a phone). Not the page with the debugger, which
+    ; can be stopped: it asks by itself.
+    Script$ = "<script>(function() {"
+    Script$ + "var page = '" + *Client\Server\PageID$ + "', name = 'spiderbasic_reload_' + page;"
+    Script$ + "function poll(done) {"
+    Script$ +   "fetch('" + #ReloadPath + "?page=' + page, {cache: 'no-store', headers: {'X-SpiderBasic': '1'}})"
+    Script$ +   ".then(function(reply) { if (!reply.ok) throw reply.status; return reply.text(); })"
+    Script$ +   ".then(function(text) { if (text) done(text.split('\n')); else poll(done); })"
+    Script$ +   ".catch(function() { setTimeout(function() { poll(done); }, 2000); });"
+    Script$ + "}"
+    Script$ + "if (window.BroadcastChannel && navigator.locks && location.search.indexOf('spiderdebug=') < 0) {"
+    Script$ +   "var channel = new BroadcastChannel(name);"
+    Script$ +   "channel.onmessage = function(event) { location.replace(event.data); };"
+    Script$ +   "navigator.locks.request(name, function() { return new Promise(function() {"
+    Script$ +     "poll(function(urls) { channel.postMessage(urls[1] || urls[0]); location.replace(urls[0]); });"
+    Script$ +   "}); });"
+    Script$ + "} else {"
+    Script$ +   "poll(function(urls) { location.replace(urls[0]); });"
+    Script$ + "}"
+    Script$ + "})();</script>"
+
+    Position = FindString(Html$, "<head>", 1, #PB_String_NoCase)
+    If Position
+      Html$ = InsertString(Html$, Script$, Position + 6)
+    Else
+      Html$ + Script$
+    EndIf
+
+    Reply(*Client, "200 OK", "Content-Type: text/html" + #CRLF$, Html$, 0, SendContent)
+  EndProcedure
+
+
+  ; A page of the program waits for a new version: the reply is sent by Update()
+  Procedure HandleReload(*Client.Client, Query$)
+    If GetHeader(*Client\Request$, "x-spiderbasic") = "" ; another site can't send it: the reply can have the address of the debugger
+      ReplyError(*Client, "403 Forbidden")
+      ProcedureReturn
+    EndIf
+
+    *Client\PageID$ = GetURLPart("http://localhost/" + Query$, "page")
+    *Client\Waiting = #True
+  EndProcedure
+
+
+  ; Replies to a page waiting for a reload, if there is something new
+  Procedure UpdateWaitingPage(*Client.Client)
+    Protected *Server.Server = *Client\Server
+    Protected Url$
+
+    If *Server\Page$ <> "" And *Server\PageID$ <> *Client\PageID$
+      Url$ = *Server\Url$
+      If *Client\Local And *Server\DebugUrl$ <> ""
+        Url$ = *Server\DebugUrl$ + #LF$ + Url$ ; the URL for the other tabs, which share this request
+        *Server\DebugUrl$ = ""
+      EndIf
+    ElseIf ElapsedMilliseconds() - *Client\LastActivity < #ReloadTimeout
+      ProcedureReturn ; nothing new yet
+    EndIf
+
+    *Client\Waiting = #False
+    *Client\LastActivity = ElapsedMilliseconds()
+    Reply(*Client, "200 OK", "Content-Type: text/plain" + #CRLF$, Url$, 0, #True)
+  EndProcedure
+
+
+  ; The page of a program run before, deleted since
+  Procedure IsOldPage(*Client.Client, Path$)
+    Protected Page$ = *Client\Server\Page$
+
+    If Page$ = "" Or Path$ = Page$
+      ProcedureReturn #False
+    EndIf
+
+    ProcedureReturn Bool(Left(Path$, 24) = "/SpiderBasic_Compilation" And Right(Path$, 5) = ".html")
+  EndProcedure
+
+
   Procedure HandleRequest(*Client.Client)
     Protected Line$ = StringField(*Client\Request$, 1, #CRLF$)
     Protected Method$ = StringField(Line$, 1, " ")
@@ -535,6 +654,11 @@ Module WebServer
     EndIf
 
     Path$ = DecodePath(RawPath$)
+    If Path$ = #ReloadPath And SendContent
+      HandleReload(*Client, Query$)
+      ProcedureReturn
+    EndIf
+
     Filename$ = GetFilename(*Client, Path$)
     If Filename$ = ""
       ReplyError(*Client, "403 Forbidden", SendContent)
@@ -547,6 +671,16 @@ Module WebServer
           ReplyError(*Client, "404 Not Found", SendContent)
         Else
           ReplyError(*Client, "301 Moved Permanently", SendContent, "Location: " + RawPath$ + "/" + Query$ + #CRLF$)
+        EndIf
+      ElseIf *Client\Server\Page$ <> "" And Path$ = *Client\Server\Page$ And FindString(Query$, "&webview=") = 0 ; the IDE reloads its WebView itself
+        ReplyLivePage(*Client, Filename$, SendContent)
+      ElseIf IsOldPage(*Client, Path$) And FileSize(Filename$) < 0
+        ; A page which was reloading when the program changed again: it can be the one for the debugger
+        If *Client\Local And *Client\Server\DebugUrl$ <> "" And SendContent
+          ReplyError(*Client, "302 Found", SendContent, "Location: " + *Client\Server\DebugUrl$ + #CRLF$)
+          *Client\Server\DebugUrl$ = ""
+        Else
+          ReplyError(*Client, "302 Found", SendContent, "Location: " + *Client\Server\Url$ + #CRLF$)
         EndIf
       Else
         ReplyFile(*Client, Filename$, SendContent)
@@ -586,7 +720,7 @@ Module WebServer
     Size = ReceiveNetworkData(Connection, *Chunk, #ChunkSize)
 
     ; After the header, the data isn't used (the body of a POST...), but it must be read
-    If Size > 0 And FindMapElement(Clients(), Str(Connection)) And Clients()\Replied = #False
+    If Size > 0 And FindMapElement(Clients(), Str(Connection)) And Clients()\Replied = #False And Clients()\Waiting = #False
       Clients()\Request$ + PeekS(*Chunk, Size, #PB_Ascii)
       HeaderEnd = FindString(Clients()\Request$, #CRLF$ + #CRLF$)
 
@@ -650,7 +784,7 @@ Module WebServer
 
   ; Returns #True if something happened
   Procedure Update()
-    Protected Event, Result, Connection, Timeout, Keep
+    Protected Event, Result, Connection, Timeout, Keep, ClientAddress$
     Protected Time.q = ElapsedMilliseconds()
 
     ForEach Servers()
@@ -662,8 +796,9 @@ Module WebServer
           Case #PB_NetworkEvent_Connect
             NoInherit(ConnectionID(Connection))
             AddMapElement(Clients(), Str(Connection))
-            Clients()\Server = Servers()\Server
-            Clients()\Directory$ = Servers()\Directory$
+            Clients()\Server = @Servers()
+            ClientAddress$ = IPString(GetClientIP(Connection))
+            Clients()\Local = Bool(Left(ClientAddress$, 4) = "127." Or ClientAddress$ = Servers()\Address$)
             Clients()\LastActivity = Time
 
           Case #PB_NetworkEvent_Data
@@ -685,6 +820,11 @@ Module WebServer
     ForEach Clients()
       Connection = Val(MapKey(Clients()))
       Timeout = #RequestTimeout
+
+      If Clients()\Waiting
+        Timeout = #ReloadTimeout * 2
+        UpdateWaitingPage(@Clients()) ; replies when there is something new
+      EndIf
 
       If Clients()\Closing
         ; The data the client still sends is read (and dropped) by ReceiveData(), and its Disconnect frees it
@@ -768,6 +908,7 @@ Module WebServer
 
       AddElement(Servers())
       Servers()\Server = Server
+      Servers()\Address$ = Address$
       Servers()\Directory$ = RemoveSeparator(Directory$)
     UnlockMutex(Mutex)
 
@@ -780,12 +921,47 @@ Module WebServer
   EndProcedure
 
 
+  Procedure SetPage(Server, Path$, Url$, DebugUrl$, Reloading)
+    Static NextID
+    Protected Result = #Page_None
+
+    LockMutex(Mutex)
+      ForEach Servers()
+        If Servers()\Server = Server
+          If Servers()\Page$ = ""
+            Result = #Page_First
+          Else
+            ForEach Clients()
+              If Clients()\Server = @Servers() And Clients()\Waiting And Clients()\Local
+                Result = #Page_Reloads
+              EndIf
+            Next
+          EndIf
+
+          NextID + 1
+          Servers()\Page$ = Path$
+          Servers()\PageID$ = Str(Date()) + "-" + Str(NextID) ; with the date: a page of a previous session of the IDE reloads
+          Servers()\Url$ = Url$
+          If Result = #Page_Reloads Or (Result = #Page_None And Reloading)
+            Servers()\DebugUrl$ = DebugUrl$
+          Else
+            Servers()\DebugUrl$ = "" ; the IDE opens a new page with it
+          EndIf
+          Break
+        EndIf
+      Next
+    UnlockMutex(Mutex)
+
+    ProcedureReturn Result
+  EndProcedure
+
+
   Procedure Stop(Server)
     LockMutex(Mutex)
       ForEach Servers()
         If Servers()\Server = Server
           ForEach Clients()
-            If Clients()\Server = Server
+            If Clients()\Server = @Servers()
               FreeClient()
             EndIf
           Next

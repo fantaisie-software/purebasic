@@ -220,6 +220,12 @@ Procedure CreateIDEMenu()
     ShortcutMenuItem(#MENU_DebuggerCompile, Language("MenuItem","DebuggerCompile"))
     ShortcutMenuItem(#MENU_NoDebuggerCompile, Language("MenuItem","NoDebuggerCompile"))
     
+    CompilerIf #SpiderBasic
+      MenuBar()
+      ShortcutMenuItem(#MENU_LiveReload, Language("MenuItem","LiveReload"))
+      SetMenuItemState(#MENU, #MENU_LiveReload, OptionLiveReload)
+    CompilerEndIf
+    
     MenuBar()
     ShortcutMenuItem(#MENU_RestartCompiler , Language("MenuItem","RestartCompiler"))
     
@@ -1389,6 +1395,11 @@ Procedure MainMenuEvent(MenuItemID)
         CompileRun(#False)
       EndIf
       
+    CompilerIf #SpiderBasic
+      Case #MENU_LiveReload
+        LiveReload_Toggle()
+    CompilerEndIf
+      
     Case #MENU_Debugger
       *Target.CompileTarget = GetActiveCompileTarget()
       If *Target
@@ -1675,6 +1686,7 @@ Procedure MainMenuEvent(MenuItemID)
           Debugger_Kill(*WebViewDebugger)
         EndIf
         *WebViewDebugger = 0
+        LiveReload_ProgramKilled()
         SetWebViewUrl("") ; Set a blank URL to empty the webview and actually stop the JS program
       CompilerElse
         Debugger_Kill()
@@ -2121,6 +2133,9 @@ Procedure MainWindowEvents(EventID)
         
       Case #TIMER_UpdateCheck
         UpdateCheckTimer()
+        
+      Case #TIMER_LiveReload
+        LiveReload_Timer()
         
       Case #TIMER_ToolPanelAutoHide
         ToolsPanel_CheckAutoHide()
@@ -2831,6 +2846,8 @@ EndProcedure
 ;
 Procedure FlushEvents()
   
+  LiveReload_BeginEvents() ; a live compilation can have changed *ActiveSource
+  
   CompilerIf #PB_Compiler_Debugger
     ; When debugging the IDE with a new tab then drag and drop a project, it crashes with: [ERROR] WindowEvent() can Not be called from a 'binded' event callback.
     If InDragDropCallback = #False
@@ -2843,6 +2860,8 @@ Procedure FlushEvents()
       EventLoopCallback()
     Wend
   CompilerEndIf        
+  
+  LiveReload_EndEvents()
   
 EndProcedure
 
