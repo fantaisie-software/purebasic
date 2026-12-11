@@ -920,6 +920,10 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
       If *Debugger\IsPurifier: Text$ + ", Purifier": EndIf
       Text$ + ")"
       
+      CompilerIf #SpiderBasic
+        Text$ = Language("Debugger","ExecutableType") + ": JavaScript"
+      CompilerEndIf
+      
       Debugger_AddLog(*Debugger, Text$, *Debugger\Command\TimeStamp)
       
       
@@ -963,9 +967,8 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
       If DebuggerKillOnError
         Debugger_Ended(*Debugger)
         
-        CompilerIf Not #SpiderBasic
-          Debugger_ForceDestroy(*Debugger)
-        CompilerEndIf
+        ; SpiderBasic: the page waits after its error (ReportError() in debug.js), the Kill of HttpDebug_Close() stops it
+        Debugger_ForceDestroy(*Debugger)
       EndIf
       
       SetDebuggerMenuStates()
@@ -1522,13 +1525,15 @@ EndProcedure
 ; kill kills the executable and removes all open windows
 ; (thus effectively "cleaning" up all that belongs to it)
 ; the debugger structure is then removed too.
+; Quiet: no "killed" message in the log and status bar (a SpiderBasic program replaced by a new run)
 ;
-Procedure Debugger_Kill(*Debugger.DebuggerData = 0)
+Procedure Debugger_Kill(*Debugger.DebuggerData = 0, Quiet = #False)
   If *Debugger = 0 ; get the activesource debugger if none is supplied
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
   EndIf
   If *Debugger
     
+    ; SpiderBasic: the page gets its Kill when the communication closes (HttpDebug_Close())
     Debugger_SaveWatchlist(*Debugger)
     
     ; remove any old current line mark
@@ -1546,8 +1551,10 @@ Procedure Debugger_Kill(*Debugger.DebuggerData = 0)
     Next FileList()
     ChangeCurrentElement(FileList(), *ActiveSource)
     
-    Debugger_AddLog(*Debugger, Language("Debugger","ExeKilled"), Date())
-    ChangeStatus(Language("Debugger","ExeKilled"), 3000)
+    If Quiet = #False
+      Debugger_AddLog(*Debugger, Language("Debugger","ExeKilled"), Date())
+      ChangeStatus(Language("Debugger","ExeKilled"), 3000)
+    EndIf
     
     Debugger_ForceDestroy(*Debugger) ; force removing of the debugger/exe
     
@@ -1839,7 +1846,13 @@ Procedure Debugger_ProcessShortcuts(EventWindowID, EventID)
               
             Case #MENU_Debugger_Kill
               CompilerIf #SpiderBasic
-                SetWebViewUrl("") ; Like #MENU_Kill: stops the JS program. The debugger has to stay, as the WebView callback uses it
+                ; Like #MENU_Kill: the page gets the Kill, and the WebView is emptied if it shows this program
+                If @RunningDebuggers() = *WebViewDebugger
+                  Debugger_Kill(@RunningDebuggers())
+                  SetWebViewUrl("")
+                Else
+                  Debugger_Kill(@RunningDebuggers())
+                EndIf
               CompilerElse
                 Debugger_Kill(@RunningDebuggers())
               CompilerEndIf

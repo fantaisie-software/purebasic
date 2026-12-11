@@ -244,23 +244,20 @@ Procedure CreateIDEMenu()
     *DebuggerMenuItem = ShortcutMenuItem(#MENU_Debugger   , Language("MenuItem","Debugger"))
     MenuBar()
     
-    CompilerIf Not #SpiderBasic
-      ShortcutMenuItem(#MENU_Stop, Language("MenuItem", "Stop"))
-      ShortcutMenuItem(#MENU_Run, Language("MenuItem", "Run"))
-    CompilerEndIf
-      ShortcutMenuItem(#MENU_Kill, Language("MenuItem", "Kill"))
-    CompilerIf Not #SpiderBasic
-      MenuBar()
-      ShortcutMenuItem(#MENU_Step, Language("MenuItem", "Step"))
-      ShortcutMenuItem(#MENU_StepX, Language("MenuItem", "StepX"))
-      ShortcutMenuItem(#MENU_StepOver, Language("MenuItem", "StepOver"))
-      ShortcutMenuItem(#MENU_StepOut, Language("MenuItem", "StepOut"))
-      MenuBar()
-      ShortcutMenuItem(#MENU_BreakPoint, Language("MenuItem", "BreakPoint"))
-      ShortcutMenuItem(#MENU_BreakClear, Language("MenuItem", "BreakClear"))
-      ShortcutMenuItem(#MENU_DataBreakPoints, Language("MenuItem", "DataBreakPoints"))
-      MenuBar()
-    CompilerEndIf
+    ShortcutMenuItem(#MENU_Stop, Language("MenuItem", "Stop"))
+    ShortcutMenuItem(#MENU_Run, Language("MenuItem", "Run"))
+    ShortcutMenuItem(#MENU_Kill, Language("MenuItem", "Kill"))
+    MenuBar()
+    ShortcutMenuItem(#MENU_Step, Language("MenuItem", "Step"))
+    ShortcutMenuItem(#MENU_StepX, Language("MenuItem", "StepX"))
+    ShortcutMenuItem(#MENU_StepOver, Language("MenuItem", "StepOver"))
+    ShortcutMenuItem(#MENU_StepOut, Language("MenuItem", "StepOut"))
+    MenuBar()
+    ShortcutMenuItem(#MENU_BreakPoint, Language("MenuItem", "BreakPoint"))
+    ShortcutMenuItem(#MENU_BreakClear, Language("MenuItem", "BreakClear"))
+
+    ShortcutMenuItem(#MENU_DataBreakPoints, Language("MenuItem", "DataBreakPoints"))
+    MenuBar()
     
     If AlwaysHideLog = 0
       OpenSubMenu(Language("MenuItem","ErrorLog"))
@@ -286,13 +283,14 @@ Procedure CreateIDEMenu()
     MenuBar()
     ShortcutMenuItem(#MENU_DebugOutput, Language("MenuItem", "DebugOutput"))
     
+    ShortcutMenuItem(#MENU_Watchlist, Language("MenuItem", "WatchList"))
+    ShortcutMenuItem(#MENU_VariableList, Language("MenuItem", "VariableList"))
+    ShortcutMenuItem(#MENU_Profiler, Language("MenuItem", "Profiler"))
+    ShortcutMenuItem(#MENU_History, Language("MenuItem", "History"))
+    ShortcutMenuItem(#MENU_Memory, Language("MenuItem", "Memory"))
+    ShortcutMenuItem(#MENU_LibraryViewer, Language("MenuItem","LibraryViewer"))
+
     CompilerIf Not #SpiderBasic
-      ShortcutMenuItem(#MENU_Watchlist, Language("MenuItem", "WatchList"))
-      ShortcutMenuItem(#MENU_VariableList, Language("MenuItem", "VariableList"))
-      ShortcutMenuItem(#MENU_Profiler, Language("MenuItem", "Profiler"))
-      ShortcutMenuItem(#MENU_History, Language("MenuItem", "History"))
-      ShortcutMenuItem(#MENU_Memory, Language("MenuItem", "Memory"))
-      ShortcutMenuItem(#MENU_LibraryViewer, Language("MenuItem","LibraryViewer"))
       ShortcutMenuItem(#MENU_DebugAsm, Language("MenuItem", "DebugAsm"))
       ShortcutMenuItem(#MENU_Purifier, Language("MenuItem", "Purifier"))
       ;     MenuBar()
@@ -1673,6 +1671,10 @@ Procedure MainMenuEvent(MenuItemID)
       
     Case #MENU_Kill
       CompilerIf #SpiderBasic
+        If *WebViewDebugger And IsDebuggerValid(*WebViewDebugger)
+          Debugger_Kill(*WebViewDebugger)
+        EndIf
+        *WebViewDebugger = 0
         SetWebViewUrl("") ; Set a blank URL to empty the webview and actually stop the JS program
       CompilerElse
         Debugger_Kill()

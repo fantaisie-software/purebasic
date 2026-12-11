@@ -2009,13 +2009,55 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
       Next FileList()
       ChangeCurrentElement(FileList(), *ActiveSource)
     
-      If WebViewOpen
-        
-        ; Setup the debugger. We can only have one in SpiderBasic
-        If *WebViewDebugger = 0
-          AddElement(RunningDebuggers()) ; Use the RunningDebuggers() list, so every window debugger events will be handled automatically
-          *WebViewDebugger = @RunningDebuggers()
+      ; Only one program runs at a time in SpiderBasic: the new one replaces the previous one (quietly: the user didn't
+      ; kill it, and the new run logs its start). Its debugger windows close, the new debugger opens its own.
+      If *WebViewDebugger And IsDebuggerValid(*WebViewDebugger)
+        If *WebViewDebugger\CanDestroy
+          Debugger_ForceDestroy(*WebViewDebugger) ; ended, only its windows remain
+        Else
+          Debugger_Kill(*WebViewDebugger, #True)
         EndIf
+      EndIf
+      *WebViewDebugger = 0
+
+      ; Setup the debugger: the page connects to it with the 'spiderdebug' parameter of its URL (see Communication_Http.pb)
+      If *Target\RunDebuggerMode
+        *WebViewDebugger = Debugger_ExecuteWebProgram()
+
+        If *WebViewDebugger = 0
+          MessageRequester(#ProductName$, Language("Debugger","ExecuteError"), #FLAG_Error)
+        Else
+          ; link the debugger with the source (only if no mainfile was used!)
+          If *Target\IsProject
+            *WebViewDebugger\SourceID        = 0
+            *WebViewDebugger\TriggerTargetID = *Target\ID
+            ProjectDebuggerID                = *WebViewDebugger\ID
+
+          ElseIf *Target\RunMainFileUsed = 0
+            *WebViewDebugger\SourceID        = *ActiveSource\ID
+            *WebViewDebugger\TriggerTargetID = *ActiveSource\ID
+            *ActiveSource\DebuggerID         = *WebViewDebugger\ID
+          Else
+            *WebViewDebugger\SourceID        = 0
+            *WebViewDebugger\TriggerTargetID = *ActiveSource\ID
+            *ActiveSource\DebuggerID         = 0
+          EndIf
+
+          *WebViewDebugger\FileName$ = *Target\RunSourceFileName$
+          Url$ + "&spiderdebug=" + *WebViewDebugger\Communication\GetInfo()
+
+          ChangeStatus(Language("Debugger","Waiting"), -1)
+          Debugger_AddLog(*WebViewDebugger, Language("Debugger","Waiting"), Date())
+          SetDebuggerMenuStates()
+
+          If IsDebuggerTimer = 0 ; Was no debugger before, activate the timer to check incoming commands
+            AddWindowTimer(#WINDOW_Main, #TIMER_DebuggerProcessing, 20) ; check every 20 ms
+            IsDebuggerTimer = 1
+          EndIf
+        EndIf
+      EndIf
+
+      If WebViewOpen
         
         ; Run the app in the built-in webview
         ;

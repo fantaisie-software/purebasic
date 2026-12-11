@@ -454,7 +454,7 @@ Declare Debugger_Step(*Debugger.DebuggerData = 0)                     ; execute 
 Declare Debugger_StepX(*Debugger.DebuggerData = 0)                    ; execute the menu command
 Declare Debugger_StepOver(*Debugger.DebuggerData = 0)                 ; execute the menu command
 Declare Debugger_StepOver(*Debugger.DebuggerData = 0)                 ; execute the menu command
-Declare Debugger_Kill(*Debugger.DebuggerData = 0)                     ; execute the menu command
+Declare Debugger_Kill(*Debugger.DebuggerData = 0, Quiet = #False)     ; execute the menu command
 Declare Debugger_BreakPoint(line)                                     ; set/remove breakpoint. (line is 0 based!)
 Declare Debugger_ClearBreakPoints()
 Declare Debugger_EvaluateAtCursor(position)           ; evaluate word/expression at position

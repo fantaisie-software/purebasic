@@ -65,6 +65,14 @@ Procedure Debugger_CheckDestroy(*Debugger.DebuggerData)
     ProcedureReturn
   EndIf
   
+  CompilerIf #SpiderBasic
+    ; The page of the current run can be reloaded after its End, and it then connects to this debugger again: it's
+    ; only removed by the next run, Kill or Debugger_ForceDestroy()
+    If *Debugger = *WebViewDebugger
+      ProcedureReturn
+    EndIf
+  CompilerEndIf
+  
   ; check for open windows
   ;
   For i = 0 To #DEBUGGER_WINDOW_LAST-1
@@ -211,6 +219,12 @@ Procedure Debugger_ForceDestroy(*Debugger.DebuggerData)
   ; flag structure for destruction
   ;
   *Debugger\CanDestroy = 1
+  
+  CompilerIf #SpiderBasic
+    If *Debugger = *WebViewDebugger ; else Debugger_CheckDestroy() keeps it
+      *WebViewDebugger = 0
+    EndIf
+  CompilerEndIf
   
   ; Terminate communication
   ;
@@ -498,6 +512,85 @@ EndProcedure
 
 
 
+CompilerIf #SpiderBasic
+  
+  ; A reloaded page runs the program again in the same debugger: what belongs to the previous run goes. The windows
+  ; showing its data (memory, history, libraries, profiler) are closed, which frees their data, and the returned mask
+  ; (1 << #DEBUGGER_WINDOW_xxx) says which ones to open again for the new run. The data breakpoints are removed: the
+  ; new page has none.
+  ; Must be called before the Init of the new run changes NbIncludedFiles (the size of ProfilerFiles).
+  ;
+  Procedure Debugger_ResetWebRun(*Debugger.DebuggerData)
+    Protected Reopen, Window, i, *Files.Debugger_ProfilerList, *libraries.Debugger_LibraryList, *Point.DataBreakPoint
+    
+    For Window = #DEBUGGER_WINDOW_Memory To #DEBUGGER_WINDOW_Profiler
+      If (Window = #DEBUGGER_WINDOW_Memory Or Window = #DEBUGGER_WINDOW_History Or Window = #DEBUGGER_WINDOW_Library Or Window = #DEBUGGER_WINDOW_Profiler) And *Debugger\Windows[Window]
+        Reopen | (1 << Window)
+        Debugger_ProcessEvents(*Debugger\Windows[Window], #PB_Event_CloseWindow)
+      EndIf
+    Next Window
+    
+    If *Debugger\IncludedFiles
+      FreeMemory(*Debugger\IncludedFiles)
+      *Debugger\IncludedFiles = 0
+    EndIf
+    
+    If *Debugger\MemoryDump
+      FreeMemory(*Debugger\MemoryDump)
+      *Debugger\MemoryDump = 0
+    EndIf
+    
+    If *Debugger\ProfilerFiles
+      *Files.Debugger_ProfilerList = *Debugger\ProfilerFiles
+      For i = 0 To *Debugger\NbIncludedFiles
+        If *Files\file[i]\ColorImage
+          FreeImage(*Files\file[i]\ColorImage)
+        EndIf
+      Next i
+      FreeMemory(*Debugger\ProfilerFiles)
+      *Debugger\ProfilerFiles = 0
+    EndIf
+    
+    If *Debugger\ProfilerData
+      FreeMemory(*Debugger\ProfilerData)
+      *Debugger\ProfilerData = 0
+    EndIf
+    *Debugger\ProfilerRunning = 0
+    
+    If *Debugger\LibraryList
+      *libraries.Debugger_LibraryList = *Debugger\LibraryList
+      For i = 0 To *Debugger\NbLibraries - 1
+        FreePBString(@*libraries\library[i]\LibraryID$)
+        FreePBString(@*libraries\library[i]\Name$)
+        FreePBString(@*libraries\library[i]\TitleString$)
+      Next i
+      FreeMemory(*Debugger\LibraryList)
+      *Debugger\LibraryList = 0
+    EndIf
+    *Debugger\NbLibraries = 0
+    
+    If *Debugger\ObjectList
+      FreeMemory(*Debugger\ObjectList)
+      *Debugger\ObjectList = 0
+    EndIf
+    *Debugger\NbObjects = 0
+    
+    While *Debugger\FirstDataBreakPoint
+      *Point = *Debugger\FirstDataBreakPoint
+      *Debugger\FirstDataBreakPoint = *Point\Next
+      ClearStructure(*Point, DataBreakPoint)
+      FreeMemory(*Point)
+    Wend
+    If *Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints] ; always created, but hidden
+      ClearGadgetItems(*Debugger\Gadgets[#DEBUGGER_GADGET_Breakpoint_List])
+    EndIf
+    
+    ProcedureReturn Reopen
+  EndProcedure
+  
+CompilerEndIf
+
+
 ; Function shared with the standalone debugger loop
 ;
 Procedure Debugger_End(*Debugger.DebuggerData)
@@ -518,7 +611,7 @@ EndProcedure
 ; loop!
 ;
 Procedure Debugger_ProcessIncomingCommands()
-  Protected result, *Debugger.DebuggerData, Message$, Timeout$, RealProgramState
+  Protected result, *Debugger.DebuggerData, Message$, Timeout$, RealProgramState, ReopenWindows
   Protected Command.CommandInfo, *Pointer, i
   
   result = 0
@@ -628,6 +721,14 @@ Procedure Debugger_ProcessIncomingCommands()
           
         Case #COMMAND_Init
           If *Debugger\Command\Value2 = #DEBUGGER_Version
+            CompilerIf #SpiderBasic
+              ; A reloaded page runs the program again in the same debugger (a native executable sends Init once).
+              ; Its End flagged the debugger for destruction: it runs again, so clear that.
+              *Debugger\CanDestroy = 0
+              *Debugger\ProgramEnded = 0
+              ReopenWindows = Debugger_ResetWebRun(*Debugger)
+            CompilerEndIf
+
             *Debugger\NbIncludedFiles = *Debugger\Command\Value1  ; save the included files
             *Debugger\IncludedFiles = *Debugger\CommandData
             *Debugger\CommandData = 0 ; do not free this buffer
@@ -702,6 +803,14 @@ Procedure Debugger_ProcessIncomingCommands()
             If AutoOpenPurifier
               OpenPurifierWindow(*Debugger)
             EndIf
+            
+            CompilerIf #SpiderBasic
+              ; the windows of the previous run of a reloaded page: they ask the new program for their data
+              If ReopenWindows & (1 << #DEBUGGER_WINDOW_Memory)   : OpenMemoryViewerWindow(*Debugger)  : EndIf
+              If ReopenWindows & (1 << #DEBUGGER_WINDOW_History)  : OpenHistoryWindow(*Debugger)       : EndIf
+              If ReopenWindows & (1 << #DEBUGGER_WINDOW_Library)  : OpenLibraryViewerWindow(*Debugger) : EndIf
+              If ReopenWindows & (1 << #DEBUGGER_WINDOW_Profiler) : OpenProfilerWindow(*Debugger)      : EndIf
+            CompilerEndIf
             
           Else
             ; version conflict!!
@@ -782,6 +891,9 @@ Procedure Debugger_ProcessIncomingCommands()
           History_DebuggerEvent(*Debugger)
           
         Case #COMMAND_Procedures
+          If *Debugger\Procedures ; sent again after an Init of a reloaded SpiderBasic page
+            FreeMemory(*Debugger\Procedures)
+          EndIf
           *Debugger\NbProcedures = *Debugger\Command\Value1
           *Debugger\Procedures = *Debugger\CommandData
           *Debugger\CommandData = 0
@@ -1042,3 +1154,38 @@ Procedure Debugger_ExecuteProgram(FileName$, CommandLine$, Directory$)
   ; return the debugger structure
   ProcedureReturn @RunningDebuggers()
 EndProcedure
+
+
+CompilerIf #SpiderBasic
+  
+  ; Creates the debugger of a SpiderBasic program. There is no process to run: the page connects to the debugger
+  ; when it starts, with the URL parameter 'spiderdebug=' + Communication\GetInfo() (see Communication_Http.pb)
+  ;
+  Procedure Debugger_ExecuteWebProgram()
+    LastElement(RunningDebuggers())
+    If AddElement(RunningDebuggers()) = 0
+      ProcedureReturn 0
+    EndIf
+    
+    RunningDebuggers()\ID = GetUniqueID()
+    
+    RunningDebuggers()\Communication = CreateHttpCommunication()
+    If RunningDebuggers()\Communication = 0
+      DeleteElement(RunningDebuggers())
+      ProcedureReturn 0
+    EndIf
+    
+    RunningDebuggers()\IsNetwork = #False
+    RunningDebuggers()\ProgramState = -1 ; not loaded yet
+    RunningDebuggers()\LastProgramState = -1
+    
+    ; the watchlist window is always open, but invisible, same for the debug one
+    ;
+    CreateWatchlistWindow(@RunningDebuggers())
+    CreateDebugWindow(@RunningDebuggers())
+    CreateDataBreakpointWindow(@RunningDebuggers())
+    
+    ProcedureReturn @RunningDebuggers()
+  EndProcedure
+  
+CompilerEndIf

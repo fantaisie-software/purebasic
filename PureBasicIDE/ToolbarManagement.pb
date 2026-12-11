@@ -5,7 +5,7 @@
 ; --------------------------------------------------------------------------------------------
 
 CompilerIf #SpiderBasic
-  #NB_ToolbarMenuItems = 101-22 ; menu items specified in the datasection
+  #NB_ToolbarMenuItems = 101-2 ; menu items specified in the datasection
 CompilerElse
   #NB_ToolbarMenuItems = 101 ; menu items specified in the datasection
 CompilerEndIf
@@ -547,27 +547,27 @@ DataSection
   
   Data.l #MENU_Debugger:            Data$ "Menu:Debugger"
   Data.l #MENU_Kill:                Data$ "Menu:Kill"
+  Data.l #MENU_Stop:                Data$ "Menu:Stop"
+  Data.l #MENU_Run:                 Data$ "Menu:Run"
+  Data.l #MENU_Step:                Data$ "Menu:Step"
+  Data.l #MENU_StepX:               Data$ "Menu:StepX"
+  Data.l #MENU_StepOver:            Data$ "Menu:StepOver"
+  Data.l #MENU_StepOut:             Data$ "Menu:StepOut"
+  Data.l #MENU_BreakPoint:          Data$ "Menu:BreakPoint"
+  Data.l #MENU_BreakClear:          Data$ "Menu:BreakClear"
+  Data.l #MENU_DataBreakPoints:     Data$ "Menu:DataBreakPoints"
+  Data.l #MENU_ShowLog:             Data$ "Menu:ShowLog"
+  Data.l #MENU_ClearLog:            Data$ "Menu:ClearLog"
+  Data.l #MENU_CopyLog:             Data$ "Menu:CopyLog"
+  Data.l #MENU_ClearErrorMarks:     Data$ "Menu:ClearErrorMarks"
+  Data.l #MENU_DebugOutput:         Data$ "Menu:DebugOutput"
+  Data.l #MENU_Watchlist:           Data$ "Menu:WatchList"
+  Data.l #MENU_VariableList:        Data$ "Menu:VariableList"
+  Data.l #MENU_Profiler:            Data$ "Menu:Profiler"
+  Data.l #MENU_History:             Data$ "Menu:History"
+  Data.l #MENU_Memory:              Data$ "Menu:Memory"
+  Data.l #MENU_LibraryViewer:       Data$ "Menu:LibraryViewer"
   CompilerIf Not #SpiderBasic
-    Data.l #MENU_Stop:                Data$ "Menu:Stop"
-    Data.l #MENU_Run:                 Data$ "Menu:Run"
-    Data.l #MENU_Step:                Data$ "Menu:Step"
-    Data.l #MENU_StepX:               Data$ "Menu:StepX"
-    Data.l #MENU_StepOver:            Data$ "Menu:StepOver"
-    Data.l #MENU_StepOut:             Data$ "Menu:StepOut"
-    Data.l #MENU_BreakPoint:          Data$ "Menu:BreakPoint"
-    Data.l #MENU_BreakClear:          Data$ "Menu:BreakClear"
-    Data.l #MENU_DataBreakPoints:     Data$ "Menu:DataBreakPoints"
-    Data.l #MENU_ShowLog:             Data$ "Menu:ShowLog"
-    Data.l #MENU_ClearLog:            Data$ "Menu:ClearLog"
-    Data.l #MENU_CopyLog:             Data$ "Menu:CopyLog"
-    Data.l #MENU_ClearErrorMarks:     Data$ "Menu:ClearErrorMarks"
-    Data.l #MENU_DebugOutput:         Data$ "Menu:DebugOutput"
-    Data.l #MENU_Watchlist:           Data$ "Menu:WatchList"
-    Data.l #MENU_VariableList:        Data$ "Menu:VariableList"
-    Data.l #MENU_Profiler:            Data$ "Menu:Profiler"
-    Data.l #MENU_History:             Data$ "Menu:History"
-    Data.l #MENU_Memory:              Data$ "Menu:Memory"
-    Data.l #MENU_LibraryViewer:       Data$ "Menu:LibraryViewer"
     Data.l #MENU_DebugAsm:            Data$ "Menu:DebugAsm"
     Data.l #MENU_Purifier:            Data$ "Menu:Purifier"
   CompilerEndIf

@@ -492,6 +492,7 @@ CompilerIf #CompileLinux
       ; GTK4 can't send an event to another widget: do what the editor does with a typed key (the list has the focus)
       ;
       Procedure AutoComplete_GtkForwardKey(*Event.GdkEventKey)
+        Protected Char
         If *Event\type = #IDE_GDK_KEY_PRESS And *ActiveSource
           Select *Event\keyval
             Case $FF08 ; backspace

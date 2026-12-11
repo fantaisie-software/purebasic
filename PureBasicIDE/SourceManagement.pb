@@ -1298,6 +1298,7 @@ EndProcedure
 
 Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the ConfigLines$ array
   Protected ExecutableFormat$, i, index, Name$, Value$, IsDuplicateConstant, ConstantIndex, fieldnr
+  Protected OldWindowTheme$, OldGadgetTheme$ ; the WindowTheme/GadgetTheme options of 6.50 and before
   
   ExecutableFormat$   = ""
   MarkerLines$ = ""

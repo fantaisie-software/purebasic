@@ -692,6 +692,7 @@ End
 ; main debugger command callback
 ;
 Procedure DebuggerCallback(*Debugger.DebuggerData)
+  Protected ToolTipMouseX, ToolTipMouseY
   Protected Text$, SourcePath$, RealFileName$, i, x, FileName$, Command.CommandInfo, Index, Format
   Protected ProcIndex, Variable$, ProcName$, *pointer, Proc$, ModName$, UTF8Length, VariableUTF8$
   Protected *Point.DataBreakPoint, type, isvalid, ProcedureIndex, name$, Message$, String$, CodePage

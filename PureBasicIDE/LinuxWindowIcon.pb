@@ -37,7 +37,7 @@ CompilerIf #CompileLinux
     CompilerIf #CompileLinuxGtk4
       ; GTK4 only has icon names from the icon theme: the icon is saved in a directory added to the theme search path
       ; (a PNG directly in a search path directory is found by its name)
-      IconPath$ = GetHomeDirectory() + ".cache/purebasic/icons/"
+      Define IconPath$ = GetHomeDirectory() + ".cache/purebasic/icons/"
       CreateDirectory(GetHomeDirectory() + ".cache")
       CreateDirectory(GetHomeDirectory() + ".cache/purebasic")
       CreateDirectory(IconPath$)
