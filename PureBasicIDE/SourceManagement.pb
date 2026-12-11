@@ -866,6 +866,7 @@ Procedure SaveProjectSettings(*Target.CompileTarget, IsCodeFile, IsTempFile, Rep
     AddFlagConfigLine("EnableResourceDirectory", *Target\EnableResourceDirectory)
     AddFlagConfigLine("CopyJavaScriptLibrary", *Target\CopyJavaScriptLibrary)
     AddFlagConfigLine("WebAppEnableDebugger" , *Target\WebAppEnableDebugger)
+    AddFlagConfigLine("WebAppInstallable"    , *Target\WebAppInstallable)
     
     ; iOSApp
     ;
@@ -1365,6 +1366,7 @@ Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the Con
         Case "RESOURCEDIRECTORY"    : *Source\ResourceDirectory$ = Value$
         Case "ENABLERESOURCEDIRECTORY": *Source\EnableResourceDirectory = 1
         Case "WEBAPPENABLEDEBUGGER" : *Source\WebAppEnableDebugger = 1
+        Case "WEBAPPINSTALLABLE"    : *Source\WebAppInstallable = 1
           
         Case "IOSAPPNAME"         : *Source\iOSAppName$ = Value$
         Case "IOSAPPICON"         : *Source\iOSAppIcon$ = Value$

@@ -1483,6 +1483,7 @@ DataSection
     Data$ "JavaScriptFilename",   "JavaScript filename"
     Data$ "JavaScriptPath",       "SpiderBasic libraries path"
     Data$ "CopyJavaScriptLibrary","Copy SpiderBasic libraries"
+    Data$ "Installable",          "Installable app (PWA, works offline)"
     Data$ "PostProcessing",       "Post processing"
     Data$ "Script",               "Commandline"
     Data$ "ScriptParameter",      "Arguments"

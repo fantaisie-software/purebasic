@@ -1193,6 +1193,7 @@ Procedure LoadProject(Filename$)
                       ProjectTargets()\EnableResourceDirectory = Xml_Boolean   (GetXMLAttribute(*Entry, "enableresourcedirectory"))
                       ProjectTargets()\ResourceDirectory$     = Xml_SingleLine(GetXMLAttribute(*Entry, "resourcedirectory"))
                       ProjectTargets()\WebAppEnableDebugger   = Xml_Boolean   (GetXMLAttribute(*Entry, "webappenabledebugger"))
+                      ProjectTargets()\WebAppInstallable      = Xml_Boolean   (GetXMLAttribute(*Entry, "webappinstallable"))
                       
                       ProjectTargets()\iOSAppName$         = Xml_SingleLine(GetXMLAttribute(*Entry, "iosappname"))
                       ProjectTargets()\iOSAppIcon$         = Xml_SingleLine(GetXMLAttribute(*Entry, "iosappicon"))
@@ -1676,6 +1677,7 @@ Procedure SaveProject(ShowErrors)
         SetXMLAttribute(*Export, "enableresourcedirectory"  , Str(ProjectTargets()\EnableResourceDirectory))
         SetXMLAttribute(*Export, "resourcedirectory"  , ProjectTargets()\ResourceDirectory$)  ; Node won't be created if the value is empty
         SetXMLAttribute(*Export, "webappenabledebugger", Str(ProjectTargets()\WebAppEnableDebugger))
+        SetXMLAttribute(*Export, "webappinstallable"   , Str(ProjectTargets()\WebAppInstallable))
         
         SetXMLAttribute(*Export, "iosappname"         , ProjectTargets()\iOSAppName$)
         SetXMLAttribute(*Export, "iosappicon"         , ProjectTargets()\iOSAppIcon$)

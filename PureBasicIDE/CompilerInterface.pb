@@ -1551,6 +1551,9 @@ Procedure.s Compiler_BuildCommandFlags(*Target.CompileTarget, CheckSyntax, Creat
           If *Target\WebAppEnableDebugger
             Command$ + Chr(9) + "DEBUGGER"
           EndIf
+          If *Target\WebAppInstallable
+            Command$ + Chr(9) + "PWA"
+          EndIf
         Else
           If (*Target\Debugger | ForceDebugger) & ~ForceNoDebugger ; Handle the special 'Compile with Debugger' and 'Compile without debugger' menus
             Command$ + Chr(9) + "DEBUGGER"
@@ -2475,7 +2478,8 @@ Procedure Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.Compile
             CompilerWrite("JAVASCRIPTLIBRARYPATH"+Chr(9)+"spiderbasic") ; default is spiderbasic/
           EndIf
           
-          If *Target\CopyJavaScriptLibrary
+          ; An installable app needs the libraries to work without network (the compiler copies them anyway)
+          If *Target\CopyJavaScriptLibrary Or *Target\WebAppInstallable
             If *Target\JavaScriptPath$
               CompilerWrite("COPYJAVASCRIPTLIBRARYPATH"+Chr(9)+*Target\JavaScriptPath$)
             Else
