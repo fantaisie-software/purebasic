@@ -61,10 +61,6 @@ EndProcedure
 Global Compiler_SubSystem$ = ""
 Global CompilerStartup
 
-CompilerIf #SpiderBasic
-  Global NewList OpenedWebServers()
-CompilerEndIf
-
 CompilerIf #CompileWindows
   #COMPILER_VERSION    = " /VERSION"
   #COMPILER_STANDBY    = " /STANDBY"
@@ -545,10 +541,7 @@ Procedure CompilerCleanup()
   CompilerEndIf
   
   CompilerIf #SpiderBasic
-    ; Be sure to kill all started servers
-    ForEach OpenedWebServers()
-      KillProgram(OpenedWebServers())
-    Next
+    WebServer::StopAll()
   CompilerEndIf
   
   If ExamineDirectory(0, TempPath$, "*")
@@ -1763,15 +1756,6 @@ CompilerIf #SpiderBasic
     ProcedureReturn Result
   EndProcedure
   
-  Procedure.s StringToUTF8String(String$)
-    Protected *UTF8, UTF8$
-    
-    *UTF8 = UTF8(String$)
-    UTF8$ = PeekS(*UTF8, #PB_All, #PB_Ascii)
-    FreeMemory(*UTF8)
-    
-    ProcedureReturn UTF8$
-  EndProcedure
 CompilerEndIf
 
 CompilerIf #CompileMac
@@ -1816,8 +1800,8 @@ Define DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger, set in L
 
 Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
   Protected Executable$, Directory$, NewPath$, PreviousPath$, RootPath$, WebServerAddress$
-  Protected MongooseAddress$, ServerName$, IP, Port$, Error, MongooseProgram, MongooseStarted, Line$
-  Protected Url$, LocalDebuggerMode, DebuggerExe$, DebuggerParams$, ProcessID
+  Protected ServerName$, IP, Error, FastDev$, WebServerAttempt
+  Protected Url$, LocalDebuggerMode, DebuggerExe$, DebuggerParams$
   
   CompilerIf #CompileLinux
     Shared DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger (shared from LinuxMisc.pb)
@@ -1903,96 +1887,78 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
   Debug "----"
   
   CompilerIf #SpiderBasic
-    Static NewMap WebLaunchedServers.s()
+    Static NewMap WebLaunchedServers.s() ; address, by directory
+    Static NewMap WebServers.i()         ; server, by directory
     Static WebServerPortIndex = 0
-    
+
     RootPath$ = GetPathPart(Executable$)
-    If Right(RootPath$, 1) = "\" ; And Mid(RootPath$, 2, 1) <> ":"; mongoose doesn't like path terminated with "\", except for root drive (E:\)
-      RootPath$ = Left(RootPath$, Len(RootPath$)-1)
-    EndIf
-    
+
     If WebLaunchedServers(RootPath$) = "" Or (*Target\WebServerAddress$ And WebLaunchedServers(RootPath$) <> *Target\WebServerAddress$) ; Not yet launched or the server port has been changed in the target
-      
+
+      ; Check than no server use this adress already (ie: 2 different sources  with the same *Target\WebServerAddress$
       If *Target\WebServerAddress$
-        WebServerAddress$ = *Target\WebServerAddress$
-        MongooseAddress$ = WebServerAddress$
-        
-        ; We need to resolve the hostname, as sbmongoose only access real IP address, not hostname
-        ;
-        If FindString(WebServerAddress$, ":")
+        ForEach WebLaunchedServers()
+          If WebLaunchedServers() = *Target\WebServerAddress$
+            MessageRequester("Error", "Invalid server address ("+ *Target\WebServerAddress$ + "). This adress is already in use in another spiderbasic source.", #FLAG_Error)
+            Error = #True
+          EndIf
+        Next
+
+        If CountString(*Target\WebServerAddress$, ":") <> 1
+          MessageRequester("Error", "Invalid server address ("+ *Target\WebServerAddress$ + "). It should be specified as 'address:port'", #FLAG_Error)
+          Error = #True
+        EndIf
+      EndIf
+
+      If Error = #False
+        ; The address has changed
+        If WebServers(RootPath$)
+          WebServer::Stop(WebServers(RootPath$))
+          WebServers(RootPath$) = 0
+          WebLaunchedServers(RootPath$) = ""
+        EndIf
+
+        WebServer::AddFolder("/spiderbasic/", PureBasicPath$)
+
+        ; To use the libraries of the source tree, when the compiler is built with FASTDEV: the path of the tree
+        FastDev$ = GetEnvironmentVariable("PB_FASTDEV")
+        If FastDev$
+          WebServer::AddFolder("/spiderbasic_build/", FastDev$ + "/Build")
+          WebServer::AddFolder("/spiderbasic_javascript/", FastDev$)
+        EndIf
+
+        If *Target\WebServerAddress$
+          WebServerAddress$ = *Target\WebServerAddress$
           ServerName$ = StringField(WebServerAddress$, 1, ":")
-          
+
+          ; We need to resolve the hostname, as the server needs a real IP address
+          ;
           If Val(ServerName$) = 0 ; Checks if it start with a number <> 0. A name will returns 0
             IP = GetIPByHost(ServerName$) ; works with IP as well
             If IP
-              MongooseAddress$ = IPString(IP)
-              Port$ = StringField(WebServerAddress$, 2, ":")
-              If Port$
-                MongooseAddress$ + ":" + Port$
-              EndIf
+              ServerName$ = IPString(IP)
             EndIf
           EndIf
-        Else
-          MessageRequester("Error", "Invalid server address ("+ WebServerAddress$ + "). It should be specified as 'address:port'", #FLAG_Error)
-          Error = #True
-        EndIf
-        
-      Else
-        WebServerAddress$ = "127.0.0.1:" + Str(OptionWebServerPort + WebServerPortIndex)
-        MongooseAddress$ = WebServerAddress$
-      EndIf
-      
-      ; Check than no server use this adress already (ie: 2 different sources  with the same *Target\WebServerAddress$
-      ForEach WebLaunchedServers()
-        If WebLaunchedServers() = WebServerAddress$
-          MessageRequester("Error", "Invalid server address ("+ WebServerAddress$ + "). This adress is already in use in another spiderbasic source.", #FLAG_Error)
-          Error = #True
-        EndIf
-      Next
-      
-      If Error = #False
-        CompilerIf #CompileWindows
-          ; Note: sbmongoose support UNICODE path on Windows, but it needs to be put on the commandline as UTF8
-          ;
-          RootPath$ = StringToUTF8String(RootPath$)
-          PureBasicPath$ = StringToUTF8String(PureBasicPath$)
-        CompilerEndIf
-        
-        Debug "Mongoose address: " + MongooseAddress$
-        Debug "Mongoose document_root: " + RootPath$
-        Debug "Mongoose spiderbasic_root: " + PureBasicPath$
-        
-        ; sbmongoose quits by itself when this process doesn't exist anymore (IDE crashed or killed)
-        CompilerIf #CompileWindows
-          ProcessID = GetCurrentProcessId_()
-        CompilerElse
-          ProcessID = getpid_()
-        CompilerEndIf
-        
-        MongooseProgram = RunProgram(PureBasicPath$ + "compilers/sbmongoose", " -listening_ports " + MongooseAddress$ +
-                                                                              " -document_root "+#DQUOTE$+RootPath$+#DQUOTE$ +
-                                                                              " -spiderbasic_root "+#DQUOTE$+ReplaceString(PureBasicPath$, "\", "/")+#DQUOTE$ +
-                                                                              " -parent_pid " + Str(ProcessID), "", #PB_Program_Open | #PB_Program_Hide | #PB_Program_Read | #PB_Program_Ascii)
-        ; Ensures mongoose is properly started
-        MongooseStarted = #False        
-        If ProgramRunning(MongooseProgram)
-          Line$ = ReadProgramString(MongooseProgram) ; Blocking call
-          If Left(Line$, 33) = "Mongoose web server v.4.2 started"
-            MongooseStarted = #True
-          EndIf
-        EndIf
-        
-        If MongooseStarted
-          AddElement(OpenedWebServers())
-          OpenedWebServers() = MongooseProgram
-          
-          ; Increase the port index for the next program
-          WebServerPortIndex+1
 
+          WebServers(RootPath$) = WebServer::Start(ServerName$, Val(StringField(WebServerAddress$, 2, ":")), RootPath$)
+        Else
+          ; If the port is already used by another program, try the next ones
+          For WebServerAttempt = 1 To 20
+            WebServerAddress$ = "127.0.0.1:" + Str(OptionWebServerPort + WebServerPortIndex)
+            WebServers(RootPath$) = WebServer::Start("127.0.0.1", OptionWebServerPort + WebServerPortIndex, RootPath$)
+            WebServerPortIndex + 1
+
+            If WebServers(RootPath$)
+              Break
+            EndIf
+          Next
+        EndIf
+
+        If WebServers(RootPath$)
           WebLaunchedServers(RootPath$) = WebServerAddress$
         Else
-          CloseProgram(MongooseProgram)
-          MessageRequester("Error", "Can't start mongoose on address "+WebServerAddress$+" (may be the port '"+Str(OptionWebServerPort + WebServerPortIndex)+"' is in use)", #FLAG_Error)
+          MessageRequester("Error", "Can't start the web server on address "+WebServerAddress$+" (may be the port is in use)", #FLAG_Error)
+          Error = #True
         EndIf
       EndIf
     EndIf

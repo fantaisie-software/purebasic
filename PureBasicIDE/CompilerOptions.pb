@@ -18,7 +18,9 @@ Procedure DisableOptionGadgets()
   EndIf
   
   For Gadget = #GADGET_Option_UseCompiler To #GADGET_Option_ConstantLine
-    DisableGadget(Gadget, UseMainFile)
+    If IsGadget(Gadget) ; some don't exist on all OS, or in the SpiderBasic dialog
+      DisableGadget(Gadget, UseMainFile)
+    EndIf
   Next Gadget
   
   If UseMainFile = 0

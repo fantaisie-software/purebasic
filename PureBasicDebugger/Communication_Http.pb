@@ -28,13 +28,25 @@ CompilerIf #SpiderBasic
 
   #HttpDebug_SyncWait     = 2000
   #HttpDebug_CommandsWait = 20000
-  #HttpDebug_CloseWait    = 1000 ; how long Close() waits for the page to take the last commands (Kill)
+  #HttpDebug_SendWait     = 10000            ; how long a reply can take to be sent (the page doesn't read it: the connection is cut)
+  #HttpDebug_ShutdownWait = 2000             ; how long the page has to close the connection after the reply
+  #HttpDebug_CloseWait    = 1000             ; how long Close() waits for the page to take the last commands (Kill)
+  #HttpDebug_FlushWait    = 500              ; how long Close() waits for the last replies to be sent
   #HttpDebug_MaxHeader    = 16384            ; a request whose headers are longer is refused
   #HttpDebug_MaxBody      = 64 * 1024 * 1024 ; a larger body is refused (a memory dump in base64 is 4/3 of its size)
 
   Structure HttpDebug_Request
     *Buffer
     Size.i
+  EndStructure
+
+  ; A reply being sent. The sending happens in HttpDebug_Update(): the IDE never waits for a page.
+  Structure HttpDebug_Sending
+    *Buffer       ; header and body
+    Size.i
+    Sent.i
+    Shutdown.i    ; #True when everything is sent: waits for the page to close the connection
+    Time.q        ; when the reply, or the wait for the close, started
   EndStructure
 
   Structure HttpDebug_Communication
@@ -45,12 +57,13 @@ CompilerIf #SpiderBasic
     Token$
 
     Map Requests.HttpDebug_Request() ; requests being received, by client
+    Map Replies.HttpDebug_Sending()  ; replies being sent, by client
 
     SyncClient.i     ; paused page waiting for commands (/sync), 0 if none
-    SyncTime.i
+    SyncTime.q
     CommandsClient.i ; long-poll of a running page (/commands), 0 if none
-    CommandsTime.i
-    LastRequest.i    ; time of the last request of the page, 0 if none yet
+    CommandsTime.q
+    LastRequest.q    ; time of the last request of the page, 0 if none yet
 
     Session$         ; id of the page which sent the last Init (a reloaded page has a new one), "" if none
     PageEnded.i      ; the page sent End (closed or reloaded), and no Init since
@@ -80,8 +93,57 @@ CompilerIf #SpiderBasic
   EndProcedure
 
 
+  ; Frees the current element of *This\Replies(), and closes its connection unless it's already gone
+  Procedure HttpDebug_FreeReply(*This.HttpDebug_Communication, Close)
+    If Close
+      CloseNetworkConnection(Val(MapKey(*This\Replies())))
+    EndIf
+
+    FreeMemory(*This\Replies()\Buffer)
+    DeleteMapElement(*This\Replies())
+  EndProcedure
+
+
+  ; Sends what the connections accept of the replies. SendNetworkData() never waits: it only sends what the connection
+  ; accepts, and fails when it's full, or lost (its Disconnect event then frees the reply).
+  Procedure HttpDebug_SendReplies(*This.HttpDebug_Communication)
+    Protected Client, Result
+
+    ForEach *This\Replies()
+      Client = Val(MapKey(*This\Replies()))
+
+      If *This\Replies()\Shutdown
+        If ElapsedMilliseconds() - *This\Replies()\Time > #HttpDebug_ShutdownWait
+          HttpDebug_FreeReply(*This, #True)
+        EndIf
+        Continue
+      EndIf
+
+      While *This\Replies()\Sent < *This\Replies()\Size
+        Result = SendNetworkData(Client, *This\Replies()\Buffer + *This\Replies()\Sent, *This\Replies()\Size - *This\Replies()\Sent)
+        If Result <= 0
+          Break
+        EndIf
+        *This\Replies()\Sent + Result
+      Wend
+
+      If *This\Replies()\Sent = *This\Replies()\Size
+        ; Ending the connection matters: WebKit counts it as open until then, and blocks after 6 per host. The page
+        ; closes it once it has the reply (closing it here could lose the end of the reply, see WebServer::ShutdownSend())
+        WebServer::ShutdownSend(ConnectionID(Client))
+        *This\Replies()\Shutdown = #True
+        *This\Replies()\Time = ElapsedMilliseconds()
+
+      ElseIf ElapsedMilliseconds() - *This\Replies()\Time > #HttpDebug_SendWait
+        ; The page doesn't read it: it gets a failed request (a reply shorter than its Content-Length)
+        HttpDebug_FreeReply(*This, #True)
+      EndIf
+    Next
+  EndProcedure
+
+
   Procedure HttpDebug_Reply(*This.HttpDebug_Communication, Client, Body$, Status$ = "200 OK")
-    Protected *Body, Length, Header$, Sent, Result
+    Protected *Body, Length, Header$, HeaderSize
 
     *Body = UTF8(Body$)
     Length = MemorySize(*Body) - 1
@@ -95,22 +157,23 @@ CompilerIf #SpiderBasic
     Header$ + "Connection: close" + #CRLF$
     Header$ + #CRLF$
 
-    SendNetworkString(Client, Header$, #PB_Ascii)
+    HttpDebug_Forget(*This, Client)
 
-    Sent = 0
-    While Sent < Length
-      Result = SendNetworkData(Client, *Body + Sent, Length - Sent)
-      If Result <= 0
-        Break
+    ; One buffer, so the connection can take any part of it
+    If AddMapElement(*This\Replies(), Str(Client))
+      HeaderSize = Len(Header$)
+      *This\Replies()\Size = HeaderSize + Length
+      *This\Replies()\Buffer = AllocateMemory(HeaderSize + Length + 1)
+      PokeS(*This\Replies()\Buffer, Header$, HeaderSize, #PB_Ascii)
+      If Length
+        CopyMemory(*Body, *This\Replies()\Buffer + HeaderSize, Length)
       EndIf
-      Sent + Result
-    Wend
+      *This\Replies()\Time = ElapsedMilliseconds()
+    EndIf
 
     FreeMemory(*Body)
 
-    ; Closing the connection matters: WebKit counts it as open until then, and blocks after 6 per host
-    CloseNetworkConnection(Client)
-    HttpDebug_Forget(*This, Client)
+    HttpDebug_SendReplies(*This)
   EndProcedure
 
 
@@ -727,19 +790,34 @@ CompilerIf #SpiderBasic
 
   ; Processes the network events, and answers the waiting requests which reached their time limit
   Procedure HttpDebug_Update(*This.HttpDebug_Communication)
-    Protected Event
+    Protected Event, *Chunk
 
     Repeat
       Event = NetworkServerEvent(*This\Server)
       Select Event
+        Case #PB_NetworkEvent_Connect
+          WebServer::NoInherit(ConnectionID(EventClient()))
+
         Case #PB_NetworkEvent_Data
-          HttpDebug_Read(*This, EventClient())
+          If FindMapElement(*This\Replies(), Str(EventClient()))
+            ; Already answered: the data must still be read (closing a connection with unread data resets it)
+            *Chunk = AllocateMemory(65536)
+            ReceiveNetworkData(EventClient(), *Chunk, 65536)
+            FreeMemory(*Chunk)
+          Else
+            HttpDebug_Read(*This, EventClient())
+          EndIf
 
         Case #PB_NetworkEvent_Disconnect
           HttpDebug_Forget(*This, EventClient())
+          If FindMapElement(*This\Replies(), Str(EventClient()))
+            HttpDebug_FreeReply(*This, #False) ; the library has closed it
+          EndIf
 
       EndSelect
     Until Event = #PB_NetworkEvent_None
+
+    HttpDebug_SendReplies(*This)
 
     If *This\SyncClient And ElapsedMilliseconds() - *This\SyncTime > #HttpDebug_SyncWait
       HttpDebug_Reply(*This, *This\SyncClient, "[]")
@@ -842,7 +920,7 @@ CompilerIf #SpiderBasic
 
 
   Procedure HttpDebug_Close(*This.HttpDebug_Communication)
-    Protected Start, Kill.CommandInfo
+    Protected Start.q, Waiting, Kill.CommandInfo
 
     ; The debugger goes away (Kill, a new run, the IDE closed, an error): the page must stop, or a paused one would
     ; resume without a debugger once its requests fail. Not needed when the page already ended.
@@ -875,12 +953,34 @@ CompilerIf #SpiderBasic
       HttpDebug_Reply(*This, *This\CommandsClient, "[]")
     EndIf
 
-    CloseNetworkServer(*This\Server)
+    ; Give the replies being sent a moment (they're small: they usually went at once)
+    Start = ElapsedMilliseconds()
+    Repeat
+      Waiting = #False
+      ForEach *This\Replies()
+        If *This\Replies()\Shutdown = #False
+          Waiting = #True
+        EndIf
+      Next
+
+      If Waiting = #False Or ElapsedMilliseconds() - Start > #HttpDebug_FlushWait
+        Break
+      EndIf
+
+      Delay(5)
+      HttpDebug_Update(*This)
+    ForEver
+
+    CloseNetworkServer(*This\Server) ; closes its connections too
 
     ForEach *This\Requests()
       If *This\Requests()\Buffer
         FreeMemory(*This\Requests()\Buffer)
       EndIf
+    Next
+
+    ForEach *This\Replies()
+      FreeMemory(*This\Replies()\Buffer)
     Next
 
     ForEach *This\Incoming()
@@ -921,6 +1021,10 @@ CompilerIf #SpiderBasic
       FreeStructure(*This)
       ProcedureReturn 0
     EndIf
+
+    ; The WebView starts a process: if it got the socket, the port would still accept connections after we close it, and
+    ; the last request of a page would wait for a reply which never comes (the next run waited for 10 s with WebKitGTK)
+    WebServer::NoInherit(ServerID(*This\Server))
 
     ; Every request must carry it, so another page of this computer can't drive the debugger
     For i = 0 To 7

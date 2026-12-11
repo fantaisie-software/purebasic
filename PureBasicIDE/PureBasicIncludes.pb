@@ -40,6 +40,10 @@ XIncludeFile "WindowsExtensions.pb"
 XIncludeFile "LinuxExtensions.pb"
 XIncludeFile "MacExtensions.pb"
 
+CompilerIf #SpiderBasic
+  XIncludeFile "WebServer.pb" ; before Communication_Http.pb
+CompilerEndIf
+
 ; debugger external files
 XIncludeFile #DEFAULT_DebuggerSource + "Misc.pb"
 XIncludeFile #DEFAULT_DebuggerSource + "VariableGadget.pb"
