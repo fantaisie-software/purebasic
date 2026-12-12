@@ -97,7 +97,7 @@ Procedure WebProgram_Started(*Target.CompileTarget)
 EndProcedure
 
 
-; IsKill: with the Kill command, which shows the WebView. Else the debug output of a program which has ended by itself stays.
+; IsKill: with the Kill command. Else the debug output of a program which has ended by itself stays.
 ;
 Procedure WebProgram_Stop(IsKill)
   If *WebViewDebugger And IsDebuggerValid(*WebViewDebugger)
@@ -110,7 +110,7 @@ Procedure WebProgram_Stop(IsKill)
   EndIf
   WebProgramID = 0
   LiveReload_ProgramKilled() ; no more reload until the next Compile/Run
-  SetWebViewUrl("", IsKill)  ; Set a blank URL to empty the webview and actually stop the JS program
+  SetWebViewUrl("", #False)  ; Set a blank URL to empty the webview and actually stop the JS program, without displaying it
 EndProcedure
 
 

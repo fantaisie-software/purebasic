@@ -977,6 +977,7 @@ Procedure UpdateMenuStates()
     EndIf
     
     DisableMenuAndToolbarItem(#MENU_BuildAllTargets, 1-IsProject)
+    DisableMenuAndToolbarItem(#MENU_ProjectPanel, Bool(*HiddenPanelTool))
     
     ForEach ProjectTargets()
       Index = ListIndex(ProjectTargets())
@@ -2301,9 +2302,8 @@ Procedure MainWindowEvents(EventID)
         EndSelect
         
       Case #GADGET_ToolsPanel ; set new current ToolsPanel tool and resize it
-        If ToolsPanelMode And GetGadgetState(#GADGET_ToolsPanel) >= 0
+        If ToolsPanelMode And GetGadgetState(#GADGET_ToolsPanel) >= 0 And SelectElement(UsedPanelTools(), GetGadgetState(#GADGET_ToolsPanel))
           RememberToolWidth() ; width of the tool we leave (CurrentTool is still the old one)
-          SelectElement(UsedPanelTools(), GetGadgetState(#GADGET_ToolsPanel))
           CurrentTool = UsedPanelTools()
           If ApplyToolWidth() = #False ; else the tool is resized by the splitter event
             CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))

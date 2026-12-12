@@ -744,6 +744,9 @@ Declare ApplyToolWidth()
 Declare ActivateTool(Name$, PanelOnly = #False) ; used when a toolspanel tool (build in ones) is selected from the menu. (either selects the right tab or opens it in separate window)
 Declare ToolsPanel_Create(IsUpdate)   ; create the initial Panel
 Declare ToolsPanel_Update()           ; toolspanel update after prefs change
+Declare ToolsPanel_HideProjectTool()  ; removes the project tool from UsedPanelTools() if no project is open
+Declare ToolsPanel_UpdateProjectTool() ; shows/hides the project tool when a project is opened/closed
+Declare ToolsPanel_GetAllTools(List Tools.i()) ; UsedPanelTools() with the hidden project tool
 Declare ToolsPanel_CheckAutoHide()    ; update the autohide state of the toolspanel
 Declare ToolsPanel_Hide()
 Declare ToolsPanel_Show()

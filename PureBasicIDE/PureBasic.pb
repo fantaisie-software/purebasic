@@ -196,15 +196,7 @@ SetupFileMonitor()
 CompilerIf #CompileLinux
   ToolsPanelHiddenWidth = GetGadgetAttribute(#GADGET_ToolsPanel, #PB_Panel_TabHeight)
   CompilerIf #CompileLinuxGtk
-    ; The vertical tabs of the hidden panel can need more width than the horizontal tab height (GTK3),
-    ; else they are pushed outside of the window and their labels can't be seen
-    Define FakePanelSize.GtkRequisition
-    CompilerIf #CompileLinuxGtk4
-      gtk_widget_get_preferred_size_(GadgetID(#GADGET_ToolsPanelFake), @FakePanelSize.GtkRequisition, #Null)
-    CompilerElse
-      gtk_widget_size_request_(GadgetID(#GADGET_ToolsPanelFake), @FakePanelSize.GtkRequisition)
-    CompilerEndIf
-    ToolsPanelHiddenWidth = Max(ToolsPanelHiddenWidth, FakePanelSize\width)
+    ToolsPanel_UpdateHiddenWidth()
   CompilerEndIf
   If ToolsPanelVisible = 0
     ResizeMainWindow()

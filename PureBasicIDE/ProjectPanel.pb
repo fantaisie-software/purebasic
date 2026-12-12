@@ -250,6 +250,8 @@ Procedure UpdateProjectPanel()
   Protected Base$, BaseLength, BaseIndex, BaseNew, last, i, found, BaseState$, Directory$
   Protected FoundIndex, InsertIndex, *File, Count
   
+  ToolsPanel_UpdateProjectTool()
+  
   If ProjectPanelVisible
     
     If IsProject

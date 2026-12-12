@@ -2738,6 +2738,7 @@ Global MarkProcedureBackground
 Global ToolsPanelFontName$, ToolsPanelFontSize, ToolsPanelFontStyle, ToolsPanelFontID
 Global ToolsPanelFrontColor, ToolsPanelBackColor, NoIndependentToolsColors
 Global ToolsPanelAutoHide, ToolsPanelVisible, ToolsPanelHideTime.q, ToolsPanelHideDelay, ToolsPanelHiddenWidth
+Global ToolsPanelHiddenWidthPending ; GTK: the tabs of the hidden panel changed, ToolsPanelHiddenWidth must be checked when it is displayed
 Global FakeToolsPanelID ; for the windows vertical toolspanel (only non-XP windows versions!)
 Global AlwaysHideLog, ErrorLogVisible
 Global CustomKeywordFile$
@@ -2867,6 +2868,9 @@ Global Dim AutocompletePBOptions.l(#PBITEM_Last)
 Global NewList AvailablePanelTools.ToolsPanelEntry_Real()
 Global NewList UsedPanelTools.i() ; only a list of pointers to the AvailablePanelTools list
 Global NewList NewUsedPanelTools.i() ; for preference change
+Global *HiddenPanelTool.ToolsPanelEntry ; the project tool, while it's hidden as no project is open (else 0)
+Global HiddenPanelToolIndex             ; its place in UsedPanelTools()
+Global *HiddenPanelToolNext             ; if it was the displayed tool, the one displayed instead of it, else -1
 
 Global NewList ProcedureList.ProcedureInfo()
 Global NewList FileList.SourceFile()

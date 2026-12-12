@@ -808,6 +808,8 @@ Procedure LoadPreferences()
     EndIf
   Next AvailablePanelTools()
   
+  ToolsPanel_HideProjectTool() ; there is no project yet
+  
   If ListSize(UsedPanelTools()) = 0
     ToolsPanelMode = 0 ; do not display the Panel at all
   Else
@@ -1144,6 +1146,7 @@ Procedure SavePreferences()
   Protected i, ColorKey$, NbSavedWords, MenuTitle$, MenuItem$, DefaultShortcut, j
   Protected ToolsPanelFontStyle$, *ToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface, Index$
   Protected ItemName$, DebugOutFontStyle$
+  Protected NewList AllPanelTools.i()
   
   If CreatePreferences(PreferencesFile$)
     PreferenceComment(" PureBasic IDE Preference File")
@@ -1485,14 +1488,15 @@ Procedure SavePreferences()
     WritePreferenceLong  ("NoIndependantColors", NoIndependentToolsColors) ; DO NOT FIX TYPO: NoIndependantColors
     WritePreferenceLong  ("AutoHide",         ToolsPanelAutoHide)
     WritePreferenceLong  ("HideDelay",        ToolsPanelHideDelay)
-    WritePreferenceLong  ("ActiveTools",      ListSize(UsedPanelTools()))
+    ToolsPanel_GetAllTools(AllPanelTools())
+    WritePreferenceLong  ("ActiveTools",      ListSize(AllPanelTools()))
     
     i = 0
-    ForEach UsedPanelTools()
+    ForEach AllPanelTools()
       i + 1
-      *ToolData.ToolsPanelEntry = UsedPanelTools()
+      *ToolData.ToolsPanelEntry = AllPanelTools()
       WritePreferenceString("Tool_"+Str(i), *ToolData\ToolID$)
-    Next UsedPanelTools()
+    Next AllPanelTools()
     
     ;- - ToolsPanelMetrics
     PreferenceComment("")
@@ -1783,6 +1787,7 @@ EndProcedure
 Procedure IsPreferenceChanged()
   Protected i, TempFormSkin, TempFormSkinVersion, TempFormNotRecognized, TempPurgeMode, item
   Protected PanelTool.ToolsPanelInterface, IsOpen, match
+  Protected NewList AllPanelTools.i()
   
   If EditorFontName$ <> PreferenceFontName$: ProcedureReturn 1: EndIf
   If EditorFontSize  <> PreferenceFontSize : ProcedureReturn 1: EndIf
@@ -2088,14 +2093,15 @@ Procedure IsPreferenceChanged()
   If ToolsPanelFrontColor <> PreferenceToolsPanelFrontColor: ProcedureReturn 1: EndIf
   If ToolsPanelBackColor  <> PreferenceToolsPanelBackColor: ProcedureReturn 1: EndIf
   
-  If ListSize(UsedPanelTools()) <> ListSize(NewUsedPanelTools())
+  ToolsPanel_GetAllTools(AllPanelTools())
+  If ListSize(AllPanelTools()) <> ListSize(NewUsedPanelTools())
     ProcedureReturn 1
   EndIf
   
-  ResetList(UsedPanelTools())
+  ResetList(AllPanelTools())
   ResetList(NewUsedPanelTools())
-  While NextElement(UsedPanelTools()) And NextElement(NewUsedPanelTools()) ; both have same length (tested above)
-    If UsedPanelTools() <> NewUsedPanelTools()
+  While NextElement(AllPanelTools()) And NextElement(NewUsedPanelTools()) ; both have same length (tested above)
+    If AllPanelTools() <> NewUsedPanelTools()
       ProcedureReturn 1
     EndIf
   Wend
@@ -3466,18 +3472,15 @@ Procedure OpenPreferencesWindow()
     EndIf
   Next AvailablePanelTools()
   
-  ClearList(NewUsedPanelTools())
-  ForEach UsedPanelTools()
-    *ToolData.ToolsPanelEntry = UsedPanelTools()
+  ToolsPanel_GetAllTools(NewUsedPanelTools()) ; make a copy of the list..
+  ForEach NewUsedPanelTools()
+    *ToolData.ToolsPanelEntry = NewUsedPanelTools()
     If *ToolData\ExternalPlugin
       AddGadgetItem(#GADGET_Preferences_UsedTools, -1, *ToolData\ToolName$+"*")
     Else
       AddGadgetItem(#GADGET_Preferences_UsedTools, -1, Language("ToolsPanel", *ToolData\ToolName$))
     EndIf
-    
-    AddElement(NewUsedPanelTools())          ;make a copy of the list..
-    NewUsedPanelTools() = UsedPanelTools()
-  Next UsedPanelTools()
+  Next NewUsedPanelTools()
   
   CurrentPreferenceTool      = 0
   *CurrentPreferenceToolData = 0
