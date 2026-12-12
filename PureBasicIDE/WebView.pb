@@ -97,6 +97,14 @@ Procedure WebProgram_Started(*Target.CompileTarget)
 EndProcedure
 
 
+; A new run replaces the program (Compiler_Run()): a pending tab change doesn't stop it anymore
+;
+Procedure WebProgram_Replaced()
+  WebProgramID = 0
+  RemoveWindowTimer(#WINDOW_Main, #TIMER_WebProgram)
+EndProcedure
+
+
 ; IsKill: with the Kill command. Else the debug output of a program which has ended by itself stays.
 ;
 Procedure WebProgram_Stop(IsKill)
@@ -114,8 +122,9 @@ Procedure WebProgram_Stop(IsKill)
 EndProcedure
 
 
-; Is the active source part of the running program ? Its main source, its project or one of its included files (the
-; debugger shows them when the program stops, and 'Run on Save' is used while editing them).
+; Is the active source part of the running program ? Its main source, its project's options or one of its included files
+; (the debugger shows them when the program stops, and 'Run on Save' is used while editing them). For a project, only the
+; files of the running target: the other files of the project can be the ones of another target.
 ;
 Procedure WebProgram_IsActiveSource()
   Protected *Target.CompileTarget = FindTargetFromID(WebProgramID), *Program.LiveReloadProgram
@@ -125,7 +134,7 @@ Procedure WebProgram_IsActiveSource()
   EndIf
   
   If *Target\IsProject
-    If *ActiveSource = *ProjectInfo Or *ActiveSource\ProjectFile
+    If *ActiveSource = *ProjectInfo
       ProcedureReturn #True
     EndIf
   ElseIf *ActiveSource = *ProjectInfo
@@ -141,7 +150,8 @@ Procedure WebProgram_IsActiveSource()
   ; Its sources, from the last Compile/Run of the target (see LiveReload_ProgramStarted())
   *Program = FindMapElement(LiveReloadPrograms(), Str(WebProgramID))
   If *Program = 0
-    ProcedureReturn #True ; not compiled by Compile/Run: its sources are unknown, so it's not stopped
+    ; Not compiled by Compile/Run (only Run): its included files are unknown, only its main file is part of it
+    ProcedureReturn Bool(*Target\RunSourceFileName$ <> "" And IsEqualFile(*Target\RunSourceFileName$, *ActiveSource\FileName$))
   EndIf
   
   ForEach *Program\Files$()
@@ -172,6 +182,13 @@ Procedure WebProgram_Timer()
   RemoveWindowTimer(#WINDOW_Main, #TIMER_WebProgram)
   
   If WebProgramID And WebViewOpen And WebProgram_IsActiveSource() = #False
+    ; A program stopped by the debugger (breakpoint, error, step) isn't killed: the user can look at another source
+    ; meanwhile. It's stopped by the next tab change once it runs again (or by the next run).
+    If *WebViewDebugger And IsDebuggerValid(*WebViewDebugger) And *WebViewDebugger\CanDestroy = 0
+      If *WebViewDebugger\ProgramState <> 0 And *WebViewDebugger\ProgramState <> -1 And *WebViewDebugger\ProgramState <> -2
+        ProcedureReturn
+      EndIf
+    EndIf
     WebProgram_Stop(#False)
   EndIf
 EndProcedure

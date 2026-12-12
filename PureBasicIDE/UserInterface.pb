@@ -2854,12 +2854,12 @@ Procedure FlushEventsFor(MaxTime)
   CompilerIf #PB_Compiler_Debugger
     ; When debugging the IDE with a new tab then drag and drop a project, it crashes with: [ERROR] WindowEvent() can Not be called from a 'binded' event callback.
     If InDragDropCallback = #False
-      While DispatchEvent(WindowEvent()) And (MaxTime < 0 Or ElapsedMilliseconds() < EndTime) ; DispatchEvent() returns the eventid
+      While (MaxTime < 0 Or ElapsedMilliseconds() < EndTime) And DispatchEvent(WindowEvent()) ; time first: each dispatched event gets its EventLoopCallback()
         EventLoopCallback()
       Wend
     EndIf
   CompilerElse
-    While DispatchEvent(WindowEvent()) And (MaxTime < 0 Or ElapsedMilliseconds() < EndTime) ; DispatchEvent() returns the eventid
+    While (MaxTime < 0 Or ElapsedMilliseconds() < EndTime) And DispatchEvent(WindowEvent()) ; time first: each dispatched event gets its EventLoopCallback()
       EventLoopCallback()
     Wend
   CompilerEndIf        

@@ -79,17 +79,28 @@ ProcedureUnit WebProgram_Source()
   StartProgram(199, "")
   Assert(WebProgram_IsActiveSource() = #False)
   
-  ; Run without Compile/Run: its included files are unknown, so it's only stopped by a new source or when it's closed
+  ; Run without Compile/Run: its included files are unknown, so only its main file is part of it
   ClearMap(LiveReloadPrograms())
   StartProgram(101, "-")
+  *ActiveSource = *Main
+  Assert(WebProgram_IsActiveSource())
   *ActiveSource = *Include
-  Assert(WebProgram_IsActiveSource())
+  Assert(WebProgram_IsActiveSource() = #False)
   *ActiveSource = *Other
-  Assert(WebProgram_IsActiveSource())
+  Assert(WebProgram_IsActiveSource() = #False)
   *ActiveSource = *New
   Assert(WebProgram_IsActiveSource() = #False)
   StartProgram(199, "-")
   *ActiveSource = *Other
+  Assert(WebProgram_IsActiveSource() = #False)
+  
+  ; Its main file set in the compiler options: running Other.sb runs Main.sb
+  ChangeCurrentElement(FileList(), *Other)
+  FileList()\RunSourceFileName$ = "/test/Main.sb"
+  StartProgram(103, "-")
+  *ActiveSource = *Main
+  Assert(WebProgram_IsActiveSource())
+  *ActiveSource = *Include
   Assert(WebProgram_IsActiveSource() = #False)
   
   EndTest()
@@ -99,17 +110,34 @@ ProcedureUnit WebProgram_Project()
   Protected *InProject = AddTestSource("/project/Window.sb", 201, #True)
   Protected *Include   = AddTestSource("/project/Include.sbi", 202)
   Protected *Other     = AddTestSource("/test/Other2.sb", 203)
+  Protected *TargetB   = AddTestSource("/project/MainB.sb", 204, #True) ; main file of another target of the project
+  Protected *Program.LiveReloadProgram
 
   AddElement(ProjectTargets())
   ProjectTargets()\ID        = 301
   ProjectTargets()\IsProject = #True
+  ProjectTargets()\RunSourceFileName$ = "/project/MainA.sb"
   StartProgram(301, "/project/Include.sbi")
-
+  *Program = FindMapElement(LiveReloadPrograms(), "301")
+  AddElement(*Program\Files$())
+  *Program\Files$() = "/project/Window.sb"
+  
   *ActiveSource = *InProject
   Assert(WebProgram_IsActiveSource())
   *ActiveSource = *Include
   Assert(WebProgram_IsActiveSource())
   *ActiveSource = *Other
+  Assert(WebProgram_IsActiveSource() = #False)
+  *ActiveSource = *TargetB ; in the project, but not in the running target
+  Assert(WebProgram_IsActiveSource() = #False)
+  
+  ; Run without Compile/Run: only the target's main file
+  ClearMap(LiveReloadPrograms())
+  StartProgram(301, "-")
+  Protected *MainA = AddTestSource("/project/MainA.sb", 205, #True)
+  *ActiveSource = *MainA
+  Assert(WebProgram_IsActiveSource())
+  *ActiveSource = *InProject
   Assert(WebProgram_IsActiveSource() = #False)
   
   EndTest()

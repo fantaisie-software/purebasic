@@ -2012,6 +2012,7 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
     
       ; Only one program runs at a time in SpiderBasic: the new one replaces the previous one (quietly: the user didn't
       ; kill it, and the new run logs its start). Its debugger windows close, the new debugger opens its own.
+      WebProgram_Replaced() ; closing the windows can process events: a pending tab change mustn't stop it too
       If *WebViewDebugger And IsDebuggerValid(*WebViewDebugger)
         If *WebViewDebugger\CanDestroy
           Debugger_ForceDestroy(*WebViewDebugger) ; ended, only its windows remain

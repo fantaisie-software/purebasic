@@ -271,9 +271,9 @@ Procedure DisplayCompilerWindow()
   ; important so the active source cannot be closed/switched during compiling
   DisableWindow(#WINDOW_Main, 1)
   
-  FlushEventsFor(100) ; allow the window to be drawn for linux compiling (time limit: see FlushEventsFor())
+  CompilerBusy = 1 ; before the flush: the events it processes must see the compilation (WebProgram_Timer()...)
   
-  CompilerBusy = 1
+  FlushEventsFor(100) ; allow the window to be drawn for linux compiling (time limit: see FlushEventsFor())
 EndProcedure
 
 Procedure HideCompilerWindow()

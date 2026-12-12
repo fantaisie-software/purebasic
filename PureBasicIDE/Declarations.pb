@@ -520,6 +520,7 @@ Declare JumpToProcedure()     ; jump to procedure under cursor (for double-click
 Declare SetWebViewUrl(Url$, Activate = #True)
 Declare OpenSpiderWebBrowser(Url$)
 Declare WebProgram_Started(*Target.CompileTarget)
+Declare WebProgram_Replaced()
 Declare WebProgram_Stop(IsKill)
 Declare WebProgram_SourceChanged()
 Declare WebProgram_Timer()
