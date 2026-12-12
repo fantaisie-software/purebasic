@@ -20,6 +20,7 @@ EndProcedure
 Procedure WebView_DestroyFunction(*Entry.ToolsPanelEntry)
   
   WebViewOpen = #False
+  WebProgramID = 0 ; its program is gone with it
 EndProcedure
 
 
@@ -79,6 +80,99 @@ Procedure SetWebViewUrl(Url$, Activate = #True)
   If Activate
     ActivateTool("WebView")
     SetActiveGadget(#GADGET_WebView_WebView)
+  EndIf
+EndProcedure
+
+
+; Only one program runs at a time in the WebView: a new one replaces it (see Compiler_Run()), and it's stopped when the
+; user changes to a source which isn't part of it. A program running in a browser (the WebView isn't open) isn't stopped:
+; it isn't displayed in the IDE, and it can be the one of a phone.
+
+Procedure WebProgram_Started(*Target.CompileTarget)
+  If WebViewOpen
+    WebProgramID = *Target\ID
+  Else
+    WebProgramID = 0
+  EndIf
+EndProcedure
+
+
+; IsKill: with the Kill command, which shows the WebView. Else the debug output of a program which has ended by itself stays.
+;
+Procedure WebProgram_Stop(IsKill)
+  If *WebViewDebugger And IsDebuggerValid(*WebViewDebugger)
+    If IsKill Or *WebViewDebugger\CanDestroy = 0
+      Debugger_Kill(*WebViewDebugger)
+      *WebViewDebugger = 0
+    EndIf ; else it has ended by itself: its windows stay, and the next run closes them (Compiler_Run())
+  Else
+    *WebViewDebugger = 0
+  EndIf
+  WebProgramID = 0
+  LiveReload_ProgramKilled() ; no more reload until the next Compile/Run
+  SetWebViewUrl("", IsKill)  ; Set a blank URL to empty the webview and actually stop the JS program
+EndProcedure
+
+
+; Is the active source part of the running program ? Its main source, its project or one of its included files (the
+; debugger shows them when the program stops, and 'Run on Save' is used while editing them).
+;
+Procedure WebProgram_IsActiveSource()
+  Protected *Target.CompileTarget = FindTargetFromID(WebProgramID), *Program.LiveReloadProgram
+  
+  If *Target = 0 ; its source or its project has been closed
+    ProcedureReturn #False
+  EndIf
+  
+  If *Target\IsProject
+    If *ActiveSource = *ProjectInfo Or *ActiveSource\ProjectFile
+      ProcedureReturn #True
+    EndIf
+  ElseIf *ActiveSource = *ProjectInfo
+    ProcedureReturn #False
+  ElseIf *ActiveSource = *Target
+    ProcedureReturn #True
+  EndIf
+  
+  If *ActiveSource\FileName$ = "" ; a new source, not saved: it can't be included
+    ProcedureReturn #False
+  EndIf
+  
+  ; Its sources, from the last Compile/Run of the target (see LiveReload_ProgramStarted())
+  *Program = FindMapElement(LiveReloadPrograms(), Str(WebProgramID))
+  If *Program = 0
+    ProcedureReturn #True ; not compiled by Compile/Run: its sources are unknown, so it's not stopped
+  EndIf
+  
+  ForEach *Program\Files$()
+    If IsEqualFile(*Program\Files$(), *ActiveSource\FileName$)
+      ProcedureReturn #True
+    EndIf
+  Next *Program\Files$()
+  
+  ProcedureReturn #False
+EndProcedure
+
+
+; The active source has changed. The program is stopped by a timer and not here: it closes the debugger windows, which can
+; process events, and the source can be changed only for a moment (compilation of a project, save requester...).
+;
+Procedure WebProgram_SourceChanged()
+  If WebProgramID
+    AddWindowTimer(#WINDOW_Main, #TIMER_WebProgram, 10)
+  EndIf
+EndProcedure
+
+
+Procedure WebProgram_Timer()
+  If CompilerBusy Or LiveReloading
+    ProcedureReturn ; later
+  EndIf
+  
+  RemoveWindowTimer(#WINDOW_Main, #TIMER_WebProgram)
+  
+  If WebProgramID And WebViewOpen And WebProgram_IsActiveSource() = #False
+    WebProgram_Stop(#False)
   EndIf
 EndProcedure
 

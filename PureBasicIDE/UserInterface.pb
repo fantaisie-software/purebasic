@@ -1682,12 +1682,7 @@ Procedure MainMenuEvent(MenuItemID)
       
     Case #MENU_Kill
       CompilerIf #SpiderBasic
-        If *WebViewDebugger And IsDebuggerValid(*WebViewDebugger)
-          Debugger_Kill(*WebViewDebugger)
-        EndIf
-        *WebViewDebugger = 0
-        LiveReload_ProgramKilled()
-        SetWebViewUrl("") ; Set a blank URL to empty the webview and actually stop the JS program
+        WebProgram_Stop(#True)
       CompilerElse
         Debugger_Kill()
       CompilerEndIf
@@ -2136,6 +2131,11 @@ Procedure MainWindowEvents(EventID)
         
       Case #TIMER_LiveReload
         LiveReload_Timer()
+        
+        CompilerIf #SpiderBasic
+        Case #TIMER_WebProgram
+          WebProgram_Timer()
+        CompilerEndIf
         
       Case #TIMER_ToolPanelAutoHide
         ToolsPanel_CheckAutoHide()
@@ -2843,26 +2843,33 @@ Procedure DispatchEvent(EventID)
 EndProcedure
 
 ; remove all events from the queue.
+; MaxTime: time limit in milliseconds (-1: none). While compiling, the queue can be never empty: an animated program in the
+; WebView of the SpiderBasic IDE sends events without pause.
 ;
-Procedure FlushEvents()
+Procedure FlushEventsFor(MaxTime)
+  Protected EndTime.q = ElapsedMilliseconds() + MaxTime
   
   LiveReload_BeginEvents() ; a live compilation can have changed *ActiveSource
   
   CompilerIf #PB_Compiler_Debugger
     ; When debugging the IDE with a new tab then drag and drop a project, it crashes with: [ERROR] WindowEvent() can Not be called from a 'binded' event callback.
     If InDragDropCallback = #False
-      While DispatchEvent(WindowEvent()) ; returns the eventid
+      While DispatchEvent(WindowEvent()) And (MaxTime < 0 Or ElapsedMilliseconds() < EndTime) ; DispatchEvent() returns the eventid
         EventLoopCallback()
       Wend
     EndIf
   CompilerElse
-    While DispatchEvent(WindowEvent()) ; returns the eventid
+    While DispatchEvent(WindowEvent()) And (MaxTime < 0 Or ElapsedMilliseconds() < EndTime) ; DispatchEvent() returns the eventid
       EventLoopCallback()
     Wend
   CompilerEndIf        
   
   LiveReload_EndEvents()
   
+EndProcedure
+
+Procedure FlushEvents()
+  FlushEventsFor(-1)
 EndProcedure
 
 

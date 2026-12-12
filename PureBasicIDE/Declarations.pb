@@ -519,6 +519,10 @@ Declare JumpToProcedure()     ; jump to procedure under cursor (for double-click
 ;
 Declare SetWebViewUrl(Url$, Activate = #True)
 Declare OpenSpiderWebBrowser(Url$)
+Declare WebProgram_Started(*Target.CompileTarget)
+Declare WebProgram_Stop(IsKill)
+Declare WebProgram_SourceChanged()
+Declare WebProgram_Timer()
 
 ;- LiveReload.pb
 ;
@@ -772,6 +776,7 @@ Declare UpdateMainWindow()                ; update the main window after prefs u
 Declare EventLoopCallback()               ; A callback to be called between (Wait)WindowEvent() calls
 Declare DispatchEvent(EventID)            ; Main event processor... dispatches the event to the correct window procedure
 Declare FlushEvents()                     ; remove all events from the queue
+Declare FlushEventsFor(MaxTime)           ; same, with a time limit in milliseconds (-1: none)
 Declare ErrorLog_Refresh()                ; refresh the error log content
 Declare ErrorLog_Show()                   ; show the error log
 Declare ErrorLog_Hide()                   ; hide the error log

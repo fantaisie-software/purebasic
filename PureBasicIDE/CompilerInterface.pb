@@ -883,7 +883,7 @@ Procedure Compiler_SetCompiler(*Target.CompileTarget)
     Compiler_SubSystem$  = *Target\SubSystem$
     
     If CommandlineBuild = 0 And LiveReload_IsCompilerWindowHidden() = #False ; live reload: no event before the window is shown
-      FlushEvents() ; process all waiting messages
+      FlushEventsFor(100) ; process the waiting messages
     EndIf
     
     
@@ -958,7 +958,7 @@ EndProcedure
 Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
   Protected WarningCount, Message$, Timeout.q, Response$, Purcents, Log$, Line$, Lines, Include$
   Protected File$, Line, ErrorLine, IncludeLine, IncludeName$, MacroLine, LinesCount, IsMacroError
-  Protected ErrorFile$, InfoIndex, LogLine$, pos, Part$, Type$, NbLines, LastLine$
+  Protected ErrorFile$, InfoIndex, LogLine$, pos, Part$, Type$, NbLines, LastLine$, LastFlush.q
   Protected NewList MacroLines.s()
   
   CompilationAborted = #False ; clear the flag
@@ -968,20 +968,25 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
   ; handle any PROGRESS messages
   ;
   Repeat
-    If CommandlineBuild = 0 And LiveReload_IsCompilerWindowHidden() = #False
-      FlushEvents() ; flush at least once the events even if data is waiting
+    ; flush at least once the events even if data is waiting (not for each message, as it can take all its time)
+    If CommandlineBuild = 0 And LiveReload_IsCompilerWindowHidden() = #False And ElapsedMilliseconds() - LastFlush > 50
+      FlushEventsFor(10)
+      LastFlush = ElapsedMilliseconds()
     EndIf
     
     ; wait for data to be ready
-    While ProgramRunning(CompilerProgram) And AvailableProgramOutput(CompilerProgram) = 0
+    ; Only one event at a time: an animated program in the WebView sends events without pause, so waiting for the queue to be
+    ; empty can last forever (neither the answer of the compiler nor the Abort button was then seen)
+    ;
+    While ProgramRunning(CompilerProgram) And AvailableProgramOutput(CompilerProgram) = 0 And CompilationAborted = #False
       If LiveReload_IsCompilerWindowHidden()
         Delay(2)
         LiveReload_CheckCompileTime()
       ElseIf CommandlineBuild = 0
         LiveReload_BeginEvents()
-        While DispatchEvent(WaitWindowEvent(10))
+        If DispatchEvent(WaitWindowEvent(10))
           EventLoopCallback()
-        Wend
+        EndIf
         LiveReload_EndEvents()
       Else
         Delay(50)
@@ -1031,7 +1036,7 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
       DisableMenuAndToolbarItem(#MENU_CompileRun, 1)
       DisableMenuAndToolbarItem(#MENU_SyntaxCheck, 1)
       
-      FlushEvents() ; ensure a proper display
+      FlushEventsFor(100) ; ensure a proper display
       
       ; do this only if the compiler did not crash!
       ;
@@ -1043,7 +1048,7 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
         Timeout.q = ElapsedMilliseconds() + 2000
         
         While Timeout.q > ElapsedMilliseconds()
-          FlushEvents()
+          FlushEventsFor(100)
           If WaitProgram(CompilerProgram, 10)
             Break
           EndIf
@@ -2056,6 +2061,7 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
 
       Started = #True
       LiveReload_ProgramStarted(*Target, IsFirstRun)
+      WebProgram_Started(*Target)
       
       ; Live reload: the browsers (of a phone...) showing the previous program reload. The WebView doesn't do it itself.
       ;

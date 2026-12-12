@@ -347,6 +347,10 @@ Procedure ChangeActiveSourcecode(*OldSource.SourceFile = 0)
   
   UpdateSelectionRepeat()
   
+  CompilerIf #SpiderBasic
+    WebProgram_SourceChanged()
+  CompilerEndIf
+  
 EndProcedure
 
 Procedure NewSource(FileName$, ExecuteTool)

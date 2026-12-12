@@ -271,7 +271,7 @@ Procedure DisplayCompilerWindow()
   ; important so the active source cannot be closed/switched during compiling
   DisableWindow(#WINDOW_Main, 1)
   
-  FlushEvents() ; allow the window to be drawn for linux compiling
+  FlushEventsFor(100) ; allow the window to be drawn for linux compiling (time limit: see FlushEventsFor())
   
   CompilerBusy = 1
 EndProcedure
@@ -291,7 +291,7 @@ Procedure HideCompilerWindow()
     ; re-enable the main window
     DisableWindow(#WINDOW_Main, 0)
     If LiveReloading = #False ; live reload: the events wait until LiveReload_Compile() has restored *ActiveSource
-      FlushEvents()
+      FlushEventsFor(100)
     EndIf
   EndIf
   
@@ -313,7 +313,7 @@ Procedure StopCompilerWindow()
     
     ; re-enable the main window
     DisableWindow(#WINDOW_Main, 0)
-    FlushEvents()
+    FlushEventsFor(100)
   EndIf
   
   CompilerBusy = 0

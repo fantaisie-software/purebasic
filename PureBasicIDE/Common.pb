@@ -1591,6 +1591,7 @@ Enumeration 1
   #TIMER_RunOnce
   ; Timer to run the program again after a save
   #TIMER_LiveReload
+  #TIMER_WebProgram
 EndEnumeration
 
 ;- Custom PostEvent event types
@@ -2713,6 +2714,7 @@ CompilerIf #SpiderBasic
   
   ; WebView related globals
   Global WebViewOpen
+  Global WebProgramID ; ID of the target of the running program, 0 if none
 CompilerEndIf
 
 

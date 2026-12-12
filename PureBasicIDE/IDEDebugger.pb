@@ -1848,9 +1848,7 @@ Procedure Debugger_ProcessShortcuts(EventWindowID, EventID)
               CompilerIf #SpiderBasic
                 ; Like #MENU_Kill: the page gets the Kill, and the WebView is emptied if it shows this program
                 If @RunningDebuggers() = *WebViewDebugger
-                  Debugger_Kill(@RunningDebuggers())
-                  LiveReload_ProgramKilled() ; the running program: no more reload until the next Compile/Run
-                  SetWebViewUrl("")
+                  WebProgram_Stop(#True) ; the running program
                 Else
                   Debugger_Kill(@RunningDebuggers())
                 EndIf
