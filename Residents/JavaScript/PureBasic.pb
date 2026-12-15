@@ -119,9 +119,14 @@ IncludeFile "../Common.pb"
 
 #PB_MessageRequester_Ok          = 0
 #PB_MessageRequester_YesNo       = 4
+#PB_MessageRequester_YesNoCancel = 3
+#PB_MessageRequester_Info    = $40
+#PB_MessageRequester_Error   = $10
+#PB_MessageRequester_Warning = $30
 
 #PB_MessageRequester_Yes    = 6
 #PB_MessageRequester_No     = 7
+#PB_MessageRequester_Cancel = 2
 
 #PB_Requester_MultiSelection = 1
 #PB_Requester_GoogleDrive = 1 << 1
@@ -180,6 +185,23 @@ IncludeFile "../Common.pb"
 #PB_Event_Mobile           = 23
 #PB_Event_Notification     = 24
 #PB_Event_ThemeChanged     = 25
+#PB_Event_GadgetDrop       = 26
+#PB_Event_WindowDrop       = 27
+#PB_Event_Pause            = 28
+#PB_Event_Resume           = 29
+
+; ScreenSafeArea()
+;
+#PB_Left   = 1
+#PB_Top    = 2
+#PB_Right  = 4
+#PB_Bottom = 8
+
+; DeviceHaptic()
+;
+#PB_Haptic_Light   = 0
+#PB_Haptic_Medium  = 1
+#PB_Haptic_Success = 2
 
 ; Loading type
 ;
@@ -189,6 +211,7 @@ IncludeFile "../Common.pb"
 #PB_Loading_File = 4
 #PB_Loading_Xml = 5
 #PB_Loading_JSON = 6
+#PB_Loading_3DArchive = 7
 
 ;
 ; Network related one
@@ -219,6 +242,23 @@ IncludeFile "../Common.pb"
 #PB_EventType_PageLoaded        = 16
 #PB_EventType_NotificationClicked   = 17
 #PB_EventType_NotificationTriggered = 18
+#PB_EventType_DragStart             = 19
+#PB_EventType_SelectionChange       = 20
+
+; DisplayVirtualJoystick()
+;
+#PB_VirtualJoystick_LeftStick       = 1 << 0
+#PB_VirtualJoystick_RightStick      = 1 << 1
+#PB_VirtualJoystick_DPad            = 1 << 2
+#PB_VirtualJoystick_Buttons2        = 1 << 3
+#PB_VirtualJoystick_Buttons4        = 1 << 4
+#PB_VirtualJoystick_Shoulders       = 1 << 5
+#PB_VirtualJoystick_Floating        = 1 << 6
+#PB_VirtualJoystick_Always          = 1 << 7
+#PB_VirtualJoystick_KeepWithGamepad = 1 << 8
+#PB_VirtualJoystick_Hide            = 1 << 9
+#PB_VirtualJoystick_Select          = 1 << 10
+#PB_VirtualJoystick_Start           = 1 << 11
 
 ; Window flags
 ;
@@ -327,6 +367,7 @@ IncludeFile "../Common.pb"
 
 #PB_CheckBox_Right      = 1 << 0
 #PB_CheckBox_Center     = 1 << 1
+#PB_CheckBox_ThreeState = 1 << 2
 
 #PB_ComboBox_Editable  = 1 << 0
 #PB_ComboBox_LowerCase = 1 << 1
@@ -354,7 +395,11 @@ IncludeFile "../Common.pb"
 
 #PB_Tree_AlwaysShowSelection = 1 << 0
 #PB_Tree_NoLines             = 1 << 1
+#PB_Compiler_PureLibrary = 3 ; #PB_Compiler_ExecutableFormat of a --purelibrary compilation
+
 #PB_Tree_NoButtons           = 1 << 2
+#PB_Tree_CheckBoxes          = 1 << 3
+#PB_Tree_ThreeState          = 1 << 4
 
 #PB_Tree_SubLevel = 1 ; Attribute
 
@@ -362,6 +407,7 @@ IncludeFile "../Common.pb"
 #PB_Tree_Expanded = 2
 #PB_Tree_Checked = 4
 #PB_Tree_Collapsed = 8
+#PB_Tree_Inbetween = 16
 
 #PB_Image_Raised = 1 << 0
 #PB_Image_Border = 1 << 1
@@ -370,11 +416,109 @@ IncludeFile "../Common.pb"
 
 #PB_ProgressBar_Smooth   = 1
 
-; Not supported in DOJO
-; #PB_ProgressBar_Vertical = 4
+#PB_ProgressBar_Vertical = 4
 
 #PB_ProgressBar_Minimum  = 1  ; Attributes
 #PB_ProgressBar_Maximum  = 2
+
+#PB_GadgetType_Chart = 36 ; After #PB_GadgetType_WebView
+
+#PB_Chart_Line = 0 ; Types
+#PB_Chart_Area = 1
+#PB_Chart_Bar  = 2
+#PB_Chart_Pie  = 3
+
+#PB_Chart_Legend     = 1 << 0 ; Flags
+#PB_Chart_Stacked    = 1 << 1
+#PB_Chart_Horizontal = 1 << 2
+#PB_Chart_Doughnut   = 1 << 3
+#PB_Chart_Smooth     = 1 << 4
+#PB_Chart_NoGrid     = 1 << 5
+#PB_Chart_3D         = 1 << 6
+#PB_Chart_BorderLess = 1 << 7
+#PB_Chart_Animated   = 1 << 8
+
+#PB_Chart_Type   = 1 ; Attributes
+#PB_Chart_Series = 2
+#PB_Chart_Image  = 3
+#PB_Chart_Minimum = 4
+#PB_Chart_Maximum = 5
+
+#PB_GadgetType_Grid = 37
+
+#PB_Grid_ReadOnly        = 1 << 0 ; Flags (#PB_Grid_ReadOnly is an item attribute too)
+#PB_Grid_NoColumnHeaders = 1 << 1
+#PB_Grid_NoRowHeaders    = 1 << 2
+#PB_Grid_NoLines         = 1 << 3
+#PB_Grid_BorderLess      = 1 << 4
+#PB_Grid_PopupMenu       = 1 << 5
+
+#PB_Grid_Column           = 1 ; Attributes
+#PB_Grid_ColumnCount      = 2
+#PB_Grid_FrozenRows       = 3
+#PB_Grid_FrozenColumns    = 4
+#PB_Grid_SelectionRow     = 5
+#PB_Grid_SelectionColumn  = 6
+#PB_Grid_SelectionRows    = 7
+#PB_Grid_SelectionColumns = 8
+#PB_Grid_EventRow         = 9
+#PB_Grid_EventColumn      = 10
+#PB_Grid_Undo             = 11
+#PB_Grid_Redo             = 12
+#PB_Grid_Copy             = 13
+#PB_Grid_Cut              = 14
+#PB_Grid_Paste            = 15
+#PB_Grid_InsertRows       = 16
+#PB_Grid_DeleteRows       = 17
+#PB_Grid_InsertColumns    = 18
+#PB_Grid_DeleteColumns    = 19
+#PB_Grid_Find             = 20
+
+#PB_Grid_Formula = 1 << 20 ; Added to the column for Get/SetGadgetItemText()
+#PB_Grid_Format  = 1 << 21
+#PB_Grid_List    = 1 << 22
+#PB_Grid_Rule    = 1 << 23
+#PB_Grid_Filter  = 1 << 24
+
+#PB_Grid_FilterButtons    = 39
+#PB_Grid_SortAscending    = 40
+#PB_Grid_SortDescending   = 41
+#PB_Grid_Type             = 42
+
+#PB_Grid_Print            = 43
+#PB_Grid_TextFormat       = 44
+#PB_Grid_Excel            = 45
+#PB_Grid_TextCSV          = 0
+#PB_Grid_TextCSVSemicolon = 1
+#PB_Grid_TextJSON         = 2
+
+#PB_Grid_TypeText         = 0
+#PB_Grid_TypeCheckbox     = 1
+#PB_Grid_TypeDate         = 2
+
+#PB_Grid_Bold             = 30 ; Attributes of the gadget (selection) and of the items
+#PB_Grid_Italic           = 31
+#PB_Grid_Underline        = 32
+#PB_Grid_Align            = 33
+#PB_Grid_Wrap             = 34
+#PB_Grid_Border           = 35
+#PB_Grid_MergeRows        = 36
+#PB_Grid_MergeColumns     = 37
+#PB_Grid_Merge            = 38
+
+#PB_Grid_AlignDefault     = 0
+#PB_Grid_AlignLeft        = 1
+#PB_Grid_AlignCenter      = 2
+#PB_Grid_AlignRight       = 3
+#PB_Grid_BorderNone       = 0
+#PB_Grid_BorderLeft       = 1
+#PB_Grid_BorderTop        = 2
+#PB_Grid_BorderRight      = 4
+#PB_Grid_BorderBottom     = 8
+#PB_Grid_BorderAll        = 15
+
+#PB_Grid_ColumnWidth      = 2 ; Item attributes
+#PB_Grid_RowHeight        = 3
 
 #PB_Text_Center = 1 << 0
 #PB_Text_Right  = 1 << 1
@@ -383,24 +527,20 @@ IncludeFile "../Common.pb"
 
 ; DragDrop lib
 ;
-;#PB_EventType_DragStart = 14002
-;#PB_Event_WindowDrop = 13105
-;#PB_Event_GadgetDrop = 13106
+#PB_Drop_Text    = 1
+#PB_Drop_Image   = 8
+#PB_Drop_Files   = 15
+#PB_Drop_Private = 512
 
-;#PB_Drop_Text    = 1; #CF_TEXT
-;#PB_Drop_Image   = 8; #CF_DIB
-;#PB_Drop_Files   = 15; #CF_HDROP
-;#PB_Drop_Private = 512; #CF_PRIVATEFIRST
+#PB_Drag_None    = 0
+#PB_Drag_Copy    = 1
+#PB_Drag_Move    = 2
+#PB_Drag_Link    = 4
 
-;#PB_Drag_None    = 0; #DROPEFFECT_NONE
-;#PB_Drag_Copy    = 1; #DROPEFFECT_COPY
-;#PB_Drag_Move    = 2; #DROPEFFECT_MOVE
-;#PB_Drag_Link    = 4; #DROPEFFECT_LINK
-
-;#PB_Drag_Enter   = 1
-;#PB_Drag_Update  = 2
-;#PB_Drag_Leave   = 3
-;#PB_Drag_Finish  = 4
+#PB_Drag_Enter   = 1
+#PB_Drag_Update  = 2
+#PB_Drag_Leave   = 3
+#PB_Drag_Finish  = 4
 
 #PB_Mouse_Locked = 0;
 #PB_Mouse_Unlocked = 1;

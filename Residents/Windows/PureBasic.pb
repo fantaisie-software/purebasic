@@ -86,6 +86,7 @@ IncludeFile "..\Common.pb"
 #PB_Event_MoveWindow       = 13117
 #PB_Event_SizeWindow       = 13118
 #PB_Event_WindowResolutionChanged = 13119
+#PB_Event_ThemeChanged     = 13121 ; 13120 is used for the ExplorerListGadget() directory change
 
 ;
 ; Network related one
