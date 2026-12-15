@@ -25,7 +25,6 @@ Define.f KeyX, KeyY, MouseX, MouseY, TimeSinceLastFrame
 Define Selected
 
 Declare InitBlendMaps()
-Declare Clamp(*var.float, min.f, max.f)
 Declare AffichePolygone(Px.f, Py.f, Pz.f, Rayon.f)
 Declare DoTerrainModify(tx, ty, wx.f, wy.f, wz.f, mBrushSizeTerrainSpace.f, height.f)
 
@@ -121,30 +120,29 @@ Repeat
     
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardPushed(#PB_Key_Left)
-      KeyX = -#CameraSpeed
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      KeyX = #CameraSpeed
-    Else
-      KeyX = 0
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Up)
-      KeyY = -#CameraSpeed
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      KeyY = #CameraSpeed
-    Else
-      KeyY = 0
-    EndIf
-    
-    Modify = 0
-    If KeyboardPushed(#PB_Key_PageUp)
-      Modify = 1
-    ElseIf  KeyboardPushed(#PB_Key_PageDown)
-      Modify = -1
-    EndIf
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Left)
+    KeyX = -#CameraSpeed
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    KeyX = #CameraSpeed
+  Else
+    KeyX = 0
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Up)
+    KeyY = -#CameraSpeed
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    KeyY = #CameraSpeed
+  Else
+    KeyY = 0
+  EndIf
+  
+  Modify = 0
+  If KeyboardPushed(#PB_Key_PageUp)
+    Modify = 1
+  ElseIf  KeyboardPushed(#PB_Key_PageDown)
+    Modify = -1
   EndIf
   
   If Modify And Selected
@@ -177,10 +175,10 @@ Procedure InitBlendMaps()
         For x = 0 To Size-1
           Height.f = TerrainTileHeightAtPosition(0, tx, ty, 1, x, y)
           val.f = (Height - minHeight0) / fadeDist0
-          Clamp(@val, 0, 1)
+          val = Clamp(val, 0, 1)
           SetTerrainTileLayerBlend(0, tx, ty, 1, x, y, val)
           val.f = (Height - minHeight1) / fadeDist1
-          Clamp(@val, 0, 1)
+          val = Clamp(val, 0, 1)
           SetTerrainTileLayerBlend(0, tx, ty, 2, x, y, val)
         Next
       Next
@@ -188,30 +186,6 @@ Procedure InitBlendMaps()
       UpdateTerrainTileLayerBlend(0, tx, ty, 2)
     Next
   Next
-EndProcedure
-
-Procedure Clamp(*var.float, min.f, max.f)
-  If *var\f < min
-    *var\f = min
-  ElseIf *var\f > max
-    *var\f = max
-  EndIf
-EndProcedure
-
-Procedure.f Min(a.f, b.f)
-  If a < b
-    ProcedureReturn a
-  Else
-    ProcedureReturn b
-  EndIf
-EndProcedure
-
-Procedure.f Max(a.f, b.f)
-  If a > b
-    ProcedureReturn a
-  Else
-    ProcedureReturn b
-  EndIf
 EndProcedure
 
 Procedure DoTerrainModify(tx, ty, wx.f, wy.f, wz.f, mBrushSizeTerrainSpace.f, TimeElapsed.f)
@@ -240,7 +214,7 @@ Procedure DoTerrainModify(tx, ty, wx.f, wy.f, wz.f, mBrushSizeTerrainSpace.f, Ti
       paint.f = weight * TimeElapsed
       imgY = imgSize - y
       val.f = GetTerrainTileLayerBlend(0, tx, ty, 1, x, imgY) + paint
-      Clamp(@val, 0, 1)
+      val = Clamp(val, 0, 1)
       SetTerrainTileLayerBlend(0, tx, ty, 1, x, imgY, val)
       
     Next x

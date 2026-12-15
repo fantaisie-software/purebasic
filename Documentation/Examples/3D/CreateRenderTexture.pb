@@ -91,17 +91,16 @@ Repeat
   EndIf
   
   
-  If ExamineKeyboard()
-    
-    If KeyboardReleased(#PB_Key_F5)
-      No + 1
-      SaveRenderTexture(1, "test" + Str(No) + ".png")
-    EndIf
-    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*2
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*2    
-    
+  ExamineKeyboard()
+  
+  If KeyboardReleased(#PB_Key_F5)
+    No + 1
+    SaveRenderTexture(1, "test" + Str(No) + ".png")
   EndIf
+  
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*2
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*2    
+  
   
   RotateEntity(1, 0, 1, 0, #PB_Relative)
   

@@ -107,36 +107,35 @@ Repeat
   
   RobotMove = #False
   Angle = EntityYaw(1)
-  If ExamineKeyboard()
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Left)
+    MoveEntity(1, -1 * Speed, 0, 0)
+    Angle = 180
+    RobotMove = #True
     
-    If KeyboardPushed(#PB_Key_Left)
-      MoveEntity(1, -1 * Speed, 0, 0)
-      Angle = 180
-      RobotMove = #True
-      
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      MoveEntity(1, 1 * Speed, 0, 0)
-      Angle = 0
-      RobotMove = #True
-      
-    ElseIf KeyboardPushed(#PB_Key_Up)
-      MoveEntity(1, 0, 0, -1 * Speed)
-      Angle = 90
-      RobotMove = #True
-      
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      MoveEntity(1, 0, 0, 1 * Speed)
-      Angle = -90
-      RobotMove = #True
-    EndIf
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    MoveEntity(1, 1 * Speed, 0, 0)
+    Angle = 0
+    RobotMove = #True
     
-    If KeyboardPushed(#PB_Key_PageUp) And Speed < 1.0
-      Speed + 0.05
-    ElseIf KeyboardPushed(#PB_Key_PageDown) And Speed > 0.1
-      Speed - 0.05
-    EndIf
+  ElseIf KeyboardPushed(#PB_Key_Up)
+    MoveEntity(1, 0, 0, -1 * Speed)
+    Angle = 90
+    RobotMove = #True
     
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    MoveEntity(1, 0, 0, 1 * Speed)
+    Angle = -90
+    RobotMove = #True
   EndIf
+  
+  If KeyboardPushed(#PB_Key_PageUp) And Speed < 1.0
+    Speed + 0.05
+  ElseIf KeyboardPushed(#PB_Key_PageDown) And Speed > 0.1
+    Speed - 0.05
+  EndIf
+  
   
   RotateEntity(1, 0, CurveAngle(EntityYaw(1), Angle, 4 * TimeSinceLastFrame), 0)
   

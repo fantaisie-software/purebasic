@@ -158,14 +158,6 @@ Repeat
 Until KeyboardPushed(#PB_Key_Escape)
 
 
-Procedure Clamp(*var.float, min.f, max.f)
-  If *var\f < min
-    *var\f = min
-  ElseIf *var\f > max
-    *var\f = max
-  EndIf
-EndProcedure
-
 Procedure BuildVehicle(*Vehicle.s_Vehicle)
   Protected.VECTOR3 connectionPointCS0; wheelDirectionCS0,wheelAxleCS,
   

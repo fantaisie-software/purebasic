@@ -108,47 +108,46 @@ Repeat
   EndIf
   
   RobotMove = #False
-  If ExamineKeyboard()
-    
-    If KeyboardReleased(#PB_Key_Space)
-      DetachEntityObject(1, EntityID(2))
-      DetachEntityObject(1, BillboardGroupID(0))
-      DetachEntityObject(1, LightID(1))
-      DetachEntityObject(1, ParticleEmitterID(Jet))
-    EndIf
-    
-    If KeyboardReleased(#PB_Key_Return)
-      AttachEntityObject(1, "Joint18", EntityID(2), 10, -8, -5, 0, 0, 0)
-      AttachEntityObject(1, "Joint1", BillboardGroupID(0), 0, 60, 0, 0, 0, 0)
-      AttachEntityObject(1, "Joint15", LightID(1), 0, -35, 0, 0, 0, 0)
-      AttachEntityObject(1, "Joint18", ParticleEmitterID(Jet), 15, -12, -5, 0, 0, -90)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Left)
-      MoveEntity(1, -1 * Speed, 0, 0)
-      RotateEntity(1, 0, 180, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Right)
-      MoveEntity(1, 1 * Speed, 0, 0)
-      RotateEntity(1, 0, 0, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Up)
-      MoveEntity(1, 0, 0, -1 * Speed)
-      RotateEntity(1, 0, 90, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Down)
-      MoveEntity(1, 0, 0, 1 * Speed)
-      RotateEntity(1, 0, -90, 0)
-      RobotMove = #True
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardReleased(#PB_Key_Space)
+    DetachEntityObject(1, EntityID(2))
+    DetachEntityObject(1, BillboardGroupID(0))
+    DetachEntityObject(1, LightID(1))
+    DetachEntityObject(1, ParticleEmitterID(Jet))
   EndIf
+  
+  If KeyboardReleased(#PB_Key_Return)
+    AttachEntityObject(1, "Joint18", EntityID(2), 10, -8, -5, 0, 0, 0)
+    AttachEntityObject(1, "Joint1", BillboardGroupID(0), 0, 60, 0, 0, 0, 0)
+    AttachEntityObject(1, "Joint15", LightID(1), 0, -35, 0, 0, 0, 0)
+    AttachEntityObject(1, "Joint18", ParticleEmitterID(Jet), 15, -12, -5, 0, 0, -90)
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Left)
+    MoveEntity(1, -1 * Speed, 0, 0)
+    RotateEntity(1, 0, 180, 0)
+    RobotMove = #True
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Right)
+    MoveEntity(1, 1 * Speed, 0, 0)
+    RotateEntity(1, 0, 0, 0)
+    RobotMove = #True
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Up)
+    MoveEntity(1, 0, 0, -1 * Speed)
+    RotateEntity(1, 0, 90, 0)
+    RobotMove = #True
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Down)
+    MoveEntity(1, 0, 0, 1 * Speed)
+    RotateEntity(1, 0, -90, 0)
+    RobotMove = #True
+  EndIf
+  
   
   If RobotMove
     If EntityAnimationStatus(1, "Walk") = #PB_EntityAnimation_Stopped ; Loop

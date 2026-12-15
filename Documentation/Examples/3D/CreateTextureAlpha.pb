@@ -70,10 +70,9 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.05
   EndIf
   
-  If ExamineKeyboard()    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
-  EndIf
+  ExamineKeyboard()    
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
   
   For i = 0 To 2
     RotateEntity(i, 1, 1, 2-i, #PB_Relative)

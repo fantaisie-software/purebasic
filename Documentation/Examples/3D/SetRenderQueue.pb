@@ -51,14 +51,13 @@ MoveCamera(#Camera, 0, 40, 150, #PB_Absolute)
 Repeat
   While WindowEvent():Wend
   
-  If ExamineKeyboard()
-    If KeyboardReleased(#PB_Key_F5)
-      SetRenderQueue(EntityID(#Entity0), 1)
-      SetRenderQueue(EntityID(#Entity1), 0)
-    ElseIf KeyboardReleased(#PB_Key_F6)
-      SetRenderQueue(EntityID(#Entity0), 0)
-      SetRenderQueue(EntityID(#Entity1), 1)
-    EndIf
+  ExamineKeyboard()
+  If KeyboardReleased(#PB_Key_F5)
+    SetRenderQueue(EntityID(#Entity0), 1)
+    SetRenderQueue(EntityID(#Entity1), 0)
+  ElseIf KeyboardReleased(#PB_Key_F6)
+    SetRenderQueue(EntityID(#Entity0), 0)
+    SetRenderQueue(EntityID(#Entity1), 1)
   EndIf
   
   RenderWorld()

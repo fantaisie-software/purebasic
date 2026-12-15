@@ -70,31 +70,30 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardReleased(#PB_Key_F5)
-      EnableManualEntityBoneControl(0, Bone(0), #False, #True)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Left)
-      RotateEntityBone(0, bone(10), 0, -1, 0, #PB_Relative)
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      RotateEntityBone(0, bone(10), 0, 1, 0, #PB_Relative)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Up)
-      RotateEntityBone(0, bone(14), 0, 0, 1, #PB_Relative)
-      RotateEntityBone(0, bone(17), 0, 0, 1, #PB_Relative)
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      RotateEntityBone(0, bone(14), 0, 0, -1, #PB_Relative)
-      RotateEntityBone(0, bone(17), 0, 0, -1, #PB_Relative)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_PageUp)
-      MoveEntityBone(0, bone(7), 1, 0, 0, #PB_Relative)
-    ElseIf KeyboardPushed(#PB_Key_PageDown)
-      MoveEntityBone(0, bone(7), -1, 0, 0, #PB_Relative)
-    EndIf
+  ExamineKeyboard()
+  
+  If KeyboardReleased(#PB_Key_F5)
+    EnableManualEntityBoneControl(0, Bone(0), #False, #True)
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Left)
+    RotateEntityBone(0, bone(10), 0, -1, 0, #PB_Relative)
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    RotateEntityBone(0, bone(10), 0, 1, 0, #PB_Relative)
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Up)
+    RotateEntityBone(0, bone(14), 0, 0, 1, #PB_Relative)
+    RotateEntityBone(0, bone(17), 0, 0, 1, #PB_Relative)
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    RotateEntityBone(0, bone(14), 0, 0, -1, #PB_Relative)
+    RotateEntityBone(0, bone(17), 0, 0, -1, #PB_Relative)
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_PageUp)
+    MoveEntityBone(0, bone(7), 1, 0, 0, #PB_Relative)
+  ElseIf KeyboardPushed(#PB_Key_PageDown)
+    MoveEntityBone(0, bone(7), -1, 0, 0, #PB_Relative)
   EndIf
   
   RenderWorld()

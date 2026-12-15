@@ -54,9 +54,8 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    
-  EndIf
+  ExamineKeyboard()
+  
   
   RotateEntity(0, 0, 0.4, 0, #PB_Relative)
   MoveEntity(0, 0, 0, -1, #PB_Local)

@@ -88,14 +88,6 @@ Procedure calcmatrot(*v.f3, *u.f3)
   *v\z=lo_p\z * x + lo_q\z * y + lo_r\z * z
 EndProcedure
 
-Procedure.f Max(v1.f,v2.f)
-  If v1>v2:ProcedureReturn v1:Else:ProcedureReturn v2:EndIf
-EndProcedure
-
-Procedure.f Min(v1.f,v2.f)
-  If v1<v2:ProcedureReturn v1:Else:ProcedureReturn v2:EndIf
-EndProcedure
-
 Procedure.f limite(V.f, i.f, s.f)
   If V < i :v=i:EndIf
   If V > s :v=s:EndIf

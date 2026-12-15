@@ -70,12 +70,11 @@ SkyBox("stevecube.jpg")
 Repeat
   While WindowEvent():Wend
   
-  If ExamineKeyboard()
-    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
-    
-  EndIf
+  ExamineKeyboard()
+  
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
+  
   
   If ExamineMouse()
     MouseX = -(MouseDeltaX()/10)

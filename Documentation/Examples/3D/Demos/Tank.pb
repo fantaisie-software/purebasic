@@ -321,34 +321,33 @@ Procedure HandleEntity(*Entity.s_Entity)
       
     EndIf
     
-    If ExamineKeyboard()
-      
-      If KeyboardReleased(#PB_Key_F5)
-        WorldDebug(#PB_World_DebugBody)
-      ElseIf KeyboardReleased(#PB_Key_F6)
-        WorldDebug(#PB_World_DebugEntity)
-      ElseIf KeyboardReleased(#PB_Key_F7)
-        WorldDebug(#PB_World_DebugNone)
-      EndIf
-      
-      Rot\x * 0.30
-      Rot\y * 0.30
-      Rot\z * 0.30
-
-      Speed = 0
-      If KeyboardPushed(\Key\Up)
-        Speed = #PlayerSpeed
-      ElseIf KeyboardPushed(\Key\Down)
-        Speed = -#PlayerSpeed / 2
-      EndIf
-      
-      If KeyboardPushed(\Key\Left)
-        Rot\y + 1.5 * \elapsedTime
-      ElseIf KeyboardPushed(\Key\Right)
-        Rot\y - 1.5 * \elapsedTime
-      EndIf
-      
+    ExamineKeyboard()
+    
+    If KeyboardReleased(#PB_Key_F5)
+      WorldDebug(#PB_World_DebugBody)
+    ElseIf KeyboardReleased(#PB_Key_F6)
+      WorldDebug(#PB_World_DebugEntity)
+    ElseIf KeyboardReleased(#PB_Key_F7)
+      WorldDebug(#PB_World_DebugNone)
     EndIf
+    
+    Rot\x * 0.30
+    Rot\y * 0.30
+    Rot\z * 0.30
+
+    Speed = 0
+    If KeyboardPushed(\Key\Up)
+      Speed = #PlayerSpeed
+    ElseIf KeyboardPushed(\Key\Down)
+      Speed = -#PlayerSpeed / 2
+    EndIf
+    
+    If KeyboardPushed(\Key\Left)
+      Rot\y + 1.5 * \elapsedTime
+    ElseIf KeyboardPushed(\Key\Right)
+      Rot\y - 1.5 * \elapsedTime
+    EndIf
+    
     
     ; The hull is a physics body: MoveEntity() sets its velocity (keeping the vertical one for the gravity),
     ; then the tank nodes follow it

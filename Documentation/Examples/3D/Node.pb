@@ -88,21 +88,20 @@ Repeat
     
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardPushed(#PB_Key_Up)
-      MoveCamera(0, 0, 0, -#CameraSpeed)
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      MoveCamera(0, 0, 0, #CameraSpeed)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Left)
-      MoveCamera(0, #CameraSpeed, 0, 0)
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      MoveCamera(0, -#CameraSpeed, 0, 0)
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Up)
+    MoveCamera(0, 0, 0, -#CameraSpeed)
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    MoveCamera(0, 0, 0, #CameraSpeed)
   EndIf
+  
+  If KeyboardPushed(#PB_Key_Left)
+    MoveCamera(0, #CameraSpeed, 0, 0)
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    MoveCamera(0, -#CameraSpeed, 0, 0)
+  EndIf
+  
   
   RenderWorld()
   FlipBuffers()

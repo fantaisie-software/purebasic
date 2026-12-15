@@ -247,14 +247,6 @@ Until KeyboardPushed(#PB_Key_Escape)
 
 End
 
-Procedure Clamp(*var.float, min.f, max.f)
-  If *var\f < min
-    *var\f = min
-  ElseIf *var\f > max
-    *var\f = max
-  EndIf
-EndProcedure
-
 Procedure InitBlendMaps()
   minHeight1.f = 70
   fadeDist1.f = 40
@@ -268,11 +260,11 @@ Procedure InitBlendMaps()
           Height.f = TerrainTileHeightAtPosition(0, tx, ty, 1, x, y)
 
           val.f = (Height - minHeight1) / fadeDist1
-          Clamp(@val, 0, 1)
+          val = Clamp(val, 0, 1)
           SetTerrainTileLayerBlend(0, tx, ty, 1, x, y, val)
 
           val.f = (Height - minHeight2) / fadeDist2
-          Clamp(@val, 0, 1)
+          val = Clamp(val, 0, 1)
           SetTerrainTileLayerBlend(0, tx, ty, 2, x, y, val)
         Next
       Next

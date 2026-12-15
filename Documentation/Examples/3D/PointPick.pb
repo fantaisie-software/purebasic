@@ -91,10 +91,9 @@ Repeat
     
   EndIf
   
-  If ExamineKeyboard()
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
-  EndIf
+  ExamineKeyboard()
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
   
   CameraLookAt(0, 0, 0, 0)
   MoveCamera  (0, KeyX, 0, KeyY)

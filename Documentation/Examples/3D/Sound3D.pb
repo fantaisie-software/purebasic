@@ -84,25 +84,24 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardPushed(#PB_Key_Left)
-      KeyX = -#CameraSpeed
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      KeyX = #CameraSpeed
-    Else
-      KeyX = 0
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Up)
-      KeyY = -#CameraSpeed
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      KeyY = #CameraSpeed
-    Else
-      KeyY = 0
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Left)
+    KeyX = -#CameraSpeed
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    KeyX = #CameraSpeed
+  Else
+    KeyX = 0
   EndIf
+  
+  If KeyboardPushed(#PB_Key_Up)
+    KeyY = -#CameraSpeed
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    KeyY = #CameraSpeed
+  Else
+    KeyY = 0
+  EndIf
+  
   
   RotateCamera(0, MouseY, MouseX, 0, #PB_Relative)
   MoveCamera  (0, KeyX, 0, KeyY)

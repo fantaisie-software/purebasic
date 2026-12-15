@@ -120,10 +120,9 @@ Repeat
     My = MouseY()
   EndIf
   
-  If ExamineKeyboard()    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed        
-  EndIf
+  ExamineKeyboard()    
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed        
   
   Entity = MouseRayCast(0, Mx, My,-1)
   

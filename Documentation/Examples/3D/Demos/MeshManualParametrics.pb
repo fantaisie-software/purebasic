@@ -112,27 +112,26 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardReleased(#PB_Key_F2)
-      MaterialShadingMode(0, #PB_Material_Wireframe)
-    ElseIf KeyboardReleased(#PB_Key_F3)
-      MaterialShadingMode(0, #PB_Material_Solid)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Right)
-      Epsilon2 + 0.01
-    ElseIf KeyboardPushed(#PB_Key_Left) And Epsilon2 > 0.01
-      Epsilon2 - 0.01
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Up)
-      Epsilon1 + 0.01
-    ElseIf KeyboardPushed(#PB_Key_Down) And Epsilon1 > 0.01
-      Epsilon1 - 0.01
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardReleased(#PB_Key_F2)
+    MaterialShadingMode(0, #PB_Material_Wireframe)
+  ElseIf KeyboardReleased(#PB_Key_F3)
+    MaterialShadingMode(0, #PB_Material_Solid)
   EndIf
+  
+  If KeyboardPushed(#PB_Key_Right)
+    Epsilon2 + 0.01
+  ElseIf KeyboardPushed(#PB_Key_Left) And Epsilon2 > 0.01
+    Epsilon2 - 0.01
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Up)
+    Epsilon1 + 0.01
+  ElseIf KeyboardPushed(#PB_Key_Down) And Epsilon1 > 0.01
+    Epsilon1 - 0.01
+  EndIf
+  
   
   UpdateSuperQuadratics()
   

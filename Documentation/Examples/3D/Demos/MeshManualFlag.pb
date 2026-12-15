@@ -61,25 +61,24 @@ SkyBox("stevecube.jpg")
 Repeat
   While  WindowEvent():Wend
   
-  If ExamineKeyboard()
-    
-    If KeyboardPushed(#PB_Key_Left)
-      KeyX = -#CameraSpeed
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      KeyX = #CameraSpeed
-    Else
-      KeyX = 0
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Up)
-      KeyY = -#CameraSpeed
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      KeyY = #CameraSpeed
-    Else
-      KeyY = 0
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Left)
+    KeyX = -#CameraSpeed
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    KeyX = #CameraSpeed
+  Else
+    KeyX = 0
   EndIf
+  
+  If KeyboardPushed(#PB_Key_Up)
+    KeyY = -#CameraSpeed
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    KeyY = #CameraSpeed
+  Else
+    KeyY = 0
+  EndIf
+  
   
   If ExamineMouse()
     MouseX = -(MouseDeltaX()/10)

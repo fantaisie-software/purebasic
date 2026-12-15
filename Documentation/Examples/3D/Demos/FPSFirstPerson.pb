@@ -10,12 +10,6 @@
 ; http://www.delgine.com, Thanks For this great editor 3D.
 
 
-Procedure.f clamp(V.f, i.f, s.f)
-    If V < i :v=i:EndIf
-    If V > s :v=s:EndIf
-    ProcedureReturn V
-EndProcedure
-
 Dim Barrel.Vector3(2)
 Barrel(0)\x =  0 : Barrel(0)\y =  0 : Barrel(0)\z = 0
 Barrel(1)\x = 60 : Barrel(1)\y =  0 : Barrel(1)\z = 0

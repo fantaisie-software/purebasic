@@ -120,24 +120,23 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    If KeyboardPushed(#PB_Key_Space)
-      ApplyEntityImpulse(Plank(#NbPlanks/2), 0, 20, 0)
-    EndIf
-    If KeyboardReleased(#PB_Key_Return)
-      
-      If Plank <= #NbPlanks
-        DisableEntityBody(Plank(Plank), 0)
-        FreeEntityJoints(Plank(Plank))
-        Plank + 1
-      EndIf
-      
-    EndIf
+  ExamineKeyboard()
+  If KeyboardPushed(#PB_Key_Space)
+    ApplyEntityImpulse(Plank(#NbPlanks/2), 0, 20, 0)
+  EndIf
+  If KeyboardReleased(#PB_Key_Return)
     
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed
+    If Plank <= #NbPlanks
+      DisableEntityBody(Plank(Plank), 0)
+      FreeEntityJoints(Plank(Plank))
+      Plank + 1
+    EndIf
     
   EndIf
+  
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed
+  
   
   MoveCamera  (0, KeyX, 0, KeyY)
   RotateCamera(0,  MouseY, MouseX, 0, #PB_Relative)

@@ -98,15 +98,14 @@ While WindowEvent():Wend
     BodyPick(Camera, MouseButton(#PB_MouseButton_Left), MouseX(), MouseY(), 1)
   EndIf
   
-  If ExamineKeyboard()
-    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed
-        
-    MoveCamera  (Camera, KeyX, 0, KeyY)
-    RotateCamera(Camera,  MouseY, MouseX, 0, #PB_Relative)
-    
-  EndIf
+  ExamineKeyboard()
+  
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed
+      
+  MoveCamera  (Camera, KeyX, 0, KeyY)
+  RotateCamera(Camera,  MouseY, MouseX, 0, #PB_Relative)
+  
   
   RenderWorld()
   RenderScreenGadgets()

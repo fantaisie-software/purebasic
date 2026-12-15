@@ -45,20 +45,19 @@ Repeat
   
   ExamineMouse()
   
-  If ExamineKeyboard()
-    
-    ; Change animation
-    If KeyboardPushed(#PB_Key_Left)
-      MaterialAnimation(4, "l.png",3,0.5)
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      MaterialAnimation(4, "r.png",3,0.5)
-    ElseIf KeyboardPushed(#PB_Key_Up)
-      MaterialAnimation(4, "d.png",3,0.5)
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      MaterialAnimation(4, "u.png",3,0.5)
-    EndIf
-    
+  ExamineKeyboard()
+  
+  ; Change animation
+  If KeyboardPushed(#PB_Key_Left)
+    MaterialAnimation(4, "l.png",3,0.5)
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    MaterialAnimation(4, "r.png",3,0.5)
+  ElseIf KeyboardPushed(#PB_Key_Up)
+    MaterialAnimation(4, "d.png",3,0.5)
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    MaterialAnimation(4, "u.png",3,0.5)
   EndIf
+  
   
   RenderWorld()
   

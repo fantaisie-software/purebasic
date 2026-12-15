@@ -73,17 +73,16 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardPushed(#PB_Key_Up)
-      Speed1 = 0.2
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      Speed1 = -0.2
-    Else
-      Speed1 * 0.9
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Up)
+    Speed1 = 0.2
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    Speed1 = -0.2
+  Else
+    Speed1 * 0.9
   EndIf
+  
   
   RotateEntity(Entity, 0, MouseX, 0, #PB_Relative)
   MoveEntity(Entity, 0, 0, Speed1, #PB_Local)

@@ -82,21 +82,20 @@ Repeat
     Pitch = -MouseDeltaY() * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardPushed(#PB_Key_Up)
-      MoveCamera(0,  0, 0, -2 * Boost)
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      MoveCamera(0,  0, 0,  2 * Boost)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Left)
-      MoveCamera(0, -2 * Boost, 0, 0)
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      MoveCamera(0,  2 * Boost, 0, 0)
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Up)
+    MoveCamera(0,  0, 0, -2 * Boost)
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    MoveCamera(0,  0, 0,  2 * Boost)
   EndIf
+  
+  If KeyboardPushed(#PB_Key_Left)
+    MoveCamera(0, -2 * Boost, 0, 0)
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    MoveCamera(0,  2 * Boost, 0, 0)
+  EndIf
+  
   
   ; Sun
   nx = 10000 * Cos(ElapsedMilliseconds() / 2500)

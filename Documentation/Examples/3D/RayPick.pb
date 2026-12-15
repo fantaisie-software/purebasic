@@ -93,12 +93,11 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.5
   EndIf
   
-  If ExamineKeyboard()
-    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
-    
-  EndIf
+  ExamineKeyboard()
+  
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
+  
   
   ; From node 0 toward node 1, up to 100 units away
   Entity = RayPick(NodeX(0), NodeY(0), NodeZ(0), NodeX(0) + (NodeX(1)-NodeX(0)) * 100, NodeY(0), NodeZ(0) + (NodeZ(1)-NodeZ(0)) * 100)

@@ -88,10 +88,9 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.5
   EndIf
   
-  If ExamineKeyboard()
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up)-MouseWheel()*10)*#CameraSpeed        
-  EndIf
+  ExamineKeyboard()
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up)-MouseWheel()*10)*#CameraSpeed        
   
   IsOnScreen(#Text1, "Cube", EntityID(1))
   IsOnScreen(#Text2, "Sphere", EntityID(2))

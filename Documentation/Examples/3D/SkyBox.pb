@@ -52,16 +52,15 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardReleased(#PB_Key_F2):SkyBox("stevecube.jpg"):EndIf
-    If KeyboardReleased(#PB_Key_F3):SkyBox("desert07.jpg"):EndIf
-    If KeyboardReleased(#PB_Key_F4):SkyBox(""):EndIf
-    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed
-    
-  EndIf
+  ExamineKeyboard()
+  
+  If KeyboardReleased(#PB_Key_F2):SkyBox("stevecube.jpg"):EndIf
+  If KeyboardReleased(#PB_Key_F3):SkyBox("desert07.jpg"):EndIf
+  If KeyboardReleased(#PB_Key_F4):SkyBox(""):EndIf
+  
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed
+  
   
   RotateCamera(0, MouseY, MouseX, 0, #PB_Relative)
   MoveCamera  (0, KeyX, 0, KeyY)

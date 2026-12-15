@@ -46,13 +46,12 @@ CreateLight(0, RGB(255, 255, 255), 0, 500, 0)
 Repeat
   While WindowEvent():Wend
   
-  If ExamineKeyboard()
-    If KeyboardReleased(#PB_Key_F5)
-      CreateMaterialScript()
-      ReloadMaterial("Test", "ReloadMaterial.material", #True)
-      GetScriptMaterial(0, "Test")
-      SetEntityMaterial(0, MaterialID(0))
-    EndIf
+  ExamineKeyboard()
+  If KeyboardReleased(#PB_Key_F5)
+    CreateMaterialScript()
+    ReloadMaterial("Test", "ReloadMaterial.material", #True)
+    GetScriptMaterial(0, "Test")
+    SetEntityMaterial(0, MaterialID(0))
   EndIf
   
   RenderWorld()

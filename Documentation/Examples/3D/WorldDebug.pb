@@ -76,20 +76,19 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardPushed(#PB_Key_F2)
-      WorldDebug(#PB_World_DebugEntity)
-    ElseIf KeyboardPushed(#PB_Key_F3)
-      WorldDebug(#PB_World_DebugBody)
-    ElseIf KeyboardPushed(#PB_Key_F4)
-      WorldDebug(#PB_World_DebugNone)
-    EndIf
-        
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
-    
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_F2)
+    WorldDebug(#PB_World_DebugEntity)
+  ElseIf KeyboardPushed(#PB_Key_F3)
+    WorldDebug(#PB_World_DebugBody)
+  ElseIf KeyboardPushed(#PB_Key_F4)
+    WorldDebug(#PB_World_DebugNone)
   EndIf
+      
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
+  
   
   CameraLookAt(Camera, 0, 0, 0)
   MoveCamera  (Camera, KeyX, 0, KeyY)

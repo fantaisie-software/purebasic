@@ -84,33 +84,32 @@ Repeat
   EndIf
   
   RobotMove = #False
-  If ExamineKeyboard()
-    
-    If KeyboardPushed(#PB_Key_Left)
-      MoveEntity(1, -1 * Speed, 0, 0)
-      RotateEntity(1, 0, 180, 0)
-      RobotMove = #True
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      MoveEntity(1, 1 * Speed, 0, 0)
-      RotateEntity(1, 0, 0, 0)
-      RobotMove = #True
-    ElseIf KeyboardPushed(#PB_Key_Up)
-      MoveEntity(1, 0, 0, -1 * Speed)
-      RotateEntity(1, 0, 90, 0)
-      RobotMove = #True
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      MoveEntity(1, 0, 0, 1 * Speed)
-      RotateEntity(1, 0, -90, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_PageUp) And Speed < 2.0
-      Speed + 0.05
-    ElseIf KeyboardPushed(#PB_Key_PageDown) And Speed > 0.1
-      Speed - 0.05
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Left)
+    MoveEntity(1, -1 * Speed, 0, 0)
+    RotateEntity(1, 0, 180, 0)
+    RobotMove = #True
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    MoveEntity(1, 1 * Speed, 0, 0)
+    RotateEntity(1, 0, 0, 0)
+    RobotMove = #True
+  ElseIf KeyboardPushed(#PB_Key_Up)
+    MoveEntity(1, 0, 0, -1 * Speed)
+    RotateEntity(1, 0, 90, 0)
+    RobotMove = #True
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    MoveEntity(1, 0, 0, 1 * Speed)
+    RotateEntity(1, 0, -90, 0)
+    RobotMove = #True
   EndIf
+  
+  If KeyboardPushed(#PB_Key_PageUp) And Speed < 2.0
+    Speed + 0.05
+  ElseIf KeyboardPushed(#PB_Key_PageDown) And Speed > 0.1
+    Speed - 0.05
+  EndIf
+  
   
   If RobotMove
     If EntityAnimationStatus(1, "Walk") = #PB_EntityAnimation_Stopped ; Loop

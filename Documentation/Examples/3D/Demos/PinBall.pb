@@ -107,26 +107,25 @@ Repeat
   While WindowEvent():Wend     
   ExamineMouse()
   
-  If ExamineKeyboard()
-    If KeyboardPushed(#PB_Key_LeftShift) Or KeyboardPushed(#PB_Key_LeftControl)
-      DisableEntityBody(FlipL, 0)
-      HingeJointMotorTarget(0, 18, 0.08)
-    Else
-      HingeJointMotorTarget(0, -18, 0.08)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_RightShift) Or KeyboardPushed(#PB_Key_RightControl)
-      DisableEntityBody(FlipR, 0)
-      HingeJointMotorTarget(1, -18, 0.08)
-    Else
-      HingeJointMotorTarget(1, 18, 0.08)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Space)
-      ApplyEntityImpulse(Sphere, 0, 0, -3)
-    EndIf
-    
+  ExamineKeyboard()
+  If KeyboardPushed(#PB_Key_LeftShift) Or KeyboardPushed(#PB_Key_LeftControl)
+    DisableEntityBody(FlipL, 0)
+    HingeJointMotorTarget(0, 18, 0.08)
+  Else
+    HingeJointMotorTarget(0, -18, 0.08)
   EndIf
+  
+  If KeyboardPushed(#PB_Key_RightShift) Or KeyboardPushed(#PB_Key_RightControl)
+    DisableEntityBody(FlipR, 0)
+    HingeJointMotorTarget(1, -18, 0.08)
+  Else
+    HingeJointMotorTarget(1, 18, 0.08)
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Space)
+    ApplyEntityImpulse(Sphere, 0, 0, -3)
+  EndIf
+  
   
   If EntityZ(Sphere) > 50
     MoveEntity(Sphere, 21, 1.01, 20, #PB_Absolute)

@@ -61,13 +61,12 @@ CreateLight(0, RGB(255, 255, 255), 0, 500, 0)
 Repeat
   While WindowEvent():Wend
   
-  If ExamineKeyboard()
-    If KeyboardReleased(#PB_Key_F5)
-      CreateMaterialScript("nskingr.jpg") ; Change texture
-      ReloadMaterial("TestReset", "ResetMaterial.material", #True)
-      GetScriptMaterial(0, "TestReset")
-      ResetMaterial(#PB_Engine3D_Entity)
-    EndIf
+  ExamineKeyboard()
+  If KeyboardReleased(#PB_Key_F5)
+    CreateMaterialScript("nskingr.jpg") ; Change texture
+    ReloadMaterial("TestReset", "ResetMaterial.material", #True)
+    GetScriptMaterial(0, "TestReset")
+    ResetMaterial(#PB_Engine3D_Entity)
   EndIf
   
   RenderWorld()

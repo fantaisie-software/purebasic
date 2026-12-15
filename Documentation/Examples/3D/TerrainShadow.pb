@@ -15,14 +15,6 @@
 #TerrainMaxiY = 0
 Define.f KeyX, KeyY, MouseX, MouseY
 
-Procedure Clamp(*var.float, min.f, max.f)
-  If *var\f < min
-    *var\f = min
-  ElseIf *var\f > max
-    *var\f = max
-  EndIf
-EndProcedure
-
 InitEngine3D()
   
 InitSprite()
@@ -85,11 +77,11 @@ For ty = #TerrainMiniY To #TerrainMaxiY
         Height.f = TerrainTileHeightAtPosition(0, tx, ty, 1, x, y)
         
         val.f = (Height - minHeight1) / fadeDist1
-        Clamp(@val, 0, 1)
+        val = Clamp(val, 0, 1)
         SetTerrainTileLayerBlend(0, tx, ty, 1, x, y, val)
         
         val.f = (Height - minHeight2) / fadeDist2
-        Clamp(@val, 0, 1)
+        val = Clamp(val, 0, 1)
         SetTerrainTileLayerBlend(0, tx, ty, 2, x, y, val)
       Next
     Next
@@ -116,25 +108,24 @@ SkyBox("desert07.jpg")
 Repeat
   While WindowEvent():Wend
   
-  If ExamineKeyboard()
-    
-    If KeyboardPushed(#PB_Key_Left)
-      KeyX = -#CameraSpeed
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      KeyX = #CameraSpeed
-    Else
-      KeyX = 0
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Up)
-      KeyY = -#CameraSpeed
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      KeyY = #CameraSpeed
-    Else
-      KeyY = 0
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Left)
+    KeyX = -#CameraSpeed
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    KeyX = #CameraSpeed
+  Else
+    KeyX = 0
   EndIf
+  
+  If KeyboardPushed(#PB_Key_Up)
+    KeyY = -#CameraSpeed
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    KeyY = #CameraSpeed
+  Else
+    KeyY = 0
+  EndIf
+  
   
   If ExamineMouse()
     MouseX = -MouseDeltaX() * #CameraSpeed * 0.05
