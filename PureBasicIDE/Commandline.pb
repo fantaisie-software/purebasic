@@ -12,6 +12,8 @@ Global CommandLineProjectFile$ = ""
 Global CommandLineBuildReadOnly
 
 Procedure CommandlineProjectBuild()
+  Protected OldWarningCount, SuccessCount, FailCount, Result$, WarningCount
+  
   NewList *Targets.CompileTarget()
   NewList Summary.s()
   
@@ -175,6 +177,8 @@ Procedure CommandlineProjectBuild()
 EndProcedure
 
 Procedure CommandlineVersion()
+  Protected Version$
+  
   OpenConsole()
   Version$ = #ProductName$+" IDE " + #BUILDINFO_Version
   Version$ + " [" + #BUILDINFO_Branch + "; " + #BUILDINFO_Revision + "; " + FormatDate("%dd-%mm-%yyyy]", #PB_Compiler_Date)
@@ -292,7 +296,12 @@ EndProcedure
 
 ; Returns true if editor should continue start up
 ;
+Define DontCreateExtensions ; also used by the Windows startup code
+
 Procedure ParseCommandline()
+  Protected Directory$
+  Protected ParameterCount, ParameterIndex, Parameter$, Path$
+  
   CompilerIf #CompileWindows
     Shared DontCreateExtensions ; to tell the startup code not to modify the registry
   CompilerEndIf

@@ -5,6 +5,8 @@
 ; --------------------------------------------------------------------------------------------
 Global imglist_grid
 Procedure UpdateImgList()
+  Protected pos
+  
   grid_DeleteAllRows(imglist_grid)
   
   pos = 0

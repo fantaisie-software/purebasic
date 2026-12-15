@@ -554,11 +554,32 @@ It also fully supports TLS encryption through the @InternetLink "https://www.lib
   @#PB_Network_TLSv1_2: TLS v1.2 protocol will be supported
   @#PB_Network_TLSv1_3: TLS v1.3 protocol will be supported
 @EndFixedFont
+  with TLS, it can also be combined with the following value (using the '|' operand):
+@FixedFont
+  @#PB_Network_NoTLSCheck: don't check the server certificate
+@EndFixedFont
+  By default, the server certificate has to be valid: signed by a trusted authority, not expired and matching 'ServerName$'.
+  Otherwise the connection fails. The trusted authorities are the ones of the system, or only the 'CaCertificate$' of
+  @@UseNetworkTLS if specified. On Linux and macOS, the system ones are read from its certificate file (for example
+  "/etc/ssl/certs/ca-certificates.crt" or "/etc/ssl/cert.pem"), the connection fails if no such file is found.
+  On macOS, the certificates added to the keychain aren't used. Certificate revocation isn't checked.
+@LineBreak
+@LineBreak
+  With @#PB_Network_NoTLSCheck, the data is still encrypted but there is no guarantee about who is on the other side:
+  someone intercepting the connection can read and change it. It should only be used for testing, or when connecting to
+  a known server with a self-signed certificate on a trusted network. To connect safely to such a server, specify its
+  certificate as 'CaCertificate$' of @@UseNetworkTLS instead.
+@LineBreak
+@LineBreak
+  Because of this check, the TLS negotiation with the server is done by @@OpenNetworkConnection. So a program can't open
+  such a connection to its own TLS server from the same thread, as the server has to run during the negotiation.
+  With @#PB_Network_NoTLSCheck, the negotiation is only done when the first data is sent or received.
 
 @OptionalParameter "TimeOut"
   The maximum time (in milliseconds) before aborting the connection attempt. Usually, it shouldn't be
   set to a too low value (less than 5000 milliseconds), as initializing a connection over the net
-  can take some time.
+  can take some time. With TLS, it includes the negotiation done to check the server certificate, which
+  is limited to 30 seconds if no timeout is specified.
 
 @OptionalParameter "LocalIP$"
   The local IP address to bind the connection to.
@@ -701,7 +722,10 @@ It also fully supports TLS encryption through the @InternetLink "https://www.lib
 @EndCode
 
 @OptionalParameter "CaCertificate$"
-  The intermediate authority certificate who issued the 'Certificate$' to use for TLS when using @@CreateNetworkServer. When using TLS only with @@OpenNetworkConnection, this parameter is not needed. It should be in the same format than 'Certificate$'.
+  The intermediate authority certificate who issued the 'Certificate$' to use for TLS when using @@CreateNetworkServer.
+  With @@OpenNetworkConnection, it's the root certificate used to check the server certificate, instead of the system ones.
+  It's only needed to connect to a server whose certificate isn't signed by a trusted authority, for example a
+  self-signed certificate. Several certificates can be put one after the other. It should be in the same format than 'Certificate$'.
 
 @NoReturnValue
 
@@ -759,7 +783,8 @@ It also fully supports TLS encryption through the @InternetLink "https://www.lib
 
   UseNetworkTLS()
 
-  Connection = OpenNetworkConnection("127.0.0.1", 20252, #PB_Network_TCP | #PB_Network_IPv4 | #PB_Network_TLSv1)
+  ; The certificate of the above test server is self-signed, so it can't be checked
+  Connection = OpenNetworkConnection("127.0.0.1", 20252, #PB_Network_TCP | #PB_Network_IPv4 | #PB_Network_TLSv1 | #PB_Network_NoTLSCheck)
   If Connection
     
     ; Send some string to the server to test

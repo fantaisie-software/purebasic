@@ -246,6 +246,8 @@
   @@SvgVectorOutput: Zeichnen wird direkt in einer SVG-Datei gerendert
 @LineBreak
   @@SpriteVectorOutput: Zeichnen wird direkt auf einem Sprite gerendert (siehe @@CreateSprite)
+@LineBreak
+  @@TextureVectorOutput: Zeichnen wird direkt auf einer Textur gerendert (siehe @@CreateTexture)
 
 @ReturnValue
   Gibt einen Wert ungleich Null zurück, wenn das Zeichnen möglich ist. Oder Null, wenn die

@@ -697,10 +697,13 @@
   @#PB_Window_NoActivate    : Don't activate the window after opening.
   @#PB_Window_AllowSelection: Allows text selection on gadgets displaying text (to copy/paste content easily)
   @#PB_Window_NoMove        : Disable user window moving (with mouse or touch)
+  @#PB_Window_Modal         : Disables the parent window ('ParentWindowID' parameter must be specified) until the
+                             new window is closed. The parent window is automatically re-enabled by @@CloseWindow.
 @EndFixedFont
 
 @OptionalParameter "ParentWindowID"
-  This parameter is not supported yet.
+  The parent window identifier, as returned by @@WindowID. It is required when the
+  @#PB_Window_Modal flag is used.
 
 @ReturnValue
   Nonzero if the window was successfully created, zero otherwise. If @#PB_Any was used

@@ -5,6 +5,8 @@
 ; --------------------------------------------------------------------------------------------
 
 Procedure FormUndo()
+  Protected found, num, i, g_1, g_2, inumber
+  
   PushListPosition(FormWindows())
   ChangeCurrentElement(FormWindows(),currentwindow)
   
@@ -177,6 +179,8 @@ Procedure FormUndo()
 EndProcedure
 
 Procedure FormRedo()
+  Protected found, num, numend, i, g_1, g_2, inumber
+  
   PushListPosition(FormWindows())
   ChangeCurrentElement(FormWindows(),currentwindow)
   
@@ -355,6 +359,8 @@ Procedure FormRedo()
 EndProcedure
 
 Procedure FormAddUndoAction(addaction, window, gadget = -1, type = 0, pos = 0, toolbar = -1, statusbar = -1, menubar = -1)
+  Protected max, element, i, numtodelete, num
+  
   PushListPosition(FormWindows())
   ChangeCurrentElement(FormWindows(),window)
   

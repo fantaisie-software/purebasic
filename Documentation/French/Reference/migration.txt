@@ -11,6 +11,7 @@
   
 @Section Instructions de migration
 
+  @ReferenceLink "migration_640_650" "migration de 6.40 vers 6.50" @LineBreak
   @ReferenceLink "migration_630_640" "migration de 6.30 vers 6.40" @LineBreak
   @ReferenceLink "migration_560_572" "migration de 5.60 vers 5.72" @LineBreak
   @ReferenceLink "migration_550_560" "migration de 5.50 vers 5.60" @LineBreak

@@ -49,6 +49,15 @@ Procedure.s FD_ShortcutConstants(shortcut.s)
 EndProcedure
 
 Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
+  Protected firstwindow, gadgetvar.s, imgvar.s, windowvar.s, gadgetenum.s, imgenum.s, windowenum.s
+  Protected menuenum.s, cust_gadget_init.s, toolbarcount, statusbarcount, fontcount, codegenresize
+  Protected found, searchduplicate, MajorVersion, MinorVersion, content.s, num, i, gifdecoder.b
+  Protected jpgdecoder.b, pngdecoder.b, tgadecoder.b, tiffdecoder.b, img.s, image_id.s, flags.s
+  Protected procedurestring.s, winid.s, codepaddingy.s, codepaddingheight.s, line.s, itemstring.s
+  Protected variable.s, linevars.s, tempvalue, value, contentsize.s, img_id.s, gadget1, gadget2
+  Protected var1.s, var2.s, tooltip.s, winx.s, winy.s, addemptyline, menucount, level, finishlevel
+  Protected thislevel, next_item, var.s, inline
+  
   If Not contentonly
     ;     HideGadget(#Form_ContDraw,1)
     ;     DisableGadget(#Form_ContDraw,1)
@@ -70,11 +79,9 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
   windowenum.s = "" : gadgetenum.s = "" : imgenum.s = ""
   menuenum.s = ""
   cust_gadget_init.s = ""
-  imagecount.i = 0
   toolbarcount = 0
   statusbarcount = 0
   fontcount = 0
-  scintilla = 0
   codegenresize = 0
   
   If FormWindows()\pbany
@@ -101,10 +108,6 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
   Next
   
   ForEach FormWindows()\FormGadgets()
-    If FormWindows()\FormGadgets()\type = #Form_Type_Scintilla
-      scintilla = 1
-    EndIf
-    
     If FormWindows()\FormGadgets()\pbany
       If gadgetvar <> ""
         gadgetvar + ", "
@@ -638,12 +641,6 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
             line.s + variable + ", "
             linevars.s = ""
             
-            If FormWindows()\pbany
-              winvar.s = FormWindows()\variable
-            Else
-              winvar.s = "#" + FormWindows()\variable
-            EndIf
-            
             ; x
             If FormWindows()\FormGadgets()\lock_left ;{
               linevars + Str(DesktopUnscaledX(FormWindows()\FormGadgets()\x1))+", "
@@ -741,17 +738,17 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
                 value = DesktopUnscaledY(FormWindows()\height - (FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1))
                 If FormSkin = #PB_OS_Windows
 
-                  value - bottompaddingsb - toptoolpadding
+                  value - DesktopUnscaledY(bottompaddingsb) - DesktopUnscaledY(toptoolpadding)
                   If ListSize(FormWindows()\FormMenus())
-                    value - P_Menu
+                    value - DesktopUnscaledY(P_Menu)
                   EndIf
                 ElseIf FormSkin = #PB_OS_Linux
-                  value - bottompaddingsb
+                  value - DesktopUnscaledY(bottompaddingsb)
                   If ListSize(FormWindows()\FormMenus())
-                    value - P_Menu
+                    value - DesktopUnscaledY(P_Menu)
                   EndIf
                 Else
-                  value - bottompaddingsb
+                  value - DesktopUnscaledY(bottompaddingsb)
                 EndIf
                 
                 If codepaddingheight <> ""

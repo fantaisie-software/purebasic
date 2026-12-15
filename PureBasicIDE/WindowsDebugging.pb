@@ -23,6 +23,8 @@ CompilerIf #CompileWindows
     ; For easier bug hunting (use with GetLastError_() for example
     ;
     Procedure WindowsError(Code.l)
+      Protected Buffer$
+      
       Buffer$ = Space(1000)
       FormatMessage_(#FORMAT_MESSAGE_IGNORE_INSERTS|#FORMAT_MESSAGE_FROM_SYSTEM, 0, Code, 0, @Buffer$, 1000, 0)
       MessageRequester("Error", "Code: " + Str(Code) + #NewLine + "Message: " + Buffer$)

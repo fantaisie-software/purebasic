@@ -342,6 +342,27 @@ The system library offers access to specialized commands.
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function Result$ = OSLanguage()
+
+@Description
+  Returns the language the web browser is currently using.
+
+@NoParameters
+
+@ReturnValue
+  Returns the preferred language of the browser as a lowercase @InternetLink "https://en.wikipedia.org/wiki/List_of_ISO_639_language_codes" "ISO 639"
+  code (for example 'en', 'fr', 'de' or 'ja'). Any region or script part is stripped, so only the language itself is reported.
+  An empty string is returned if the language can't be determined.
+
+@Example
+@Code
+  Debug OSLanguage() ; Could print: "en"
+@EndCode
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function Result = IsDarkMode()
 
 @Description

@@ -755,6 +755,13 @@ End
   fenêtre de terminal automatiquement 
   lorsque vous exécutez votre programme 
   à partir de l'IDE.
+@LineBreak
+@LineBreak
+  Sous Linux et macOS, lorsque la sortie du programme n'est pas un terminal (redirection vers un fichier ou un tube), 
+  OpenConsole() déplace l'entrée standard vers un autre descripteur de fichier et place '/dev/null' sur le descripteur 
+  de fichier 0. Le premier appel à @@Input, @@Inkey ou @@ReadConsoleData rétablit l'entrée standard. Jusque-là, le code 
+  qui lit directement le descripteur de fichier 0 (une bibliothèque C importée, par exemple) et les programmes lancés avec 
+  @@RunProgram sans l'option @#PB_Program_Write reçoivent une entrée vide.
 
 @Example
 @Code

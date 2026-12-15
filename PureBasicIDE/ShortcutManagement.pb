@@ -7,6 +7,7 @@
 
 
 Procedure BuildShortcutNamesTable()
+  Protected index, i
   
   ShortcutNames(0)  = ""
   ShortcutValues(0) = 0
@@ -52,6 +53,7 @@ EndProcedure
 
 
 Procedure CreateKeyboardShortcuts(Window)
+  Protected item
   
   For item = 0 To #MENU_LastShortcutItem
     If KeyboardShortcuts(item) <> -1 And KeyboardShortcuts(item) <> 0
@@ -71,6 +73,7 @@ Procedure CreateKeyboardShortcuts(Window)
 EndProcedure
 
 Procedure GetBaseKeyIndex(Shortcut)
+  Protected i
   
   If Shortcut
     For i = 0 To #NbShortcutKeys
@@ -84,6 +87,8 @@ Procedure GetBaseKeyIndex(Shortcut)
 EndProcedure
 
 Procedure.s GetShortcutText(Shortcut)
+  Protected Key
+  Protected Text$, KeyName$
   
   If Shortcut = -1
     ProcedureReturn ""
@@ -147,6 +152,7 @@ Procedure.s GetShortcutText(Shortcut)
 EndProcedure
 
 Procedure ShortcutMenuItem(MenuItemID, Text$)
+  Protected ImageID, Shortcut$
   
   Select MenuItemID
       
@@ -173,6 +179,7 @@ EndProcedure
 
 
 Procedure FillShortcutList()
+  Protected item, MenuTitle$, MenuItem$, DefaultShortcut, Text$
   
   ClearGadgetItems(#GADGET_Preferences_ShortcutList)
   Restore ShortcutItems
@@ -196,6 +203,7 @@ EndProcedure
 
 
 Procedure.s GetShortcutOwner(Shortcut)
+  Protected i, MenuTitle$, MenuItem$, DefaultShortcut, ReservedShortcut
   
   ; check main window shortcuts
   ;
@@ -285,6 +293,7 @@ Procedure.s GetShortcutOwner(Shortcut)
 EndProcedure
 
 Procedure AddStringShortcuts()
+  Protected item
   ; Add the 4 main keyboard shortcuts (Ctrl+C,Ctrl+X,Ctrl+V,Ctrl+A) used by Form Designer and Scintilla
   ; It was previously removed to Restore the Default StringGadget behavior
   ;
@@ -306,6 +315,7 @@ Procedure DelStringShortcuts()
 EndProcedure
       
 Procedure IsShortcutUsed(Shortcut, CurrentPrefsItem, *CurrentAddTool)
+  Protected i, ReservedShortcut
   
   If Shortcut = 0 Or Shortcut = -1
     ProcedureReturn 0
@@ -389,6 +399,7 @@ Procedure IsShortcutUsed(Shortcut, CurrentPrefsItem, *CurrentAddTool)
 EndProcedure
 
 Procedure.s ShortcutToIndependentName(Shortcut)
+  Protected Text$
   
   If Shortcut = -1
     ProcedureReturn ""
@@ -419,6 +430,7 @@ Procedure.s ShortcutToIndependentName(Shortcut)
 EndProcedure
 
 Procedure IndependentNameToShortcut(Name$)
+  Protected Index, Shortcut
   
   Name$ = RemoveString(RemoveString(UCase(Name$), " "), Chr(9))
   

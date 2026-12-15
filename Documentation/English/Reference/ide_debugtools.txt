@@ -318,6 +318,18 @@ A <a href=../reference/structures.html>Structure</a> is either marked as a dot
   "h*t" : matches items with keys that start with "h" and end with "t" and anything in between.
 @EndFixedFont
 
+@Bold "The 'View String' tab"
+@LineBreak
+Use this tab to inspect the full contents of a string that is too long to be displayed in the other tabs.
+It can also display line breaks, tabs and other non-printable characters, making it easier to examine the 
+exact contents of a more complex string.
+@LineBreak
+@LineBreak
+Select a string variable or structure field in the "Variables" tab, or a string element in the "View Array/List/Map" tab: this tab displays it when it is shown. A variable or field also gets its new value each time the program stops. Press "Update" to read its current value while the program runs (after the program has ended, the last value received stays displayed).
+@LineBreak
+@LineBreak
+The displayed text is read-only: it does not change the variable. The debugger sends at most 256000 characters of a string (a note after the name shows when this limit was reached), and can send fewer when the program has many large strings.
+
 
 @Section The Profiler
 

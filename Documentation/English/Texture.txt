@@ -476,6 +476,57 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function VectorOutputID = TextureVectorOutput(#Texture [, Flags])
+
+@Description
+  Returns the OutputID of the texture to perform @LibraryLink "vectordrawing" "2D vector drawing operations" on it.
+  The drawing is done in an intermediate buffer which is copied back to the texture by @@StopVectorDrawing.
+
+@Parameter "#Texture"
+  The texture to draw on.
+
+@OptionalParameter "Flags"
+  Specifies the unit used for measuring distances on the drawing output. The default unit for textures is @#PB_Unit_Pixel.
+@FixedFont
+  @#PB_Unit_Pixel     : Values are measured in pixels
+  @#PB_Unit_Point     : Values are measured in points (1/72 inch)
+  @#PB_Unit_Inch      : Values are measured in inches
+  @#PB_Unit_Millimeter: Values are measured in millimeters
+@EndFixedFont
+  It can be combined with the following flag using the bitwise OR operator '|':
+@FixedFont
+  @#PB_Texture_Overwrite: The previous texture content is not read back from the graphic card, the drawing
+                         starts on a fully transparent output. Faster when the whole texture is redrawn.
+@EndFixedFont
+
+@ReturnValue
+  Returns the output ID or zero if drawing is not possible. This value should be passed directly to the
+  @@StartVectorDrawing function to start the drawing operation. The return-value
+  is valid only for one drawing operation and cannot be reused.
+
+@Remarks
+  Textures created with @@CreateRenderTexture are not supported.
+@LineBreak
+@LineBreak
+  This command is not supported on Linux with the QT subsystem (it returns zero).
+
+@Example
+@Code
+  If StartVectorDrawing(TextureVectorOutput(#Texture, #PB_Texture_Overwrite))
+    AddPathCircle(128, 128, 100)
+    VectorSourceColor(RGBA(255, 128, 0, 255))
+    FillPath()
+    StopVectorDrawing()
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@StartVectorDrawing, @@TextureOutput, @@CreateTexture
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function Width = TextureWidth(#Texture)
 
 @Description

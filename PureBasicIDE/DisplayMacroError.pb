@@ -23,6 +23,7 @@ EndStructure
 Global Dim IntendKeywords.IntendKeywords(#NbIntendKeywords)
 
 Restore IntendKeywords
+Define i
 For i = 1 To #NbIntendKeywords
   Read.s IntendKeywords(i)\Keyword$
   Read.s IntendKeywords(i)\NeutralizeKeyword$
@@ -33,6 +34,7 @@ For i = 1 To #NbIntendKeywords
 Next i
 
 Procedure MacroErrorWindowEvents(EventID)
+  Protected ButtonHeight, ButtonWidth
   Protected Close = 0
   
   If EventID = #PB_Event_SizeWindow
@@ -65,6 +67,8 @@ EndProcedure
 
 
 Procedure DisplayMacroError(MacroErrorLine, List MacroLines.s())
+  Protected Count, index, Intend, *Cursor.Character, EndChar.c, *Start, Word$, i, found, field
+  Protected keyword$, Buffer$, *Buffer, Increase
   
   If IsWindow(#WINDOW_MacroError)
     CloseWindow(#WINDOW_MacroError)

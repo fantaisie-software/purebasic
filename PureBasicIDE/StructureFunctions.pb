@@ -24,6 +24,9 @@
 ;   'Align' part.
 ;
 Procedure ParseStructure(*Buffer, Length, List Output.s())
+  Protected *BufferEnd, *Cursor.PTR, Continuation, Prefix$, *Start, *Cursor2.BYTE, Depth, CharOpen
+  Protected CharClose, Field$
+  
   *BufferEnd  = *Buffer + Length
   *Cursor.PTR = *Buffer
   
@@ -75,7 +78,7 @@ Procedure ParseStructure(*Buffer, Length, List Output.s())
             Break 2 ; something is weird
           ElseIf *Cursor\b = '\'
             *Cursor + 1
-            If *Cursor < *BufferEnd And *Cursor\b <> 13 Or *Cursor\b <> 10
+            If *Cursor < *BufferEnd And *Cursor\b <> 13 And *Cursor\b <> 10
               *Cursor + 1
             EndIf
           Else
@@ -234,7 +237,7 @@ Procedure ParseStructure(*Buffer, Length, List Output.s())
             Case '}': Depth - 1
             Case 39 ; ' is possible here (though unlikely)
               *Cursor + 1
-              While *Cursor < *BufferEnd And *Cursor <> 39
+              While *Cursor < *BufferEnd And *Cursor\b <> 39
                 *Cursor + 1
               Wend
           EndSelect
@@ -266,7 +269,7 @@ Procedure ParseStructure(*Buffer, Length, List Output.s())
             Case CharClose: Depth - 1
             Case 39 ; ' is possible here (though unlikely)
               *Cursor + 1
-              While *Cursor < *BufferEnd And *Cursor <> 39
+              While *Cursor < *BufferEnd And *Cursor\b <> 39
                 *Cursor + 1
               Wend
           EndSelect
@@ -301,18 +304,18 @@ Procedure ParseStructure(*Buffer, Length, List Output.s())
                   Break
                 Case 39 ; '
                   *Cursor + 1
-                  While *Cursor < *BufferEnd And *Cursor <> 39
+                  While *Cursor < *BufferEnd And *Cursor\b <> 39
                     *Cursor + 1
                   Wend
                 Case '"'
                   *Cursor + 1
-                  While *Cursor < *BufferEnd And *Cursor <> '"'
+                  While *Cursor < *BufferEnd And *Cursor\b <> '"'
                     *Cursor + 1
                   Wend
                 Case '~'
                   If (*Cursor + 1) < *BufferEnd And *Cursor\b[1] = '"'
                     *Cursor + 2
-                    While *Cursor < *BufferEnd And *Cursor <> '"'
+                    While *Cursor < *BufferEnd And *Cursor\b <> '"'
                       If *Cursor\b = '\'
                         *Cursor + 2
                       Else
@@ -343,6 +346,8 @@ EndProcedure
 ; Same for Interfaces
 ;
 Procedure ParseInterface(*Buffer, Length, List Output.s())
+  Protected *BufferEnd, *Cursor.PTR, *Start, Name$, Depth
+  
   *BufferEnd  = *Buffer + Length
   *Cursor.PTR = *Buffer
   
@@ -453,7 +458,7 @@ Procedure ParseInterface(*Buffer, Length, List Output.s())
             Case '~'
               If (*Cursor + 1) < *BufferEnd And *Cursor\b[1] = '"'
                 *Cursor + 2
-                While *Cursor < *BufferEnd And *Cursor <> '"'
+                While *Cursor < *BufferEnd And *Cursor\b <> '"'
                   If *Cursor\b = '\'
                     *Cursor + 2
                   Else
@@ -498,18 +503,18 @@ Procedure ParseInterface(*Buffer, Length, List Output.s())
                     Break
                   Case 39 ; '
                     *Cursor + 1
-                    While *Cursor < *BufferEnd And *Cursor <> 39
+                    While *Cursor < *BufferEnd And *Cursor\b <> 39
                       *Cursor + 1
                     Wend
                   Case '"'
                     *Cursor + 1
-                    While *Cursor < *BufferEnd And *Cursor <> '"'
+                    While *Cursor < *BufferEnd And *Cursor\b <> '"'
                       *Cursor + 1
                     Wend
                   Case '~'
                     If (*Cursor + 1) < *BufferEnd And *Cursor\b[1] = '"'
                       *Cursor + 2
-                      While *Cursor < *BufferEnd And *Cursor <> '"'
+                      While *Cursor < *BufferEnd And *Cursor\b <> '"'
                         If *Cursor\b = '\'
                           *Cursor + 2
                         Else
@@ -543,6 +548,8 @@ EndProcedure
 ; if not needed, just return Field$ as is
 ;
 Procedure.s ResolveStructureFieldType(*Parser.ParserData, *Item.SourceItem, Field$)
+  Protected Index1, Index2, Prefix$, Type$, Postfix$
+  
   Index1 = FindString(Field$, ".")
   If Index1 = 0
     ProcedureReturn Field$
@@ -574,6 +581,9 @@ EndProcedure
 ; Find structure/interface in an open Source
 ;
 Procedure FindStructureInterfaceFromSource(*Source.SourceFile, Name$, ModuleName$, Type, List Output.s(), Recursion)
+  Protected Success, *Item.SourceItem, StartIndex, EndIndex, ExtendBase$, EndKeyword, Line
+  Protected *EndItem.SourceItem, *Buffer, Range.SCTextRange
+  
   Success = #False
 
   ; lookup in the source
@@ -654,6 +664,8 @@ EndProcedure
 ; this very rare case
 ;
 Procedure FindStructureInterface(Name$, Type, List Output.s(), Recursion)
+  Protected ModuleName$, Response$, Current, *Item.SourceItem, ExtendBase$, Count, i, Entry$
+  
   ClearList(Output())
   
   ; Limit recursion to prevent stack overflow on "Test extends Test"
@@ -860,6 +872,7 @@ Procedure.s InterfaceFieldName(Entry$)
 EndProcedure
 
 Procedure FindPrototypeInModule(Name$, ModuleName$)
+  Protected Current, *Item.SourceItem
 
   ; check all open files that are included in autocomplete listing
   ; All files have sorted data now (as we just sorted the active source above)
@@ -904,6 +917,7 @@ EndProcedure
 ; Return the SourceItem that defines the given prototype. Null if not found
 ; Input must include a module prefix if a module should be searched
 Procedure FindPrototype(Name$)
+  Protected ModulePrefix$, *ProtoItem
   
   If Name$ = ""
     ProcedureReturn 0

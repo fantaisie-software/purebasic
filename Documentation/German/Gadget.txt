@@ -1708,7 +1708,7 @@
   Deaktiviert oder aktiviert das Neuzeichnen eines Gadgets.
 @LineBreak
 @LineBreak
-  Wenn einem Gadget wie dem @@ListIconGadget, @@TreeGadget oder @@ListViewGadget eine große Anzahl von
+  Wenn einem Gadget wie dem @@ListIconGadget, @@ComboBoxGadget, @@TreeGadget oder @@ListViewGadget eine große Anzahl von
   Elementen hinzugefügt wird, löst jeder Einfügevorgang normalerweise eine Neuzeichnung aus, was die
   Aktualisierung verlangsamen und zu Flackern führen kann. Wird die Neuzeichnung vor der Masseneinfügung
   deaktiviert und anschließend wieder aktiviert, erfolgt nur eine einzige Neuzeichnung, sobald alle
@@ -1731,7 +1731,7 @@
 @NoReturnValue
 
 @Remarks
-  Unter Linux gilt die Optimierung für das @@ListIconGadget, @@ListViewGadget und @@TreeGadget. Bei
+  Unter Linux gilt die Optimierung für das @@ListIconGadget, @@ListViewGadget, @@ComboBoxGadget und @@TreeGadget. Bei
   allen anderen Gadgets sowie unter OS X fasst das Grafik-Toolkit die Zeichenoperationen bereits
   zusammen; daher hat der Befehl keine Auswirkung und dient lediglich der Kompatibilität des Quellcodes.
 
@@ -1777,6 +1777,7 @@
                             komplett angezeigt werden.
   @#PB_Editor_TabNavigation: Bei Verwendung der TAB-Taste im Editor-Gadget wird zum nächsten Gadget
                             gewechselt, anstatt ein TAB-Zeichen einzufügen.
+  @#PB_Editor_Centered     : der Text wird im Gadget zentriert.
 @EndFixedFont
 
 @ReturnValue

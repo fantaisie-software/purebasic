@@ -42,6 +42,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ; calculate really used colors (using replacements for disabled colors
   ;
   Procedure CalculateHighlightingColors()
+    Protected i
     
     ; first set all colors to the user set value
     ;
@@ -208,6 +209,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ; translate the highlighting colors into the os specific format for a faster highlighting
   ;
   Procedure SetUpHighlightingColors()
+    Protected lines, i
     ; NOTE: When inventing new code styles, update the SetBackgroundColor() procedure to fit!
     *NormalTextColor    = 1
     *BasicKeywordColor  = 2
@@ -560,6 +562,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   Procedure IsInsideASMBlock(Line)
+    Protected Markers
+    
     Markers = SendEditorMessage(#SCI_MARKERGET, Line, 0)
     If Markers & (1 << #MARKER_InlineASM)
       ProcedureReturn #True
@@ -574,6 +578,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   Global *HighlightBuffer, HighlightOffset, HighlightGadget, NoUserChange
   
   Procedure HighlightCallback(*StringStart.Ascii, Length, *Color, IsBold, TextChanged)
+    Protected ChangeLength
     
     ; replace the text only if it was changed by the highlighting engine (case correction)
     ;
@@ -628,6 +633,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ; are not taken as keywords or functions (the highlighting engine tracks the block keywords from there)
   ;
   Procedure IsInsideStructureBlock(Line)
+    Protected *Parser.ParserData, *Item.SourceItem
+    
     *Parser.ParserData = @*ActiveSource\Parser
     If *Parser\SourceItemArray = 0 Or Line > *Parser\SourceItemCount
       ProcedureReturn #False
@@ -664,6 +671,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ; correct its case to the one of the interface declaration (if found)
   ;
   Procedure HighlightInterfaceMethodCase(*WordStart, WordLength)
+    Protected Position, Line, Line$, Column, BaseItemLine, *BaseItem.SourceItem, OutType, Type$
+    Protected Word$, Method$
     Protected NewList Stack.s(), NewList Fields.s()
     
     If *ActiveSource = 0 Or HighlightGadget <> *ActiveSource\EditorGadget
@@ -734,6 +743,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure UpdateIsCodeStatus()
+    Protected highestline, i
     
     If *ActiveSource\IsCode
       
@@ -800,6 +810,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure UpdateHighlighting()   ; highlight everything after a prefs update
+    Protected FoldingInfo$, count, i, anchorPos, currentPos, InBufferLength, *InBuffer, Modified
     
     If EnableColoring Or EnableCaseCorrection
       
@@ -880,6 +891,10 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ; indicated line range
   ;
   Procedure UpdateFolding(*Source.SourceFile, firstline, lastline)
+    Protected Gadget, *Array.ParsedLines, highestline, FoldLevel, InsideMacro, InsideProcedure
+    Protected InsideInlineASM, ProcedureFound, InlineASMFound, i, *Item.SourceItem, NeedRefresh
+    Protected line, CurrentLineLevel, FoldFlag, MarkProcedure, MarkInlineASM, IssueMarker
+    Protected IssuePriority, Markers, parentline
     
     If *Source\IsCode = 0
       ProcedureReturn
@@ -1176,8 +1191,10 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   Procedure StreamTextIn(*Buffer, Length)
     NoUserChange = 1
+    SendEditorMessage(#SCI_SETUNDOCOLLECTION, #False, 0) ; the undo buffer would keep a whole copy of the loaded text
     SendEditorMessage(#SCI_CLEARALL, 0, 0) ; should completely erase the old document and create a new one
     SendEditorMessage(#SCI_SETTEXT, 0, *Buffer)
+    SendEditorMessage(#SCI_SETUNDOCOLLECTION, #True, 0)
     SendEditorMessage(#SCI_EMPTYUNDOBUFFER, 0, 0) ; so this loading cannot be undone
     NoUserChange = 0
   EndProcedure
@@ -1209,6 +1226,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   Procedure SetBackgroundColor(Gadget = -1)
+    Protected Color, i
+    
     If Gadget = -1
       Gadget = *ActiveSource\EditorGadget
     EndIf
@@ -1289,6 +1308,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure GetCursorPosition()
+    Protected Position, LineStart
+    
     Position = SendEditorMessage(#SCI_GETCURRENTPOS, 0, 0)
     *ActiveSource\CurrentLine = SendEditorMessage(#SCI_LINEFROMPOSITION, Position, 0) + 1
     
@@ -1300,6 +1321,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   Procedure GetSelection(*LineStart.INTEGER, *RowStart.INTEGER, *LineEnd.INTEGER, *RowEnd.INTEGER)
+    Protected StartPosition, EndPosition, LineStart, LineEnd, RowStart, RowEnd
     
     StartPosition = SendEditorMessage(#SCI_GETSELECTIONSTART, 0, 0)
     EndPosition   = SendEditorMessage(#SCI_GETSELECTIONEND, 0, 0)
@@ -1318,6 +1340,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   Procedure SetSelection(LineStart, RowStart, LineEnd, RowEnd)
+    Protected StartPosition, EndPosition
     
     FlushEvents() ; some event causes this to not work! (dirty hack)
     
@@ -1347,6 +1370,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   Procedure.s GetLine(Index, *Source.SourceFile = 0)
+    Protected range.TextRange, length, Line$
+    
     If *Source = 0
       *Source = *ActiveSource
     EndIf
@@ -1360,7 +1385,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
       If range\lpstrText
         length = ScintillaSendMessage(*Source\EditorGadget, #SCI_GETTEXTRANGE, 0, @range)
         
-        If *ActiveSource\Parser\Encoding = 1
+        If *Source\Parser\Encoding = 1
           Line$ = PeekS(range\lpstrText, length, #PB_UTF8|#PB_ByteLength)
         Else
           Line$ = PeekS(range\lpstrText, length, #PB_Ascii)
@@ -1375,6 +1400,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   ; return true if Index line ends with a continuation
   Procedure HasLineContinuation(Index, *Source.SourceFile = 0)
+    Protected Line$
+    
     If (*Source And *Source\IsCode = 0) Or (*Source = 0 And *ActiveSource\IsCode = 0)
       ProcedureReturn #False ; non-pb file
     EndIf
@@ -1391,6 +1418,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ;   of the first and last line and get it as one buffer
   ;
   Procedure.s GetContinuationLine(Index, *Offset.INTEGER = 0, *Source.SourceFile = 0)
+    Protected FirstLine, LineCount, LastLine, range.TextRange, length, Line$
+    
     If *Source = 0
       *Source = *ActiveSource
     EndIf
@@ -1446,6 +1475,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure SetLine(Index, NewLine$)
+    Protected *NewLine
     
     SendEditorMessage(#SCI_SETTARGETSTART, SendEditorMessage(#SCI_POSITIONFROMLINE, Index, 0), 0)
     SendEditorMessage(#SCI_SETTARGETEND, SendEditorMessage(#SCI_GETLINEENDPOSITION, Index, 0), 0)
@@ -1461,10 +1491,103 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     FreeMemory(*NewLine)
   EndProcedure
   
+  ; Removes the spaces and tabs at the end of every line (the 'Remove trailing whitespace' option on save).
+  ; The whitespace before the caret (and the anchor) is kept: it is typically the indentation that was just
+  ; added on a new line, or a space just typed, and removing it would move the caret.
+  ; Returns #True if the source was changed.
+  ;
+  Procedure RemoveTrailingWhitespace()
+    Protected LineCount, Line, LineStart, LineEnd, TrimStart, Character, Current, Anchor, Changed
+    
+    LineCount = SendEditorMessage(#SCI_GETLINECOUNT, 0, 0)
+    Current   = SendEditorMessage(#SCI_GETCURRENTPOS, 0, 0)
+    Anchor    = SendEditorMessage(#SCI_GETANCHOR, 0, 0)
+    
+    ; Work backwards so later deletions do not invalidate earlier positions (nor the caret position)
+    For Line = LineCount - 1 To 0 Step -1
+      LineStart = SendEditorMessage(#SCI_POSITIONFROMLINE, Line, 0)
+      LineEnd   = SendEditorMessage(#SCI_GETLINEENDPOSITION, Line, 0)
+      TrimStart = LineEnd
+      
+      While TrimStart > LineStart
+        Character = SendEditorMessage(#SCI_GETCHARAT, TrimStart - 1, 0)
+        If Character = ' ' Or Character = 9
+          TrimStart - 1
+        Else
+          Break
+        EndIf
+      Wend
+      
+      If Current > TrimStart And Current <= LineEnd
+        TrimStart = Current
+      EndIf
+      If Anchor > TrimStart And Anchor <= LineEnd
+        TrimStart = Anchor
+      EndIf
+      
+      If TrimStart < LineEnd
+        SendEditorMessage(#SCI_DELETERANGE, TrimStart, LineEnd - TrimStart)
+        Changed = #True
+      EndIf
+    Next Line
+    
+    ProcedureReturn Changed
+  EndProcedure
+  
+  ; Removes the newlines at the end of the source, then adds a single one if the source is not empty
+  ; (the 'Normalize end of source file' option on save). Returns #True if the source was changed.
+  ;
+  Procedure NormalizeSourceFileEnd()
+    Protected SourceLength, TrimStart, Character, *NewLine
+    
+    SourceLength = SendEditorMessage(#SCI_GETLENGTH, 0, 0)
+    TrimStart    = SourceLength
+    
+    While TrimStart > 0
+      Character = SendEditorMessage(#SCI_GETCHARAT, TrimStart - 1, 0)
+      If Character = 10 Or Character = 13
+        TrimStart - 1
+      Else
+        Break
+      EndIf
+    Wend
+    
+    ; Already a single newline at the end: nothing to do
+    If TrimStart > 0 And SourceLength - TrimStart = #NewLineLength
+      CompilerIf #NewLineLength = 1
+        If SendEditorMessage(#SCI_GETCHARAT, TrimStart, 0) = 10
+          ProcedureReturn #False
+        EndIf
+      CompilerElse
+        If SendEditorMessage(#SCI_GETCHARAT, TrimStart, 0) = 13 And SendEditorMessage(#SCI_GETCHARAT, TrimStart + 1, 0) = 10
+          ProcedureReturn #False
+        EndIf
+      CompilerEndIf
+    EndIf
+    
+    If TrimStart = SourceLength And TrimStart = 0
+      ProcedureReturn #False ; empty source
+    EndIf
+    
+    If TrimStart < SourceLength
+      SendEditorMessage(#SCI_DELETERANGE, TrimStart, SourceLength - TrimStart)
+    EndIf
+    
+    If TrimStart > 0
+      ; The save pipeline converts this native newline back to the source's selected format
+      *NewLine = Ascii(#NewLine)
+      SendEditorMessage(#SCI_APPENDTEXT, #NewLineLength, *NewLine)
+      FreeMemory(*NewLine)
+    EndIf
+    
+    ProcedureReturn #True
+  EndProcedure
+  
   Procedure BuildIndentVT()
+    Protected i, old, new
     
     SortStructuredArray(IndentKeywords(), #PB_Sort_NoCase|#PB_Sort_Ascending, OffsetOf(IndentEntry\Keyword$), #PB_String, 0, NbIndentKeywords-1)
-    For i = 0 To 255
+    For i = 0 To #MaxSizeHT
       IndentKeywordVT(i) = -1
     Next i
     
@@ -1493,6 +1616,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ; returns keyword index or -1
   ;
   Procedure IsIndentKeyword(*Cursor.Character)
+    Protected c, r
+    
     c = IndentKeywordVT(*Cursor\c)
     If c <> -1
       Repeat
@@ -1512,6 +1637,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ;   methods named like a keyword (like 'For.l' or 'Next()') are ignored there. Updated for the next line.
   ;
   Procedure GetIndentBalance(*Cursor.Character, *Before.INTEGER, *After.INTEGER, *InsideStructure.INTEGER = 0)
+    Protected c, Keyword$
+    
     *Before\i = 0
     *After\i = 0
     
@@ -1632,6 +1759,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure.s GetIndentPrefix(Line$)
+    Protected Length, *Cursor.Character
+    
     Length = 0
     *Cursor.Character = @Line$
     
@@ -1657,6 +1786,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ;          c)
   ;
   Procedure.s GetIndentContinuationPrefix(Previous$)
+    Protected *Cursor.Character, *Start, Token, Braces, *ExpressionStart.PTR, *WordEnd
+    Protected *WordStart.PTR, Word$, Keyword, *LineStart.PTR, Prefix$
     ; Use this for a simple "block mode" indentation
     If UseTabIndentForSplittedLines
       If RealTab
@@ -2008,6 +2139,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ; Get the position of the comment sign in the given line (character index, not tab position)
   ; If the line has no comment sign, then the result is -1
   Procedure GetCommentPosition(Line$)
+    Protected HasCode, *Cursor.Character
     
     HasCode = 0
     *Cursor.Character = @Line$
@@ -2081,6 +2213,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   ; returns true if the line is only whitespace (maybe with a comment)
   Procedure IsWhitespaceOnly(Line$)
+    Protected Comment
     
     ; cut comments
     Comment = GetCommentPosition(Line$)
@@ -2098,6 +2231,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ; returns true if the line can be used as anchor for the indentation of the following lines:
   ; it must not be whitespace only, unless its comment contains an indent keyword (like ";>")
   Procedure IsIndentAnchor(Line$)
+    Protected After, Before
+    
     If IsWhitespaceOnly(Line$)
       GetIndentBalance(@Line$, @Before, @After)
       If Before = 0 And After = 0
@@ -2110,6 +2245,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   ; Count the columns that the string takes including real tab chars (starts at 0)
   Procedure CountColumns(String$)
+    Protected Position, *Cursor.Character
+    
     Position = 0
     *Cursor.Character = @String$
     
@@ -2129,6 +2266,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ; If Line$ and Previous$ both have a comment inside and it is possible, line up the comment sign
   ; in Line$ with the one in Previous$. If not possible, return Line$ without modification
   Procedure.s AlignLineComments(Line$, Previous$)
+    Protected PreviousComment, LineComment, PreviousPrefix$, LinePrefix$, PreviousColumns
+    Protected LineColumns, MaxTabColumn, Whitespace$
     
     PreviousComment = GetCommentPosition(Previous$)
     LineComment     = GetCommentPosition(Line$)
@@ -2173,6 +2312,9 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   Procedure UpdateIndent(FirstLine, LastLine)
+    Protected line, Line$, Prefix$, InsideStructure, BalanceAfter, BalanceBefore, CommentAnchor$
+    Protected *Cursor.Character, *LineStart.Character, FullLine$, Balance, PrefixLength, Cut
+    Protected Previous$, ContinuedPrefix$, Modified
     
     If *ActiveSource\IsCode = 0
       ProcedureReturn
@@ -2272,14 +2414,20 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
       If *LineStart\c = 0
         
         ; Apply the line change (whitespace only line)
-        SetLine(Line, Prefix$)
+        If Line$ <> Prefix$
+          SetLine(Line, Prefix$)
+          Modified = #True
+        EndIf
         CommentAnchor$ = ""
         
       Else
         
         ; Apply the line change and adjust comment position (if needed)
         CommentAnchor$ = AlignLineComments(Prefix$ + PeekS(*LineStart), CommentAnchor$)
-        SetLine(Line, CommentAnchor$)
+        If Line$ <> CommentAnchor$
+          SetLine(Line, CommentAnchor$)
+          Modified = #True
+        EndIf
         
       EndIf
       
@@ -2303,7 +2451,10 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
           
           ; update line and adjust comment position if needed
           CommentAnchor$ = AlignLineComments(ContinuedPrefix$ + PeekS(*Cursor), CommentAnchor$)
-          SetLine(Line, CommentAnchor$)
+          If Line$ <> CommentAnchor$
+            SetLine(Line, CommentAnchor$)
+            Modified = #True
+          EndIf
           Previous$ + Chr(10) + ContinuedPrefix$ + PeekS(*Cursor)
         Until Line = LastLine Or IsContinuedLineStart(Line$) = 0
         
@@ -2313,10 +2464,14 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
       Line + 1
     Wend
     
+    ProcedureReturn Modified
+    
   EndProcedure
   
   
   Procedure UpdateBraceHighlight(Cursor, SecondTry=#False)
+    Protected Line, LineStart, char, Line$, StartOffset, goodbrace, bracepos, *Cursor.Character
+    Protected *Forward.PTR
     
     If EnableBraceMatch And (Colors(#COLOR_GoodBrace)\Enabled Or Colors(#COLOR_BadBrace)\Enabled) And *ActiveSource\IsCode
       
@@ -2513,12 +2668,14 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   Procedure UpdateKeywordHighlight(selStart, SetHighlight)
+    Protected Line$, EndIndex, StartIndex, Word$, Keyword, OriginalLine, *OriginalItem.SourceItem
+    Protected IsMismatch, IsMatch, *StartItem.SourceItem, StartLine, *Item.SourceItem, Line
     Static NewList Items.SourceItemPair() ; static to avoid re-creation on every call
     Static *LastGadget, LastHasHighlight     ; avoid clearing the whole source on every caret move
     
     ; Clear any old highlight (only if one may be showing, always when switching gadgets to be sure)
     ;
-    If LastHasHighlight Or *LastGadget <> *ActiveGadget
+    If LastHasHighlight Or *LastGadget <> *ActiveSource\EditorGadget
       SendEditorMessage(#SCI_SETINDICATORCURRENT, #INDICATOR_KeywordMatch)
       SendEditorMessage(#SCI_INDICATORCLEARRANGE, 0, SendEditorMessage(#SCI_GETTEXTLENGTH))
       
@@ -2528,7 +2685,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
       SendEditorMessage(#SCI_SETHIGHLIGHTGUIDE, 0)
     EndIf
     
-    *LastGadget = *ActiveGadget
+    *LastGadget = *ActiveSource\EditorGadget
     LastHasHighlight = #False
     
     ; Try to locate a matching keyword
@@ -2602,9 +2759,6 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
                 EndIf
               EndIf
               
-              FirstMatchColumn = *StartItem\Position
-              LastMatchColumn  = *StartItem\Position
-              FirstMatchLine   = StartLine
               
               ; Search and mark all backward matches/mismatches
               *Item.SourceItem = *StartItem
@@ -2617,8 +2771,6 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
                       SendEditorMessage(#SCI_SETINDICATORCURRENT, #INDICATOR_KeywordMatch)
                       SendEditorMessage(#SCI_INDICATORFILLRANGE, SendEditorMessage(#SCI_POSITIONFROMLINE, Line)+*Item\Position, *Item\Length)
                     EndIf
-                    FirstMatchColumn = *Item\Position
-                    FirstMatchLine   = Line
                   Else
                     Break ; reached the end of the match chain
                   EndIf
@@ -2644,7 +2796,6 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
                       SendEditorMessage(#SCI_SETINDICATORCURRENT, #INDICATOR_KeywordMatch)
                       SendEditorMessage(#SCI_INDICATORFILLRANGE, SendEditorMessage(#SCI_POSITIONFROMLINE, Line)+*Item\Position, *Item\Length)
                     EndIf
-                    LastMatchColumn = *Item\Position
                   Else
                     Break ; reached the end of the match chain
                   EndIf
@@ -2711,11 +2862,161 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     
   EndProcedure
   
+  ; Checks if the char at the given position ends an operand (so a following '*' or '%' is an operator)
+  ;
+  Procedure IsOperandEndAt(Position)
+    Protected Char
+    
+    If Position < 0
+      ProcedureReturn #False
+    EndIf
+    
+    Char = SendEditorMessage(#SCI_GETCHARAT, Position) & $FF
+    ProcedureReturn Bool((Char >= 'a' And Char <= 'z') Or (Char >= 'A' And Char <= 'Z') Or (Char >= '0' And Char <= '9') Or Char = '_' Or Char = ')' Or Char = ']' Or Char >= 128)
+  EndProcedure
+  
+  ; Checks if the scintilla word ending at the given position is a keyword, or a keyword with a type ('Protected.i')
+  ;
+  Procedure IsKeywordEndAt(Position)
+    Protected WordStart, Word$, i
+    
+    WordStart = SendEditorMessage(#SCI_WORDSTARTPOSITION, Position+1, #True)
+    For i = WordStart To Position
+      Word$ + Chr(SendEditorMessage(#SCI_GETCHARAT, i) & $FF)
+    Next i
+    
+    If IsBasicKeyword(Word$)
+      ProcedureReturn #True
+    ElseIf WordStart > 0 And SendEditorMessage(#SCI_GETCHARAT, WordStart-1) = '.' And IsOperandEndAt(WordStart-2)
+      ProcedureReturn IsKeywordEndAt(WordStart-2)
+    EndIf
+    
+    ProcedureReturn #False
+  EndProcedure
+  
+  ; Checks if the '*' or '%' at the given position is an operator (multiplication, modulo) and not the prefix of
+  ; a pointer name or binary number: it is one if it follows an operand, spaces allowed, but not a keyword ('ProcedureReturn *Buffer')
+  ;
+  Procedure IsOperatorAt(Position)
+    Protected Char, OperandEnd
+    
+    Char = SendEditorMessage(#SCI_GETCHARAT, Position)
+    If Char <> '*' And Char <> '%'
+      ProcedureReturn #False
+    EndIf
+    
+    OperandEnd = Position-1
+    While OperandEnd >= 0
+      Char = SendEditorMessage(#SCI_GETCHARAT, OperandEnd)
+      If Char <> ' ' And Char <> #TAB
+        Break
+      EndIf
+      OperandEnd-1
+    Wend
+    
+    If IsOperandEndAt(OperandEnd) = #False
+      ProcedureReturn #False
+    EndIf
+    
+    Char = SendEditorMessage(#SCI_GETCHARAT, OperandEnd)
+    If OperandEnd < Position-1 And Char <> ')' And Char <> ']' And IsKeywordEndAt(OperandEnd)
+      ProcedureReturn #False
+    EndIf
+    
+    ProcedureReturn #True
+  EndProcedure
+  
+  ; Checks if the given range is a whole word, using the scintilla definition of a word.
+  ; As '*' and '%' are word chars (for pointers and binary numbers), a multiplication like 'a*b' or a modulo like 'a%b'
+  ; is a single scintilla word, so such an operator is considered a word boundary too
+  ;
+  Procedure IsWholeWordRange(Position, Length)
+    Protected Char, WordEnd, OperandEnd
+    
+    Char = SendEditorMessage(#SCI_GETCHARAT, Position)
+    If Char = '*' Or Char = '%'
+      ; a pointer name or a binary number, unless it is actually an operator
+      If IsOperatorAt(Position) Or SendEditorMessage(#SCI_WORDSTARTPOSITION, Position, #True) <> Position
+        ProcedureReturn #False
+      EndIf
+      
+    ElseIf SendEditorMessage(#SCI_WORDSTARTPOSITION, Position, #True) <> Position
+      ; only a word start after an operator
+      If Position < 1 Or IsOperatorAt(Position-1) = #False
+        ProcedureReturn #False
+      EndIf
+      
+    EndIf
+    
+    ; the range must be the whole scintilla word, or end right before an operator with no other operator in it
+    WordEnd = SendEditorMessage(#SCI_WORDENDPOSITION, Position, #True)
+    If WordEnd = Position + Length
+      ProcedureReturn #True
+    EndIf
+    
+    For OperandEnd = Position+1 To WordEnd-1
+      If IsOperatorAt(OperandEnd)
+        ProcedureReturn Bool(OperandEnd = Position + Length)
+      EndIf
+    Next OperandEnd
+    
+    ProcedureReturn #False
+  EndProcedure
+  
+  ; Called on a double-click, after Scintilla selected the word under the mouse. As '*' and '%' are word chars,
+  ; 'a*b' or 'a%b' is a single scintilla word: reduce the selection to the operand at the given position
+  ;
+  Procedure SelectOperandOnDoubleClick(Position)
+    Protected selStart, selEnd, OperandStart, OperandEnd, i
+    
+    If SendEditorMessage(#SCI_GETSELECTIONS) <> 1 Or SendEditorMessage(#SCI_SELECTIONISRECTANGLE)
+      ProcedureReturn
+    EndIf
+    
+    ; only change a selected word (not a line selected with a double-click in the margin)
+    selStart = SendEditorMessage(#SCI_GETSELECTIONSTART)
+    selEnd = SendEditorMessage(#SCI_GETSELECTIONEND)
+    If selStart = selEnd Or SendEditorMessage(#SCI_WORDENDPOSITION, selStart, #True) <> selEnd Or Position < selStart Or Position > selEnd
+      ProcedureReturn
+    EndIf
+    
+    ; the position is between 2 chars: use the char after it, or the one before it at the end of the word or on an operator
+    If Position = selEnd Or IsOperatorAt(Position)
+      If Position > selStart
+        Position - 1
+      Else
+        Position + 1 ; operator at the word start ('Price *Quantity')
+      EndIf
+    EndIf
+    If Position >= selEnd Or IsOperatorAt(Position)
+      ProcedureReturn
+    EndIf
+    
+    OperandStart = selStart
+    OperandEnd = selEnd
+    For i = selStart To selEnd-1
+      If IsOperatorAt(i)
+        If i < Position
+          OperandStart = i+1
+        Else
+          OperandEnd = i
+          Break
+        EndIf
+      EndIf
+    Next i
+    
+    If OperandStart <> selStart Or OperandEnd <> selEnd
+      SendEditorMessage(#SCI_SETSEL, OperandStart, OperandEnd)
+    EndIf
+  EndProcedure
+  
   Procedure UpdateSelectionRepeat(selStart=-1, selEnd=-1)
+    Protected *BufferStart, *BufferEnd, *Pointer.Ascii, *Selection, SelectionLength, FirstLower
+    Protected FirstUpper, Position
     Static *LastActiveGadget, LastSelStart, LastSelEnd, LastHasMarks ; reduce number of updates
     
     ; exit if nothing changed
-    If selStart <> -1 And *LastActiveGadget = *ActiveGadget And LastSelStart = selStart And LastSelEnd = selEnd
+    If selStart <> -1 And *LastActiveGadget = *ActiveSource\EditorGadget And LastSelStart = selStart And LastSelEnd = selEnd
       ProcedureReturn
     EndIf
     
@@ -2728,23 +3029,21 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     SendEditorMessage(#SCI_SETINDICATORCURRENT, #INDICATOR_SelectionRepeat)
     
     ; clear any old marks if needed (always clear when switching gadgets to be sure)
-    If *LastActiveGadget <> *ActiveGadget Or LastHasMarks
+    If *LastActiveGadget <> *ActiveSource\EditorGadget Or LastHasMarks
       SendEditorMessage(#SCI_INDICATORCLEARRANGE, 0, SendEditorMessage(#SCI_GETTEXTLENGTH))
     EndIf
     
     ; remember these for next time
-    *LastActiveGadget = *ActiveGadget
+    *LastActiveGadget = *ActiveSource\EditorGadget
     LastSelStart = selStart
     LastSelEnd = selEnd
     LastHasMarks = #False
     
     ; only mark anything if a full word is selected, to avoid slow updates on large selections
-    ; use the scintilla definition of a full word as the check
     ;
     If Colors(#COLOR_SelectionRepeat)\Enabled And
        selStart <> selEnd And
-       SendEditorMessage(#SCI_WORDSTARTPOSITION, selStart, #True) = selStart And
-       SendEditorMessage(#SCI_WORDENDPOSITION, selStart, #True) = selEnd ; use 'selStart' here too to know if it is the same word!
+       IsWholeWordRange(selStart, selEnd-selStart)
       
       ; do the scan on the scintilla internal buffer to avoid copying the whole source
       ; note that this still has some cost, as Scintilla must close the editing gap within its buffer
@@ -2770,9 +3069,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
         If (*Pointer\a = FirstLower Or *Pointer\a = FirstUpper) And CompareMemoryString(*Pointer, *Selection, #PB_String_NoCaseAscii, SelectionLength, #PB_UTF8) = #PB_String_Equal
           Position = *Pointer-*BufferStart
           ; don't mark the selection itself and check that this is a whole word before marking it
-          If Position <> selStart And
-             SendEditorMessage(#SCI_WORDSTARTPOSITION, Position, #True) = Position And
-             SendEditorMessage(#SCI_WORDENDPOSITION, Position, #True) = Position + SelectionLength
+          If Position <> selStart And IsWholeWordRange(Position, SelectionLength)
             SendEditorMessage(#SCI_INDICATORFILLRANGE, *Pointer-*BufferStart, SelectionLength)
             LastHasMarks = #True
           EndIf
@@ -2787,6 +3084,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   Procedure JumpToMatchingKeyword()
+    Protected selStart, selEnd, Line$, EndIndex, StartIndex, Word$, Keyword, OriginalLine
+    Protected *OriginalItem.SourceItem, *Item.SourceItem, Line, Result, EndBytePosition
     Protected NewList Items.SourceItemPair() ; No need for static as this is not called that often
     
     If *ActiveSource\IsCode = 0
@@ -2914,6 +3213,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   ; Check if zoom level has really changed, and if so, apply it to all open files
   Procedure HandleZoomChange()
+    Protected NewZoom
+    
     If *ActiveSource And *ActiveSource\IsForm = 0 And *ActiveSource <> *ProjectInfo
       NewZoom = SendEditorMessage(#SCI_GETZOOM)
       If NewZoom <> CurrentZoom
@@ -2939,6 +3240,9 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   ProcedureDLL ScintillaCallBack(EditorGadget, *scinotify.SCNotification)
+    Protected selStart, selEnd, OldLine$, HighlightLine$, anchorPos, currentPos, EndStyled, Modified
+    Protected position, line, firstLine, lastLine, cursorLine, CloseVisibleWindow, Prefix$
+    Protected range.TextRange, lineNumber, *Buffer, reallength, *Debugger.DebuggerData, *ChangedSource.SourceFile
     ; some functions here use ScintillaSendMessage instead of SendEditorMessage, because also not the
     ; active source may receive some events!
     
@@ -2964,14 +3268,16 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
       Case #SCN_SAVEPOINTREACHED
         UpdateSourceStatus(-1)
         
-        ; Note: This check is done in a separate event callback for linux,
-        ;   as we have no way of knowing the modifier keys here in the
-        ;   scintilla callback
-        ;
-        CompilerIf #CompileLinuxGtk = 0
+      Case #SCN_DOUBLECLICK
+        If *ActiveSource And EditorGadget = *ActiveSource\EditorGadget And *ActiveSource\IsCode
+          ; select only the operand under the mouse, not the whole 'a*b'
+          SelectOperandOnDoubleClick(*scinotify\position)
           
-        Case #SCN_DOUBLECLICK
-          If *ActiveSource And EditorGadget = *ActiveSource\EditorGadget And *ActiveSource\IsCode
+          ; Note: This check is done in a separate event callback for linux,
+          ;   as we have no way of knowing the modifier keys here in the
+          ;   scintilla callback
+          ;
+          CompilerIf #CompileLinuxGtk = 0
             AutoCompleteKeywordInserted = 0
             
             ; Note: there is a focus problem when switching the active source from here
@@ -2979,9 +3285,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
             ;       To prevent this, defer the actual action to the main loop
             ;       See EventLoopCallback() in UserInterface.pb
             CtrlDoubleClickHappened = #True
-          EndIf
-          
-        CompilerEndIf
+          CompilerEndIf
+        EndIf
         
       Case #SCN_UPDATEUI
         ; This is also sent when the view only scrolls (#SC_UPDATE_V_SCROLL / #SC_UPDATE_H_SCROLL),
@@ -3027,7 +3332,6 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
           If *ActiveSource\ModifiedSinceUpdate = 1 And *ActiveSource\IsCode
             
             If *ActiveSource\CurrentLine <> *ActiveSource\CurrentLineOld And *ActiveSource\CurrentLineOld > 0
-              foldlevel = ScintillaSendMessage(EditorGadget, #SCI_GETFOLDLEVEL, *ActiveSource\CurrentLineOld-1, 0)
               OldLine$ = GetLine(*ActiveSource\CurrentLineOld-1) ; use the case corrected line!
               
               ; update highlighting of the old line, as now keywords are not highlighted with the cursor inside (so do it when the mouse is moved away)
@@ -3119,6 +3423,13 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
         
         
       Case #SCN_MODIFIED
+        If *scinotify\modificationType & (#SC_MOD_INSERTTEXT | #SC_MOD_DELETETEXT)
+          *ChangedSource = GetGadgetData(EditorGadget) ; not always the active source (see ChangeTextEncoding())
+          If *ChangedSource
+            *ChangedSource\TextChangeCount + 1
+          EndIf
+        EndIf
+        
         If *ActiveSource\IsCode
           *ActiveSource\ModifiedSinceUpdate = 1 ; the source has been modified
           If EnableLineNumbers And *scinotify\modificationType & (#SC_MOD_INSERTTEXT | #SC_MOD_DELETETEXT)
@@ -3395,6 +3706,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     ; Enter key handling for the other OS is done via #MENU_Scintilla_Enter shortcut
     ;
     ProcedureCDLL ScintillaShortcutHandler(*Widget, *Event.GdkEventKey, user_data)
+      Protected LineEnd, LineStart, Accelerators, NbEntriesFound
       
       If *Event\keyval = $FF09 Or *Event\keyval = $FF0D Or *Event\keyval = $FF8D ; handle the autocomplete events
         
@@ -3471,15 +3783,18 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
       ; Get the accelerator table from the top window and try to fire the accelerator
       ; If it is in the table, it will return 1 (the event is stopped) and the accelerator
       ; will be fired -> the event will be generated.
+      ; This is needed when Scintilla gets the key before the window, e.g. while a mouse button
+      ; is held in the editor (GTK grab): the Ctrl+<letter> keys are mapped to SCI_NULL with
+      ; SCI_CLEARCMDKEY, so Scintilla would swallow them and the shortcut would be lost.
       ;
       Accelerators = g_object_get_data_(gtk_widget_get_toplevel_(*Widget), "pb_accelerators")
       If Accelerators
         
-        ; gtk_accel_groups_activate_() works as well for our case, but it's not sure than the shortcut is
+        ; gtk_accel_groups_activate_() works as well for our case, but it's not sure that the shortcut is
         ; really in our accelerator list, so check it. Note the '& $F' for the query, without which it fails
         ;
         If gtk_accel_group_query_(Accelerators, *Event\keyval, *Event\state & $F, @NbEntriesFound)
-          ProcedureReturn gtk_accel_groups_activate_(gtk_widget_get_toplevel_(*Widget), Key, *Event\state)
+          ProcedureReturn gtk_accel_groups_activate_(gtk_widget_get_toplevel_(*Widget), *Event\keyval, *Event\state)
         EndIf
       EndIf
       
@@ -3490,6 +3805,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     ; not provide the modifier keys, so we do not know if Ctrl+Double-click was done.
     ;
     ProcedureC ScintillaDoubleclickHandler(*Widget, *Event.GdkEventButton, user_data)
+      Protected Word$
       
       If *Event\type = #GDK_2BUTTON_PRESS And *Event\button = 1
         
@@ -3516,6 +3832,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   Procedure ApplyWordChars(Gadget = #PB_All)
+    Protected WordChars$, k, *Ascii, *Source
     
     ; Do not allow whitespace characters!
     ExtraWordChars$ = RemoveString(ExtraWordChars$, " ")
@@ -3558,9 +3875,12 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   Procedure CreateEditorGadget()
+    Protected c, *AsciiOne
     
     FileList()\EditorGadget = ScintillaGadget(#PB_Any, 0, 0, 1, 1, @ScintillaCallBack())   ; do not create with size 0 as on linux that means as small as possible and looks ugly
     FileList()\CurrentLineOld = 1                                                          ; fix a problem with folding on new source
+    FileList()\ScannedTextChangeCount = -1                                                 ; never scanned
+    SetGadgetData(FileList()\EditorGadget, @FileList())                                    ; for ScintillaCallBack(), which only gets the gadget
     
     ; Note: The ChangeActiveSourceCode() here is not really needed. It is only used to set *ActiveSource,
     ;   This produces a flicker in the ErrorLog though, as the empty source has "log hidden" set,
@@ -3734,6 +4054,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure InsertCodeString(String$, MoveCursor = #False)
+    Protected Format, BeforePos, Converted$, AfterPos, FindPos
     ; String$: The string to insert.
     ; MoveCursor: If #True, the cursor will be relocated to the location of the caret symbol after insertion and the symbol deleted.
     ;             Otherwise, caret symbols will be inserted literally.
@@ -3802,6 +4123,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure PasteAsComment()
+    Protected ClipboardText$, NumLines, i, NewText$
+    
     ClipboardText$ = GetClipboardText()
     If ClipboardText$ <> ""
       ClipboardText$ = ReplaceString(ClipboardText$, #CRLF$, #LF$)
@@ -3835,6 +4158,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure AdjustSelection(Mode)
+    Protected Current, Anchor, SelStart, SelEnd, WordStart, WordEnd, BufferSize, *Buffer, *Inverted
     ; Mode
     ; 0  = Upper case selection
     ; 1  = Lower case selection
@@ -3864,15 +4188,20 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
           Case 2 ; Invert Case
             BufferSize = SendEditorMessage(#SCI_GETSELTEXT, 0, #Null)
             If BufferSize > 0
-              *Buffer = AllocateMemory(BufferSize)
+              ; The returned size doesn't include the NUL terminator written by #SCI_GETSELTEXT, and the inverted text
+              ; may not have the same UTF-8 length, so it goes into its own buffer
+              *Buffer = AllocateMemory(BufferSize + 1)
               If *Buffer
                 SendEditorMessage(#SCI_GETSELTEXT, 0, *Buffer)
                 If (*ActiveSource\Parser\Encoding = 1) ; UTF-8
-                  PokeS(*Buffer, InvertCase(PeekS(*Buffer, BufferSize, #PB_UTF8 | #PB_ByteLength)), -1, #PB_UTF8)
+                  *Inverted = UTF8(InvertCase(PeekS(*Buffer, BufferSize, #PB_UTF8 | #PB_ByteLength)))
                 Else
-                  PokeS(*Buffer, InvertCase(PeekS(*Buffer, BufferSize, #PB_Ascii)), -1, #PB_Ascii)
+                  *Inverted = Ascii(InvertCase(PeekS(*Buffer, BufferSize, #PB_Ascii)))
                 EndIf
-                SendEditorMessage(#SCI_REPLACESEL, 0, *Buffer)
+                If *Inverted
+                  SendEditorMessage(#SCI_REPLACESEL, 0, *Inverted)
+                  FreeMemory(*Inverted)
+                EndIf
                 FreeMemory(*Buffer)
               EndIf
             EndIf
@@ -3920,6 +4249,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure MarkerJump()
+    Protected line
     
     UpdateCursorPosition()
     line = SendEditorMessage(#SCI_MARKERNEXT, *ActiveSource\CurrentLine, 1<<#MARKER_Marker)
@@ -3934,6 +4264,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure.s GetMarkerString()  ; get a list of all markers as a string
+    Protected marker, string$
+    
     marker = SendEditorMessage(#SCI_MARKERNEXT, 0, 1<<#MARKER_Marker)
     If marker <> -1
       string$ = Str(marker+1)
@@ -3950,6 +4282,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure ApplyMarkerString(Markers$) ; apply a string of marker numbers to the file
+    Protected index, field$
+    
     SendEditorMessage(#SCI_MARKERDELETEALL, #MARKER_Marker, 0)
     index = 1
     Repeat
@@ -4002,6 +4336,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   Procedure UpdateLineNumbers(*Source.SourceFile, Force = #False)
+    Protected NbLines, Lines$
     
     If EnableLineNumbers
       NbLines = ScintillaSendMessage(*Source\EditorGadget, #SCI_GETLINECOUNT, 0, 0)
@@ -4024,6 +4359,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   Procedure AutoComplete_GetWordPosition(*X.INTEGER, *Y.INTEGER, *W.INTEGER, *H.INTEGER)
+    Protected Position, Line$, EndIndex, StartIndex, OffsetX, OffsetY
     
     ; *X\i and *Y\i MUST be set.
     ; *W\i and *H\i CAN be changed, otherwise they are the user default.
@@ -4035,7 +4371,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     Line$ = GetCurrentLine()
     If Line$
       If GetWordBoundary(@Line$, Len(Line$), *ActiveSource\CurrentColumnChars-1, @StartIndex, @EndIndex, 1)
-        Position = SendEditorMessage(#SCI_POSITIONFROMLINE, -1, 0) + StartIndex
+        Position = SendEditorMessage(#SCI_POSITIONFROMLINE, -1, 0) + CharsToBytes(Line$, 0, *ActiveSource\Parser\Encoding, StartIndex)
       EndIf
     EndIf
     
@@ -4052,6 +4388,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     *Y\i = SendEditorMessage(#SCI_POINTYFROMPOSITION, 0, Position) + OffsetY
     
     CompilerIf #CompileWindows
+      Protected size.RECT
+      
       *Y\i + 8
       
       GetWindowRect_(WindowID(#WINDOW_Main), @size.RECT)
@@ -4096,6 +4434,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   
   Procedure AutoComplete_SelectWord()
+    Protected Line$, Column, EndIndex, StartIndex, LinePosition, InsertPosition
     
     Line$ = GetCurrentLine()
     If Line$
@@ -4118,6 +4457,9 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndStructure
   
   Procedure FindText(Mode, Reverse = #False) ; 1=find, 2=replace, 3=replace all
+    Protected MatchesFound, ContinueQuestionAsked, SelectionStart, SelectionEnd, Find.SCI_TextToFind
+    Protected StringMode, *ReplaceString, i, linestart, Flags, Result, line, position, Success
+    Protected *Text
 
     MatchesFound = 0
     ContinueQuestionAsked = 0
@@ -4369,6 +4711,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   EndProcedure
   
   Procedure MarkCurrentLine(LineNumber) ; works on current source
+    Protected Position
+    
     SendEditorMessage(#SCI_MARKERADD, LineNumber-1, #MARKER_CurrentLine)  ; line background
     SendEditorMessage(#SCI_MARKERADD, LineNumber-1, #MARKER_CurrentLineSymbol)  ; marker symbol
     

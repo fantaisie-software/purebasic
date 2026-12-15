@@ -19,6 +19,7 @@ CompilerIf #CompileMacCocoa
   Global ReadyForDocumentEvent = 0
   
   ProcedureC OpenDocument(*FilesUTF8)
+    Protected Files$, File$, k
     
     ; Files are separated by a tab
     ;
@@ -45,6 +46,7 @@ CompilerIf #CompileMacCocoa
   
   
   Procedure OSStartupCode()
+    Protected Home$, Bundle, BundleURL, *Buffer, BundlePath$
     ; Set the default Path Values
     ;
     Home$ = GetEnvironmentVariable("HOME")
@@ -229,6 +231,7 @@ CompilerIf #CompileMacCocoa
   ; Dead session detection
   ; Several IDE versions can run at the same time (each .app is a separate instance), so check the PID
   Procedure Session_IsRunning(OSSessionID$)
+    Protected PID, App, ExecutableURL, Name$
     ; The OSSessionID is the PID of the process
     PID = Val(OSSessionID$)
     If PID > 0

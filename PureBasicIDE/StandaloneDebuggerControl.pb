@@ -35,6 +35,7 @@ EndProcedure
 ;
 CompilerIf #CompileWindows
   Procedure StandaloneDebuggers_WaitThread_VistaAdmin(*Info.Standalone_Debuggers)
+    Protected info.SHELLEXECUTEINFO
     
     info.SHELLEXECUTEINFO
     info\cbSize       = SizeOf(SHELLEXECUTEINFO)
@@ -63,6 +64,7 @@ EnableDebugger
 ; parameters are for the gui terminal on linux
 ;
 Procedure ExecuteStandaloneDebugger(*Target.CompileTarget, DebuggerCMD$, Executable$, Directory$, Parameters$ = "")
+  Protected CommFile$, Mode, index, Line
   
   ; generate the file to communicate with the debugger
   ; use a (almost) unique filename to avoid overwriteing another one by a running debugger
@@ -234,6 +236,7 @@ EndProcedure
 ; the watchlist that was passed back by it
 ;
 Procedure StandaloneDebuggers_CheckExits()
+  Protected *Target.CompileTarget, Line$
   
   ForEach Standalone_Debuggers()
     

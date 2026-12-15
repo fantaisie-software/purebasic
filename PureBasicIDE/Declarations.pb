@@ -143,6 +143,8 @@ Declare.s GetLine(Index, *Source.SourceFile = 0)                                
 Declare HasLineContinuation(Index, *Source.SourceFile = 0)                                     ; Returns true if the given line (0 based) ends with a line continuation
 Declare.s GetContinuationLine(Index, *Offset.INTEGER = 0, *Source.SourceFile = 0)              ; Return the line with given index (0 based) including any continued lines before or after)
 Declare SetLine(Index, NewLine$)                                                               ; replace the indexed line with the given text (and highlight it again)
+Declare RemoveTrailingWhitespace()                                                             ; remove trailing spaces and tabs from all source lines (not before the caret), returns true if changed
+Declare NormalizeSourceFileEnd()                                                               ; normalize non-empty sources to one final newline, returns true if changed
 Declare IsInsideStructureBlock(Line)                                                           ; returns true if the given line (0 based) starts inside a Structure or Interface block
 Declare CreateEditorGadget()                                                                   ; create the editing gadget for this source (must call ChangeActiveSource() right after creating the gadget!)
 Declare SetReadOnly(Gadget, State)                                                             ; set the editing gadget to readonly
@@ -404,6 +406,7 @@ Declare RemoveComments()                                                        
 Declare InsertTab()                                                                                      ; tab intend a block
 Declare RemoveTab()                                                                                      ; tab unintend a block
 Declare AutoIndent()
+Declare FormatSourceIndentation(UpdateToolPanels)                                                        ; re-indent the whole source (format indentation on save), returns true if changed
 Declare SelectBlock()
 Declare DeselectBlock()
 Declare ShiftComments(IsRight)
@@ -706,6 +709,11 @@ Declare UpdatePrefsToolbarItem(FirstCall=#False); update the list of items in th
 Declare UpdatePrefsToolbarList()                ; enable/disable the correct gadgets for the toolbar item prefs
 
 ;- ToolsPanel.pb
+; Per-tool width helpers (defined in ToolsPanel.pb, used by UserInterface.pb which is included before)
+Declare GetToolsPanelWidth()
+Declare SetToolsPanelWidth(Width)
+Declare RememberToolWidth()
+Declare ApplyToolWidth()
 Declare ActivateTool(Name$, PanelOnly = #False) ; used when a toolspanel tool (build in ones) is selected from the menu. (either selects the right tab or opens it in separate window)
 Declare ToolsPanel_Create(IsUpdate)   ; create the initial Panel
 Declare ToolsPanel_Update()           ; toolspanel update after prefs change

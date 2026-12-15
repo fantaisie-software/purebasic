@@ -67,7 +67,7 @@ Procedure texture(im, dx, dy, num, n, alpha, stroke = 0, colormode = 0, param.f 
 EndProcedure
 
 Procedure SelectSkin(skin)
-  Protected d, n, rf.f = 100 / DesktopScaledX(100)
+  Protected d, n, tcolor, rf.f = 100 / DesktopScaledX(100)
   
   defcadre(#PB_ScreenGadget_FrameProgressBar0, 8, $ffffffff, $aa777777, $aa333333,  - 1)
   defcadre(#PB_ScreenGadget_FrameProgressBar1, 8, $ffffffff, $dd0044ff, $dd002288)
@@ -75,18 +75,22 @@ Procedure SelectSkin(skin)
   Select skin
     Case 1
       SetScreenGadgetFont(#PB_Default, LoadFont(0, "arial", 11*rf))
-      texture(1, 128, 128, 2, 100, 24, 1, 1)
+      texture(1, 128, 128, 2, 600, 24, 1, 1)
       defcadre(#PB_ScreenGadget_FrameWindow , 8, $ffffffff, $ee336666, $ff223333)
       defcadre(#PB_ScreenGadget_FrameRaised , 8, $ffffffff, $bb0099cc, $bb003344)
-      defcadre(#PB_ScreenGadget_FrameSunken , 8, $ffffffff, $44559999, $cc224444,  - 1)
+      defcadre(#PB_ScreenGadget_FrameSunken , 8, $ffffffff, $bb0099cc, $bb003344,  - 1)
       defcadre(#PB_ScreenGadget_FrameString , 8, $ffffffff, $dd337777, $dd224444,  - 1, $ffffffff)
       defcadre(#PB_ScreenGadget_FrameScroll , 4, $ffffffff, $dd003344, $dd003344,  - 1)
       defcadre(#PB_ScreenGadget_FrameScrollIn , 4, $ffffffff, $ff88cc44, $ff003344)
       defcadre(#PB_ScreenGadget_FrameTrackBar , 8, $ffffffff, $aa337777, $aa224444,  - 1, $bb000000)
-      defcadre(#PB_ScreenGadget_FramePanel , 8, $ffffffff, $aaaadddd, $aa667777)
+      defcadre(#PB_ScreenGadget_FramePanel , 8, $ffffffff, $88aadddd, $88667777)
+      ScreenGadgetsOption(#PB_ScreenGadgetsOption_TitleBackColor,$33ff0000)
+      ScreenGadgetsOption(#PB_ScreenGadgetsOption_DefaultIconColor1,$ffffffff)
+      ScreenGadgetsOption(#PB_ScreenGadgetsOption_DefaultIconColor2,$ff000000)
+      ScreenGadgetsOption(#PB_ScreenGadgetsOption_DefaultIconColor3,$ff00ffff)
     Case 2
       SetScreenGadgetFont(#PB_Default, LoadFont(0, "comic Sans MS", 10*rf))
-      texture(1, 128, 128, 1, 300, 64, 1, 2)
+      texture(1, 128, 128, 1, 300, 64, 1, 1)
       defcadre(#PB_ScreenGadget_FrameWindow , 16, $88884444, $ff884444, $ffff8888, 0)
       defcadre(#PB_ScreenGadget_FrameRaised , 16, $bb448844, $bb448844, $ff88ff88, 0)
       defcadre(#PB_ScreenGadget_FrameSunken , 16, $444444ff, $884444ff, $ff4444ff, 0)
@@ -95,9 +99,12 @@ Procedure SelectSkin(skin)
       defcadre(#PB_ScreenGadget_FrameScrollIn , 8 , $886666ff, $bb8888ff, $ff8888ff, 0)
       defcadre(#PB_ScreenGadget_FrameTrackBar , 8, $bb884444, $bbbb4444, $bbff8888, 0, $bb000000)
       defcadre(#PB_ScreenGadget_FramePanel , 8, $88884444, $ff884444, $ffff8888, 0)
+      ScreenGadgetsOption(#PB_ScreenGadgetsOption_TitleBackColor,$aa000000)
+      ScreenGadgetsOption(#PB_ScreenGadgetsOption_ButtonTextColor,$ff00ffff)
+      ScreenGadgetsOption(#PB_ScreenGadgetsOption_StringTextColor,$ff000088)
     Default
       SetScreenGadgetFont(#PB_Default, LoadFont(0, "ink free", 12*rf, #PB_Font_Bold))
-      texture(1, 128, 128, 0, 200, 25, 2, 2, 0.2)
+      texture(1, 128, 128, 0, 400, 25, 1, 1, 0.2)
       defcadre(#PB_ScreenGadget_FrameWindow , 4, $ffffffff, $dd668866, $dd446644)
       defcadre(#PB_ScreenGadget_FrameRaised , 4, $ffffffff, $bb4444ff, $bb4444aa)
       defcadre(#PB_ScreenGadget_FrameSunken , 4, $ffffffff, $bb888888, $bb444444,  - 1)
@@ -106,6 +113,8 @@ Procedure SelectSkin(skin)
       defcadre(#PB_ScreenGadget_FrameScrollIn , 4, $ffffffff, $bbcccccc, $bbcccccc)
       defcadre(#PB_ScreenGadget_FrameTrackBar , 4, $ffffffff, $aa337777, $aa224444,  - 1, $bb000000)
       defcadre(#PB_ScreenGadget_FramePanel , 4, $ffffffff, $aa99bb99, $aa446644)
+      ScreenGadgetsOption(#PB_ScreenGadgetsOption_TitleBackColor,$440000ff)
+      ScreenGadgetsOption(#PB_ScreenGadgetsOption_StringTextColor,$ff008800)
   EndSelect
   ScreenGadgetSkin(#PB_ScreenGadget_TextureWindow, 1)
   
@@ -125,6 +134,7 @@ InitScreenGadgets()
 SelectSkin(#skin)
 
 texture(0, 256, 256, 0, 50, 64, 0, 0, 0.2)    ;image
+texture(10, 256, 256, 0, 200, 64, 0, 0, 0.1)    ;image
 
 LoadSprite(0, #PB_Compiler_Home + "examples/3d/Data/Textures/MRAMOR6X6.jpg", #PB_Sprite_AlphaBlending)
 ZoomSprite(0, ScreenWidth() + 200, ScreenWidth() + 200)
@@ -132,13 +142,13 @@ ZoomSprite(0, ScreenWidth() + 200, ScreenWidth() + 200)
 
 ;===============================================================
 OpenScreenWindow(1, 10 , 50 , 300, 530, "Window 1", 0) : ScreenWindowAnimation(1, 3, 1000, 1, 0,  - 1, 0,  - 90)
-ButtonScreenGadget(11, 100, 50, 160, 32, "Enable / Disable W2", 0)
+ButtonScreenGadget(11, 100, 50, 160, 32, "Enable / Disable W2", #PB_Button_Toggle)
 CheckBoxScreenGadget(3, 10, 165, 100, 20, "Fading", 0)
 CheckBoxScreenGadget(4, 10, 205, 100, 20, "Zoom", 0)
 ComboBoxScreenGadget(5, 140, 160, 140, 32, 0):AddScreenGadgetItem(5,  - 1, "X-Left"):AddScreenGadgetItem(5,  - 1, "X-Center"):AddScreenGadgetItem(5,  - 1, "X-Right"):SetScreenGadgetState(5, 2)
 ComboBoxScreenGadget(6, 140, 200, 140, 32, 0):AddScreenGadgetItem(6,  - 1, "Y-Up"):AddScreenGadgetItem(6,  - 1, "Y-center"):AddScreenGadgetItem(6,  - 1, "Y-Down"):SetScreenGadgetState(6, 1)
 TextScreenGadget(8, 10, 240, 100, 24, "Rotation", 0):TrackBarScreenGadget(7, 140, 240, 140, 24,  - 3, 3, 1):SetScreenGadgetState(7, 1)
-TextScreenGadget(9, 10, 270, 120, 24, "Test animation", 0):ButtonScreenGadget(10, 140, 270, 140, 32, "Show / Hide W2", 0)
+TextScreenGadget(9, 10, 270, 120, 24, "Test animation"):ButtonScreenGadget(10, 140, 270, 140, 32, "Show / Hide W2",#PB_Button_Toggle)
 EditorScreenGadget(12, 10, 320, 280, 200, #PB_Editor_WordWrap | #PB_Editor_ReadOnly)
 
 
@@ -150,7 +160,7 @@ PanelScreenGadget(70, 10, 40, 530, 360)
 AddScreenGadgetItem(70,  - 1, "panel-1")
 ImageScreenGadget(20, 260, 40, 256, 256, ImageID(0), 0)
 ButtonImageScreenGadget(21, 30, 40, 80, 80, ImageID(0), 0)
-ButtonImageScreenGadget(22, 140, 40, 80, 80, ImageID(0), 0)
+ButtonImageScreenGadget(22, 140, 40, 80, 80, ImageID(0), #PB_Button_Toggle)
 TextScreenGadget(24, 20, 0, 100, 32, "TextGadget", #PB_Text_Right)
 ComboBoxScreenGadget(25, 20, 130, 150, 32, 0):For i = 0 To 9:AddScreenGadgetItem(25,  - 1, "Combobox it " + i):Next:SetScreenGadgetState(25, 5)
 OptionScreenGadget(26, 8, 180, 150, 20, "OptionGadget 1")
@@ -210,6 +220,7 @@ Repeat
         ScreenWindowAnimation(2, 3, 1000, fading, zoom, dx, dy, rot)
       Case 10:w2h = 1 - w2h:HideScreenWindow(2, w2h)
       Case 11:w2d = 1 - w2d:DisableScreenWindow(2, w2d)
+        Case 21:SetScreenGadgetState(20,ImageID(10)):SetScreenGadgetState(22,ImageID(10))
     EndSelect
     SetScreenGadgetText(12, "gadget: " + gadget + "    S_eventType: " + ScreenEventType() + #LF$ + "State: " + GetScreenGadgetState(gadget) + #LF$ + "Text: " + GetScreenGadgetText(gadget))
   EndIf

@@ -190,6 +190,7 @@ CompilerIf #CompileMacCocoa
   #rightControlKey = 1 << #rightControlKeyBit
   
   Procedure ModifierKeyPressed(Key)
+    Protected mod
     
     Select Key
       Case #PB_Shortcut_Command: mod = #cmdKey
@@ -295,6 +296,8 @@ CompilerIf #CompileMacCocoa
     EndEnumeration
     
     ProcedureC KVO_Appearance(obj, sel, keyPath, object, change, context)
+      Protected OldFaceColor, NSAppearanceSave, NSApp, NSEffectiveAppearance, ItemCount, Item
+      
       Select PeekS(CocoaMessage(0, keyPath, "UTF8String"), -1, #PB_UTF8)
         Case "effectiveAppearance"
           If DisplayDarkMode

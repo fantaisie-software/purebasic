@@ -32,6 +32,7 @@ Global GrepAbort
 ; EndProcedure
 
 Procedure UpdateFindComboBox(GadgetID) ; Works the same for find & replace combo
+  Protected Text$, k
   
   Text$ = GetGadgetText(GadgetID)
   
@@ -83,6 +84,9 @@ EndProcedure
 
 
 Procedure SearchStringInFile(FileID, Filename$, String$, InitialPathLength)
+  Protected Quit, StringMode, FileLength, StringLength, BinaryCount, *BufferStart, Line
+  Protected *Buffer.Ascii, *BufferEnd, *LineStart, *NextAbortChecked, *String, LogLine$, LineLength
+  
   Quit = 0
   
   If ReadFile(FileID, Filename$)
@@ -115,7 +119,7 @@ Procedure SearchStringInFile(FileID, Filename$, String$, InitialPathLength)
         
         While *Buffer < *BufferEnd
           
-          If *Buffer >= *NextAbortCheck
+          If *Buffer >= *NextAbortChecked
             FlushEvents()
             If GrepAbort
               Quit = 1
@@ -232,7 +236,10 @@ Procedure SearchStringInFile(FileID, Filename$, String$, InitialPathLength)
 EndProcedure
 
 
+Define Grep_BaseDirectory$
+
 Procedure Grep(DirectoryID, Directory$, String$, PatternList$, InitialPathLength)
+  Protected Index, Pattern$, Filename$, Found, Searched$
   Shared Grep_BaseDirectory$
   
   ; First, check only directories if recursing is on
@@ -319,6 +326,7 @@ EndProcedure
 
 
 Procedure GrepOutputWindowEvents(EventID)
+  Protected GadgetID, Quit, Line$, Filename$, LineNumber
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...
@@ -383,6 +391,7 @@ Procedure GrepOutputWindowEvents(EventID)
 EndProcedure
 
 Procedure OpenGrepWindow()
+  Protected i, LineEnd, LineStart, RowEnd, RowStart, Line$
   
   If IsWindow(#WINDOW_Grep) = 0
     
@@ -464,6 +473,7 @@ EndProcedure
 
 
 Procedure GrepWindowEvents(EventID)
+  Protected GadgetID, Quit, Path$, Directory$, String$, i
   Shared Grep_BaseDirectory$
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)

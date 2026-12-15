@@ -79,6 +79,7 @@ Global VariableGadget_NodeOpen, VariableGadget_NodeClose
 ;
 UsePNGImageDecoder()
 Procedure VariableGadget_CatchIcon(*Address)
+  Protected realImage, result
   
   CompilerIf #CompileMac
     ; TODO: implement DrawImage() on MacOS
@@ -132,6 +133,11 @@ EndProcedure
 ;   So we do not have to take care of these in the compare proc
 ;
 Procedure VariableGadget_Compare(*Gadget.VariableGadget, index1, index2)
+  Protected *items.VariableGadget_ItemList, *entry1.VariableGadget_Entry
+  Protected *entry2.VariableGadget_Entry, NameResult, *Name1, *Name2, Type1, Type2, Struct1$
+  Protected Struct2$, Result, Quad1.q, Quad2.q, Double1.d, Double2.d, Extra1$, Extra2$, topindex1
+  Protected topindex2
+  
   *items.VariableGadget_ItemList = *Gadget\Items
   *entry1.VariableGadget_Entry   = @*items\item[index1]
   *entry2.VariableGadget_Entry   = @*items\item[index2]
@@ -283,6 +289,8 @@ CompilerIf #CompileWindows
   EndProcedure
   
   Procedure VariableGadget_ParentCallback(Window, Message, wParam, lParam)
+    Protected Callback, *nmv.NM_LISTVIEW
+    
     Callback = GetProp_(Window, "Variable_Callback")
     
     If Message = #WM_NCDESTROY
@@ -409,6 +417,8 @@ CompilerEndIf
 ; Does nothing if SortColumn=-1, so this can be called after all changes
 ;
 Procedure VariableGadget_Sort(Gadget)
+  Protected *Gadget.VariableGadget
+  
   *Gadget.VariableGadget = GetGadgetData(Gadget)
   
   CompilerIf #CompileWindows
@@ -446,6 +456,8 @@ EndProcedure
 ; so you can use the result with ResizeGadget(), HideGadget(), etc, but also
 ; with the VariableGadget_...() functions
 Procedure VariableGadget_Create(Gadget, x, y, Width, Height, ExtraColumn$, DefaultSort, IndexSort)
+  Protected Parent
+  Protected Result, ExtraColumns
   Static IsInitialized
   
   If IsInitialized = 0
@@ -556,6 +568,7 @@ EndProcedure
 ; use this instead of "FreeGadget()" so that the item list is properly freed
 ;
 Procedure VariableGadget_Free(Gadget)
+  Protected *VariableGadget.VariableGadget, *items.VariableGadget_ItemList, i
   
   *VariableGadget.VariableGadget = GetGadgetData(Gadget)
   ChangeCurrentElement(VariableGadget_List(), *VariableGadget)
@@ -583,6 +596,8 @@ EndProcedure
 ; expand done while not all items are added to the gadget.
 ;
 Procedure VariableGadget_Lock(Gadget)
+  Protected *VariableGadget.VariableGadget
+  
   *VariableGadget.VariableGadget = GetGadgetData(Gadget)
   *VariableGadget\IsLocked = #True
   
@@ -599,6 +614,8 @@ Procedure VariableGadget_Lock(Gadget)
 EndProcedure
 
 Procedure VariableGadget_Unlock(Gadget)
+  Protected *VariableGadget.VariableGadget
+  
   *VariableGadget.VariableGadget = GetGadgetData(Gadget)
   *VariableGadget\IsLocked = #False
   
@@ -618,6 +635,8 @@ EndProcedure
 ; (handles Array, List, Map stuff)
 ;
 Procedure.s VariableGadget_EntryText(*VariableGadget.VariableGadget, realindex)
+  Protected *items.VariableGadget_ItemList, Text$
+  
   *items.VariableGadget_ItemList = *VariableGadget\Items
   
   Text$ = *items\item[realindex]\Extra$ + *items\item[realindex]\Name$
@@ -645,6 +664,9 @@ EndProcedure
 ; you MUST call this for every event you receive for the gadget
 ;
 Procedure VariableGadget_Event(Gadget)
+  Protected DoSort, index, *VariableGadget.VariableGadget, *items.VariableGadget_ItemList, realindex
+  Protected indexbefore, sublevel, sublevel2, Image
+  
   DoSort = 0
   
   If EventType() = #PB_EventType_LeftDoubleClick
@@ -753,6 +775,7 @@ EndProcedure
 ; VariableGadget_Allocate(Gadget, 0) will just clear the gadget
 ;
 Procedure VariableGadget_Allocate(Gadget, NbItems)
+  Protected *VariableGadget.VariableGadget, *items.VariableGadget_ItemList, i
   
   *VariableGadget.VariableGadget = GetGadgetData(Gadget)
   ChangeCurrentElement(VariableGadget_List(), *VariableGadget)
@@ -792,6 +815,7 @@ EndProcedure
 ; (used for array display for example)
 ;
 Procedure VariableGadget_Expand(Gadget)
+  Protected *VariableGadget.VariableGadget, Index, *items.VariableGadget_ItemList, i, Image
   
   *VariableGadget.VariableGadget = GetGadgetData(Gadget)
   ChangeCurrentElement(VariableGadget_List(), *VariableGadget)
@@ -835,6 +859,8 @@ EndProcedure
 ; this sets the gadget to be used in the following _Add / _Set calls
 ; this is to speed up the list modification
 ;
+Define *VariableGadget_Used.VariableGadget
+
 Procedure VariableGadget_Use(Gadget)
   Shared *VariableGadget_Used.VariableGadget
   *VariableGadget_Used = GetGadgetData(Gadget)
@@ -845,6 +871,7 @@ EndProcedure
 ;
 
 Procedure VariableGadget_Add(Type, DynamicType, Sublevel, Extra$, Name$, ModuleName$, *Value, Is64bit)
+  Protected Kind, index, *items.VariableGadget_ItemList, Size$, Current$, Image, gadgetindex
   Shared *VariableGadget_Used.VariableGadget
   
   ; prefix the module name
@@ -1065,6 +1092,7 @@ EndProcedure
 ; to update the entire gadget content. (Use this when updating the whole list anyway)
 ;
 Procedure VariableGadget_SyncAll()
+  Protected *items.VariableGadget_ItemList, Gadget, Last, i, index
   Shared *VariableGadget_Used.VariableGadget
   
   *items.VariableGadget_ItemList = *VariableGadget_Used\Items
@@ -1090,6 +1118,7 @@ EndProcedure
 ;   only the watchlist actually uses it. (The VariableViewer does SyncAll())
 ;
 Procedure VariableGadget_SyncItem(ListIndex)
+  Protected *items.VariableGadget_ItemList, Gadget, Last, i, index
   Shared *VariableGadget_Used.VariableGadget
   
   *items.VariableGadget_ItemList = *VariableGadget_Used\Items
@@ -1119,6 +1148,7 @@ EndProcedure
 ;   this has to be done manually with SyncAll() or SyncItem()
 ;
 Procedure VariableGadget_Set(index, *Value, Is64bit, AutoSync)
+  Protected *items.VariableGadget_ItemList, Type, Size$, Current$
   Shared *VariableGadget_Used.VariableGadget
   
   *items.VariableGadget_ItemList = *VariableGadget_Used\Items
@@ -1273,6 +1303,7 @@ EndProcedure
 ;   this has to be done manually with SyncAll() or SyncItem()
 ;
 Procedure VariableGadget_SetString(index, String$, AutoSync)
+  Protected *items.VariableGadget_ItemList
   Shared *VariableGadget_Used.VariableGadget
   
   *items.VariableGadget_ItemList = *VariableGadget_Used\Items
@@ -1299,6 +1330,8 @@ EndProcedure
 ; returns the index of the current selected item in the full list
 ;
 Procedure VariableGadget_GetState(Gadget)
+  Protected index
+  
   index = GetGadgetState(Gadget)
   If index = -1
     ProcedureReturn -1
@@ -1310,6 +1343,7 @@ EndProcedure
 ; countgadgetitems on th virtual item list
 ;
 Procedure VariableGadget_GetCount(Gadget)
+  Protected *VariableGadget.VariableGadget
   
   *VariableGadget.VariableGadget = GetGadgetData(Gadget)
   ProcedureReturn *VariableGadget\ItemCount

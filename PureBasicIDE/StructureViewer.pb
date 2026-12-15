@@ -31,6 +31,7 @@ Global StructureViewerMode, IsRootDisplay, CurrentDisplayChar
 
 
 Procedure LoadConstantList()
+  Protected NbConstants$, Response$, i, index, separator, k, c
   
   ; This function is called from CompilerReady(), so the compiler is always ready here
   ;
@@ -137,6 +138,7 @@ EndProcedure
 
 
 Procedure InitStructureViewer()
+  Protected Response$, index, i, k, c
   
   ; This function is called from CompilerReady(), so the compiler is always ready here
   ;
@@ -249,6 +251,7 @@ EndProcedure
 
 
 Procedure DisplayStructureRootList()
+  Protected *tree_model, i, index
   
   CompilerIf #CompileLinuxGtk
     *tree_model = gtk_tree_view_get_model_(GadgetID(#GADGET_StructureViewer_List))
@@ -347,6 +350,8 @@ Procedure DisplayStructureRootList()
 EndProcedure
 
 Procedure DisplayStructure(Name$)
+  Protected i, Response$
+  
   IsRootDisplay = 0
   DisableGadget(#GADGET_StructureViewer_Parent, 0)
   DisableGadget(#GADGET_StructureViewer_InsertName, 0)
@@ -386,6 +391,8 @@ Procedure DisplayStructure(Name$)
 EndProcedure
 
 Procedure DisplayInterface(Name$)
+  Protected i, Response$
+  
   IsRootDisplay = 0
   DisableGadget(#GADGET_StructureViewer_Parent, 0)
   DisableGadget(#GADGET_StructureViewer_InsertName, 0)
@@ -425,6 +432,7 @@ EndProcedure
 
 
 Procedure OpenStructureViewerWindow()
+  Protected Word$, Found, index
   
   If IsWindow(#WINDOW_StructureViewer) = 0
     
@@ -507,6 +515,9 @@ EndProcedure
 
 
 Procedure StructureViewerWindowEvents(EventID)
+  Protected EventGadgetID, Text$, ascii, char, IsStructure, IsInterface, IsConstant, i, index, Name$
+  Protected position, Line, Length, StructureViewerX, StructureViewerY, StructureViewerWidth
+  Protected StructureViewerHeight, intend, Line$, Intend$, ExtraIntend$, Var$, newlength, Field$
   
   If EventID = #PB_Event_Menu
     EventID = #PB_Event_Gadget

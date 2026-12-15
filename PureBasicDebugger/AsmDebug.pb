@@ -11,6 +11,8 @@
 ; it from the normal resize code
 ;
 Procedure ResizeRegisterDisplay(*Debugger.DebuggerData)
+  Protected ButtonHeight, ButtonWidth, RegistersWithText, RegisterTextHeight, i, TextWidth, BoxWidth
+  Protected Y
   
   If *Debugger\RegisterCount > 0 ; we need to have the register layout here!
     
@@ -70,6 +72,7 @@ EndProcedure
 ; Called as soon as the Register layout is known
 ;
 Procedure CreateRegisterGadgets(*Debugger.DebuggerData)
+  Protected i
   
   OpenGadgetList(*Debugger\Gadgets[#DEBUGGER_GADGET_Asm_ScrollArea])
   
@@ -92,6 +95,8 @@ EndProcedure
 
 
 Procedure AsmWindowEvents(*Debugger.DebuggerData, EventID)
+  Protected EventGadgetID, Command.CommandInfo, i, Value_q.q, Value_l.l, Width, Height, ButtonHeight
+  Protected ButtonWidth
   
   If EventID = #PB_Event_Gadget
     EventGadgetID = EventGadget()
@@ -160,12 +165,7 @@ Procedure AsmWindowEvents(*Debugger.DebuggerData, EventID)
   ElseIf EventID = #PB_Event_CloseWindow
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Asm]) = 0
       AsmWindowMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])
-      If AsmWindowMaximize = 0
-        AsmWindowX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])
-        AsmWindowY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])
-        AsmWindowWidth  = WindowWidth(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])
-        AsmWindowHeight = WindowHeight(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])
-      EndIf
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_Asm)
     EndIf
     
     CloseWindow(*Debugger\Windows[#DEBUGGER_WINDOW_Asm])
@@ -177,6 +177,7 @@ Procedure AsmWindowEvents(*Debugger.DebuggerData, EventID)
 EndProcedure
 
 Procedure UpdateAsmWindowState(*Debugger.DebuggerData)
+  Protected Command.CommandInfo
   
   If *Debugger\ProgramState = 3 Or *Debugger\ProgramState = 7 Or *Debugger\ProgramState = 8 Or *Debugger\ProgramState = 9
     ;
@@ -218,6 +219,7 @@ Procedure UpdateAsmWindowState(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure OpenAsmWindow(*Debugger.DebuggerData)
+  Protected Window, Command.CommandInfo
   
   CompilerIf #CompilePPC
     ProcedureReturn
@@ -228,7 +230,7 @@ Procedure OpenAsmWindow(*Debugger.DebuggerData)
     
   Else
     
-    Window = OpenWindow(#PB_Any, AsmWindowX, AsmWindowY, AsmWindowWidth, AsmWindowHeight, Language("Debugger","AsmWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_SizeGadget|#PB_Window_MinimizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget)
+    Window = OpenWindow(#PB_Any, DEBUGGER_WINDOW_RECT(#DEBUGGER_WINDOW_Asm), Language("Debugger","AsmWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_SizeGadget|#PB_Window_MinimizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget)
     If Window
       *Debugger\Windows[#DEBUGGER_WINDOW_Asm] = Window
       
@@ -312,6 +314,7 @@ Procedure OpenAsmWindow(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure UpdateAsmWindow(*Debugger.DebuggerData)
+  Protected i
   
   SetWindowTitle(*Debugger\Windows[#DEBUGGER_WINDOW_Asm], Language("Debugger","AsmWindowTitle") + " - " + GetFilePart(*Debugger\FileName$))
   
@@ -335,6 +338,7 @@ Procedure UpdateAsmWindow(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure AsmDebug_DebuggerEvent(*Debugger.DebuggerData)
+  Protected *Pointer, i, index
   
   If *Debugger\Command\Command = #COMMAND_ControlAssemblyViewer
     OpenAsmWindow(*Debugger)

@@ -788,6 +788,9 @@ Hardware-Beschleunigung ermöglicht.
         AddPathCircle(64, 64, 60)
         VectorSourceColor(RGBA(255, 128, 0, 255))
         FillPath()
+        AddPathCircle(32, 32, 8)
+        VectorSourceColor(RGBA(255, 0, 0, 255))
+        FillPath()
         StopVectorDrawing()
       EndIf
 
@@ -801,6 +804,8 @@ Hardware-Beschleunigung ermöglicht.
 
         ClearScreen(RGB(0, 0, 64))
         DisplayTransparentSprite(0, 96, 56)
+        Delay(10)
+        RotateSprite(0, 10, #PB_Relative)
         FlipBuffers()
       ForEver
     EndIf

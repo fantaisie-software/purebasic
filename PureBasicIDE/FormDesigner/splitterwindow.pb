@@ -4,6 +4,7 @@
 ;  See LICENSE and LICENSE-FANTAISIE in the project root for license information.
 ; --------------------------------------------------------------------------------------------
 Procedure InitSplitterWin()
+  Protected Text_0, Text_0_1, i, ID$, LabelWidth, LabelHeight, RowHeight, ButtonHeight, ComboX, y
   
   DisableWindow(#WINDOW_Main,1)
   OpenWindow(#Form_SplitterWin, 0, 0, 412, 142, Language("Form","CreateSplitterTitle"), #PB_Window_SystemMenu | #PB_Window_WindowCentered,WindowID(#WINDOW_Main))
@@ -58,6 +59,8 @@ Procedure CloseSplitterWin()
 EndProcedure
 
 Procedure EventSplitterWin(gadget, event_type)
+  Protected d_parent1, d_parentitem1, d_parent2, d_parentitem2, num, i
+  
   Select gadget
     Case #Form_Splitter_OK
       If GetGadgetState(#Form_Splitter_1st) > -1

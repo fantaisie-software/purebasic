@@ -169,6 +169,8 @@ CompilerIf #CompileWindows = 0
   CompilerEndIf
   
   Procedure UnixPipe_FatalError(*This.UnixPipe_Communication, *Command.CommandInfo, FatalError)
+    Protected i
+    
     *This\IsFatalError = #True
     
     CompilerIf #PRINT_DEBUGGER_COMMANDS
@@ -206,6 +208,7 @@ CompilerIf #CompileWindows = 0
   
   
   Procedure UnixPipe_ReadCommand(*This.UnixPipe_Communication, *Command.CommandInfo, *pCommandData.INTEGER)
+    Protected Result, Received
     
     ;
     ; NOTE: Since we do non-blocking reads, we could actually receive only half of a
@@ -305,6 +308,7 @@ CompilerIf #CompileWindows = 0
     ; ProcedureDLL for OSX !! (weird errors else!)
     ;
     ProcedureDLL UnixPipe_ReceiveThread(Dummy)
+      Protected TotalCount
       
       ; This is a single thread for all debuggers, so it never quits which
       ; makes it a lot easier/saver as we never need to worry if the thread still runs or not
@@ -386,6 +390,7 @@ CompilerIf #CompileWindows = 0
   
   
   Procedure UnixPipe_Connect(*This.UnixPipe_Communication)
+    Protected ascii_wb.l, ascii_rb.l, FD, Flags
     
     If *This\UseFIFO
       ;
@@ -475,6 +480,8 @@ CompilerIf #CompileWindows = 0
   
   
   Procedure UnixPipe_Send(*This.UnixPipe_Communication, *Command.CommandInfo, *CommandData)
+    Protected result
+    
     result = fwrite_(*Command, SizeOf(CommandInfo), 1, *This\OutPipeHandle)
     
     If *CommandData And *Command\DataSize > 0 And result = 1
@@ -486,6 +493,8 @@ CompilerIf #CompileWindows = 0
   
   
   Procedure UnixPipe_Receive(*This.UnixPipe_Communication, *Command.CommandInfo, *pCommandData.INTEGER)
+    Protected Result
+    
     Result = 0
     
     CompilerIf #NOTHREAD = 0
@@ -574,6 +583,7 @@ CompilerIf #CompileWindows = 0
   
   
   Procedure UnixPipe_Close(*This.UnixPipe_Communication)
+    Protected i
     
     CompilerIf #PRINT_DEBUGGER_COMMANDS
       PrintN("COMMUNICATION::CLOSE")
@@ -607,6 +617,8 @@ CompilerIf #CompileWindows = 0
   
   
   Procedure CreatePipeCommunication()
+    Protected *Result
+    
     *Result = 0
     
     ; there is only 1 thread for everything
@@ -644,6 +656,8 @@ CompilerIf #CompileWindows = 0
   
   
   Procedure CreateFifoCommunication()
+    Protected *Result, i, FifoIn$, FifoOut$
+    
     *Result = 0
     
     ; there is only 1 thread for everything

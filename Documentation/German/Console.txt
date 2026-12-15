@@ -616,6 +616,14 @@
   Auf Linux und OS X gibt es kein spezielles Konsolen-Format, jedoch wird das Einstellen
   der Compiler-Option auf 'Console' automatisch ein Terminal-Fenster öffnen, wenn Sie Ihr
   Programm aus der IDE heraus starten.
+@LineBreak
+@LineBreak
+  Unter Linux und OS X verschiebt OpenConsole() die Standardeingabe in einen anderen Dateideskriptor
+  und speichert '/dev/null' im Dateideskriptor 0, wenn die Programmausgabe nicht im Terminal erfolgt
+  (sondern in eine Datei oder Pipe umgeleitet wird). Der erste Aufruf von @@Input, @@Inkey oder
+  @@ReadConsoleData setzt die Standardeingabe zurück. Bis dahin erhalten Code, der den Dateideskriptor
+  0 direkt liest (z.B. eine importierte C-Bibliothek), und Programme, die mit @@RunProgram ohne das
+  Flag @#PB_Program_Write gestartet werden, eine leere Eingabe.
 
 @Example
 @Code

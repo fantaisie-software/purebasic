@@ -42,6 +42,7 @@ CompilerIf #DEBUG
     EndProcedure
     
     ProcedureC abort_signal(signum.l)
+      Protected PB_DEBUGGER_Error.PB_DEBUGGER_Error
       
       PB_DEBUGGER_Error.PB_DEBUGGER_Error = GetDebuggerErrorFunction()
       

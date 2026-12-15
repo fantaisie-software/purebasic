@@ -13,6 +13,9 @@
 
 
 Procedure HistoryWindowEvents(*Debugger.DebuggerData, EventID)
+  Protected EventGadgetID, Command.CommandInfo, i, *history.Debugger_History, Width, Height
+  Protected ButtonHeight, ButtonWidth, Top, InnerWidth, ContainerWidth, ContainerHeight
+  Protected ResetAllWidth, ResetWidth
   
   If EventID = #PB_Event_Gadget
     EventGadgetID = EventGadget()
@@ -126,12 +129,7 @@ Procedure HistoryWindowEvents(*Debugger.DebuggerData, EventID)
   ElseIf EventID = #PB_Event_CloseWindow
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_History]) = 0
       HistoryMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_History])
-      If HistoryMaximize = 0
-        HistoryWindowX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_History])
-        HistoryWindowY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_History])
-        HistoryWindowWidth  = WindowWidth (*Debugger\Windows[#DEBUGGER_WINDOW_History])
-        HistoryWindowHeight = WindowHeight(*Debugger\Windows[#DEBUGGER_WINDOW_History])
-      EndIf
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_History)
     EndIf
     
     If *Debugger\History
@@ -154,6 +152,7 @@ Procedure HistoryWindowEvents(*Debugger.DebuggerData, EventID)
 EndProcedure
 
 Procedure UpdateHistoryWindowState(*Debugger.DebuggerData)
+  Protected Command.CommandInfo
   
   If *Debugger\ProgramState = -1
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_History_Update], 1)
@@ -176,12 +175,13 @@ Procedure UpdateHistoryWindowState(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure OpenHistoryWindow(*Debugger.DebuggerData)
+  Protected Window, *Pointer, i, Name$, ModName$, Command.CommandInfo
   
   If *Debugger\Windows[#DEBUGGER_WINDOW_History]
     SetWindowForeground(*Debugger\Windows[#DEBUGGER_WINDOW_History])
     
   Else
-    Window = OpenWindow(#PB_Any, HistoryWindowX, HistoryWindowY, HistoryWindowWidth, HistoryWindowHeight, Language("Debugger","HistoryWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_SizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget)
+    Window = OpenWindow(#PB_Any, DEBUGGER_WINDOW_RECT(#DEBUGGER_WINDOW_History), Language("Debugger","HistoryWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_SizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget)
     If Window
       *Debugger\Windows[#DEBUGGER_WINDOW_History] = Window
       
@@ -268,6 +268,8 @@ Procedure UpdateHistoryWindow(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure History_DebuggerEvent(*Debugger.DebuggerData)
+  Protected *history.Debugger_History, i, *pointer, Line, Call$, Command.CommandInfo, Index, type
+  Protected dynamictype, scope, sublevel, name$, ScopeName$, ModName$, *stats.ProcedureStats_List
   
   If *Debugger\Command\Command = #COMMAND_ControlCallstack
     OpenHistoryWindow(*Debugger)

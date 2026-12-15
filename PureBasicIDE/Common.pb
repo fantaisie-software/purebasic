@@ -226,6 +226,9 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Preferences_PageUp    ; Not actually a gadget, for now, just a shortcut
   #GADGET_Preferences_PageDown  ; Not actually a gadget, for now, just a shortcut
   #GADGET_Preferences_MonitorFileChanges
+  #GADGET_Preferences_RemoveTrailingWhitespace
+  #GADGET_Preferences_NormalizeSourceFileEnd
+  #GADGET_Preferences_FormatIndentation
   #GADGET_Preferences_SystemMessages
   #GADGET_Preferences_DebugToLog
   #GADGET_Preferences_ToolsPanelDelay
@@ -339,6 +342,7 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Preferences_VistaAdmin
   #GADGET_Preferences_VistaUser
   #GADGET_Preferences_DPIAware
+  #GADGET_Preferences_DPIAwareMode
   #GADGET_Preferences_DllProtection
   #GADGET_Preferences_SharedUCRT
   #GADGET_Preferences_Thread
@@ -2281,6 +2285,11 @@ Structure SourceFile Extends CompileTarget
   ; procedure list and parser data
   ModifiedSinceUpdate.l
   
+  ; Text changes (insert/delete) counted in #SCN_MODIFIED, and that count at the last full scan done by a
+  ; tab change or a load (-1 = never scanned). A tab change only scans the whole source again when they differ.
+  TextChangeCount.i
+  ScannedTextChangeCount.i
+  
   ToggleFolds.l ; last state of the "toggle folds" menu command
   
   LineHistory.l[#MAX_LineHistory] ; history of recently edited lines
@@ -2440,6 +2449,8 @@ EndStructure
 ;- ToolsPanel Plugin Stuff
 ;
 
+#ToolsPanel_MinStoredWidth = 30 ; narrower widths are never stored nor loaded (same as the #GADGET_ToolsSplitter minimum size)
+
 Interface ToolsPanelInterface
   CreateFunction()               ; called when the panelitem was created. The current gadgetlist is the panel item or tool window
   DestroyFunction()              ; called when the item is destroyed
@@ -2493,6 +2504,7 @@ Structure ToolsPanelEntry
   ToolMinWindowHeight.l
   ToolStayOnTop.i        ; a #PB_Any Gadget
   IsToolStayOnTop.l
+  PanelWidth.l           ; width of the tools panel while this tool is displayed (0 = not set), saved in the preferences
   
   ; values set up in the init procedure
   ;
@@ -2606,13 +2618,16 @@ Global Memorize_EditorWidth, Memorize_EditorHeight, Save_EditorWidth, Save_Edito
 Global AutoReload, MemorizeWindow, CurrentLanguage$, EnableColoring, EnableCaseCorrection, EnableKeywordBolding
 Global AutoSave, AutoSaveAll, Editor_RunOnce, ShowMainToolbar, TabLength, MemorizeCursor, VisualDesigner$
 Global ToolsPanelMode, ToolsPanelWidth, ToolsPanelSide, SplitterMoving, SplitterCursor, SelectedFilePattern
+
+Global ToolsPanelWidthsReady ; set once the startup width is applied: before that, nothing is stored nor applied
+
 Global FileViewerX, FileViewerY, FileViewerWidth, FileViewerHeight, FileViewerPattern, FileViewerMaximize
 Global ProcedureBrowserMode, ProcedureBrowserSort, RealTab, EnableFolding, NbFoldStartWords, NbFoldEndWords
 Global ToolbarItemCount.l, PreferenceToolbarCount.l, ToolbarPreferenceMode, ToolbarPreferenceAction
 Global SaveProjectSettings
 Global EnableMenuIcons, AutoClearLog, DisplayFullPath, DisplayDarkMode, NoSplashScreen, DisplayProtoType, DisplayErrorWindow
 Global InitialSourceLine, MemorizeMarkers, LanguageFile$, ToolsPanelWidth_Hidden, ErrorLogHeight_Hidden
-Global EnableBraceMatch, EnableKeywordMatch, ShowWhiteSpace, ShowIndentGuides, MonitorFileChanges
+Global EnableBraceMatch, EnableKeywordMatch, ShowWhiteSpace, ShowIndentGuides, MonitorFileChanges, RemoveTrailingWhitespaceOnSave, NormalizeSourceFileEndOnSave, FormatIndentationOnSave
 Global FormVariable, FormVariableCaption, FormGrid, FormGridSize, FormEventProcedure, FormSkin, FormSkinVersion, FormVersionWarnings
 Global FilesPanelMultiline, FilesPanelCloseButtons, FilesPanelNewButton
 Global CurrentZoom, SynchronizingZoom
@@ -2682,7 +2697,7 @@ CompilerIf #SpiderBasic
 CompilerEndIf
 
 Global OptionWindowDialog.DialogWindow, OptionWindowPosition.DialogPosition, ProjectOptionWindowPosition.DialogPosition
-Global OptionDebugger, OptionPurifier, OptionOptimizer, OptionInlineASM, OptionXPSkin, OptionWayland, OptionVistaAdmin, OptionVistaUser, OptionDPIAware, OptionDllProtection, OptionSharedUCRT, OptionThread, OptionOnError, OptionExeFormat, OptionCPU
+Global OptionDebugger, OptionPurifier, OptionOptimizer, OptionInlineASM, OptionXPSkin, OptionWayland, OptionVistaAdmin, OptionVistaUser, OptionDPIAware, OptionDPIAwareMode, OptionDllProtection, OptionSharedUCRT, OptionThread, OptionOnError, OptionExeFormat, OptionCPU
 Global OptionNewLineType, OptionSubSystem$, OptionErrorLog, OptionEncoding
 Global OptionUseCompileCount, OptionUseBuildCount, OptionUseCreateExe, OptionTemporaryExe
 Global OptionCustomCompiler, OptionCompilerVersion$

@@ -19,6 +19,10 @@ EndProcedure
 
 
 Procedure Standalone_ResizeGUI()
+  Protected Width, Height, NbGadgets, ButtonHeight, Total, i, Extra, Top, Left, SizeGadget
+  Protected ColWidth1, ColumnWidth1, ColumnWidth2, ButtonHeight2, BreakSetWidth, BreakRemoveWidth
+  Protected BreakClearWidth, EditHeight, EditTop
+  
   Width = WindowWidth(#WINDOW_Main)
   Height = WindowHeight(#WINDOW_Main) - StatusbarHeight
   
@@ -147,11 +151,12 @@ EndProcedure
 
 
 Procedure Standalone_CreateGUI()
+  Protected *Statusbar, success
   
   Image_Minimize = CatchImageDPI(#PB_Any, ?MinimizeImageData)
   Image_Maximize = CatchImageDPI(#PB_Any, ?MaximizeImageData)
   
-  If OpenWindow(#WINDOW_Main, DebuggerMainWindowX, DebuggerMainWindowY, DebuggerMainWindowWidth, DebuggerMainWindowHeight, "PureBasic Debugger", #PB_Window_Invisible|#PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_MaximizeGadget|#PB_Window_SizeGadget)
+  If OpenWindow(#WINDOW_Main, DebuggerMainWindowRect\X, DebuggerMainWindowRect\Y, DebuggerMainWindowRect\Width, DebuggerMainWindowRect\Height, "PureBasic Debugger", #PB_Window_Invisible|#PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_MaximizeGadget|#PB_Window_SizeGadget)
     
     *Statusbar = CreateStatusBar(#STATUSBAR, WindowID(#WINDOW_Main))
     If *Statusbar

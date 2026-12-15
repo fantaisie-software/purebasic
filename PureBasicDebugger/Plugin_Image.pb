@@ -16,6 +16,9 @@ EndStructure
 
 
 Procedure Plugin_Image_DisplayObject(WindowID, *Buffer, Size)
+  Protected *Header.PB_LibraryViewer_Image, Success, *Object, *OutputBuffer, OutputFormat
+  Protected OutputPitch, *InputBuffer, y, *Input.Local_Array, *Output.Local_Array, x
+  
   *Header.PB_LibraryViewer_Image = *Buffer
   Success = 0
   

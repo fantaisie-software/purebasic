@@ -6,6 +6,8 @@
 
 
 Procedure.s DebugOutput_Selection(*Debugger.DebuggerData)
+  Protected Gadget, Buffer$, max, State, multiselect, i
+  
   Gadget  = *Debugger\Gadgets[#DEBUGGER_GADGET_Debug_List]
   Buffer$ = ""
   
@@ -40,6 +42,7 @@ Procedure.s DebugOutput_Selection(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure DebugOutput_EvaluateExpression(*Debugger.DebuggerData)
+  Protected Expr$, Test$, length, Command.CommandInfo
   
   If *Debugger\ProgramState = -1
     
@@ -93,6 +96,8 @@ CompilerIf #CompileWindows
   ; https://www.purebasic.fr/english/viewtopic.php?t=66634
   ;
   Procedure DebugOutput_EditorCallback(Window, Message, wParam, lParam)
+    Protected Callback, Position.POINT, Result
+    
     Callback = GetProp_(Window, @"DebugOutput_Callback")
     
     If Message = #WM_SETFOCUS
@@ -111,6 +116,8 @@ CompilerIf #CompileWindows
 CompilerEndIf
 
 Procedure DebugWindowEvents(*Debugger.DebuggerData, EventID)
+  Protected FileName$, result, File, max, i, Width, Height, ButtonHeight, CopyWidth, SaveWidth
+  Protected ClearWidth, DisplayWidth, TextHeight, TextWidth, EntryHeight, StatusHeight, Y
   Protected Saved
   
   If EventID = #PB_Event_ActivateWindow
@@ -236,12 +243,7 @@ Procedure DebugWindowEvents(*Debugger.DebuggerData, EventID)
     
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_Debug]) = 0
       DebugWindowMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_Debug])
-      If DebugWindowMaximize = 0
-        DebugWindowX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_Debug])
-        DebugWindowY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_Debug])
-        DebugWindowWidth  = WindowWidth (*Debugger\Windows[#DEBUGGER_WINDOW_Debug])
-        DebugWindowHeight = WindowHeight(*Debugger\Windows[#DEBUGGER_WINDOW_Debug])
-      EndIf
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_Debug)
     EndIf
     
     *Debugger\IsDebugOutputVisible = 0  ; special case: only hide the window so it can still receive debug data
@@ -254,13 +256,15 @@ EndProcedure
 ; this window is always open and only shown when needed
 ;
 Procedure CreateDebugWindow(*Debugger.DebuggerData)
+  Protected EditorID
+  Protected Flags, Window
   
   Flags = #PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_SizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget
   If DebugWindowMaximize
     Flags | #PB_Window_Maximize
   EndIf
   
-  Window = OpenWindow(#PB_Any, DebugWindowX, DebugWindowY, DebugWindowWidth, DebugWindowHeight, Language("Debugger","DebugWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), Flags)
+  Window = OpenWindow(#PB_Any, DEBUGGER_WINDOW_RECT(#DEBUGGER_WINDOW_Debug), Language("Debugger","DebugWindowTitle") + " - " + DebuggerTitle(*Debugger\FileName$), Flags)
   If Window
     *Debugger\Windows[#DEBUGGER_WINDOW_Debug] = Window
     
@@ -354,6 +358,7 @@ EndProcedure
 
 
 Procedure UpdateDebugOutputWindow(*Debugger.DebuggerData)
+  Protected Gadget
   
   If *Debugger\IsDebugMessage ; We can use DebugMessage$ as we could want to have Debug ""
     
@@ -375,6 +380,7 @@ EndProcedure
 ; the command field contains the needed data
 ;
 Procedure DebugOutput_DebuggerEvent(*Debugger.DebuggerData)
+  Protected FileName$, File, Message$, Expr$, Entry, Count, i
   Protected Saved
   
   ; This command does not mean that the Window should be shown
@@ -443,8 +449,6 @@ Procedure DebugOutput_DebuggerEvent(*Debugger.DebuggerData)
     Else
       Message$ = ""
     EndIf
-    
-    Gadget = *Debugger\Gadgets[#DEBUGGER_GADGET_Debug_List]
     
     StatusBarText(*Debugger\OutputStatusbar, 0, "")
     

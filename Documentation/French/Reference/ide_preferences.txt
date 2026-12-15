@@ -381,9 +381,46 @@
   liées au code sont désactivées. Ce paramètre oblige l'IDE à reconnaître de nouvelles extensions 
   de fichiers comme des fichiers de code. Le champ peut contenir une liste d'extensions séparées 
   par des virgules (ex: "pbx, xyz").
+
 @LineBreak
 @LineBreak
 
+@Bold "Enregistrement"
+@LineBreak 
+  Ces options sont désactivées par défaut. Elles s'appliquent uniquement aux fichiers de code (les extensions de fichiers 
+  que l'IDE reconnaît comme du code), et uniquement lorsque la source a été modifiée depuis sa dernière sauvegarde. 
+  Lorsque plusieurs options sont activées, l'indentation est formatée avant que les espaces ne soient supprimés, et leur 
+  modifications peuvent être annulées en une seule action. Si le fichier ne peut pas être enregistré, les modifications sont annulées.
+
+@LineBreak
+@LineBreak
+
+@indent
+
+@underline "Supprimer les espaces de fin de ligne"
+@LineBreak 
+  Supprime les espaces et les tabulations à la fin de chaque ligne source avant de l'enregistrer. 
+  Les espaces situés juste avant le curseur sont conservés afin que l'indentation d'une nouvelle ligne vide ne soit pas perdue.
+
+@LineBreak
+@LineBreak
+
+@underline "Normaliser la fin du fichier source"
+@LineBreak 
+  Supprime les caractères de saut de ligne en fin de code source, puis ajoute un dernier saut de ligne si le code source n'est pas vide. 
+  Le format de la nouvelle ligne sélectionnée est conservé.
+
+@LineBreak
+@LineBreak
+
+@underline "Format indentation"
+@LineBreak 
+  Applique la même opération que "Format indentation" du menu Edition de l'IDE.
+
+@endindent
+
+@LineBreak
+@LineBreak
 
 ;-------------------------------------------------------------------------------------------------------------------
 ; Editor - Edition

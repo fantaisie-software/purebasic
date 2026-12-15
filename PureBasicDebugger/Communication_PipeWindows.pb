@@ -70,6 +70,8 @@ CompilerIf #CompileWindows
   CompilerEndIf
   
   Procedure WinPipe_FatalError(*This.WinPipe_Communication, *Command.CommandInfo, FatalError)
+    Protected i
+    
     *This\IsFatalError = #True
     
     CompilerIf #NOTHREAD = 0
@@ -99,6 +101,7 @@ CompilerIf #CompileWindows
   
   
   Procedure WinPipe_ReadCommand(*This.WinPipe_Communication, *Command.CommandInfo, *pCommandData.INTEGER)
+    Protected BytesAvailable, Received, BytesRead, Result, *CommandData
     
     *pCommandData\i = 0
     BytesAvailable  = 0
@@ -170,6 +173,7 @@ CompilerIf #CompileWindows
   CompilerIf #NOTHREAD = 0
     
     Procedure WinPipe_ReceiveThread(Dummy)
+      Protected TotalCount
       
       ; This is a single thread for all debuggers, so it never quits which
       ; makes it a lot easier/saver as we never need to worry if the thread still runs or not
@@ -259,6 +263,7 @@ CompilerIf #CompileWindows
   
   
   Procedure WinPipe_Send(*This.WinPipe_Communication, *Command.CommandInfo, *CommandData)
+    Protected byteswritten
     ; no mutex needed, as we send through a separate pipe handle
     ; No error checking: Its a blocking pipe, so it should go through in all normal circumstances
     WriteFile_(*This\OutPipeHandle, *Command, SizeOf(CommandInfo), @byteswritten, 0)
@@ -270,6 +275,8 @@ CompilerIf #CompileWindows
   
   
   Procedure WinPipe_Receive(*This.WinPipe_Communication, *Command.CommandInfo, *pCommandData.INTEGER)
+    Protected Result
+    
     Result = 0
     
     CompilerIf #NOTHREAD = 0
@@ -347,6 +354,8 @@ CompilerIf #CompileWindows
   
   
   Procedure WinPipe_Close(*This.WinPipe_Communication)
+    Protected i
+    
     LockMutex(WinPipe_Mutex)
     If *This\InPipeHandle
       CloseHandle_(*This\InPipeHandle)
@@ -388,6 +397,9 @@ CompilerIf #CompileWindows
   
   
   Procedure CreatePipeCommunication()
+    Protected *Result, Pipe1Read, Pipe1Write, Pipe2Read, Pipe2Write, Rand, InPipeName$
+    Protected OutPipeName$, InPipeHandle, OutPipeHandle
+    
     *Result = 0
     
     ; there is only 1 thread for everything
@@ -411,7 +423,7 @@ CompilerIf #CompileWindows
           EndIf
         EndIf
       CompilerElse
-        IsWin9x = 0
+        Protected IsWin9x = 0
       CompilerEndIf
       
       ; Win9x does not support CreateNamedPipe() so we use anonymous pipes there

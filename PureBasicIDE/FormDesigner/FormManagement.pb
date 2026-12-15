@@ -4,6 +4,7 @@
 ;  See LICENSE and LICENSE-FANTAISIE in the project root for license information.
 ; --------------------------------------------------------------------------------------------
 Procedure AddFormInfo(FileName$ = "")
+  Protected *OldSource, Title$, Index
   
   LastElement(FileList())
   *OldSource = *ActiveSource
@@ -111,6 +112,8 @@ Procedure AddFormInfo(FileName$ = "")
 EndProcedure
 
 Procedure ResizeFormInfo(Width, Height)
+  Protected swidth, sheight
+  
   FD_UpdateScrollbars(1)
   
   swidth = Width - Grid_Scrollbar_Width
@@ -143,6 +146,7 @@ Procedure OpenForm(FileName$)
 EndProcedure
 
 Procedure FD_PrepareTestCode(compile = 1)
+  Protected code$, Modified
   
   ; if the current view is the code view, switch to design view and update changes
   If compile And FormWindows()\current_view = 1
@@ -179,6 +183,7 @@ EndProcedure
 ;- FormPanel plugin functions
 
 Procedure FormPanel_CreateFunction(*Entry.ToolsPanelEntry)
+  Protected i, node1, nodesel, node2, node3, CurrentParentWindow
   
   PanelGadget(#Form_Prop, 0, 0, 50, 50)
   AddGadgetItem(#Form_Prop, 0, Language("Form", "Toolbox"))
@@ -278,9 +283,7 @@ Procedure FormPanel_CreateFunction(*Entry.ToolsPanelEntry)
   propgrid_combo = grid_CreateComboBox(propgrid)
   propgrid_proccombo = grid_CreateComboBox(propgrid)
   
-  grid_SetColumnWidth(propgrid, 0, 20)
-  grid_SetColumnWidth(propgrid, 1)
-  grid_SetColumnWidth(propgrid, 2, grid_GadgetWidth(propgrid) - grid_GetColumnWidth(propgrid, 0) - grid_GetColumnWidth(propgrid, 1))
+  FD_PropGridColumnWidths()
   
   CloseGadgetList() ; Close the container
   
@@ -308,6 +311,7 @@ Procedure FormPanel_CreateFunction(*Entry.ToolsPanelEntry)
 EndProcedure
 
 Procedure FormPanel_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight)
+  Protected width
   
   If *Entry\IsSeparateWindow
     ResizeGadget(#Form_SplitterInt, 5, 5, PanelWidth-10, PanelHeight-10)
@@ -320,18 +324,13 @@ Procedure FormPanel_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeigh
   ResizeGadget(#Form_PropObjList, 0, 0, GetGadgetAttribute(#Form_Prop, #PB_Panel_ItemWidth), GetGadgetAttribute(#Form_Prop, #PB_Panel_ItemHeight))
   grid_ResizeGadget(propgrid, 0, 0, GadgetWidth(#Form_GridContainer), GadgetHeight(#Form_GridContainer))
   
-  grid_SetColumnWidth(propgrid, 0, 20)
-  
-  grid_SetColumnWidth(propgrid,1)
-  width = grid_GadgetInnerWidth(propgrid) - grid_GetColumnWidth(propgrid, 0) - grid_GetColumnWidth(propgrid, 1)
-  If width < 40
-    width = 40
-  EndIf
-  grid_SetColumnWidth(propgrid, 2, width)
+  FD_PropGridColumnWidths()
   
 EndProcedure
 
 Procedure FormPanel_EventHandler(*Entry.ToolsPanelEntry, EventGadgetID)
+  Protected state, tmp_drag_type, var.s, el
+  
   If EventGadgetID = #Form_SplitterInt
     grid_ResizeGadget(propgrid, 0, 0, GadgetWidth(#Form_GridContainer), GadgetHeight(#Form_GridContainer))
     ResizeGadget(#Form_PropObjList, 0, 0, GetGadgetAttribute(#Form_Prop, #PB_Panel_ItemWidth), GetGadgetAttribute(#Form_Prop, #PB_Panel_ItemHeight))
@@ -418,7 +417,7 @@ Procedure FormPanel_EventHandler(*Entry.ToolsPanelEntry, EventGadgetID)
                       FormWindows()\c_tree + 1
                     Case #Form_Type_ListView
                       var = "ListView_"+Str(FormWindows()\c_listview)
-                      clistview + 1
+                      FormWindows()\c_listview + 1
                     Case #Form_Type_ListIcon
                       var = "ListIcon_"+Str(FormWindows()\c_listicon)
                       FormWindows()\c_listicon + 1
@@ -627,7 +626,7 @@ EndProcedure
 ; This will make this Tool available to the editor
 
 CompilerIf Not #SpiderBasic
-  FormPanel_VT.ToolsPanelFunctions
+  Define FormPanel_VT.ToolsPanelFunctions
   
   FormPanel_VT\CreateFunction      = @FormPanel_CreateFunction()
   FormPanel_VT\DestroyFunction     = @FormPanel_DestroyFunction()

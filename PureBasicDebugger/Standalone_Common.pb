@@ -91,6 +91,11 @@ Global Dim SourceFiles.DisplayedSource(1)  ; will be redimed when executing the 
 Global PreferenceFile$
 Global StatusbarHeight
 Global MainFileName$
+Global CurrentDirectory$ ; also used by the shared debugger files (global in the IDE)
+
+; globals of the IDE (Common.pb) used by the shared files, never set by the standalone debugger
+Global TempPath$, CommandlineBuild, QuietBuild, ConstantListSize
+Global IsHighlightingReady ; set by InitSyntaxHighlighting() (HighlightingEngine.pb)
 Global Standalone_Quit ; quit flag for the main loop
 
 Global NewList Watchlist.s()

@@ -9,6 +9,7 @@ Global NextDataBreakPointID = 1
 Global RemoveDataBreakpoints = #False ; is #True when there are breakpoints to remove
 
 Procedure FindDataBreakpoint(*Debugger.DebuggerData, ID)
+  Protected *Point.DataBreakPoint
   ; Check the debugger data linked list
   *Point.DataBreakPoint = *Debugger\FirstDataBreakPoint
   
@@ -45,6 +46,7 @@ Procedure DeleteDataBreakPoint(*Debugger.DebuggerData, *Point.DataBreakPoint)
 EndProcedure
 
 Procedure BreakPoint_AddItem(*Debugger.DebuggerData)
+  Protected Condition$, *Point.DataBreakPoint, *Buffer, ProcedureIndex, Command.CommandInfo
   
   Condition$ = GetGadgetText(*Debugger\Gadgets[#DEBUGGER_GADGET_BreakPoint_Condition])
   If Condition$ <> ""
@@ -90,6 +92,8 @@ Procedure BreakPoint_AddItem(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure DataBreakpointWindowEvents(*Debugger.DebuggerData, EventID)
+  Protected index, Command.CommandInfo, Width, Height, ButtonHeight, ButtonWidth, ComboHeight
+  Protected StringHeight, TextWidth, TopOffset, BoxHeight
   
   If EventID = #PB_Event_Menu   ; for the Enter shortcut
     If EventMenu() = #DEBUGGER_MENU_Return
@@ -154,12 +158,7 @@ Procedure DataBreakpointWindowEvents(*Debugger.DebuggerData, EventID)
   ElseIf EventID = #PB_Event_CloseWindow
     If DebuggerMemorizeWindows And IsWindowMinimized(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints]) = 0
       DataBreakpointWindowMaximize = IsWindowMaximized(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints])
-      If DataBreakpointWindowMaximize = 0
-        DataBreakpointWindowX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints])
-        DataBreakpointWindowY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints])
-        DataBreakpointWindowWidth  = WindowWidth (*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints])
-        DataBreakpointWindowHeight = WindowHeight(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakPoints])
-      EndIf
+      Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_DataBreakPoints)
     EndIf
     
     ; do not close window, only hide it
@@ -173,6 +172,7 @@ Procedure DataBreakpointWindowEvents(*Debugger.DebuggerData, EventID)
 EndProcedure
 
 Procedure UpdateDataBreakpointWindowState(*Debugger.DebuggerData)
+  Protected i, *Point.DataBreakPoint
   
   If *Debugger\ProgramState = -1
     DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_BreakPoint_Add], 1)
@@ -214,14 +214,16 @@ Procedure OpenDataBreakpointWindow(*Debugger.DebuggerData)
     EnsureWindowOnDesktop(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakpoints])
     HideWindow(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakpoints], 0) ; show the window first.. otherwise sometimes the move/resize does not seem to work !?
     
-    If DataBreakpointWindowWidth = 0 Or DataBreakpointWindowHeight = 0
-      DataBreakpointWindowX           = 75
-      DataBreakpointWindowY           = 75
-      DataBreakpointWindowWidth       = 700
-      DataBreakpointWindowHeight      = 300
-    EndIf
+    With DebuggerWindowRect(#DEBUGGER_WINDOW_DataBreakPoints)
+      If \Width = 0 Or \Height = 0
+        \X           = 75
+        \Y           = 75
+        \Width       = 700
+        \Height      = 300
+      EndIf
+    EndWith
     
-    ResizeWindow(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakpoints], DataBreakpointWindowX, DataBreakpointWindowY, DataBreakpointWindowWidth, DataBreakpointWindowHeight)
+    ResizeWindow(*Debugger\Windows[#DEBUGGER_WINDOW_DataBreakpoints], DEBUGGER_WINDOW_RECT(#DEBUGGER_WINDOW_DataBreakPoints))
     DataBreakpointWindowEvents(*Debugger, #PB_Event_SizeWindow)
     
     ; the filename is set after creation, so update it here...
@@ -238,6 +240,7 @@ EndProcedure
 ; this actually creates the window, but keeps it hidden
 ;
 Procedure CreateDataBreakpointWindow(*Debugger.DebuggerData)
+  Protected Flags, Window
   
   Flags = #PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_SizeGadget|#PB_Window_Invisible|#PB_Window_MaximizeGadget
   If DataBreakpointWindowMaximize
@@ -297,6 +300,7 @@ EndProcedure
 ; ---------------------------------------------------------
 
 Procedure DataBreakpoint_DebuggerEvent(*Debugger.DebuggerData)
+  Protected *Pointer, i, Name$, ModName$, *Point.DataBreakPoint, index, last
   
   Select *Debugger\Command\Command
       

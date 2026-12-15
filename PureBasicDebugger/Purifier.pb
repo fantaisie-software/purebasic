@@ -16,6 +16,8 @@ Procedure GranularityFromState(State)
 EndProcedure
 
 Procedure StateFromGranularity(Granularity)
+  Protected State
+  
   If Granularity <= 0 ; negative is not allowed, and 0 means disabled
     ProcedureReturn #MAX_PurifierState
   Else
@@ -30,6 +32,8 @@ Procedure StateFromGranularity(Granularity)
 EndProcedure
 
 Procedure UpdatePurifierLines(*Debugger.DebuggerData)
+  Protected Modified, State
+  
   Modified = 0
   
   State = GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Purifier_TrackbarGlobal])
@@ -98,6 +102,8 @@ EndProcedure
 ; Apply a previously saved default options string
 ;
 Procedure ApplyDefaultPurifierOptions(*Debugger.DebuggerData, OptionString$)
+  Protected Command.CommandInfo
+  
   If OptionString$
     OptionString$ = RemoveString(RemoveString(OptionString$, " "), Chr(9))
     
@@ -146,6 +152,8 @@ Procedure.s GetPurifierOptions(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure ApplyPurifierOptions(*Debugger.DebuggerData)
+  Protected Command.CommandInfo
+  
   *Debugger\PurifierGlobal  = GranularityFromState(GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Purifier_TrackbarGlobal]))
   *Debugger\PurifierLocal   = GranularityFromState(GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Purifier_TrackbarLocal]))
   *Debugger\PurifierString  = GranularityFromState(GetGadgetState(*Debugger\Gadgets[#DEBUGGER_GADGET_Purifier_TrackbarString]))
@@ -167,6 +175,7 @@ EndProcedure
 CompilerIf #CompileWindows
   
   Procedure PurifierWindowCallback(Window, Message, wParam, lParam)
+    Protected *Debugger.DebuggerData
     
     If Message = #WM_HSCROLL
       *Debugger.DebuggerData = GetWindowLongPtr_(Window, #GWL_USERDATA)
@@ -183,6 +192,8 @@ CompilerIf #CompileWindows
 CompilerEndIf
 
 Procedure PurifierWindowEvents(*Debugger.DebuggerData, EventID)
+  Protected Quit
+  
   Quit = 0
   
   If EventID = #PB_Event_Menu
@@ -230,10 +241,7 @@ Procedure PurifierWindowEvents(*Debugger.DebuggerData, EventID)
   EndIf
   
   If Quit
-    If DebuggerMemorizeWindows
-      PurifierWindowX = WindowX(*Debugger\Windows[#DEBUGGER_WINDOW_Purifier])
-      PurifierWindowY = WindowY(*Debugger\Windows[#DEBUGGER_WINDOW_Purifier]) ; not a resizable window
-    EndIf
+    Debugger_MemorizeWindowRect(*Debugger, #DEBUGGER_WINDOW_Purifier)
     
     CloseWindow(*Debugger\Windows[#DEBUGGER_WINDOW_Purifier])
     *Debugger\Windows[#DEBUGGER_WINDOW_Purifier] = 0
@@ -266,6 +274,8 @@ Procedure UpdatePurifierWindowState(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure ResizePurifierWindow(*Debugger.DebuggerData)
+  Protected FrameOffset, TextHeight, TextWidth, LinesWidth, ButtonHeight, ButtonWidth
+  Protected TrackbarHeight, Width, Height, Top
   ; The window is not resizable by the user, but we still need it
   ; For the initial sizing and resize on language change
   ;
@@ -313,12 +323,13 @@ Procedure ResizePurifierWindow(*Debugger.DebuggerData)
 EndProcedure
 
 Procedure OpenPurifierWindow(*Debugger.DebuggerData)
+  Protected Window
   
   If *Debugger\Windows[#DEBUGGER_WINDOW_Purifier]
     SetWindowForeground(*Debugger\Windows[#DEBUGGER_WINDOW_Purifier])
     
   Else
-    Window = OpenWindow(#PB_Any, PurifierWindowX, PurifierWindowY, 100, 100, Language("Debugger","PurifierTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_Invisible)
+    Window = OpenWindow(#PB_Any, DebuggerWindowRect(#DEBUGGER_WINDOW_Purifier)\X, DebuggerWindowRect(#DEBUGGER_WINDOW_Purifier)\Y, 100, 100, Language("Debugger","PurifierTitle") + " - " + DebuggerTitle(*Debugger\FileName$), #PB_Window_SystemMenu|#PB_Window_MinimizeGadget|#PB_Window_Invisible)
     If Window
       *Debugger\Windows[#DEBUGGER_WINDOW_Purifier] = Window
       
@@ -399,6 +410,7 @@ EndProcedure
 ; ---------------------------------------------------------
 
 Procedure Purifier_DebuggerEvent(*Debugger.DebuggerData)
+  Protected Command.CommandInfo
   
   Select *Debugger\Command\Command
       

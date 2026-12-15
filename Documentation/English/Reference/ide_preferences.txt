@@ -374,6 +374,43 @@
 @LineBreak
 @LineBreak
 
+@Bold "On Save"
+@LineBreak
+  These options are disabled by default. They apply only to code files (the file extensions
+  that the IDE recognizes as code), and only when the source was modified since it was last saved.
+  When more than one is enabled, indentation is formatted before whitespace is removed, and their
+  changes can be undone as one action. If the file can't be saved, the changes are undone.
+
+@LineBreak
+@LineBreak
+
+@indent
+
+@underline "Remove trailing whitespace"
+@LineBreak
+  Removes spaces and tabs from the end of every source line before saving. The whitespace
+  just before the cursor is kept, so that the indentation of a new empty line isn't lost.
+
+@LineBreak
+@LineBreak
+
+@underline "Normalize end of source file"
+@LineBreak
+  Removes newline characters from the end of the source, then adds one final newline if the
+  source is not empty. The selected newline format is preserved.
+
+@LineBreak
+@LineBreak
+
+@underline "Format indentation"
+@LineBreak
+  Applies the same operation as "Format indentation" in the Edit menu to the full source.
+
+@endindent
+
+@LineBreak
+@LineBreak
+
 ;-------------------------------------------------------------------------------------------------------------------
 ; Editor - Editor
 ;-------------------------------------------------------------------------------------------------------------------

@@ -1,31 +1,68 @@
 ﻿@Title Historique
 
-@Section xx octobre 2026 : Version 6.50
+@Section 4 décembre 2026 : Version 6.50
 
-- @Green "Ajouté" : Mise à l'échelle automatique du DPI par moniteur pour les fenêtres et les gadgets Windows 10 et versions ultérieures !@LineBreak
-- @Green "Ajouté" : @@ExtractArray, @@JoinArray, @@ExtractList, @@JoinList@LineBreak
-- @Green "Ajouté" : @@WindowResolutionX, @@WindowResolutionY, @@WindowScaledX, @@WindowScaledY, @@WindowUnscaledX, @@WindowUnscaledY@LineBreak
-- @Green "Ajouté" : @@XmlDialogGadget pour intégrer les fonctionnalités de la boîte de dialogue XML dans un gadget conteneur.@LineBreak
-- @Green "Ajouté" : @@WebViewGadget pour le sous-système QT (sauf pour Raspberry Pi ARM32)@LineBreak
-- @Green "Ajouté" : Prise en charge du décodage et de l'encodage des images WebP@LineBreak
-- @Green "Ajouté" : @@UseOSImageDecoder et @@UseOSImageEncoder pour charger et enregistrer des images à l'aide de plugins natifs@LineBreak
-- @Green "Ajouté" : @@EncodeSound et @@SaveSound pour enregistrer des sons à l'aide de plugins natifs@LineBreak
-- @Green "Ajouté" : @@UseMP3SoundDecoder pour activer le chargement et l'enregistrement de fichiers MP3@LineBreak
-- @Green "Ajouté" : @@UseOpusSoundDecoder pour activer le chargement et l'enregistrement de fichiers Opus@LineBreak
-- @Green "Ajouté" : @@DisableGadgetRedraw pour une insertion plus rapide d'éléments dans @@ListIconGadget, @@ListViewGadget et @@ComboboxGadget (principalement pour Windows)@LineBreak
-- @Green "Ajouté" : Mode de redimensionnement pour @@DrawImage permettant un redimensionnement brut ou lissé.@LineBreak 
-- @Green "Ajouté" : Ajout de l'indicateur @#PB_Window_Modal à @@OpenWindow pour désactiver la fenêtre sous-jacente.@LineBreak
-- @Green "Ajouté" : Prise en charge de @#PB_Packer_Xz pour la bibliothèque Packer.@LineBreak
-- @Green "Ajouté" : Prise en charge des noms de fichiers longs sous Windows (avec ou sans \\?\) pour toutes les commandes liées aux fichiers.@LineBreak
-- @Green "Ajouté" : Ajout de l'indicateur @#PB_Editor_Centered à @@EditorGadget.@LineBreak
-- @Green "Ajouté" : Ajout de @#PB_All pour @@RemoveGadgetColumn à @@ExplorerListGadget également, par souci de cohérence.@LineBreak
-- @Green "Ajouté" : Une page de documentation dédiée listant toutes les dépendances tierces de PureBasic et leurs versions (@ReferenceLink "external_libraries" "Bibliothèques externes").@LineBreak
+- @Green "Ajouté" : Tout nouveau visualiseur d'aide multiplateforme, intégré à l'IDE (un grand merci à Pf Shadoko) ! @LineBreak
+- @Green "Ajouté" : Mise à l'échelle automatique du DPI par moniteur pour les fenêtres et les gadgets sous Windows 10+ ! @LineBreak
+- @Green "Ajouté" : @@ExtractArray, @@JoinArray, @@ExtractList et @@JoinList @LineBreak
+- @Green "Ajouté" : @@WindowResolutionX, @@WindowResolutionY, @@WindowScaledX, @@WindowScaledY, @@WindowUnscaledX et @@WindowUnscaledY @LineBreak
+- @Green "Ajouté" : @@XmlDialogGadget pour disposer des fonctionnalités des dialogues XML dans un gadget conteneur @LineBreak
+- @Green "Ajouté" : @@DialogLanguage et @@FoldDialogElement à la bibliothèque Dialog @LineBreak
+- @Green "Ajouté" : Nouvelles fonctionnalités XML pour Dialog : attributs 'lang' et 'folded', <item>, <column>, <shortcut>, <shortcutgadget>, <compilerif>/<compilerelse>, expressions pour 'id', width/height="ignore", attributs de fenêtre 'forcesize' et 'invisible' @LineBreak
+- @Green "Ajouté" : Prise en charge de l'option @#PB_Frame_Container pour l'objet XML <frame> de Dialog @LineBreak
+- @Green "Ajouté" : @@WebViewGadget pour le sous-système Qt (sauf pour Raspberry ARM32) @LineBreak
+- @Green "Ajouté" : Prise en charge complète de @@OpenWindowedScreen pour le sous-système Qt (clavier, souris, étirement automatique, bordures et OGRE) @LineBreak
+- @Green "Ajouté" : Prise en charge du décodage et de l'encodage des images WebP @LineBreak
+- @Green "Ajouté" : @@UseOSImageDecoder et @@UseOSImageEncoder pour charger et enregistrer des images à l'aide des plugins natifs @LineBreak
+- @Green "Ajouté" : @@EncodeSound et @@SaveSound pour enregistrer des sons à l'aide des plugins natifs @LineBreak
+- @Green "Ajouté" : @@UseMP3SoundDecoder pour permettre le chargement et l'enregistrement des fichiers MP3 @LineBreak
+- @Green "Ajouté" : @@UseOpusSoundDecoder pour permettre le chargement et l'enregistrement des fichiers Opus @LineBreak
+- @Green "Ajouté" : @@DisableGadgetRedraw pour une insertion plus rapide des éléments dans @@ListIconGadget, @@ListViewGadget, @@TreeGadget et @@ComboBoxGadget (principalement pour Windows) @LineBreak
+- @Green "Ajouté" : Mode de redimensionnement pour @@DrawImage, brut ou lissé @LineBreak
+- @Green "Ajouté" : @@SpriteVectorOutput et @@TextureVectorOutput @LineBreak
+- @Green "Ajouté" : Prise en charge de l'option @#PB_Texture_Overwrite pour @@SpriteOutput, @@TextureOutput, @@SpriteVectorOutput et @@TextureVectorOutput pour un accès dynamique plus rapide @LineBreak
+- @Green "Ajouté" : Option @#PB_Window_Modal pour @@OpenWindow afin de désactiver la fenêtre sous-jacente @LineBreak
+- @Green "Ajouté" : Option @#PB_Canvas_NoTabNavigation pour @@CanvasGadget afin de pouvoir gérer les touches Tab et Maj+Tab @LineBreak
+- @Green "Ajouté" : Option @#PB_Editor_Centered pour @@EditorGadget @LineBreak
+- @Green "Ajouté" : @#PB_All pour @@RemoveGadgetColumn également avec @@ExplorerListGadget, par souci de cohérence @LineBreak
+- @Green "Ajouté" : Prise en charge de @#PB_Packer_Xz dans la bibliothèque Packer @LineBreak
+- @Green "Ajouté" : Mode @#PB_File_Atomic pour @@CreateFile : Le fichier est écrit dans un fichier temporaire qui ne remplace la destination qu'une fois terminé @LineBreak
+- @Green "Ajouté" : Option @#PB_Program_NoInput pour @@RunProgram sous Linux et macOS (le programme n'a pas d'entrée standard) @LineBreak
+- @Green "Ajouté" : Prise en charge des noms de fichiers longs sous Windows (avec \\?\ et sans \\?\ explicite) pour toutes les commandes liées aux fichiers @LineBreak
+- @Green "Ajouté" : Prise en charge des variables locales dans le débogueur pour le backend C @LineBreak
+- @Green "Ajouté" : De nombreuses nouvelles vérifications du débogueur (menus, barres d'outils, barres d'état, listes de gadgets, tri, Scintilla, WebView, mail, attributs XML, ...) @LineBreak
+- @Green "Ajouté" : Prise en charge de l'éditeur de liens 'mold' sous Linux @LineBreak
+- @Green "Ajouté" : Prise en charge de TinyCC pour le backend C sous Linux quand l'optimiseur est désactivé (compilation beaucoup plus rapide sur Raspberry Pi) @LineBreak
+- @Green "Ajouté" : @@WaterHeight est maintenant implémentée @LineBreak
+- @Green "Ajouté" : Prise en charge de @#PB_ScreenWindow_BorderLess, @#PB_ScreenWindow_Invisible et @#PB_ScreenWindow_SizeGadget dans la bibliothèque ScreenGadget @LineBreak
+- @Green "Ajouté" : Une page de documentation dédiée qui liste toutes les dépendances tierces de PureBasic et leurs versions @ReferenceLink "external_libraries" "ici" @LineBreak
 @LineBreak
-- @Green "Mise à jour" : Libjpeg est désormais remplacée par libjpeg-turbo, beaucoup plus rapide.@LineBreak
-- @Green "Mise à jour" : La bibliothèque PCRE1 est obsolète et remplacée par PCRE2.@LineBreak
-- @Green "Mise à jour" : Toutes les dépendances statiques sont à jour !@LineBreak
+- @Green "Ajouté" : IDE : Le visualiseur de variables affiche maintenant les éléments d'un formulaire en mode conception @LineBreak
+- @Green "Ajouté" : IDE : Nouvelles icônes dans la barre d'outils (Afficher dans le dossier, Coller en commentaire, Effacer les marqueurs, Vérifier la syntaxe et Rechercher le précédent) @LineBreak
+- @Green "Ajouté" : IDE : F1 fonctionne maintenant sur And, Or, Xor et Not @LineBreak
 @LineBreak
-- @Blue "Corrigé" : De nombreux bogues de bibliothèque ont été corrigés, et de nombreux tests unitaires supplémentaires ont été créés afin d’éviter les régressions et de détecter les incohérences liées au système d’exploitation.@LineBreak
+- @Green "Optimisé" : Les ombres en temps réel et les animations squelettiques sont maintenant beaucoup plus rapides dans le moteur 3D @LineBreak
+- @Green "Optimisé" : Les répertoires 3D 'Main' et 'Terrain' ne sont plus nécessaires pour les ombres et peuvent être entièrement supprimés @LineBreak
+- @Green "Optimisé" : Recherche par nom beaucoup plus rapide dans les fichiers zip avec la bibliothèque Packer (environ 90x) @LineBreak
+- @Green "Optimisé" : lld-link plus petit pour Windows @LineBreak
+- @Green "Optimisé" : IDE : Éditeur plus rapide à chaque frappe, déplacement du curseur et défilement @LineBreak
+- @Green "Optimisé" : IDE : L'outil d'aide n'est créé qu'au premier affichage (démarrage plus rapide et beaucoup moins de mémoire) @LineBreak
+@LineBreak
+- @Blue "Mise à jour" : OGRE vers la dernière version 14.6 @LineBreak
+- @Blue "Mise à jour" : libjpeg est maintenant remplacée par libjpeg-turbo, beaucoup plus rapide @LineBreak
+- @Blue "Mise à jour" : La bibliothèque PCRE1 est obsolète et maintenant remplacée par PCRE2 @LineBreak
+- @Blue "Mise à jour" : Toutes les dépendances statiques vers leur dernière version ! @LineBreak
+@LineBreak
+- @Orange "Modifié" : @@SaveJSON, @@SaveXML, @@SaveImage, les encodeurs de sons et la bibliothèque Preference utilisent maintenant un fichier temporaire quand la destination existe, ainsi un disque plein ne laisse plus un fichier à moitié écrit (et le fichier original est conservé) @LineBreak
+- @Orange "Modifié" : @@OpenXMLDialog centre maintenant le dialogue quand x ou y vaut @#PB_Ignore @LineBreak
+- @Orange "Modifié" : @@FlushFileBuffers signale maintenant les erreurs d'écriture @LineBreak
+- @Orange "Modifié" : Le second point de @@RayCast et de @@RayPick est maintenant la destination, comme documenté (c'était une direction) - voir @ReferenceLink "migration_640_650" "Migration de PureBasic 6.40 vers 6.50" pour plus d'informations @LineBreak
+- @Orange "Modifié" : @@BodyPick prend maintenant un numéro de #Camera (plus de @@CameraID) - voir @ReferenceLink "migration_640_650" "Migration de PureBasic 6.40 vers 6.50" pour plus d'informations @LineBreak
+- @Orange "Modifié" : IDE : Les fichiers source et les fichiers de formulaire sont maintenant enregistrés avec @#PB_File_Atomic @LineBreak
+@LineBreak
+- @Blue "Corrigé" : Beaucoup de bogues du compilateur, des bibliothèques et de l'IDE, et de nombreux nouveaux tests unitaires pour éviter les régressions et détecter les différences entre les OS @LineBreak
+- @Blue "Corrigé" : Environ 1300 commandes de PureBasic ont été testées par fuzzing pour corriger les bogues déclenchés par des arguments invalides @LineBreak
+- @Blue "Corrigé" : Une suite de tests unitaires appelant chaque commande 3D (240 tests) a été ajoutée, ce qui a corrigé de nombreux plantages et comportements incorrects @LineBreak
 
 
 @Section 10 Août 2026 : Version 6.41

@@ -164,12 +164,14 @@
 @FixedFont
   @#PB_ImagePlugin_JPEG: encode the image in JPEG
   @#PB_ImagePlugin_PNG : encode the image in PNG
+  @#PB_ImagePlugin_WEBP: encode the image in WebP. Some browsers (like Safari) can't encode WebP, in
+                         that case the encoding fails.
 @EndFixedFont
 
 @OptionalParameter "Flags"
   Parameters for the image plug-in. For now, only the quality setting is supported:
-  a number from 0 (worse quality) to 10 (maximum quality). Only the JPEG plugins currently support it (default
-  quality is set to '7' if no flags are specified).
+  a number from 0 (worse quality) to 10 (maximum quality). Only the JPEG and WebP plugins currently support it
+  (default quality is set to '7' if no flags are specified).
 
 @OptionalParameter "Depth"
   The depth in which to save the image. Valid values are 24 and 32.
@@ -568,9 +570,13 @@
 @FixedFont
   @#PB_ImagePlugin_JPEG: export the image as JPEG.
   @#PB_ImagePlugin_PNG : export the image as PNG.
+  @#PB_ImagePlugin_WEBP: export the image as WebP. Some browsers (like Safari) can't encode WebP, in
+                         that case the export fails.
 @EndFixedFont
 
-@NoReturnValue
+@ReturnValue
+  Returns nonzero if the image was exported, zero otherwise (the image doesn't exist, or the browser can't
+  encode the requested format).
   
 @SeeAlso 
   @@LoadImage

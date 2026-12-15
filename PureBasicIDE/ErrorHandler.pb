@@ -8,6 +8,8 @@
 ; Note: OnError() isn't supported on Windows arm64 for now so disable it
 CompilerIf #PB_Compiler_Debugger = 0 And (#CompileWindows = 0 Or #PB_Compiler_Processor <> #PB_Processor_Arm64)
   
+  Define ErrorHandler_Called, Message$
+
   ErrorHandler_Called = #False
   
   Goto ErrorHandler_End

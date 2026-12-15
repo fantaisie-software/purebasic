@@ -25,6 +25,7 @@ Structure LanguageGroup
 EndStructure
 
 Procedure GetLanguageInfo(FileName$)
+  Protected Name$
   
   If OpenPreferences(FileName$)
     
@@ -52,6 +53,7 @@ Procedure GetLanguageInfo(FileName$)
 EndProcedure
 
 Procedure CollectLanguageInfo()
+  Protected Directory$
   
   ClearList(AvailableLanguages())
   
@@ -106,6 +108,9 @@ EndProcedure
 ; (note that the codepage stuff is windows+unicode only For now.)
 ;
 Procedure.s ReadLanguageEntry(Key$, DefaultValue$)
+  Protected *AsciiBuffer, Length
+  Protected Result$
+  
   Result$ = ReadPreferenceString(Key$, DefaultValue$)
   
   CompilerIf #CompileWindows
@@ -122,7 +127,7 @@ Procedure.s ReadLanguageEntry(Key$, DefaultValue$)
         Length = MultiByteToWideChar_(#CP_OEMCP, 0, *AsciiBuffer, -1, 0, 0)
         Result$ = Space(Length)
         
-        MultiByteToWideChar_(CodePage, 0, *AsciiBuffer, -1, @Result$, Length)
+        MultiByteToWideChar_(#CP_ACP, 0, *AsciiBuffer, -1, @Result$, Length)
         Result$ = PeekS(@Result$)
         
         FreeMemory(*AsciiBuffer)
@@ -135,6 +140,7 @@ Procedure.s ReadLanguageEntry(Key$, DefaultValue$)
 EndProcedure
 
 Procedure LoadLanguage()
+  Protected Name$, String$, Group, StringIndex, i, char, Found, IsUTF8, FileID
   
   ; do a quick count in the datasection:
   ;
@@ -833,6 +839,10 @@ DataSection
   Data$ "FilesPanelCloseButtons", "Display close buttons in each tab"
   Data$ "FilesPanelNewButton",    "Add a tab to create a new source"
   Data$ "CodeFileExtensions","Code file extensions"
+  Data$ "OnSave",           "On Save"
+  Data$ "RemoveTrailingWhitespace", "Remove trailing whitespace"
+  Data$ "NormalizeSourceFileEnd", "Normalize end of source file"
+  Data$ "FormatIndentation", "Format indentation"
   
   Data$ "Editing",          "Editing"
   Data$ "Colors",           "Coloring"
@@ -1912,7 +1922,11 @@ DataSection
   Data$ "NonZeroItems",     "Display Non-zero items only"
   Data$ "AllItems",         "Display all items"
   Data$ "EnterRange",       "Enter range to display"
-  
+  Data$ "ShowString",       "View String"
+  Data$ "ShowNonPrinting",  "Show non-printing characters"
+  Data$ "SelectString",     "Select a string variable or field first."
+  Data$ "StringTruncated",  "(cut at %length% characters by the debugger)"
+  Data$ "StringMissing",    "(no longer available)"
   Data$ "HistoryWindowTitle", "Procedure Callstack"
   Data$ "History",          "Callstack"
   Data$ "Statistics",       "Statistics"

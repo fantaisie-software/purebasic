@@ -30,6 +30,7 @@ Global NewList ColorScheme.ColorSchemeStruct()
 
 ; Returns #True if the specified color scheme matches the user's current color settings, otherwise #False
 Procedure ColorSchemeMatchesCurrentSettings(*ColorScheme.ColorSchemeStruct)
+  Protected i
   Protected Result = #True
   
   For i = 0 To #COLOR_Last
@@ -62,6 +63,8 @@ EndProcedure
 
 ; Guess the specified color for a given Color Scheme, falling back to its basic background/text colors
 Procedure GuessColorSchemeColor(*ColorScheme.ColorSchemeStruct, index)
+  Protected Color
+  
   Select index
     Case #COLOR_GlobalBackground
       Color = #White
@@ -95,6 +98,8 @@ EndProcedure
 
 ; Disable color preference gadgets if appropriate (eg. disable Selection and SelectionFront when Accessibility mode expects them to match system colors)
 Procedure DisableSelectionColorGadgets(*ColorScheme.ColorSchemeStruct)
+  Protected ShouldDisable
+  
   CompilerIf #CompileWindows
     ShouldDisable = #False
     
@@ -119,6 +124,8 @@ EndProcedure
 
 ; Load the specified *ColorScheme to the Preferences gadgets
 Procedure LoadColorSchemeToPreferencesWindow(*ColorScheme.ColorSchemeStruct)
+  Protected i
+  
   If *ColorScheme
     
     PreferenceToolsPanelFrontColor = *ColorScheme\ColorValue[#COLOR_ToolsPanelFrontColor]
@@ -181,6 +188,8 @@ EndProcedure
 
 ; Read the specified *ColorScheme from data section (for built-in schemes)
 Procedure ReadColorSchemeFromDataSection(*ColorScheme.ColorSchemeStruct)
+  Protected i
+  
   If *ColorScheme
     ; This assumes the NAME STRING data has already been read!
     *ColorScheme\File$ = ""
@@ -196,6 +205,7 @@ EndProcedure
 
 ; Load the specified *ColorScheme from file on disk (for external schemes)
 Procedure LoadColorSchemeFromFile(*ColorScheme.ColorSchemeStruct, File$)
+  Protected Name$, i, ColorValueString$
   Protected Result = #Null
   
   If File$
@@ -239,6 +249,7 @@ EndProcedure
 
 ; Initialize color names, built-in color schemes, and external found color schemes
 Procedure InitColorSchemes()
+  Protected i, Name$, Dir, File$
   
   ; Only need to initialize color schemes once
   If NbSchemes > 0

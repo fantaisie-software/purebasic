@@ -571,6 +571,13 @@
   the 'Console' format (@ReferenceLink "ide_compiler" "Compiler Option" menu in the PureBasic IDE). 
   On Linux and OS X, there is no special Console format however setting the Compiler option to 'Console' 
   will launch a terminal window automatically when you run your program from the IDE.
+@LineBreak
+@LineBreak
+  On Linux and OS X, when the output of the program isn't a terminal (redirected to a file or a pipe),
+  OpenConsole() moves the standard input to another file descriptor and puts '/dev/null' on the file
+  descriptor 0. The first call to @@Input, @@Inkey or @@ReadConsoleData puts the standard input back.
+  Until then, code which reads the file descriptor 0 directly (an imported C library for example) and
+  the programs started with @@RunProgram without the @#PB_Program_Write flag get an empty input.
 
 @Example
 @Code

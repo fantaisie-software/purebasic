@@ -9,6 +9,7 @@ Global *CurrentAppTarget.CompileTarget, CurrentAppTab, CurrentAppIsProject
 
 
 Procedure UpdateCreateAppWindow()
+  Protected IsDisabled, IsDebugger
   
   IsDisabled = Bool(Not GetGadgetState(#GADGET_WebApp_EnableResourceDirectory))
   DisableGadget(#GADGET_WebApp_ResourceDirectory, IsDisabled)
@@ -33,6 +34,7 @@ EndProcedure
 
 
 Procedure UpdateCreateAppStartupColor(Color$)
+  Protected Color
   
   ; Recreate the image with the right background color
   Color = RGB(Val("$"+Mid(Color$, 2, 2)), Val("$"+Mid(Color$, 4, 2)), Val("$"+Mid(Color$, 6, 2)))
@@ -137,6 +139,7 @@ EndProcedure
 
 
 Procedure AppWindowChanged()
+  Protected Changed
   
   If *CurrentAppTarget\WebAppName$            <> GetGadgetText(#GADGET_WebApp_Name) : Changed = #True : EndIf
   If *CurrentAppTarget\WebAppIcon$            <> GetGadgetText(#GADGET_WebApp_Icon) : Changed = #True : EndIf
@@ -187,6 +190,8 @@ EndProcedure
 
 
 Procedure RelativeFilenameRequester(Gadget, Title$, Filter$)
+  Protected File$
+  
   File$ = ResolveRelativePath(Options_CurrentBasePath$, GetGadgetText(Gadget))
   If Trim(File$) = ""
     File$ = Options_CurrentBasePath$
@@ -201,6 +206,8 @@ EndProcedure
 
 
 Procedure RelativePathRequester(Gadget, Title$)
+  Protected File$
+  
   File$ = ResolveRelativePath(Options_CurrentBasePath$, GetGadgetText(Gadget))
   If Trim(File$) = ""
     File$ = Options_CurrentBasePath$
@@ -283,6 +290,8 @@ EndProcedure
 ; Our own package id validator to avoid criptic message from the app creation tool
 ;
 Procedure CheckAndroidPackageID(ID$)
+  Protected NbDots, k, Field$, i, Char$
+  
   If ID$
     NbDots = CountString(ID$, ".")
     If NbDots >= 2 ; At least 2 dots needed, as it's in the form com.spiderbasic.yourapp (NOTE: it can also be: com.spiderbasic.yourapp.suboption.suboption2)
@@ -324,6 +333,7 @@ EndProcedure
 
 
 Procedure CreateAppWindowEvents(EventID)
+  Protected GadgetID, Color
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...

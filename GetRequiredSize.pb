@@ -69,7 +69,11 @@ CompilerEndIf
 
 ; Calculate the top offset for a Frame3DGadget
 Procedure Frame3DTopOffset(Gadget)
+  Protected Text$, DC, oldFont
+  
   CompilerIf #CompileWindows
+    Protected Size.SIZE
+    
     Text$ = GetGadgetText(Gadget)
     DC = GetDC_(GadgetID(Gadget))
     oldFont = SelectObject_(DC, GetGadgetFont(Gadget)) ; important, as font size calculations are wrong else (especially for long strings)
@@ -80,6 +84,8 @@ Procedure Frame3DTopOffset(Gadget)
   CompilerEndIf
   
   CompilerIf #CompileLinuxGtk
+    Protected Size.GtkRequisition
+    
     gtk_widget_size_request_(gtk_frame_get_label_widget_(GadgetID(Gadget)), @Size.GtkRequisition)
     ProcedureReturn Size\Height
   CompilerEndIf

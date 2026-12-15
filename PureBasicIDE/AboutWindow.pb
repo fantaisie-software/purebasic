@@ -5,6 +5,7 @@
 ; --------------------------------------------------------------------------------------------
 
 Procedure OpenAboutWindow()
+  Protected ProductQuote$, FormerDevelopers$, Text$
   
   If IsWindow(#WINDOW_About) = 0
     
@@ -72,6 +73,7 @@ Procedure OpenAboutWindow()
       Text$ + "Branch: " + #BUILDINFO_Branch + "  Revision: " + #BUILDINFO_Revision + #NewLine
       
       CompilerIf #CompileWindows
+        Protected Format.PARAFORMAT
         ; Let's have a cool centered text box on Windows
         ; must be before the SetGadgetText!
         ;
@@ -122,6 +124,7 @@ EndProcedure
 
 
 Procedure AboutWindowEvents(EventID)
+  Protected GadgetID, Quit
   
   If EventID = #PB_Event_Menu     ; Little wrapper to map the shortcut events (identified as menu)
     EventID  = #PB_Event_Gadget   ; to normal gadget events...

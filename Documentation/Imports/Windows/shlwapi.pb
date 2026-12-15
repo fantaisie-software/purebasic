@@ -130,7 +130,7 @@ Import "shlwapi.lib"
   AnsiWide(StrRetToBuf, (arg1, arg2, arg3, arg4), 16)
   AnsiWide(StrRetToStr, (arg1, arg2, arg3), 12)
   AnsiWide(StrSpn, (arg1, arg2), 8)
-  AnsiWide(StrToInt, (arg1), 4)
+  AnsiWide(StrToInt, .l(arg1), 4)
   AnsiWide(StrToInt64Ex, (arg1, arg2, arg3), 12)
   AnsiWide(StrToIntEx, (arg1, arg2, arg3), 12)
   AnsiWide(StrTrim, (arg1, arg2), 8)

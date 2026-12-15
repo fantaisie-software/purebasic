@@ -99,6 +99,9 @@ Procedure CloseThemePack()
 EndProcedure
 
 Procedure Theme_Open(Filename$) ; pass "" to open internal theme
+  Protected *LocalThemeFile, *Buffer, *BufferEnd, *Cursor.PTR, Group$, Mode, *Start, Line$, Index
+  Protected Key$, Value$
+  
   ClearList(ThemeEntries())
   CloseThemePack()
   *LocalThemeFile = 0
@@ -221,6 +224,9 @@ EndProcedure
 
 ; Only frees the old image if the new one cannot be extracted/found
 Procedure Theme_LoadImage(Image, ImageName$)
+  Protected tmpImage
+  Protected Result, IsAnyImage, *Buffer
+  
   Result = 0
   ImageName$ = LCase(ImageName$)
   IsAnyImage = #False
@@ -261,6 +267,8 @@ Procedure Theme_LoadImage(Image, ImageName$)
 EndProcedure
 
 Procedure Theme_AddToPrefslist(Filename$)
+  Protected PreviewWidth, PreviewHeight, index, count, i, Text$
+  
   If Theme_Open(Filename$)
     AddElement(PrefsThemeList())
     PrefsThemeList()\Filename$ = GetFilePart(Filename$)
@@ -323,6 +331,7 @@ EndProcedure
 ;- Functions for external use
 ;
 Procedure CreatePrefsThemeList()
+  Protected OptionHeight.l, OptionWidth.l, OptionSize, Width, Top, TextHeight.l, TextWidth.l
   
   OpenGadgetList(#GADGET_Preferences_Themes)
   
@@ -426,6 +435,7 @@ Procedure ApplyPrefsTheme()
 EndProcedure
 
 Procedure LoadTheme()
+  Protected i
   
   If CurrentTheme$ <> "" ; means default theme
     

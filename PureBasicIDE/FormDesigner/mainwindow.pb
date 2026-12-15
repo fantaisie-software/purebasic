@@ -6,6 +6,7 @@
 
 
 Procedure FD_InitBasicPropGridRows(gadget = 0)
+  Protected i
   
   grid_SetGadgetColor(propgrid, #Grid_Color_LineLight, grid_color_light)
   
@@ -59,6 +60,13 @@ Procedure FD_InitBasicPropGridRows(gadget = 0)
   i + 1
   
 EndProcedure
+; The images of the title bar, menus, toolbar and status bar are drawn in screen pixels, like the rest of the form
+Procedure FD_ScaleFormImage(Image)
+  If DesktopScaledX(100) <> 100 Or DesktopScaledY(100) <> 100
+    ResizeImage(Image, DesktopScaledX(ImageWidth(Image)), DesktopScaledY(ImageHeight(Image)))
+  EndIf
+EndProcedure
+
 Procedure FD_Init()
   
   CatchImage(#Img_Delete,?delete)
@@ -115,6 +123,24 @@ Procedure FD_Init()
   CatchImage(#Img_Win8ScrollRight,?win8scrollright)
   
   CatchImage(#Img_WindowsIcon,?winicon)
+  
+  FD_ScaleFormImage(#Img_MacClose)
+  FD_ScaleFormImage(#Img_MacDis)
+  FD_ScaleFormImage(#Img_MacMax)
+  FD_ScaleFormImage(#Img_MacMin)
+  FD_ScaleFormImage(#Img_LinuxClose)
+  FD_ScaleFormImage(#Img_LinuxMax)
+  FD_ScaleFormImage(#Img_LinuxMin)
+  FD_ScaleFormImage(#Img_Win7Close)
+  FD_ScaleFormImage(#Img_Win7MaxDis)
+  FD_ScaleFormImage(#Img_Win7MinDis)
+  FD_ScaleFormImage(#Img_Win7Max)
+  FD_ScaleFormImage(#Img_Win7Min)
+  FD_ScaleFormImage(#Img_Win8Close)
+  FD_ScaleFormImage(#Img_Win8Max)
+  FD_ScaleFormImage(#Img_Win8Min)
+  FD_ScaleFormImage(#Img_WindowsIcon)
+  FD_ScaleFormImage(#Img_MacSubMenu)
   CatchImage(#Img_ScrollDown,?scrolldown)
   CatchImage(#Img_ScrollUp,?scrollup)
   CatchImage(#Img_ScrollLeft,?scrollleft)
@@ -122,6 +148,7 @@ Procedure FD_Init()
   CatchImage(#Img_ArrowDown,?arrowdown)
   
   CatchImage(#Img_Plus,?plus)
+  FD_ScaleFormImage(#Img_Plus)
   CreateImage(#Drawing_Img,400,400)
   
   ; TODO This menu may be unused, follow up. 

@@ -708,15 +708,37 @@
   @#PB_Network_TLSv1_2 : le protocole TLS v1.2 sera pris en charge
   @#PB_Network_TLSv1_3 : le protocole TLS v1.3 sera pris en charge
 @EndFixedFont
+  Avec TLS, cette option peut également être combinée avec la valeur suivante (en utilisant l'opérande « | ») :
+@FixedFont
+  @#PB_Network_NoTLSCheck : Ne pas vérifier le certificat du serveur
+@EndFixedFont
+  Par défaut, le certificat du serveur doit être valide c'est-à-dire qu'il doit être signé par une autorité de 
+  confiance, non expiré et correspondre à "NomServeur$", sinon, la connexion échoue. Les autorités de confiance 
+  sont celles du système, ou uniquement le "CaCertificate$" de @@UseNetworkTLS si spécifié. Sous Linux et macOS, 
+  les certificats système sont lus à partir de leur fichier de certificats (par exemple "/etc/ssl/certs/ca-certificates.crt"
+  ou "/etc/ssl/cert.pem") et la connexion échoue si ce fichier est introuvable. Sous macOS, les certificats ajoutés 
+  au 'keychain' ne sont pas utilisés. La révocation des certificats n'est pas vérifiée. 
+@LineBreak
+@LineBreak
+  Avec @#PB_Network_NoTLSCheck, les données restent chiffrées, mais l'identité de l'autre côté de la connexion 
+  n'est pas garantie : Une personne interceptant la connexion peut lire et modifier les données. Cette option ne 
+  doit être utilisée qu'à des fins de test ou pour se connecter à un serveur connu disposant d'un certificat 
+  auto-signé sur un réseau de confiance. Pour se connecter en toute sécurité à un tel serveur, spécifiez plutôt 
+  son certificat comme "CaCertificate$" avec @@UseNetworkTLS.
+@LineBreak
+@LineBreak
+  En raison de cette vérification, la négociation TLS avec le serveur est effectuée par @@OpenNetworkConnection. 
+  Un programme ne peut donc pas ouvrir une telle connexion à son propre serveur TLS depuis le même thread, car 
+  le serveur doit être actif pendant la négociation.@LineBreak
+  Avec @#PB_Network_NoTLSCheck, la négociation n'est effectuée que lors de l'envoi ou de la réception des premières
+  données.
 
 @OptionalParameter "TempsMax"
-  Le temps maximal (en millisecondes) avant 
-  d'abandonner la tentative de connexion. 
-  Il ne devrait pas être réglé sur une 
-  valeur trop faible (inférieur à 5000 
-  millisecondes), car l'initialisation 
-  d'une connexion sur le réseau peut prendre 
-  un certain temps.
+  Le temps maximal (en millisecondes) avant d'abandonner la tentative de connexion. 
+  Il ne devrait pas être réglé sur une valeur trop faible (inférieur à 5000 millisecondes), car l'initialisation 
+  d'une connexion sur le réseau peut prendre un certain temps.@LineBreak
+  Avec TLS, cela inclut le temps de la vérification du certificat du serveur, qui est limitée à 30 secondes si 
+  aucun délai d'expiration n'est spécifié.
 
 @OptionalParameter "IPLocal$"
   L'adresse IP locale liée à la connexion.
@@ -941,8 +963,11 @@
 @OptionalParameter "CaCertificat$"
   Le certificat d'autorité intermédiaire qui a émis le 'Certificat$' à utiliser pour 
   TLS lors de l'utilisation de @@CreateNetworkServer.@LineBreak 
-  Lorsque vous utilisez TLS uniquement avec @@OpenNetworkConnection, ce paramètre 
-  n'est pas nécessaire. Il doit être au même format que 'Certificate$'.
+  Avec @@OpenNetworkConnection, c'est le certificat racine qui est utilisé pour vérifier 
+  le certificat du serveur, et non les certificats système. Il est uniquement nécessaire 
+  pour se connecter à un serveur dont le certificat n'est pas signé par une autorité de 
+  confiance, par exemple un certificat auto-signé. Plusieurs certificats peuvent être ajoutés 
+  successivement. Ils doivent respecter le même format que "Certificate$".
 
 @NoReturnValue
 
@@ -1000,21 +1025,22 @@
 
   UseNetworkTLS()
 
-  Connection = OpenNetworkConnection("127.0.0.1", 20252, #PB_Network_TCP | #PB_Network_IPv4 | #PB_Network_TLSv1)
-  If Connection
+  ;Le certificat du serveur de test ci-dessus est auto-signé, il ne peut donc pas être vérifié.
+  Connexion = OpenNetworkConnection("127.0.0.1", 20252, #PB_Network_TCP | #PB_Network_IPv4 | #PB_Network_TLSv1 | #PB_Network_NoTLSCheck)
+  If Connexion
     
-    ; Envoyez une chaîne au serveur pour tester
-    SendNetworkString(Connection, "GET / HTTP/1.1" + #CRLF$ + "Host: www.purebasic.fr" + #CRLF$ + #CRLF$)
+    ; Envoyer une chaîne au serveur pour tester
+    SendNetworkString(Connexion, "GET / HTTP/1.1" + #CRLF$ + "Host: www.purebasic.fr" + #CRLF$ + #CRLF$)
     
     Repeat
-      Select NetworkClientEvent(Connection)
+      Select NetworkClientEvent(Connexion)
         Case #PB_NetworkEvent_Data
-          *Buffer = AllocateMemory($FFFF)
-          If *Buffer
-            Length = ReceiveNetworkData(Connection, *Buffer, MemorySize(*Buffer))
-            Received$ + PeekS(*Buffer, Length, #PB_UTF8 | #PB_ByteLength)
-            Debug "Texte reçu: "+ Received$
-            FreeMemory(*Buffer)
+          *Tampon = AllocateMemory($FFFF)
+          If *Tampon
+            Longueur = ReceiveNetworkData(Connexion, *Tampon, MemorySize(*Tampon))
+            Recu$ + PeekS(*Tampon, Longueur, #PB_UTF8 | #PB_ByteLength)
+            Debug "Texte reçu: "+ Recu$
+            FreeMemory(*Tampon)
           EndIf
           
         Case #PB_NetworkEvent_Disconnect
@@ -1023,12 +1049,12 @@
           
         Case #PB_NetworkEvent_None
           Delay(100)
-          Timeout - 100
+          Temps - 100
           
       EndSelect
-    Until Timeout <= 0
+    Until Temps <= 0
     
-    CloseNetworkConnection(Connection)
+    CloseNetworkConnection(Connexion)
   Else
     Debug "Impossible d'ouvrir la connexion sur 127.0.0.1:20252"
   EndIf
