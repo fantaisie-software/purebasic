@@ -8,8 +8,14 @@
 
 @Overview
 
-Node animation allows to define track to follow for a node, with predefined key frame and smooth interpolation.
-Then an object like a camera can be attached to this node and be moved easily on the track.
+Node animation allows to define a track for a @LibraryLink "node" "node" to follow: a list of keyframes (a position,
+and optionally a rotation and a scale, at a given time), between which the node is moved smoothly. Then an object
+like a camera can be attached to this node (see @@AttachNodeObject) and be moved easily on the track: a camera
+flying over a level, a platform going back and forth, a door opening.
+@LineBreak
+@LineBreak
+A node animation is moved forward by the program, with @@AddNodeAnimationTime (usually at each frame, with the time
+elapsed since the previous frame): @@RenderWorld doesn't do it.
 @LineBreak
 @LineBreak
 @@InitEngine3D should be called successfully before using the node animation functions.
@@ -27,7 +33,8 @@ Then an object like a camera can be attached to this node and be moved easily on
 
 @Description
   Creates a new node animation of the specified length. A node animation doesn't exist physically in the
-  3D world, it is an virtual track to move a node (and its attached object) easily around the world.
+  3D world, it is a virtual track to move a node (and its attached objects) easily around the world. The keyframes
+  are then added with @@CreateNodeAnimationKeyFrame.
 
 @Parameter "#NodeAnimation"
   The number to identify the new node animation. @ReferenceLink "purebasic_objects" "#PB_Any" can
@@ -86,7 +93,28 @@ Then an object like a camera can be attached to this node and be moved easily on
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function CreateNodeAnimationKeyFrame(#NodeAnimation, Time, x, y, z)
+@Function Result = IsNodeAnimation(#NodeAnimation)
+
+@Description
+  Tests if the given node animation is valid and correctly initialized.
+
+@Parameter "#NodeAnimation"
+  The node animation to test.
+
+@ReturnValue
+  Nonzero if the node animation is valid, zero otherwise.
+
+@Remarks
+  This function is bulletproof and may be used with any value. This is the correct way to ensure a node animation is ready to use.
+
+@SeeAlso
+  @@CreateNodeAnimation, @@FreeNodeAnimation
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = CreateNodeAnimationKeyFrame(#NodeAnimation, Time, x, y, z)
 
 @Description
   Create a new keyframe for the #NodeAnimation. A keyframe is a point in the world at a specified time.
@@ -104,9 +132,16 @@ Then an object like a camera can be attached to this node and be moved easily on
   defined in @@CreateNodeAnimation.
 
 @Parameter "x, y, z"
-  The new keyframe position in the world.
-  
-@NoReturnValue
+  The position of the node at this time, in the world (or relative to its parent if it's attached to another
+  object).
+
+@ReturnValue
+  The index of the new keyframe, to use with the other keyframe commands. The keyframes are sorted by time: the
+  first one is 0.
+
+@Remarks
+  The rotation and the scale of the keyframe can be set with @@SetNodeAnimationKeyFrameRotation and
+  @@SetNodeAnimationKeyFrameScale.
 
 @SeeAlso
   @@CreateNodeAnimation
@@ -124,11 +159,11 @@ Then an object like a camera can be attached to this node and be moved easily on
 @Parameter "#NodeAnimation"
   The node animation to use.
   
-@Parameter "#Keyframe"
+@Parameter "KeyFrame"
   The node animation keyframe index. The first keyframe index is zero.
   
 @ReturnValue
-  Returns the node animation keyframe time (in milliseconds), or zero if the keyframe doesn't exists.
+  Returns the node animation keyframe time (in milliseconds), or zero if the keyframe doesn't exist.
 
 @SeeAlso
   @@CreateNodeAnimationKeyFrame
@@ -146,9 +181,9 @@ Then an object like a camera can be attached to this node and be moved easily on
 @Parameter "#NodeAnimation"
   The node animation to use.
   
-@Parameter "#Keyframe"
+@Parameter "KeyFrame"
   The node animation keyframe index. The first keyframe index is zero. If the keyframe
-  doesn't exists, this function has no effect.
+  doesn't exist, this function has no effect.
 
 @Parameter "x, y, z"
   The new keyframe position in the world.
@@ -171,11 +206,11 @@ Then an object like a camera can be attached to this node and be moved easily on
 @Parameter "#NodeAnimation"
   The node animation to use.
   
-@Parameter "#Keyframe"
+@Parameter "KeyFrame"
   The node animation keyframe index. The first keyframe index is zero.
   
 @ReturnValue
-  Returns the node animation keyframe 'x' position in the world, or zero if the keyframe doesn't exists.
+  Returns the node animation keyframe 'x' position in the world, or zero if the keyframe doesn't exist.
 
 @SeeAlso
   @@CreateNodeAnimationKeyFrame, @@GetNodeAnimationKeyFrameY, @@GetNodeAnimationKeyFrameZ
@@ -193,11 +228,11 @@ Then an object like a camera can be attached to this node and be moved easily on
 @Parameter "#NodeAnimation"
   The node animation to use.
   
-@Parameter "#Keyframe"
+@Parameter "KeyFrame"
   The node animation keyframe index. The first keyframe index is zero.
   
 @ReturnValue
-  Returns the node animation keyframe 'y' position in the world, or zero if the keyframe doesn't exists.
+  Returns the node animation keyframe 'y' position in the world, or zero if the keyframe doesn't exist.
 
 @SeeAlso
   @@CreateNodeAnimationKeyFrame, @@GetNodeAnimationKeyFrameX, @@GetNodeAnimationKeyFrameZ
@@ -215,11 +250,11 @@ Then an object like a camera can be attached to this node and be moved easily on
 @Parameter "#NodeAnimation"
   The node animation to use.
   
-@Parameter "#Keyframe"
+@Parameter "KeyFrame"
   The node animation keyframe index. The first keyframe index is zero.
   
 @ReturnValue
-  Returns the node animation keyframe 'z' position in the world, or zero if the keyframe doesn't exists.
+  Returns the node animation keyframe 'z' position in the world, or zero if the keyframe doesn't exist.
 
 @SeeAlso
   @@CreateNodeAnimationKeyFrame, @@GetNodeAnimationKeyFrameX, @@GetNodeAnimationKeyFrameY
@@ -236,12 +271,12 @@ Then an object like a camera can be attached to this node and be moved easily on
 @Parameter "#NodeAnimation"
   The node animation to use.
   
-@Parameter "#Keyframe"
+@Parameter "KeyFrame"
   The node animation keyframe index. The first keyframe index is zero. If the keyframe
-  doesn't exists, this function has no effect.
+  doesn't exist, this function has no effect.
 
 @Parameter "x, y, z"
-  The keyframe 'x, y, z' rotation in the world. Values depends of the selected mode.
+  The rotation of the node at this keyframe. The values depend on the selected mode.
   
 @OptionalParameter "w"
   The keyframe 'w' rotation in the world (only used for @#PB_Orientation_Quaternion and @#PB_Orientation_Direction).
@@ -251,7 +286,8 @@ Then an object like a camera can be attached to this node and be moved easily on
 @FixedFont
   @#PB_Orientation_PitchYawRoll: 'x' (pitch), 'y' (yaw), 'z' (roll), applied in this order (default).
   @#PB_Orientation_Quaternion  : 'x', 'y', 'z', 'w' for quaternion values
-  @#PB_Orientation_Direction   : 'x', 'y', 'z' for direction vector, and 'w' for rotation (roll).
+  @#PB_Orientation_Direction   : 'x', 'y', 'z' for the direction the front of the node (its negative 'z' axis)
+                                 faces, and 'w' for a roll around it, in degrees.
 @EndFixedFont
 
 @NoReturnValue
@@ -272,11 +308,11 @@ Then an object like a camera can be attached to this node and be moved easily on
 @Parameter "#NodeAnimation"
   The node animation to use.
   
-@Parameter "#Keyframe"
+@Parameter "KeyFrame"
   The node animation keyframe index. The first keyframe index is zero.
   
 @ReturnValue
-  Returns the current node animation keyframe pitch, or zero if the keyframe doesn't exists.
+  Returns the node animation keyframe pitch, in degrees, or zero if the keyframe doesn't exist.
 
 @SeeAlso
   @@CreateNodeAnimationKeyFrame, @@GetNodeAnimationKeyFrameYaw, @@GetNodeAnimationKeyFrameRoll
@@ -294,11 +330,11 @@ Then an object like a camera can be attached to this node and be moved easily on
 @Parameter "#NodeAnimation"
   The node animation to use.
   
-@Parameter "#Keyframe"
+@Parameter "KeyFrame"
   The node animation keyframe index. The first keyframe index is zero.
   
 @ReturnValue
-  Returns the current node animation keyframe yaw, or zero if the keyframe doesn't exists.
+  Returns the node animation keyframe yaw, in degrees, or zero if the keyframe doesn't exist.
 
 @SeeAlso
   @@CreateNodeAnimationKeyFrame, @@GetNodeAnimationKeyFramePitch, @@GetNodeAnimationKeyFrameRoll
@@ -316,11 +352,11 @@ Then an object like a camera can be attached to this node and be moved easily on
 @Parameter "#NodeAnimation"
   The node animation to use.
   
-@Parameter "#Keyframe"
+@Parameter "KeyFrame"
   The node animation keyframe index. The first keyframe index is zero.
   
 @ReturnValue
-  Returns the current node animation keyframe roll, or zero if the keyframe doesn't exists.
+  Returns the node animation keyframe roll, in degrees, or zero if the keyframe doesn't exist.
 
 @SeeAlso
   @@CreateNodeAnimationKeyFrame, @@GetNodeAnimationKeyFramePitch, @@GetNodeAnimationKeyFrameYaw
@@ -339,9 +375,9 @@ Then an object like a camera can be attached to this node and be moved easily on
 @Parameter "#NodeAnimation"
   The node animation to use.
   
-@Parameter "#Keyframe"
+@Parameter "KeyFrame"
   The node animation keyframe index. The first keyframe index is zero. If the keyframe
-  doesn't exists, this function has no effect.
+  doesn't exist, this function has no effect.
 
 @Parameter "x"
   The new keyframe 'x' scale factor. If this value is 1.0, no scaling will be applied on the 'x' axis.
@@ -371,14 +407,16 @@ Then an object like a camera can be attached to this node and be moved easily on
 @Function AddNodeAnimationTime(#NodeAnimation, Time)
 
 @Description
-
-  Add time to the specified #NodeAnimation.
+  Add time to the specified #NodeAnimation: it moves the node along its track. A node animation is only moved by this
+  command (or @@SetNodeAnimationTime), usually called at each frame with the time elapsed since the previous frame
+  (see the result of @@RenderWorld). It has no effect while the animation isn't started (see @@StartNodeAnimation).
 
 @Parameter "#NodeAnimation"
   The node animation to use.
 
 @Parameter "Time"
-  The time to add (in milliseconds) to the specified animation, relative to the current animation time.
+  The time to add (in milliseconds) to the specified animation, relative to the current animation time. A negative
+  value plays it backwards.
 
 @NoReturnValue
 
@@ -392,13 +430,13 @@ Then an object like a camera can be attached to this node and be moved easily on
 @Function StartNodeAnimation(#NodeAnimation [, Flags])
 
 @Description
-
-  Start the specified #NodeAnimation. The animation is always started from the beginning.
+  Start the specified #NodeAnimation: the node now follows the track, from the current time of the animation (0 for
+  a new animation, see @@SetNodeAnimationTime). The animation is then moved forward with @@AddNodeAnimationTime.
 
 @Parameter "#NodeAnimation"
   The node animation to use.
 
-@Parameter "Flag"
+@OptionalParameter "Flags"
   Flags can be a combination of the following values:
 @FixedFont
   @#PB_NodeAnimation_Once:   Play the animation only once. By default the animation loops automatically when its end is reached.
@@ -406,6 +444,13 @@ Then an object like a camera can be attached to this node and be moved easily on
 @EndFixedFont
 
 @NoReturnValue
+
+@Remarks
+  A started animation is applied to its node at each rendering until @@StopNodeAnimation is called, even when a
+  @#PB_NodeAnimation_Once animation has reached its end: the node is then reset to its initial state and set to the
+  last keyframe at each frame. So while the animation is not stopped, @@MoveNode, @@RotateNode and @@ScaleNode have
+  no lasting effect on the node, and its position, rotation or scale come back to their initial values when the
+  keyframes don't set them. Call @@StopNodeAnimation when the animation is finished to control the node again.
 
 @SeeAlso
   @@StopNodeAnimation, @@NodeAnimationStatus, @@AddNodeAnimationTime
@@ -417,8 +462,8 @@ Then an object like a camera can be attached to this node and be moved easily on
 @Function StopNodeAnimation(#NodeAnimation)
 
 @Description
-
-  Stop the specified #NodeAnimation.
+  Stop the specified #NodeAnimation: the node doesn't follow the track anymore, and can be moved by the program
+  again. Its time is kept.
 
 @Parameter "#NodeAnimation"
   The node animation to stop.
@@ -465,7 +510,7 @@ Then an object like a camera can be attached to this node and be moved easily on
   The node animation to use.
 
 @ReturnValue
-  The current node animation time (in milliseconds) or 0 if the animation isn't running.
+  The current node animation time (in milliseconds), also when the animation is stopped.
 
 @SeeAlso
   @@StartNodeAnimation, @@AddNodeAnimationTime, @@SetNodeAnimationTime
@@ -525,7 +570,8 @@ Then an object like a camera can be attached to this node and be moved easily on
   The node animation to use.
 
 @Parameter "Length"
-  The new node animation length (in milliseconds).
+  The new node animation length (in milliseconds). The keyframes keep their times: a shorter length cuts the end of
+  the animation.
 
 @SeeAlso
   @@StartNodeAnimation, @@GetNodeAnimationLength

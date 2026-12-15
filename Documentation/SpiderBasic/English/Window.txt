@@ -942,6 +942,9 @@
   @#PB_Event_SizeDesktop     : the deskop has been resized. For example, it can be the browser window which has been resized, 
                               or the device orientation which has been changed.
   @#PB_Event_ThemeChanged    : The device theme has been changed. @@IsDarkMode can be used to get the new used theme.
+  @#PB_Event_Pause           : the program isn't displayed any more: another app or another tab of the browser is, or the device is locked.
+                              It's the moment to pause a game and to save its progress, as the program can be closed after that without another event.
+  @#PB_Event_Resume          : the program is displayed again.
 @EndFixedFont
 
 @Parameter "@Callback()"
@@ -1000,6 +1003,21 @@
   BindEvent(#PB_Event_SizeWindow, @SizeWindowHandler())
 @EndCode
 
+@Example With the program going to the background
+@Code
+  Procedure PauseHandler()
+    Debug "Paused"
+  EndProcedure
+  
+  Procedure ResumeHandler()
+    Debug "Resumed"
+  EndProcedure
+  
+  ; Show another tab of the browser, then come back
+  BindEvent(#PB_Event_Pause, @PauseHandler())
+  BindEvent(#PB_Event_Resume, @ResumeHandler())
+@EndCode
+
 @SeeAlso @@BindGadgetEvent, @@BindMenuEvent, @@UnbindEvent
 
 @SupportedOS
@@ -1048,6 +1066,66 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function Event = WaitWindowEvent([Timeout])
+
+@Description
+  Waits until an event occurs on any of the opened windows, and returns it. It allows to write the event loop
+  of a program the same way as with PureBasic, instead of binding a callback to each event with @@BindEvent.
+  The browser keeps running while the program waits (the page is redrawn, the user can click on it and the
+  timers run), as the program is automatically made asynchronous.
+
+@OptionalParameter "Timeout"
+  The timeout (in milliseconds) which causes the function to return 0 if no event occurs. If no timeout is
+  specified, it waits until an event occurs.
+
+@ReturnValue
+  Returns the event which occurred, see @@WindowEvent for more information.
+  @@Event can be used to get back this value.
+
+@Remarks
+  The events are stored in a queue until the event loop gets them, so an event sent before it (for example with
+  @@PostEvent) isn't lost. Each event keeps its own information: @@EventWindow, @@EventGadget, @@EventType,
+  @@EventData... return the values of the event returned by the last call of WaitWindowEvent() or @@WindowEvent.
+  The callbacks bound with @@BindEvent are still called when an event occurs, before the event loop gets it.
+@LineBreak
+@LineBreak
+  The queue is only kept while the main code of the program runs: if the event loop isn't in the main code (or in
+  a procedure it calls), the events sent before the first call of WaitWindowEvent() or @@WindowEvent are lost.
+  WaitWindowEvent() and @@WindowEvent can't be called from a callback bound with @@BindEvent (a debugger error
+  is raised).
+@LineBreak
+@LineBreak
+  A procedure which calls WaitWindowEvent() (directly or not) becomes asynchronous: it can't be called through
+  a @ReferenceLink "prototypes" "prototype" or as a callback, as the program wouldn't wait for it.
+
+@Example
+@Code
+  If OpenWindow(0, 0, 0, 230, 90, "Event handling example...", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    ButtonGadget  (1, 10, 10, 200, 20, "Click me")
+    CheckBoxGadget(2, 10, 40, 200, 20, "Check me")
+    
+    Repeat
+      Event = WaitWindowEvent()
+      
+      If Event = #PB_Event_Gadget
+        Select EventGadget()
+          Case 1 : Debug "Button 1 clicked!"
+          Case 2 : Debug "Button 2 clicked!"
+        EndSelect
+      EndIf
+    Until Event = #PB_Event_CloseWindow
+    
+    Debug "The window has been closed"
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@WindowEvent, @@BindEvent, @@PostEvent
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function WindowBounds(#Window, MinimumWidth, MinimumHeight, MaximumWidth, MaximumHeight)  
 
 @Description
@@ -1085,6 +1163,67 @@
     WindowBounds(0, 200, 200, 400, 400)
   EndIf
 @EndCode 
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Event = WindowEvent()
+
+@Description
+  Checks if an event has occurred on any of the opened windows, and returns it. Unlike @@WaitWindowEvent, it doesn't
+  wait for an event.
+
+@NoParameters
+
+@ReturnValue
+  Returns the next event from the event queue, or zero if there are no more events. @@Event can be used to get back
+  this value.
+@LineBreak
+@LineBreak
+  Possible events are:
+@FixedFont
+  @#PB_Event_Menu            : a @LibraryLink "menu" "menu" has been selected
+  @#PB_Event_Gadget          : a @LibraryLink "gadget" "gadget" has been pushed
+  @#PB_Event_Timer           : a @Link "AddWindowTimer" "timer" has reached its timeout
+  @#PB_Event_CloseWindow     : the window close gadget has been pushed
+  @#PB_Event_SizeWindow      : the window has been resized
+  @#PB_Event_MoveWindow      : the window has been moved
+  @#PB_Event_ActivateWindow  : the window has been activated (got the focus)
+  @#PB_Event_DeactivateWindow: the window has been deactivated (lost the focus)
+  @#PB_Event_RightClick      : a right mouse button click has occurred on the window
+  @#PB_Event_LeftClick       : a left mouse button click has occurred on the window
+  @#PB_Event_LeftDoubleClick : a left mouse button double-click has occurred on the window
+@EndFixedFont
+  The other events (for example the ones sent with @@PostEvent) are returned too. @#PB_Event_RenderFrame isn't
+  returned.
+
+@Remarks
+  When there is no event left, WindowEvent() lets the browser run (redraw the page, handle the user input and
+  the timers) before returning zero, so a loop which only calls WindowEvent() doesn't freeze the page. Like
+  @@WaitWindowEvent, it makes the program asynchronous: see @@WaitWindowEvent for the details.
+
+@Example
+@Code
+  If OpenWindow(0, 0, 0, 300, 50, "Counter", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    TextGadget(0, 10, 15, 280, 20, "")
+    
+    Repeat
+      Repeat
+        Event = WindowEvent()
+        If Event = #PB_Event_CloseWindow
+          Quit = #True
+        EndIf
+      Until Event = 0
+      
+      Counter + 1
+      SetGadgetText(0, "Loops: " + Counter)
+    Until Quit
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@WaitWindowEvent, @@BindEvent
 
 @SupportedOS
 

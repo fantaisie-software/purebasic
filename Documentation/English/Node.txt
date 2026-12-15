@@ -8,10 +8,12 @@
 
 @Overview
 
-Nodes are containers which can be used to group objects like @LibraryLink "entity" "entities", 
-@LibraryLink "sound3d" "sound", @LibraryLink "camera" "camera", @LibraryLink "billboard" billboard and even
-nodes together. Once an object is attached to a node, its position and movement is relative to the node
-position. It allows easy hierarchical object management.
+Nodes are invisible points of the 3D world which can be used to group objects like @LibraryLink "entity" "entities",
+@LibraryLink "sound3d" "sounds", @LibraryLink "camera" "cameras", @LibraryLink "light" "lights",
+@LibraryLink "billboard" "billboards" and even other nodes together. Once an object is attached to a node (see
+@@AttachNodeObject), it follows the node: moving or turning the node moves and turns all its objects, and the
+position of each object is relative to the node. For example, a camera and a light attached to a car's node follow
+the car, or the planets attached to a turning node turn around the sun.
 @LineBreak
 @LineBreak
 @@InitEngine3D must be called successfully before using the node functions.
@@ -28,7 +30,10 @@ position. It allows easy hierarchical object management.
 @Function AttachNodeObject(#Node, ObjectID)
 
 @Description
-  Attaches an existing object to a node.
+  Attaches an existing object to a node: the object then follows the node. Its position and orientation become
+  relative to the node: an object at 0, 0, 0 is at the place of the node. An entity with a body (see
+  @@CreateEntityBody) attached to a node is moved by the node, not by the physics engine anymore, and pushes the
+  other bodies.
   
 @Parameter "#Node"
   The node to use.
@@ -38,11 +43,11 @@ position. It allows easy hierarchical object management.
 @FixedFont
   - Entity : use @@EntityID as 'ObjectID'.
   - Sound3D: use @@SoundID3D as 'ObjectID'.
-  - Text3D : use @@Text3DID as 'ObjetID'.
+  - Text3D : use @@Text3DID as 'ObjectID'.
   - Camera : use @@CameraID as 'ObjectID'.
   - Light  : use @@LightID as 'ObjectID'.
   - Node   : use @@NodeID as 'ObjectID'.
-  - Mesh   : use @@MeshID as 'ObjectID' (supported only if #PB_Mesh_Dynamic flag is set).
+  - Mesh   : use @@MeshID as 'ObjectID' (only a mesh created with the @#PB_Mesh_Dynamic flag).
   - BillboardGroup : use @@BillboardGroupID as 'ObjectID'.
   - ParticleEmitter: use @@ParticleEmitterID as 'ObjectID'.
 @EndFixedFont
@@ -62,7 +67,8 @@ position. It allows easy hierarchical object management.
 @Function DetachNodeObject(#Node, ObjectID)
 
 @Description
-  Detaches a previously attached object from a node.
+  Detaches a previously attached object from a node. The object stays where it is in the world, but doesn't follow
+  the node anymore.
   
 @Parameter "#Node"
   The node to use.
@@ -75,9 +81,10 @@ position. It allows easy hierarchical object management.
   - Camera : use @@CameraID as 'ObjectID'.
   - Light  : use @@LightID as 'ObjectID'.
   - Node   : use @@NodeID as 'ObjectID'.
-  - Mesh   : use @@MeshID as 'ObjectID' (supported only if #PB_Mesh_Dynamic flag is set).
+  - Mesh   : use @@MeshID as 'ObjectID' (only a mesh created with the @#PB_Mesh_Dynamic flag).
   - BillboardGroup : use @@BillboardGroupID as 'ObjectID'.
   - ParticleEmitter: use @@ParticleEmitterID as 'ObjectID'.
+  - Text3D : use @@Text3DID as 'ObjectID'.
 @EndFixedFont
 
 @NoReturnValue
@@ -119,7 +126,9 @@ position. It allows easy hierarchical object management.
 @Function NodeID = NodeID(#Node)
 
 @Description
-  Returns the unique system identifier of the node.
+  Returns the unique system identifier of the node. It's needed to attach the node to another node or to an entity
+  (see @@AttachNodeObject, @@AttachEntityObject), or to use it with the commands which work on several kinds of
+  objects, like @@FetchOrientation.
 
 @Parameter "#Node"
   The node to use.
@@ -134,17 +143,16 @@ position. It allows easy hierarchical object management.
 @Function NodeLookAt(#Node, x, y, z [, DirectionX, DirectionY, DirectionZ])
 
 @Description
-  The point (in world unit) that a node is facing.
-  The position of the node is not changed.
+  Turns the node to face a point of the world. The position of the node is not changed.
 
 @Parameter "#Node"
   The node to use.
 
 @Parameter "x, y, z"
-  The position (in world unit) to point the node at.
+  The position, in the world, to point the node at.
 
 @OptionalParameter "DirectionX, DirectionY, DirectionZ"
-  The vector direction of the node (values between -1.0 and 1.0).
+  The side of the node which is turned towards the point, in its own axes (default: 0, 0, -1, the front).
 
 @NoReturnValue
 
@@ -155,7 +163,7 @@ position. It allows easy hierarchical object management.
 @Function Result = NodeX(#Node [, Mode])
 
 @Description
-  Returns the 'x' position of the node in the world.
+  Returns the 'x' position of the node.
 
 @Parameter "#Node"
   The node to use.
@@ -168,7 +176,7 @@ position. It allows easy hierarchical object management.
 @EndFixedFont  
   
 @ReturnValue
-  The 'x' position of the node in the world.
+  The 'x' position of the node.
 
 @SeeAlso
   @@NodeY, @@NodeZ
@@ -180,7 +188,7 @@ position. It allows easy hierarchical object management.
 @Function Result = NodeY(#Node [, Mode])
 
 @Description
-  Returns the 'y' position of the node in the world.
+  Returns the 'y' position of the node.
 
 @Parameter "#Node"
   The node to use.
@@ -193,7 +201,7 @@ position. It allows easy hierarchical object management.
 @EndFixedFont  
 
 @ReturnValue
-  The 'y' position of the node in the world.
+  The 'y' position of the node.
 
 @SeeAlso
   @@NodeX, @@NodeZ
@@ -205,7 +213,7 @@ position. It allows easy hierarchical object management.
 @Function Result = NodeZ(#Node [, Mode])
 
 @Description
-  Returns the 'z' position of the node in the world.
+  Returns the 'z' position of the node.
 
 @Parameter "#Node"
   The node to use.
@@ -218,7 +226,7 @@ position. It allows easy hierarchical object management.
 @EndFixedFont
 
 @ReturnValue
-  The 'z' position of the node in the world.
+  The 'z' position of the node.
 
 @SeeAlso
   @@NodeX, @@NodeY
@@ -275,8 +283,8 @@ position. It allows easy hierarchical object management.
 @Parameter "#Node"
   The node to move.
 
-@Parameter "x, y, z"  
-  The new position of the node.
+@Parameter "x, y, z"
+  The distance to move by (@#PB_Relative), or the new position of the node (@#PB_Absolute).
 
 @OptionalParameter "Mode"
   The move mode. It can be one of the following values:
@@ -286,10 +294,13 @@ position. It allows easy hierarchical object management.
 @EndFixedFont
   combined with one of the following values:
 @FixedFont
-  @#PB_Local : local move.
-  @#PB_Parent: move relative to the parent position.
-  @#PB_World : move relative to the world.
+  @#PB_Local : move along the axes of the node, which turn with it.
+  @#PB_Parent: move along the axes of its parent (default).
+  @#PB_World : move along the axes of the world.
 @EndFixedFont
+  A node has no parent unless it has been attached to another node or an entity: @#PB_Parent and @#PB_World are then
+  the same. With @#PB_Absolute, @#PB_World gives a position in the world, and the other values a position relative to
+  the parent.
 
 @NoReturnValue  
 
@@ -308,16 +319,25 @@ position. It allows easy hierarchical object management.
 @Parameter "#Node"
   The node to rotate.
 
-@Parameter "x, y, z"  
-  The new rotation to apply to the node. Values are in degree, 
-  ranging from 0 to 360.
+@Parameter "x, y, z"
+  The angles, in degrees, around the 'x' axis (pitch), the 'y' axis (yaw) and the 'z' axis (roll). The yaw is applied
+  first, then the pitch and the roll.
 
 @OptionalParameter "Mode"
   The rotate mode. It can be one of the following values:
 @FixedFont
-  @#PB_Absolute: absolute rotation (default).
-  @#PB_Relative: relative rotation based on the previous node rotation.  
+  @#PB_Absolute: absolute rotation, from the original orientation of the node.
+  @#PB_Relative: relative rotation, added to the current orientation of the node.
 @EndFixedFont
+  combined with one of the following values:
+@FixedFont
+  @#PB_Local : turn around the axes of the node.
+  @#PB_Parent: turn around the axes of its parent.
+  @#PB_World : turn around the axes of the world.
+@EndFixedFont
+  The default mode is @#PB_Absolute | @#PB_World. With a mode given without one of these 3 values, the axes of the
+  node are used (@#PB_Local). With @#PB_World, the pitch turns around the 'x' axis of the world after the yaw:
+  to turn a node to the side and tilt it, use @#PB_Local.
 
 @NoReturnValue
 
@@ -339,20 +359,22 @@ position. It allows easy hierarchical object management.
   The node to use.
  
 @Parameter "x, y, z"
-  The scale values.
+  The scale factors along the 'x', 'y' and 'z' axes of the node (1 is the original size). Negative values aren't
+  allowed: the command is then ignored.
 
 @OptionalParameter "Mode"
   The scale mode. It can be one of the following value:
 @FixedFont
-  @#PB_Relative: relative scale, based on the previous size (default). Using 1.0 for scale value will let this value unchanged.
-  @#PB_Absolute: absolute scale, in world unit.
+  @#PB_Relative: relative scale: the current scale is multiplied by these factors (default). 1.0 doesn't change it.
+  @#PB_Absolute: absolute scale: the scale becomes these factors.
 @EndFixedFont
 
 @NoReturnValue
 
 @Remarks
-  The attached @LibraryLink "entity" "entities" doesn't scale automatically with the node, unless the
-  attribute @#PB_Entity_InheritScale has been set.
+  The attached @LibraryLink "entity" "entities" don't scale automatically with the node, unless the
+  attribute @#PB_Entity_InheritScale has been set (see @@SetEntityAttribute). Their positions relative to the node
+  are scaled.
 
 @SupportedOS
 
@@ -361,7 +383,9 @@ position. It allows easy hierarchical object management.
 @Function NodeFixedYawAxis(#Node, Enable [, VectorX, VectorY, VectorZ])
 
 @Description
-  Change the fixed yaw axis of the node. The default behaviour of a node is to yaw around its own Y axis.
+  Change the fixed yaw axis of the node. The default behaviour of a node is to yaw around its own Y axis. With a fixed
+  yaw axis, like the vertical axis of the world, it stays upright when it's turned with @@NodeLookAt: it doesn't lean
+  sideways.
 
 @Parameter "#Node"
   The node to use.
@@ -371,7 +395,8 @@ position. It allows easy hierarchical object management.
   If set to @#False, the node will yaw around its own Y axis.
 
 @OptionalParameter "VectorX, VectorY, VectorZ"
-  Vector direction of the new yaw axis (values between -1.0 and 1.0). 'Enable' parameter has to be set to @#True to have any effect.
+  The fixed yaw axis, in the axes of the world (default: 0, 1, 0). 'Enable' parameter has to be set to @#True to have
+  any effect. It should have a length of 1: it isn't normalized.
 
 @NoReturnValue
 
@@ -382,20 +407,25 @@ position. It allows easy hierarchical object management.
 @Function Result = NodeRoll(#Node [, Mode])
 
 @Description
-  Get the roll of the node.
+  Returns the roll of the node.
 
 @Parameter "#Node"
   The node to use.
 
 @OptionalParameter "Mode"
-  The mode to get the roll. It can be one of the following value:
+  It can be one of the following values:
 @FixedFont
-  @#True : the roll is the raw value, but it can't be used in @@RotateNode to get back the same orientation (default).
-  @#False: the roll is adjusted, so it can be put back in @@RotateNode to get back the same orientation.
+  @#PB_Absolute: the roll of the node in the world (default).
+  @#PB_Relative: the roll of the node relative to its parent.
 @EndFixedFont
 
+@Remarks
+  The pitch, yaw and roll are each computed from the orientation of the node, independently: when the node is turned
+  on several axes, they can't be given back to @@RotateNode to get the same orientation. To save and restore an
+  orientation, use @@FetchOrientation and @@SetOrientation with @@NodeID.
+
 @ReturnValue
-  The current roll value of the node.
+  The current roll of the node, in degrees, between -180.0 and 180.0.
 
 @SeeAlso
   @@NodeYaw, @@NodePitch
@@ -407,20 +437,25 @@ position. It allows easy hierarchical object management.
 @Function Result = NodePitch(#Node [, Mode])
 
 @Description
-  Get the pitch of the node.
+  Returns the pitch of the node.
 
 @Parameter "#Node"
   The node to use.
 
 @OptionalParameter "Mode"
-  The mode to get the pitch. It can be one of the following value:
+  It can be one of the following values:
 @FixedFont
-  @#True : the pitch is adjusted, so it can put back in @@RotateNode to get back the same orientation (default).
-  @#False: the pitch is the raw value, but it can't be used in @@RotateNode to get back the same orientation.
+  @#PB_Absolute: the pitch of the node in the world (default).
+  @#PB_Relative: the pitch of the node relative to its parent.
 @EndFixedFont
 
+@Remarks
+  The pitch, yaw and roll are each computed from the orientation of the node, independently: when the node is turned
+  on several axes, they can't be given back to @@RotateNode to get the same orientation. To save and restore an
+  orientation, use @@FetchOrientation and @@SetOrientation with @@NodeID.
+
 @ReturnValue
-  The current pitch value of the node.
+  The current pitch of the node, in degrees, between -180.0 and 180.0.
 
 @SeeAlso
   @@NodeYaw, @@NodeRoll
@@ -432,20 +467,25 @@ position. It allows easy hierarchical object management.
 @Function Result = NodeYaw(#Node [, Mode])
 
 @Description
-  Get the yaw of the node.
+  Returns the yaw of the node.
 
 @Parameter "#Node"
   The node to use.
 
 @OptionalParameter "Mode"
-  The mode to get the yaw. It can be one of the following value:
+  It can be one of the following values:
 @FixedFont
-  @#True : the yaw is adjusted, so it can put back in @@RotateNode to get back the same orientation (default).
-  @#False: the yaw is the raw value, but it can't be used in @@RotateNode to get back the same orientation.
+  @#PB_Absolute: the yaw of the node in the world (default).
+  @#PB_Relative: the yaw of the node relative to its parent.
 @EndFixedFont
 
+@Remarks
+  The pitch, yaw and roll are each computed from the orientation of the node, independently: when the node is turned
+  on several axes, they can't be given back to @@RotateNode to get the same orientation. To save and restore an
+  orientation, use @@FetchOrientation and @@SetOrientation with @@NodeID.
+
 @ReturnValue
-  The current yaw value of the node.
+  The current yaw of the node, in degrees, between -180.0 and 180.0.
 
 @SeeAlso
   @@NodePitch, @@NodeRoll

@@ -1,0 +1,759 @@
+﻿;
+;     DragDrop library documentation
+;
+;      (c) 2026 - Fantaisie Software
+;
+
+@Library DragDrop
+
+@Overview
+
+  Drag & Drop provides an easy and very intuitive way to move data around. This library adds this functionality to
+  @LibraryLink "gadget" "gadgets" and @LibraryLink "window" "windows": files, images and texts coming from other
+  applications can be dropped on the page, and data can be dragged inside the program.
+@LineBreak
+@LineBreak
+  Files can be dropped anywhere on the page by using @@EnableWindowDrop on a @#PB_Window_Background window.
+
+@CommandList
+
+@ExampleFile All DragDrop.sb
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = DragText(Text$ [, Actions])
+
+@Description
+  Starts a Drag & Drop operation with text data. 
+
+@Parameter "Text$"
+  The text to drag.
+
+@OptionalParameter "Actions"
+  A combination of the Drag & Drop actions that should be allowed for the data.
+  If the parameter is not specified, @#PB_Drag_Copy will be the only allowed action.
+  Possible actions are: (they can be combined with '|')
+@FixedFont
+  @#PB_Drag_Copy: The text can be copied
+  @#PB_Drag_Move: The text can be moved
+  @#PB_Drag_Link: The text can be linked
+@EndFixedFont
+
+  The user can decide which of these actions to take by pressing modifier keys like Ctrl or Shift. The actions
+  that can really be taken also depend on the actions allowed by the drop target. 
+
+@ReturnValue
+  Returns one of the above Drag & Drop action values to indicate what action the user took, or 
+  @#PB_Drag_None if the user aborted the Drag & Drop operation. 
+@LineBreak
+@LineBreak
+  Note that if @#PB_Drag_Move is returned, it is your responsibility to remove the 
+  dragged text data from your application.
+
+@Remarks
+  The drag stays in the program: the data can't be dropped on another application, nor on another page. The
+  function waits for the end of the drag.
+@LineBreak
+@LineBreak
+  Drag & Drop can basically be started any time, but the
+  left mouse button should be currently pressed as otherwise the operation will end immediately without success.
+  The usual time to start a Drag & Drop operation is when a @LibraryLink "Gadget" "Gadget" reported an event with
+  @@EventType of @#PB_EventType_DragStart.
+
+@Example
+@Code
+  Procedure DragStartHandler()
+    Text$ = ""
+    ExamineDraggedItems()
+    While NextDraggedItem()
+      Text$ + GetGadgetItemText(0, DraggedItemIndex()) + " "
+    Wend
+
+    If DragText(Text$) = #PB_Drag_None
+      Debug "Not dropped"
+    EndIf
+  EndProcedure
+
+  Procedure DropHandler()
+    AddGadgetItem(1, -1, EventDropText())
+  EndProcedure
+
+  ; Select some items and drag them to the other list
+  ;
+  If OpenWindow(0, 100, 100, 420, 220, "Drag & Drop", #PB_Window_SystemMenu)
+    ListViewGadget(0, 10, 10, 195, 200, #PB_ListView_MultiSelect)
+    AddGadgetItem(0, -1, "Item 1")
+    AddGadgetItem(0, -1, "Item 2")
+    AddGadgetItem(0, -1, "Item 3")
+
+    ListViewGadget(1, 215, 10, 195, 200)
+    EnableGadgetDrop(1, #PB_Drop_Text, #PB_Drag_Copy)
+
+    BindGadgetEvent(0, @DragStartHandler(), #PB_EventType_DragStart)
+    BindEvent(#PB_Event_GadgetDrop, @DropHandler())
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@DragImage, @@DragPrivate, @@SetDragCallback
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = DragImage(ImageID [, Actions])
+
+@Description
+  Starts a Drag & Drop operation with image data. 
+
+@Parameter "ImageID"
+  The image to drag. @@ImageID can be used to get this ID for an image. 
+
+@OptionalParameter "Actions"
+  A combination of the Drag & Drop actions that should be allowed for the image.
+  If the parameter is not specified, @#PB_Drag_Copy will be the only allowed action.
+  Possible actions are: (they can be combined with '|')
+@FixedFont
+  @#PB_Drag_Copy: The image can be copied
+  @#PB_Drag_Move: The image can be moved
+  @#PB_Drag_Link: The image can be linked
+@EndFixedFont
+
+  The user can decide which of these actions to take by pressing modifier keys like Ctrl or Shift. The actions
+  that can really be taken also depend on the actions allowed by the drop target. 
+
+@ReturnValue
+  Returns one of the above Drag & Drop action values to indicate what action the user took, or 
+  @#PB_Drag_None if the user aborted the Drag & Drop operation. 
+@LineBreak
+@LineBreak
+  Note that if @#PB_Drag_Move is returned, it is your responsibility to remove the 
+  dragged image from your application.
+
+@Remarks
+  The drag stays in the program: the data can't be dropped on another application, nor on another page. The
+  function waits for the end of the drag.
+@LineBreak
+@LineBreak
+  Drag & Drop can basically be started any time, but the
+  left mouse button should be currently pressed as otherwise the operation will end immediately without success.
+  The usual time to start a Drag & Drop operation is when a @LibraryLink "Gadget" "Gadget" reported an event with
+  @@EventType of @#PB_EventType_DragStart.
+
+@Example
+@Code
+  Procedure DragStartHandler()
+    DragImage(ImageID(0))
+  EndProcedure
+
+  Procedure DropHandler()
+    If EventDropImage(1)
+      SetGadgetState(1, ImageID(1))
+    EndIf
+  EndProcedure
+
+  ; Drag the image to the other gadget
+  ;
+  If CreateImage(0, 100, 100, 24, RGB(255, 0, 0)) And CreateImage(1, 100, 100, 24, RGB(200, 200, 200))
+    If OpenWindow(0, 100, 100, 230, 120, "Drag & Drop", #PB_Window_SystemMenu)
+      ImageGadget(0, 10, 10, 100, 100, ImageID(0))
+      ImageGadget(1, 120, 10, 100, 100, ImageID(1))
+      EnableGadgetDrop(1, #PB_Drop_Image, #PB_Drag_Copy)
+
+      BindGadgetEvent(0, @DragStartHandler(), #PB_EventType_DragStart)
+      BindEvent(#PB_Event_GadgetDrop, @DropHandler())
+    EndIf
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@DragText, @@DragPrivate, @@SetDragCallback
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = DragPrivate(Type [, Actions])
+
+@Description
+  Starts a "private" Drag & Drop operation. This data can only be
+  dropped where its type is accepted. This function should be used 
+  to add Drag & Drop functionality between @LibraryLink "gadget" "Gadgets" or @LibraryLink "window" "Windows" with any kind of data.
+
+@Parameter "Type"
+  This parameter can be any integer value that identifies the data to be dragged in the application. The same value must be
+  specified for @@EnableGadgetDrop or @@EnableWindowDrop
+  for those @LibraryLink "gadget" "Gadget"/@LibraryLink "window" "Windows" that should accept this data.
+@LineBreak
+  This way it can be exactly defined which private drag operation will be accepted by Gadget/Window,
+  which allows complex Drag & Drop schemes to be realized.
+
+@OptionalParameter "Actions"
+  A combination of the Drag & Drop actions that should be allowed for the data.
+  If the parameter is not specified, @#PB_Drag_Copy will be the only allowed action.
+  Possible actions are: (they can be combined with '|')
+@FixedFont
+  @#PB_Drag_Copy: The data can be copied
+  @#PB_Drag_Move: The data can be moved
+  @#PB_Drag_Link: The data can be linked
+@EndFixedFont
+
+  The user can decide which of these actions to take by pressing modifier keys like Ctrl or Shift. The actions
+  that can really be taken also depend on the actions allowed by the drop target.
+
+@ReturnValue
+  Returns one of the above Drag & Drop action values to indicate what action the user took, or 
+  @#PB_Drag_None if the user aborted the Drag & Drop operation. 
+
+@Remarks
+  The drag stays in the program: the data can't be dropped on another application, nor on another page. The
+  function waits for the end of the drag.
+@LineBreak
+@LineBreak
+  Drag & Drop can basically be started any time, but the
+  left mouse button should be currently pressed as otherwise the operation will end immediately without success.
+  The usual time to start a Drag & Drop operation is when a @LibraryLink "Gadget" "Gadget" reported an event with
+  @@EventType of @#PB_EventType_DragStart.
+@LineBreak
+@LineBreak
+  If the operation was not aborted, the program will receive a @#PB_Event_WindowDrop or
+  @#PB_Event_GadgetDrop event of type @#PB_Drop_Private. 
+
+@Example
+@Code
+  Procedure DragStartHandler()
+    DragPrivate(1) ; only accepted where the private type 1 is enabled
+  EndProcedure
+
+  Procedure DropHandler()
+    Item = GetGadgetState(0)
+    If Item <> -1
+      AddGadgetItem(1, -1, GetGadgetItemText(0, Item))
+      RemoveGadgetItem(0, Item)
+    EndIf
+  EndProcedure
+
+  If OpenWindow(0, 100, 100, 415, 210, "Drag from List1 to List2", #PB_Window_SystemMenu)
+    ListIconGadget(0, 5, 5, 200, 200, "List1", 140)
+    ListIconGadget(1, 210, 5, 200, 200, "List2", 140)
+
+    For k = 0 To 4
+      AddGadgetItem(0, -1, "Item " + k)
+    Next
+
+    EnableGadgetDrop(1, #PB_Drop_Private, #PB_Drag_Copy, 1)
+
+    BindGadgetEvent(0, @DragStartHandler(), #PB_EventType_DragStart)
+    BindEvent(#PB_Event_GadgetDrop, @DropHandler())
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@DragText, @@DragImage, @@SetDragCallback
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function EnableGadgetDrop(#Gadget, Format, Actions [, PrivateType])
+
+@Description
+  Enables a @LibraryLink "gadget" "gadget" to be a target for Drag & Drop operations of a specific format.
+  When the user drags data of this format over the gadget, the cursor will indicate that
+  the data can be dropped there. 
+
+@Parameter "#Gadget"
+  The gadget number for the gadget in question.
+
+@Parameter "Format"
+  The data format, which can be one of the following values.
+@FixedFont
+  @#PB_Drop_Text   : Accept text on this gadget
+  @#PB_Drop_Image  : Accept images on this gadget
+  @#PB_Drop_Files  : Accept files on this gadget
+  @#PB_Drop_Private: Accept a "private" Drag & Drop on this gadget
+@EndFixedFont
+
+@Parameter "Actions"
+  A combination of the Drag & Drop actions that should be allowed for the data.
+  The user can decide which of these actions to take by pressing modifier keys like Ctrl or Shift. The actions
+  that can really be taken also depend on the actions allowed by the drag source.
+  Possible actions are: (they can be combined with '|')
+@FixedFont
+  @#PB_Drag_None: The data format will not be accepted on the gadget
+  @#PB_Drag_Copy: The data can be copied
+  @#PB_Drag_Move: The data can be moved
+  @#PB_Drag_Link: The data can be linked
+@EndFixedFont
+
+@OptionalParameter "PrivateType"
+  The type of private Drag & Drop to accept if 'Format' is @#PB_Drop_Private.
+  See @@DragPrivate for more information.
+  This parameter is ignored for other formats.
+
+@NoReturnValue
+
+@Remarks 
+  Multiple formats can be allowed on the same gadget. If the drag source provides multiple formats
+  that match the list of accepted formats, the one that was added last will be accepted. So the preferred
+  format in which to receive data should be enabled last.
+@LineBreak  
+@LineBreak  
+  If data was dropped on the gadget, the program will receive a @#PB_Event_GadgetDrop event. 
+  @@EventGadget will indicate the target gadget and the Event functions of this
+  library can be used to get the dropped data.
+
+@Example
+@Code
+  Procedure FileCallback(Status, Filename$, File, Size)
+    If Status = #PB_Status_Loaded
+      SetGadgetText(0, ReadString(File, #PB_File_IgnoreEOL))
+      CloseFile(File)
+    EndIf
+  EndProcedure
+
+  Procedure DropHandler()
+    ; The first of the dropped files
+    ReadFile(0, StringField(EventDropFiles(), 1, Chr(10)), @FileCallback(), #PB_LocalFile)
+  EndProcedure
+
+  ; Drop a text file from the file manager, to display its content
+  ;
+  If OpenWindow(0, 100, 100, 420, 220, "Drop a file here", #PB_Window_SystemMenu)
+    EditorGadget(0, 10, 10, 400, 200)
+    EnableGadgetDrop(0, #PB_Drop_Files, #PB_Drag_Copy)
+    BindEvent(#PB_Event_GadgetDrop, @DropHandler())
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@EnableWindowDrop, @@EventDropType, @@EventDropAction,
+  @@SetDropCallback
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function EnableWindowDrop(#Window, Format, Actions [, PrivateType])
+
+@Description
+  Enables a @LibraryLink "window" "window" to be a target for Drag & Drop operations of a specific format. The gadgets
+  which don't accept drops themselves are part of the target area. When the user drags data of this format over the window, the cursor 
+  will indicate that the data can be dropped there. 
+
+@Parameter "#Window"
+  The window number for the window in question.
+
+@Parameter "Format"
+  The data format, which can be one of the following values.
+@FixedFont
+  @#PB_Drop_Text   : Accept text on this window
+  @#PB_Drop_Image  : Accept images on this window
+  @#PB_Drop_Files  : Accept files on this window
+  @#PB_Drop_Private: Accept a "private" Drag & Drop on this window
+@EndFixedFont
+
+@Parameter "Actions"
+  A combination of the Drag & Drop actions that should be allowed for the data.
+  The user can decide which of these actions to take by pressing modifier keys like Ctrl or Shift. The actions
+  that can really be taken also depend on the actions allowed by the drag source.
+  Possible actions are: (they can be combined with '|')
+@FixedFont
+  @#PB_Drag_None: The data format will not be accepted on the gadget
+  @#PB_Drag_Copy: The data can be copied
+  @#PB_Drag_Move: The data can be moved
+  @#PB_Drag_Link: The data can be linked
+@EndFixedFont
+
+@OptionalParameter "PrivateType"
+  The type of private Drag & Drop to accept if 'Format' is @#PB_Drop_Private.
+  See @@DragPrivate for more information.
+  This parameter is ignored for other formats.
+
+@NoReturnValue
+
+@Remarks
+  Multiple formats can be allowed on the same window. If the drag source provides multiple formats
+  that match the list of accepted formats, the one that was added last will be accepted. So the preferred
+  format in which to receive data should be enabled last.
+@LineBreak
+@LineBreak  
+  If data was dropped on the window, the program will receive a @#PB_Event_WindowDrop event. 
+  @@EventWindow will indicate the target window and the Event functions of this
+  library can be used to get the dropped data.
+
+@SeeAlso
+  @@EnableGadgetDrop, @@EventDropType, @@EventDropAction,
+  @@SetDropCallback
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = EventDropAction()
+
+@Description
+  After a @#PB_Event_GadgetDrop or @#PB_Event_WindowDrop is received, this
+  function returns the action that should be taken with the data.
+
+@NoParameters
+
+@ReturnValue
+  Returns one of the following values:
+@FixedFont
+  @#PB_Drag_Copy: The data should be copied
+  @#PB_Drag_Move: The data should be moved (The drag source is responsible for removing the original data)
+  @#PB_Drag_Link: The data should be linked
+@EndFixedFont
+
+@SeeAlso
+  @@EnableGadgetDrop, @@EnableWindowDrop,
+  @@EventDropType, @@EventDropX, @@EventDropY
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = EventDropType()
+
+@Description
+  After a @#PB_Event_GadgetDrop or @#PB_Event_WindowDrop is received, this
+  function returns the format of the dropped data.
+
+@NoParameters
+
+@ReturnValue
+  Returns one of the following values
+@FixedFont
+  @#PB_Drop_Text   : Text was dropped.       (use @@EventDropText  to retrieve it)
+  @#PB_Drop_Image  : An image was dropped.   (use @@EventDropImage to retrieve it)
+  @#PB_Drop_Files  : Filenames were dropped. (use @@EventDropFiles to retrieve them)
+  @#PB_Drop_Private: A "private" operation finished. (use @@EventDropPrivate to know its type)
+@EndFixedFont
+
+@SeeAlso
+  @@EnableGadgetDrop, @@EnableWindowDrop, @@EventDropAction,
+  @@EventDropText,  @@EventDropImage,  @@EventDropFiles,  @@EventDropPrivate,
+  @@EventDropX, @@EventDropY
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result$ = EventDropText()
+
+@Description
+  After a @#PB_Event_GadgetDrop or @#PB_Event_WindowDrop is received with a
+  format (can be get with @@EventDropType) of @#PB_Drop_Text, 
+  this function returns the text that was dropped.
+
+@NoParameters
+
+@ReturnValue
+  Returns the dropped text.
+
+@SeeAlso
+  @@EnableGadgetDrop, @@EnableWindowDrop,
+  @@EventDropType,  @@EventDropAction,
+  @@EventDropX, @@EventDropY
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = EventDropImage(#Image [, Depth])
+
+@Description
+  After a @#PB_Event_GadgetDrop or @#PB_Event_WindowDrop is received with a
+  format (can be get with @@EventDropType) of @#PB_Drop_Image, 
+  this function can be used to retrieve the dropped image.
+
+@Parameter "#Image"
+  The number for the new image to create.  
+  @ReferenceLink "spiderbasic_objects" "#PB_Any" can be used to auto-generate this number.
+
+@OptionalParameter "Depth"
+  The color depth for the new image. Supported values are 24 and 32-bit. 24-bit is the default.
+
+@ReturnValue
+  Returns nonzero if the image was successfully created and zero if not. If @#PB_Any was used
+  for the #Image parameter then the generated number is returned on success.
+
+@Remarks
+  If only @#PB_Drop_Image is enabled (or if it's enabled last), an image file dropped from another application is
+  received as an image.
+
+@SeeAlso
+  @@EnableGadgetDrop, @@EnableWindowDrop,
+  @@EventDropType,  @@EventDropAction,
+  @@EventDropX, @@EventDropY
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result$ = EventDropFiles()
+
+@Description
+  After a @#PB_Event_GadgetDrop or @#PB_Event_WindowDrop is received with a format (can be get with @@EventDropType) of @#PB_Drop_Files, 
+  this function returns the dropped filenames.
+
+@NoParameters
+
+@ReturnValue
+  Returns the list of the dropped files. The individual names are separated by a @Link "String/Chr" "Chr(10)"
+  (linefeed) character.
+
+@Remarks
+  For security reason, the path of the files isn't known, and the directories can't be dropped. The names are like the
+  ones returned by @@OpenFileRequester: @#PB_LocalFile has to be specified to open them with commands like @@ReadFile or
+  @@LoadImage.
+
+@SeeAlso
+  @@EnableGadgetDrop, @@EnableWindowDrop,
+  @@EventDropType,  @@EventDropAction,
+  @@EventDropX, @@EventDropY
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = EventDropPrivate()
+
+@Description
+  After a @#PB_Event_GadgetDrop or @#PB_Event_WindowDrop is received with a
+  format (can be get with @@EventDropType) of @#PB_Drop_Private, 
+  this function returns the 'PrivateType' that was dropped.
+
+@NoParameters
+
+@ReturnValue
+  Returns the private type value used when starting the Drag & Drop operation.
+  (See @@DragPrivate for more information.)
+
+@SeeAlso
+  @@EnableGadgetDrop, @@EnableWindowDrop,
+  @@EventDropType,  @@EventDropAction,
+  @@EventDropX, @@EventDropY
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = EventDropX()
+
+@Description
+  After a @#PB_Event_GadgetDrop or @#PB_Event_WindowDrop is received, this
+  function returns the X position at which the data was dropped.
+
+@NoParameters
+
+@ReturnValue
+  Returns the x coordinate of the drop location relative to the gadget or window in which the data
+  was dropped.
+
+@SeeAlso
+  @@EnableGadgetDrop, @@EnableWindowDrop,
+  @@EventDropType,  @@EventDropAction,
+  @@EventDropY
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = EventDropY()
+
+@Description
+  After a @#PB_Event_GadgetDrop or @#PB_Event_WindowDrop is received, this
+  function returns the Y position at which the data was dropped.
+
+@NoParameters
+
+@ReturnValue
+  Returns the y coordinate of the drop location relative to the gadget or window in which the data
+  was dropped.
+
+@SeeAlso
+  @@EnableGadgetDrop, @@EnableWindowDrop,
+  @@EventDropType,  @@EventDropAction,
+  @@EventDropX
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function SetDragCallback(@DragCallback())
+
+@Description
+  A callback function to be called during a Drag & Drop operation started by the program. It allows to
+  provide a custom cursor.
+
+@Parameter "@DragCallback()"
+  The function to call each time the action that would be taken if the user released the mouse changes.
+  It must take the following form:
+@Code
+  Procedure DragCallback(Action)
+
+    ProcedureReturn #True
+  EndProcedure
+@EndCode
+
+  'Action' can be one of these values:
+@FixedFont
+  @#PB_Drag_None: The data will not be accepted if dropped here
+  @#PB_Drag_Copy: The data will be copied
+  @#PB_Drag_Move: The data will be moved
+  @#PB_Drag_Link: The data will be linked
+@EndFixedFont
+
+  Returning @#True will cause the default cursor to be used. If the callback provides a custom cursor,
+  it should return @#False.
+
+@NoReturnValue
+
+@SeeAlso
+  @@SetDropCallback
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function SetDropCallback(@DropCallback())
+
+@Description
+  A callback function to be called when data is dragged over a gadget or window that allows 
+  data to be dropped (see @@EnableGadgetDrop / @@EnableWindowDrop).
+  The callback allows to modify the Drag & Drop process provided by SpiderBasic, for example by providing
+  extra visual notification on the target gadget or window. 
+
+@Parameter "@DropCallback()"
+  A callback to be called during a drop operation.
+@LineBreak
+@LineBreak 
+  The callback is called as the mouse enters, moves and leaves the target gadget or window and allows to
+  provide additional feedback to the user, for example by highlighting the target item or area.
+  Furthermore the callback can deny the currently intended action and this way specify more detailed
+  where within a gadget or window the data can be dropped.
+@LineBreak
+@LineBreak
+  The form of the callback is described below: 
+
+@Code
+  Procedure DropCallback(TargetHandle, State, Format, Action, x, y)
+  
+    ProcedureReturn #True
+  EndProcedure
+@EndCode
+
+  The first parameter is the value returned by @@GadgetID or @@WindowID for the target gadget or window.
+@LineBreak  
+@LineBreak
+  'State' specifies the current state of the Drag & Drop operation and is one of the following values:
+@FixedFont
+  @#PB_Drag_Enter : The mouse entered the gadget or window
+  @#PB_Drag_Update: The mouse was moved inside the gadget or window, or the intended action changed
+  @#PB_Drag_Leave : The mouse left the gadget or window (Format, Action, x, y are 0 here)
+  @#PB_Drag_Finish: The Drag & Drop finished
+@EndFixedFont
+
+  'Format' specifies the data format and can be one of the following values.
+@FixedFont
+  @#PB_Drop_Text   : Accept text on this gadget or window
+  @#PB_Drop_Image  : Accept images on this gadget or window
+  @#PB_Drop_Files  : Accept filenames on this gadget or window
+  @#PB_Drop_Private: Accept a "private" Drag & Drop on this gadget or window
+@EndFixedFont
+  
+  'Action' specifies the action that would be taken if the user released the mouse at this point. 
+  It can be one of these values:  
+@FixedFont
+  @#PB_Drag_None: The data will not be accepted if dropped here
+  @#PB_Drag_Copy: The data will be copied
+  @#PB_Drag_Move: The data will be moved
+  @#PB_Drag_Link: The data will be linked
+@EndFixedFont  
+
+  By returning @#True, the callback allows the action to take place at this point.
+  By returning @#False, the callback denies the action (the cursor will be
+  changed to a "forbidden" cursor).
+  Especially if 'State' is @#PB_Drag_Finish, returning @#False will cause
+  the whole Drag & Drop operation to fail.
+
+@NoReturnValue
+
+@SeeAlso
+  @@SetDragCallback
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function ExamineDraggedItems()
+
+@Description
+  Start to examine the dragged items with the functions @@NextDraggedItem and @@DraggedItemIndex. It has to be used after a @#PB_Event_DragStart.
+  This function is supported for the following gadgets: @@ListIconGadget, @@ListViewGadget and @@TreeGadget.
+
+@NoReturnValue
+
+@Example
+@Code
+  Procedure DragStartHandler()
+
+    ; Start to examine the dragged items. Have to be after a #PB_EventType_DragStart event
+    ;
+    ExamineDraggedItems()
+
+    ; Iterate over the dragged items
+    ;
+    While NextDraggedItem()
+      Debug "Dragged item: " + GetGadgetItemText(0, DraggedItemIndex())
+    Wend
+  EndProcedure
+
+  If OpenWindow(0, 100, 100, 220, 220, "Drag & Drop", #PB_Window_SystemMenu)
+    ListViewGadget(0, 10, 10, 200, 200, #PB_ListView_MultiSelect)
+    AddGadgetItem(0, -1, "Item 1")
+    AddGadgetItem(0, -1, "Item 2")
+    AddGadgetItem(0, -1, "Item 3")
+
+    BindGadgetEvent(0, @DragStartHandler(), #PB_EventType_DragStart)
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@NextDraggedItem, @@DraggedItemIndex
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = NextDraggedItem()
+
+@Description
+  This function must be called after @@ExamineDraggedItems. It will iterate over dragged items. 
+   
+@ReturnValue
+  Returns nonzero if another dragged item is available or zero if there are no more dragged item.
+  
+@SeeAlso
+  @@ExamineDraggedItems, @@DraggedItemIndex
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = DraggedItemIndex()
+
+@Description
+  Return the current dragged item index. This function has to be called after @@NextDraggedItem. 
+   
+@ReturnValue
+  Returns the index of the current dragged item (first index is zero).
+  
+@SeeAlso
+  @@ExamineDraggedItems, @@NextDraggedItem
+
+@SupportedOS

@@ -164,7 +164,6 @@
     engine3d
     entity
     entityanimation
-    gadget3d
     joint
     light
     material
@@ -182,5 +181,4 @@
     texture
     vehicle
     vertexanimation
-    window3d
 @EndFixedFont

@@ -135,6 +135,28 @@ des noeuds.
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function Resultat = IsNodeAnimation(#NodeAnimation)
+
+@Description
+  Teste si une animation de noeud est correctement initialisée.
+
+@Parameter "#NodeAnimation"
+  L'animation de noeud à tester.
+
+@ReturnValue
+  Renvoie une valeur non nulle si l'animation de noeud est valide, zéro sinon.
+
+@Remarks
+  Cette fonction peut être utilisée avec n'importe quelle valeur. C'est la bonne façon de vérifier qu'une animation de
+  noeud est prête à être utilisée.
+
+@SeeAlso
+  @@CreateNodeAnimation, @@FreeNodeAnimation
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function CreateNodeAnimationKeyFrame(#NodeAnimation, Temps, X, Y, Z)
 
 @Description

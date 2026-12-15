@@ -159,7 +159,6 @@
     Engine3d
     Entity
     Entityanimation
-    Gadget3d
     Joint
     Light
     Material
@@ -177,5 +176,4 @@
     Texture
     Vehicle
     Vertexanimation
-    Window3d
 @EndFixedFont

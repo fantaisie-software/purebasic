@@ -9,8 +9,14 @@
 @Overview
 
 Lights are essential components in order to create worlds which look realistic. As with
-real life light, it is possible to specify many attributes of this light such as: the color, 
-specular color, direction and more. @@InitEngine3D must
+real life light, it is possible to specify many attributes of this light such as: the color,
+specular color, direction and more. There are 3 kinds of lights (see @@CreateLight): a point light shines in all
+directions from its position, like a bulb; a directional light shines in one direction everywhere, like the sun; a
+spot light shines in a cone, like a torch.
+@LineBreak
+@LineBreak
+The sides of the objects which aren't lit by any light are only lit by the ambient color (see @@AmbientColor). The
+lights only light the entities whose material is lit (see @@DisableMaterialLighting). @@InitEngine3D must
 be called successfully before using the light functions.
 
 @CommandList
@@ -28,8 +34,8 @@ be called successfully before using the light functions.
 @Function Result = CopyLight(#Light, #NewLight)
 
 @Description
-  Creates a new light which is the exact copy of the specified light. All light
-  attributes such as: color, specular color, position etc. are duplicated.
+  Creates a new light which is a copy of the specified light: its type, colors, attenuation, position and direction
+  are duplicated.
 
 @Parameter "#Light"
   The light to copy.
@@ -66,21 +72,28 @@ be called successfully before using the light functions.
 @OptionalParameter "Flags"
   It can be one of the following value:
 @FixedFont
-  @#PB_Light_Point       : Creates a point light (the light is emitted in all directions) (default).
-  @#PB_Light_Directional : Creates a directional light.
-  @#PB_Light_Spot        : Creates a spot type light. @@SpotLightRange can be used to change the light behavior.
+  @#PB_Light_Point       : a point light: the light is emitted in all directions from its position, like a bulb
+                          (default).
+  @#PB_Light_Directional : a directional light: the light comes from one direction, with parallel rays, and lights
+                          the whole world the same way, like the sun. Its position doesn't matter (except for
+                          the shadows). It points down at first: use @@LightDirection to change it.
+  @#PB_Light_Spot        : a spot light: the light is emitted in a cone from its position, like a torch.
+                          It points down at first: use @@LightDirection or @@LightLookAt to turn it, and
+                          @@SpotLightRange to change the cone (30 and 50 degrees by default).
 @EndFixedFont
+  The light of a point or spot light doesn't weaken with the distance until @@LightAttenuation is used.
 
 @ReturnValue
   Nonzero if the light was successfully created, zero otherwise. If @#PB_Any was used
   for the #Light parameter then the generated number is returned on success.
   
-@Example
-@Code
-  CreateLight(0, RGB(255,0,0)) ; Creates a red light
-  
-  CreateLight(1, RGB(0,255,0),  0, 100.7, 50) ; Creates a green light, at the position (0, 100.7, 50)
-@EndCode
+@Remarks
+  For example:
+@FixedFont
+  CreateLight(0, RGB(255, 0, 0))                ; A red point light at 0, 0, 0
+  CreateLight(1, RGB(0, 255, 0), 0, 100.7, 50)  ; A green point light at the position (0, 100.7, 50)
+  CreateLight(2, RGB(255, 255, 230), 0, 0, 0, #PB_Light_Directional) ; Sunlight, from above
+@EndFixedFont
 
 @SeeAlso
   @@FreeLight
@@ -154,7 +167,8 @@ be called successfully before using the light functions.
 @Function Result = GetLightColor(#Light, Type)
 
 @Description
-  Gets the specified light color value.
+  Gets the specified light color value. The diffuse color is the color of the light on the lit sides of the objects,
+  the specular color the color of the shiny reflections (see @@MaterialShininess).
   
 @Parameter "#Light"
   The light to use.
@@ -179,7 +193,9 @@ be called successfully before using the light functions.
 @Function SetLightColor(#Light, Type, Color)
 
 @Description
-  Changes the light color value.
+  Changes the light color value. The diffuse color is the color of the light on the lit sides of the objects,
+  the specular color the color of the shiny reflections (see @@MaterialShininess). @@CreateLight sets both to the
+  color of the light.
   
 @Parameter "#Light"
   The light to use.
@@ -206,20 +222,22 @@ be called successfully before using the light functions.
 @Function SpotLightRange(#Light, InnerAngle, OuterAngle [, FallOff])
 
 @Description
-  Changes the spot #Light behavior. The light has to be created with the @#PB_Light_Spot flag.
+  Changes the cone of a spot #Light. The light has to be created with the @#PB_Light_Spot flag. Inside the inner
+  angle, the light is at full strength; between the inner and the outer angles, it fades out; outside of the outer
+  angle, there is no light.
 
 @Parameter "#Light"
-  The light to use.  
-  
-@Parameter "InnerAngle"
-  Inner angle of the light.
+  The light to use.
 
-@Parameter "OutterAngle"
-  Outer angle of the light.
-  
-@Parameter "FallOff"
-  Falloff of the light amongst the distance. A value of 1 means a linear falloff, a value less than 1 means a slower falloff
-  while a value greater than 1 means a faster falloff.
+@Parameter "InnerAngle"
+  The angle of the bright center of the cone, in degrees (the whole width of the cone, from side to side).
+
+@Parameter "OuterAngle"
+  The angle of the whole cone, in degrees. It should be larger than the inner angle.
+
+@OptionalParameter "FallOff"
+  How the light fades between the inner and the outer angles (default: 1). A value of 1 means a linear fade, a value
+  less than 1 means a slower fade (a wider bright spot), while a value greater than 1 means a faster fade.
 
 @NoReturnValue
 
@@ -233,10 +251,10 @@ be called successfully before using the light functions.
   Changes the #Light orientation in the world, to point towards the specified x,y,z point.
   
 @Parameter "#Light"
-  The light use.
+  The light to use.
 
 @Parameter "x, y, z"
-  The point to look at.
+  The point to look at, in the world. Useful for a spot light or a directional light.
 
 @NoReturnValue  
   
@@ -247,10 +265,11 @@ be called successfully before using the light functions.
 @Function DisableLightShadows(#Light, State)
 
 @Description
-  Disables or enables the light shadow casting.
+  Disables or enables the shadows of the light (see @@WorldShadows): a light whose shadows are disabled lights the
+  objects without casting shadows, which is faster. By default, the lights cast shadows.
 
 @Parameter "#Light"
-  The light use.
+  The light to use.
 
 @Parameter "State"
   The new state of the light shadow casting.
@@ -270,8 +289,8 @@ be called successfully before using the light functions.
 @Parameter "#Light"
   The light to use.
 
-@Parameter "x, y, z"  
-  The new position of the light.
+@Parameter "x, y, z"
+  The distance to move by (@#PB_Relative), or the new position of the light (@#PB_Absolute).
 
 @OptionalParameter "Mode"
   The move mode. It can be one of the following values:
@@ -281,10 +300,12 @@ be called successfully before using the light functions.
 @EndFixedFont
   combined with one of the following values:
 @FixedFont
-  @#PB_Local : local move.
-  @#PB_Parent: move relative to the parent position.
-  @#PB_World : move relative to the world.
+  @#PB_Local : move along the axes of the light, which turn with it.
+  @#PB_Parent: move along the axes of its parent (default).
+  @#PB_World : move along the axes of the world.
 @EndFixedFont
+  A light has no parent unless it has been attached to a node or an entity (see @@AttachNodeObject):
+  @#PB_Parent and @#PB_World are then the same.
 
 @NoReturnValue  
 
@@ -298,13 +319,14 @@ be called successfully before using the light functions.
 @Function LightDirection(#Light, x, y, z)
 
 @Description
-  Changes the direction of a light. The position of the light is not changed.
+  Changes the direction in which a directional or spot light shines. The position of the light is not changed.
 
 @Parameter "#Light"
   The light to use.
 
 @Parameter "x, y, z"
-  The direction vector (usually values between -1.0 and 1.0, if not it will be automatically normalized).
+  The direction, in the axes of the world (or of its parent). For example 0, -1, 0 shines down, and 1, -1, 0 down at
+  45 degrees towards the positive 'x' axis. Its length doesn't matter (it's normalized).
 
 @NoReturnValue
 
@@ -318,7 +340,7 @@ be called successfully before using the light functions.
 @Function Result = LightDirectionX(#Light [, Mode])
 
 @Description
-  Returns the 'x' direction vector of the light.
+  Returns the 'x' component of the direction in which the light shines.
 
 @Parameter "#Light"
   The light to use.
@@ -327,7 +349,7 @@ be called successfully before using the light functions.
   The mode to get the 'x' direction vector. It can be one of the following value:
 @FixedFont
   @#PB_Absolute: get the absolute 'x' direction vector of the light in the world (default).
-  @#PB_Relative: get the 'x' direction vector of the light relative to its parent.
+  @#PB_Relative: get the 'x' direction vector of the light relative to its parent node (see @@AttachNodeObject).
 @EndFixedFont  
 
 @ReturnValue
@@ -343,7 +365,7 @@ be called successfully before using the light functions.
 @Function Result = LightDirectionY(#Light [, Mode])
 
 @Description
-  Returns the 'y' direction vector of the light.
+  Returns the 'y' component of the direction in which the light shines.
 
 @Parameter "#Light"
   The light to use.
@@ -352,7 +374,7 @@ be called successfully before using the light functions.
   The mode to get the 'y' direction vector. It can be one of the following value:
 @FixedFont
   @#PB_Absolute: get the absolute 'y' direction vector of the light in the world (default).
-  @#PB_Relative: get the 'y' direction vector of the light relative to its parent.
+  @#PB_Relative: get the 'y' direction vector of the light relative to its parent node (see @@AttachNodeObject).
 @EndFixedFont  
 
 @ReturnValue
@@ -368,7 +390,7 @@ be called successfully before using the light functions.
 @Function Result = LightDirectionZ(#Light [, Mode])
 
 @Description
-  Returns the 'z' direction vector of the light.
+  Returns the 'z' component of the direction in which the light shines.
 
 @Parameter "#Light"
   The light to use.
@@ -377,7 +399,7 @@ be called successfully before using the light functions.
   The mode to get the 'z' direction vector. It can be one of the following value:
 @FixedFont
   @#PB_Absolute: get the absolute 'z' direction vector of the light in the world (default).
-  @#PB_Relative: get the 'z' direction vector of the light relative to its parent.
+  @#PB_Relative: get the 'z' direction vector of the light relative to its parent node (see @@AttachNodeObject).
 @EndFixedFont  
 
 @ReturnValue
@@ -393,7 +415,7 @@ be called successfully before using the light functions.
 @Function Result = LightX(#Light [, Mode])
 
 @Description
-  Returns the current position of the light in the world.
+  Returns the current 'x' position of the light.
 
 @Parameter "#Light"
   The light to use.
@@ -418,7 +440,7 @@ be called successfully before using the light functions.
 @Function Result = LightY(#Light [, Mode])
 
 @Description
-  Returns the current position of the light in the world.
+  Returns the current 'y' position of the light.
 
 @Parameter "#Light"
   The light to use.
@@ -443,7 +465,7 @@ be called successfully before using the light functions.
 @Function Result = LightZ(#Light [, Mode])
 
 @Description
-  Returns the current position of the light in the world.
+  Returns the current 'z' position of the light.
 
 @Parameter "#Light"
   The light to use.
@@ -468,17 +490,20 @@ be called successfully before using the light functions.
 @Function LightAttenuation(#Light, Range, Attenuation)
 
 @Description
-  Changes the light attenuation.
+  Makes the light of a point or a spot light weaken with the distance, like a real light. By default, the light
+  doesn't weaken: an object far away is as lit as a near one.
 
 @Parameter "#Light"
   The light to use.
 
 @Parameter "Range"
-  The light range (in world unit) above which the light won't affect the world anymore.
+  The light range (in world unit): the light weakens with the distance and doesn't affect the objects beyond this
+  distance anymore.
 
 @Parameter "Attenuation"
-  The global attenuation of the light. A value of 0.0 means no global attenuation (it will still attenuate depending of the range).
-  It can be used to adjust the light brightness.
+  The constant part of the attenuation, which adjusts the brightness of the light: the light is divided by
+  Attenuation + 4.5 * Distance / Range + 75 * Distance * Distance / (Range * Range). 1 is the usual value, a higher
+  value makes the light dimmer, and a value lower than 1 brighter near the light.
 
 @NoReturnValue
 
@@ -497,15 +522,24 @@ be called successfully before using the light functions.
 @Parameter "#Light"
   The light to use.
 
-@Parameter "x, y, z"  
-  The new rotation to apply to the light. Values are in degree ranging from 0 to 360.
+@Parameter "x, y, z"
+  The rotation to apply, in degrees: the pitch (around the x axis), the yaw (around the y axis) and the roll (around
+  the z axis), applied in this order.
 
 @OptionalParameter "Mode"
-  It can be one of the following value:  
+  It can be one of the following value:
 @FixedFont
-  @#PB_Absolute: absolute rotation (default).
-  @#PB_Relative: relative rotation based on the previous light rotation.    
+  @#PB_Absolute: absolute rotation, from the original orientation of the light (default).
+  @#PB_Relative: relative rotation based on the previous light rotation.
 @EndFixedFont
+  combined with one of the following values:
+@FixedFont
+  @#PB_World : turn around the axes of the world (default if 'Mode' isn't specified).
+  @#PB_Local : turn around the axes of the light (default if 'Mode' is specified without one of these values).
+  @#PB_Parent: turn around the axes of its parent.
+@EndFixedFont
+  The original orientation of a light shines towards the negative 'z' axis: to point a light, @@LightDirection and
+  @@LightLookAt are easier to use.
 
 @NoReturnValue
 
@@ -522,14 +556,19 @@ be called successfully before using the light functions.
   The light to use.
 
 @OptionalParameter "Mode"
-  The mode to get the roll. It can be one of the following value:
+  It can be one of the following values:
 @FixedFont
-  @#True : the roll is the raw value, but it can't be used in @@RotateLight to get back the same orientation (default).
-  @#False: the roll is adjusted, so it can put back in @@RotateLight to get back the same orientation.
-@EndFixedFont  
+  @#PB_Absolute: the roll of the light in the world (default).
+  @#PB_Relative: the roll of the light relative to its parent node (see @@AttachNodeObject).
+@EndFixedFont
+
+@Remarks
+  The pitch, yaw and roll are each computed from the orientation of the light, independently: when the light is turned
+  on several axes, they can't be given back to @@RotateLight to get the same orientation. To save and restore an
+  orientation, use @@FetchOrientation and @@SetOrientation with @@LightID.
 
 @ReturnValue
-  The current roll value of the light.
+  The current roll of the light, in degrees, between -180.0 and 180.0.
 
 @SeeAlso
   @@LightYaw, @@LightPitch
@@ -547,14 +586,19 @@ be called successfully before using the light functions.
   The light to use.
 
 @OptionalParameter "Mode"
-  The mode to get the pitch. It can be one of the following value:
+  It can be one of the following values:
 @FixedFont
-  @#True : the pitch is the raw value, but it can't be used in @@RotateLight to get back the same orientation (default).
-  @#False: the pitch is adjusted, so it can be put back in @@RotateLight to get back the same orientation.
-@EndFixedFont  
+  @#PB_Absolute: the pitch of the light in the world (default).
+  @#PB_Relative: the pitch of the light relative to its parent node (see @@AttachNodeObject).
+@EndFixedFont
+
+@Remarks
+  The pitch, yaw and roll are each computed from the orientation of the light, independently: when the light is turned
+  on several axes, they can't be given back to @@RotateLight to get the same orientation. To save and restore an
+  orientation, use @@FetchOrientation and @@SetOrientation with @@LightID.
 
 @ReturnValue
-  The current pitch value of the light.
+  The current pitch of the light, in degrees, between -180.0 and 180.0.
 
 @SeeAlso
   @@LightYaw, @@LightRoll
@@ -572,14 +616,19 @@ be called successfully before using the light functions.
   The light to use.
 
 @OptionalParameter "Mode"
-  The mode to get the yaw. It can be one of the following value:
+  It can be one of the following values:
 @FixedFont
-  @#True : the yaw is the raw value, but it can't be used in @@RotateLight to get back the same orientation (default).
-  @#False: the yaw is adjusted, so it can be put back in @@RotateLight to get back the same orientation.
-@EndFixedFont  
+  @#PB_Absolute: the yaw of the light in the world (default).
+  @#PB_Relative: the yaw of the light relative to its parent node (see @@AttachNodeObject).
+@EndFixedFont
+
+@Remarks
+  The pitch, yaw and roll are each computed from the orientation of the light, independently: when the light is turned
+  on several axes, they can't be given back to @@RotateLight to get the same orientation. To save and restore an
+  orientation, use @@FetchOrientation and @@SetOrientation with @@LightID.
 
 @ReturnValue
-  The current yaw value of the light.
+  The current yaw of the light, in degrees, between -180.0 and 180.0.
 
 @SeeAlso
   @@LightPitch, @@LightRoll
@@ -591,7 +640,8 @@ be called successfully before using the light functions.
 @Function LightID = LightID(#Light)
 
 @Description
-  Returns the unique system identifier of the light.
+  Returns the unique system identifier of the light. It's needed by the commands which work on several kinds of
+  objects, like @@AttachEntityObject, @@AttachNodeObject or @@FetchOrientation.
 
 @Parameter "#Light"
   The light to use.

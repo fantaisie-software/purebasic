@@ -11,6 +11,15 @@
 SpiderBasic provides an easy way to have sound inside
 application or game. It uses special functions to get the maximum speed
 of available hardware.
+@LineBreak
+@LineBreak
+  Without the @#PB_Async flag, @@LoadSound and @@CatchSound wait until the sound is loaded. A web browser can't
+  wait in the middle of a program, so the procedure which calls them becomes asynchronous, and so does every procedure
+  calling it: when such a procedure is called, the code after the call only runs once the sound is loaded, and the
+  events (a timer, @@BindEvent callbacks...) can be processed meanwhile. In the main code, it's the code following
+  the procedure call (or the load command) which waits. For example, a frame callback bound before
+  the sounds are loaded can be called before the end of the loading procedure. To avoid it, load the sounds first,
+  or use @#PB_Async and the @#PB_Event_Loading event.
 
 @CommandList
 
@@ -86,6 +95,42 @@ of available hardware.
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function Result = CatchSound(#Sound, *Buffer [, Size [, Flags]])
+
+@Description
+  Create a sound from a sound file found in memory, in any format supported by the web browser (WAV, OGG, MP3...).
+  The memory is copied: it can be freed after the call.
+
+@Parameter "#Sound"
+  A number to identify the new sound. @ReferenceLink "spiderbasic_objects" "#PB_Any" can
+  be used to auto-generate this number.
+
+@Parameter "*Buffer"
+  The memory buffer which contains the sound file, for example from @@AllocateMemory or @@ReadData.
+
+@OptionalParameter "Size"
+  The size of the sound file, in bytes. If omitted (or not valid), the whole buffer is used.
+
+@OptionalParameter "Flags"
+  Can be one of the following values:
+@FixedFont
+  @#PB_ASync: the sound will be decoded in async mode. This function will return immediately and the sound will be available only once the binded loading callbacks will be called (with an empty file name).
+@EndFixedFont
+
+@ReturnValue
+  Nonzero if the sound has been created, zero otherwise (for example when the data isn't a sound the web browser can decode).
+  If @#PB_Any was used for the #Sound parameter then the generated number is returned on success.
+
+@Remarks
+  Without @#PB_Async, the procedure calling this command becomes asynchronous: see the @LibraryLink "Sound" "Sound library" overview.
+
+@SeeAlso
+  @@LoadSound, @@FreeSound, @@PlaySound
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function FreeSound(#Sound)
 
 @Description
@@ -154,14 +199,25 @@ of available hardware.
   The filename to use to load the sound.
 
 @OptionalParameter "Flags"
-  Can be one of the following values:
+  Can be a combination of the following values:
 @FixedFont
   @#PB_ASync: the sound will be loaded in async mode. This function will return immediately and the sound will be available only once the binded loading callbacks will be called.
+  @#PB_Sound_Streaming: the sound is downloaded and decoded while it plays, instead of being loaded in memory first. To use for a music: 2 minutes need about 40 MB of memory without it.
 @EndFixedFont
   
 @ReturnValue
-  Nonzero if the sound has been created, zero otherwise.
+  Nonzero if the sound has been created, zero otherwise (for example when the file can't be loaded).
   If @#PB_Any was used for the #Sound parameter then the generated number is returned on success.
+  With @#PB_Async, the number is returned at once, and if the file can't be loaded, the sound is freed when the
+  @#PB_Event_LoadingError event is sent.
+
+@Remarks
+  Without @#PB_Async, the procedure calling this command becomes asynchronous: see the @LibraryLink "Sound" "Sound library" overview.
+@LineBreak
+@LineBreak
+  All the sound commands can be used with a sound loaded with @#PB_Sound_Streaming, but it can start a bit later
+  than a sound in memory, so it's not for the short sounds of a game. A web browser doesn't play any sound before
+  the user touches or clicks the page: such a sound starts by itself at that moment.
 
 @Example
 @Code
@@ -196,8 +252,17 @@ of available hardware.
   LoadSound(0, "Data/Lazer.wav", #PB_Async) ; Be sure this sound is available (the source file should be saved in the SpiderBasic/Examples drawer)
 @EndCode
 
+@Example with a streamed music
+@Code
+  InitSound()
+  
+  If LoadSound(0, "Data/Music.mp3", #PB_Sound_Streaming) ; Be sure this music is available
+    PlaySound(0, #PB_Sound_Loop, 40) ; play it again and again, not too loud
+  EndIf
+@EndCode
+
 @SeeAlso
-  @@FreeSound, @@PlaySound
+  @@CatchSound, @@FreeSound, @@PlaySound
   
 @SupportedOS
 

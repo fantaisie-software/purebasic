@@ -9,10 +9,12 @@
 @Overview
 
 Particles systems are widely used in the 3D scenes to simulate hard
-to predict events, like the rain, fire, explosions etc. PureBasic
-allows to create any number of particle emitters as needed which
-are running in an autonomous manner. Each emitter has its own shape, 
-and its own properties like the velocity, speed, emission rate and more. 
+to predict events, like the rain, fire, smoke, explosions etc. A particle emitter creates many small pictures (the
+particles, which always face the camera, like @LibraryLink "billboard" "billboards"), which move, change their color
+and size, and disappear after a while, all by themselves. PureBasic allows to create any number of particle emitters
+as needed which are running in an autonomous manner, moved forward by @@RenderWorld. Each emitter has its own shape,
+and its own properties like the velocity, speed, emission rate and more. The look of the particles is given by a
+@LibraryLink "material" "material" (see @@ParticleMaterial). 
 @LineBreak
 @LineBreak
 @@InitEngine3D must be called successfully before using any of the Particle functions.
@@ -26,10 +28,12 @@ and its own properties like the velocity, speed, emission rate and more.
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = CreateParticleEmitter(#ParticleEmitter, Width, Height, Depth, Type, [, x.f, y.f, z.f])
+@Function Result = CreateParticleEmitter(#ParticleEmitter, Width, Height, Depth, Type [, x.f, y.f, z.f])
 
 @Description
-  Creates a new empty particle emitter of the given size.
+  Creates a new particle emitter of the given size. The particles are emitted from random places in its box. By
+  default, they are 30 x 30 units large, emitted upwards (see @@ParticleEmitterDirection) in a straight line, and
+  they are plain white squares: use @@ParticleMaterial to give them a picture.
     
 @Parameter "#ParticleEmitter"
   A number to identify the new particle emitter.
@@ -42,7 +46,7 @@ and its own properties like the velocity, speed, emission rate and more.
 @Parameter "Type"
   It can be one of the following value:
 @FixedFont
-  @#PB_Particle_Point: The emitter is a single point
+  @#PB_Particle_Point: The emitter is a single point: the size is ignored
   @#PB_Particle_Box  : The emitter is a box, with an width, height and depth
 @EndFixedFont
 
@@ -86,7 +90,9 @@ and its own properties like the velocity, speed, emission rate and more.
 @Function DisableParticleEmitter(#ParticleEmitter, State)
 
 @Description
-  Enables or disables the particle emitter. When disabled, no more particle are emitted.
+  Enables or disables the particle emitter. When disabled, no more particles are emitted, but the particles already
+  emitted live until their end (see @@ParticleTimeToLive). A disabled emitter can still emit particles with
+  @@ParticleEmitterBurst.
 
 @Parameter "#ParticleEmitter"
   The particle emitter to use.
@@ -197,13 +203,15 @@ and its own properties like the velocity, speed, emission rate and more.
 @Function ParticleEmitterAngle(#ParticleEmitter, Angle.f)
 
 @Description
-  Changes the emitted particle angles. All particules will have the same angle.
-  
+  Changes the spread of the directions of the emitted particles: each particle is emitted in a random direction
+  which makes at most this angle with the direction of the emitter (see @@ParticleEmitterDirection).
+
 @Parameter "#ParticleEmitter"
   The particle emitter to use.
 
 @Parameter "Angle.f"
-  The new particle angle, in degree.
+  The maximum angle, in degrees: 0 emits all the particles in the direction of the emitter (default), 30 in a cone,
+  180 in all the directions (an explosion).
    
 @NoReturnValue
 
@@ -214,7 +222,7 @@ and its own properties like the velocity, speed, emission rate and more.
 @Function ParticleEmissionRate(#ParticleEmitter, Rate)
 
 @Description
-  Changes the #ParticleEmitter emission rate.
+  Changes the #ParticleEmitter emission rate: how many particles are emitted each second (10 by default).
   
 @Parameter "#ParticleEmitter"
   The particle emitter to use.
@@ -228,12 +236,36 @@ and its own properties like the velocity, speed, emission rate and more.
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function ParticleEmitterBurst(#ParticleEmitter, Count)
+
+@Description
+  Emits a number of particles at once, as the emitter does: from its place and its size, with its direction, velocity,
+  colors and time to live. It works also when the emitter is disabled with @@DisableParticleEmitter, so a disabled
+  emitter can be used for an explosion or sparks, emitted only when needed.
+
+@Parameter "#ParticleEmitter"
+  The particle emitter to use.
+
+@Parameter "Count"
+  The number of particles to emit. The particles are added to the ones already emitted, up to the quota of the emitter
+  (10000 particles).
+
+@NoReturnValue
+
+@SeeAlso
+  @@ParticleEmissionRate, @@DisableParticleEmitter, @@MoveParticleEmitter
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function ParticleMaterial(#ParticleEmitter, MaterialID)
 
 @Description
-  Assigns a material to the specified particle emitter. 
+  Assigns a material to the specified particle emitter: the picture of the particles.
   This material will be used by all the particles of this emitter. An
-  emitter can only have one material assigned at once. 
+  emitter can only have one material assigned at once. For flames, sparks or glows, use a material with the
+  @#PB_Material_Add blending mode (see @@MaterialBlendingMode), for smoke @#PB_Material_AlphaBlend. 
 
 @Parameter "#ParticleEmitter"
   The particle emitter to use.
@@ -254,8 +286,8 @@ and its own properties like the velocity, speed, emission rate and more.
 
 @Description
   Change the particles time to live for the particle emitter. Every particle
-  will live at least 'MinimumTime' and at most the 'MaximumTime' (in world time
-  unit). A random value, within this range, will be used by every particle emitted.
+  will live at least 'MinimumTime' and at most the 'MaximumTime' (in seconds). A random value, within this range,
+  will be used by every particle emitted. The default is 5 seconds.
 
 @Parameter "#ParticleEmitter"
   The particle emitter to use.
@@ -275,7 +307,7 @@ and its own properties like the velocity, speed, emission rate and more.
 @Function ParticleVelocity(#ParticleEmitter, Mode, Value)
 
 @Description
-   Changes the particles velocity.
+   Changes the speed at which the particles are emitted, in units per second (1 by default).
 
 @Parameter "#ParticleEmitter"
   The particle emitter to use.
@@ -283,9 +315,9 @@ and its own properties like the velocity, speed, emission rate and more.
 @Parameter "Mode"
   One of the following values:
 @FixedFont
-  #PB_Particle_Velocity        : Set a fixed velocity for every particle
-  #PB_Particle_MinimumVelocity : Set the minimum velocity of the random range every particle picks its velocity from
-  #PB_Particle_MaximumVelocity : Set the maximum velocity of the random range every particle picks its velocity from
+  @#PB_Particle_Velocity        : Set a fixed velocity for every particle
+  @#PB_Particle_MinimumVelocity : Set the minimum velocity of the random range every particle picks its velocity from
+  @#PB_Particle_MaximumVelocity : Set the maximum velocity of the random range every particle picks its velocity from
 @EndFixedFont
 
 @Parameter "Value"
@@ -306,7 +338,8 @@ and its own properties like the velocity, speed, emission rate and more.
   The particle emitter to use.
 
 @Parameter "x, y, z"
-  The acceleration (force) vector to apply to all particles.
+  The acceleration to apply to all particles, in hundreds of units per second squared: the vector is multiplied by
+  100. For example 0, -1, 0 makes the particles fall with an acceleration of 100 units per second squared.
 
 @NoReturnValue
 
@@ -323,8 +356,8 @@ and its own properties like the velocity, speed, emission rate and more.
 @Parameter "#ParticleEmitter"
   The particle emitter to use.
 
-@Parameter "Width, Size"
-  The new size of the particles, in world unit.
+@Parameter "Width, Height"
+  The new size of the particles, in world unit (30 x 30 by default).
 
 @NoReturnValue
 
@@ -357,7 +390,8 @@ and its own properties like the velocity, speed, emission rate and more.
 @Function ParticleColorFader(#ParticleEmitter, RedRate.f, GreenRate.f, BlueRate.f, AlphaRate.f)
 
 @Description
-  Changes the particles color fader rate.
+  Makes the color of the particles change during their life, for example to make the flames go from yellow to red,
+  or the particles fade out (with a material which uses the alpha, see @@MaterialBlendingMode).
 
 @Parameter "#ParticleEmitter"
   The particle emitter to use.
@@ -419,15 +453,16 @@ and its own properties like the velocity, speed, emission rate and more.
 @Function MoveParticleEmitter(#ParticleEmitter, x.f, y.f, z.f [, Mode])
 
 @Description
-  Move the specified particle emitter.
+  Move the specified particle emitter. The particles already emitted don't move with it: they stay where they have
+  been emitted, which makes a trail behind a moving emitter (a smoke trail).
 
 @Parameter "#ParticleEmitter"
   The particle emitter to move.
 
-@Parameter "x, y, z"  
-  The new position of the particle emitter.
+@Parameter "x, y, z"
+  The distance to move by (@#PB_Relative), or the new position of the particle emitter (@#PB_Absolute).
 
-@Parameter "Mode"
+@OptionalParameter "Mode"
   It can be one of the following values:
 @FixedFont
   @#PB_Relative: relative move, from the current particle emitter position (default).
@@ -435,9 +470,9 @@ and its own properties like the velocity, speed, emission rate and more.
 @EndFixedFont
   combined with one of the following values:
 @FixedFont
-  @#PB_Local : local move.
-  @#PB_Parent: move relative to the parent position.
-  @#PB_World : move relative to the world.
+  @#PB_Local : move along the axes of the emitter.
+  @#PB_Parent: move along the axes of its parent (default).
+  @#PB_World : move along the axes of the world.
 @EndFixedFont
 
 @NoReturnValue  
@@ -452,13 +487,14 @@ and its own properties like the velocity, speed, emission rate and more.
 @Function ParticleEmitterDirection(#ParticleEmitter, x.f, y.f, z.f)
 
 @Description
-  Changes the direction of the particle emitter according to the specified x,y,z values.
+  Changes the direction in which the particles are emitted (upwards, 0, 1, 0, by default). See also
+  @@ParticleEmitterAngle to spread them around this direction.
 
 @Parameter "#ParticleEmitter"
   The particle emitter to use.
 
-@Parameter "x, y, z"  
-  The new direction vector of the particle emitter.
+@Parameter "x, y, z"
+  The new direction of the particle emitter. For example 0, -1, 0 emits the particles downwards.
   
 @NoReturnValue
 
@@ -469,13 +505,13 @@ and its own properties like the velocity, speed, emission rate and more.
 @Function ResizeParticleEmitter(#ParticleEmitter, Width, Height, Depth)
 
 @Description
-  Resizes the particle emitter to the new specified 'Width', 'Height' and 'Depth' dimension.
+  Scales the particle emitter: its current size is multiplied by the given factors.
 
 @Parameter "#ParticleEmitter"
-  The particle emitter to resize.  
+  The particle emitter to resize.
 
 @Parameter "Width, Height, Depth"
-  The new size of the particle emitter (respectively x,y and z dimension).
+  The scale factors along the 'x', 'y' and 'z' axes: 2 doubles the size, 1 doesn't change it.
   
 @NoReturnValue
     
@@ -486,7 +522,9 @@ and its own properties like the velocity, speed, emission rate and more.
 @Function Result = GetScriptParticleEmitter(#ParticleEmitter, Name$)
 
 @Description
-  Gets a particle emitter defined in an OGRE script file.
+  Creates a particle emitter from a particle system defined in an OGRE script file (.particle), loaded with
+  @@Parse3DScripts. A script can define more effects than the commands of this library (several emitters, other
+  affectors...).
   
 @Parameter "#ParticleEmitter"
   A number to identify the new particle emitter. @ReferenceLink "purebasic_objects" "#PB_Any" can
@@ -506,17 +544,15 @@ and its own properties like the velocity, speed, emission rate and more.
 @Function ParticleSpeedFactor(#ParticleEmitter, Factor.f)
 
 @Description
-  Changes the current particle emitter speed factor.
+  Changes the speed of the time for the particle emitter: its particles are emitted, move, change and die faster or
+  slower, like a fast-forward or a slow motion.
   
 @Parameter "#ParticleEmitter"
   The particle emitter to use.
 
 @Parameter "Factor"
-  The new particle emitter speed factor. The default speed factor is 1. When using a value
-  greater than 1, then the emitting speed will be increased. When using a value
-  lower than 1, then the emitting speed will be decreased. For example, using a speed factor
-  of 4.5, will have the particle emitting speed multiplied by 4.5.
-  Using a speed factor of 0.5, will have the particle emitting speed divised by 2.
+  The new particle emitter speed factor. The default speed factor is 1. For example, using a speed factor
+  of 4.5, will have everything 4.5 times faster. Using a speed factor of 0.5 will have everything 2 times slower.
 
 @NoReturnValue
 
@@ -527,7 +563,7 @@ and its own properties like the velocity, speed, emission rate and more.
 @Function ParticleScaleRate(#ParticleEmitter, Rate.f)
 
 @Description
-  Changes the current particle emitter scale rate.
+  Changes how fast the particles grow or shrink during their life (smoke usually grows).
   
 @Parameter "#ParticleEmitter"
   The particle emitter to use.
@@ -551,7 +587,8 @@ and its own properties like the velocity, speed, emission rate and more.
 @Function ParticleAngle(#ParticleEmitter, RangeStart.f, RangeEnd.f [, SpeedRangeStart.f, SpeedRangeEnd.f])
 
 @Description
-  Changes the particle angle when emitted.
+  Turns the pictures of the particles in their plane, so they don't all look the same: each particle gets a random
+  angle when it's emitted, and can spin.
   
 @Parameter "#ParticleEmitter"
   The particle emitter to use.
@@ -560,9 +597,9 @@ and its own properties like the velocity, speed, emission rate and more.
   The particle range (in degree) between 0 and 360. For example a range of 45 to 90 will only emit particle with
   an random angle between 45 and 90 degrees.
 
-@Parameter "SpeedRangeStart, SpeedRangeEnd"
-  Specify the rotation speed range of the emitted particle. A random rotation speed will be picked from this range when
-  a new particle is emitted.
+@OptionalParameter "SpeedRangeStart, SpeedRangeEnd"
+  Specify the rotation speed range of the emitted particle, in degrees per second (default: 0, no spin). A random
+  rotation speed will be picked from this range when a new particle is emitted.
 
 @Remarks
   To avoid display glitchs, the particle material should be configured to be non-repeatable using

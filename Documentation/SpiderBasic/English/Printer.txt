@@ -1,0 +1,233 @@
+﻿;
+;     Printer library documentation
+;
+;      (c) 2026 - Fantaisie Software
+;
+
+@Library Printer
+
+@Overview
+  Printers are essential devices to transforms virtual, numeric data to printed paper. Many types of software require a way to
+  print data back to paper to be really useful. SpiderBasic allows to print any kind of data from raw text
+  to pictures, in any resolution.
+@LineBreak
+@LineBreak
+  The browser prints through its own dialog, where the user chooses the printer and the paper. This dialog is displayed
+  by @@StopPrinting, once all the pages are ready. As the paper isn't known before, the pages are always A4 pages at
+  300 DPI (2480 x 3508 pixels), and the browser scales them if another paper is chosen. The whole paper can be
+  drawn, but most printers can't print its edges, so it's better to keep a margin.
+
+@CommandList
+
+@ExampleFile All Printer.sb
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = DefaultPrinter()
+
+@Description
+  Selects the default printer as the current printer for print operation. This function has to be
+  called before all other printer functions. Once @@DefaultPrinter has been successfully called, @@StartPrinting is used to actually start printing.
+
+@NoParameters
+
+@ReturnValue  
+  Always nonzero, as the browser displays its print dialog when @@StopPrinting is called.
+
+@SeeAlso
+  @@StartPrinting
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function NewPrinterPage()
+
+@Description
+  Creates a new empty page. The previous page is sent to the printer and can't be modified anymore. It can be called inside or 
+  outside a @@StartDrawing/@@StopDrawing block. @@NewVectorPage does the same in a @@StartVectorDrawing/@@StopVectorDrawing block.
+
+@NoParameters  
+
+@NoReturnValue
+
+@Example
+@Code
+  If PrintRequester()
+    If StartPrinting("Two sheets")
+      If StartDrawing(PrinterOutput())
+        DrawingMode(#PB_2DDrawing_Transparent)
+        DrawText(10, 10, "First page !", RGB(0, 0, 0))
+        
+        ; Tell the printer to start a new page
+        NewPrinterPage()
+        
+        DrawText(10, 10, "Second page !", RGB(0, 0, 0))
+        
+        StopDrawing()
+      EndIf
+      
+      StopPrinting()
+    EndIf
+  EndIf
+@EndCode
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function OutputID = PrinterOutput()
+
+@Description
+  Returns the OutputID of the current printer to be used with the @@StartDrawing function.
+  Drawing on the printer will be performed using pixel based drawing operations.
+
+@NoParameters
+
+@ReturnValue
+  The OutputID of the current printer to be used with the @@StartDrawing function.
+
+@Remarks
+  Drawing on a printer using pixel based drawing may reduce printing quality and adds
+  extra complexity because the printers resolution must be taken into account. Vector based
+  drawing using @@PrinterVectorOutput should be preferred, as it provides resolution independent
+  functions for high-quality printing. A font used with @@DrawingFont has the same size in pixels as on the screen, so it
+  looks about 3 times smaller on the paper.
+
+@Example
+@Code
+  StartDrawing(PrinterOutput())
+    ; do some drawing stuff here...
+  StopDrawing()
+@EndCode
+
+@SeeAlso
+  @@StartDrawing, @@PrinterVectorOutput
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function VectorOutputID = PrinterVectorOutput([Unit])
+
+@Description
+  Returns the OutputID of the current printer to be used with the @@StartVectorDrawing function.
+
+@OptionalParameter "Unit"
+  Specifies the unit used for measuring distances on the drawing output. 
+  The default unit for printer output is @#PB_Unit_Point.
+@FixedFont
+  @#PB_Unit_Pixel     : Values are measured in pixels (or dots in case of a printer)
+  @#PB_Unit_Point     : Values are measured in points (1/72 inch)
+  @#PB_Unit_Inch      : Values are measured in inches
+  @#PB_Unit_Millimeter: Values are measured in millimeters
+@EndFixedFont
+
+@ReturnValue
+  The OutputID of the current printer to be used with the @@StartVectorDrawing function.
+
+@Remarks
+  Drawing coordinates are always relative to the physical page (its top-left corner is (0,0)), not
+  to the printable area.
+
+@Example
+@Code
+  StartVectorDrawing(PrinterVectorOutput(#PB_Unit_Point))
+    ; do some drawing stuff here...
+  StopVectorDrawing()
+@EndCode
+
+@SeeAlso
+  @@StartVectorDrawing, @@PrinterOutput
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = PrintRequester()
+
+@Description
+  Does nothing on the web, as the browser displays its own print dialog when @@StopPrinting is called. It's here so the
+  same code can be used with PureBasic.
+
+@NoParameters
+
+@ReturnValue
+  Always nonzero.
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = StartPrinting(JobName$)
+
+@Description
+  Initializes the printer and starts the print operation. 
+
+@Parameter "JobName$"
+  The name of the new print operation. The browser also uses it as file name if the document is saved as a PDF file.
+
+@ReturnValue
+  Nonzero if the print operation has been started successfully, zero otherwise.
+
+@SeeAlso
+  @@StopPrinting
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = StopPrinting()
+
+@Description
+  Stop all the print operations and displays the print dialog of the browser. It waits until the dialog is closed, unless
+  the browser doesn't support it (some mobile browsers). There is no way to know if the user has canceled the dialog.
+@LineBreak
+@LineBreak
+  In an exported Android or iOS app nothing can be printed, and it returns zero.
+
+@NoParameters
+
+@ReturnValue
+  Nonzero if the print dialog has been displayed, zero otherwise.
+
+@SeeAlso
+  @@StartPrinting
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = PrinterPageWidth()
+
+@Description
+  Return the width of the drawing area.
+
+@NoParameters
+
+@ReturnValue
+  The width of the page, in pixels: always 2480 (A4 paper at 300 DPI).
+
+@SeeAlso
+  @@PrinterPageHeight
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = PrinterPageHeight()
+
+@Description
+  Returns the height of the drawing area. 
+
+@NoParameters
+
+@ReturnValue
+  The height of the page, in pixels: always 3508 (A4 paper at 300 DPI).
+
+@SeeAlso
+  @@PrinterPageWidth
+
+@SupportedOS

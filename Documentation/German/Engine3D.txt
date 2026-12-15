@@ -653,55 +653,6 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function InputEvent3D(MausX, MausY, LinkeMausTaste [, Text$, SonderTaste]) 
-
-@Description
-  Speist Ereignisse (englisch "Events") in das 3D-GUI-System ein. Um vielseitig genug zu sein, werden
-  die Ereignisse nicht automatisch von der (Haupt-) Maus und der Tastatur empfangen, sondern bei Bedarf
-  eingespeist.
-
-@Parameter "MausX"
-  Die 'x'-Position der Maus (in Pixel), welche in das GUI-System eingespeist werden soll.
-  
-@Parameter "MausY"
-  Die 'y'-Position der Maus (in Pixel), welche in das GUI-System eingespeist werden soll.
-  
-@Parameter "LinkeMausTaste"
-  Der Status der linken Maustaste (entweder null, wenn nicht gedrückt - oder eins, wenn gedrückt),
-  welcher in das GUI-System eingespeist werden soll.
-  
-@OptionalParameter "Text$"
-  Der in das GUI-System einzuspeisende Text, zum Beispiel zum Befüllen eines @@StringGadget3D,
-  wenn dies den Fokus hat.
-  
-@OptionalParameter "SonderTaste"
-  Nicht darstellbare Zeichen, welche in das GUI-System eingespeist werden sollen.
-  Zum Beispiel zur Nutzung von Backspace, Return, Cursor-Tasten usw.
-  @LineBreak
-  Die verfügbaren Sondertasten sind:
-@FixedFont
-  @#PB_Key_Back
-  @#PB_Key_Delete
-  @#PB_Key_Return
-  @#PB_Key_Up
-  @#PB_Key_Down
-  @#PB_Key_Left
-  @#PB_Key_Right
-@EndFixedFont
-
-@NoReturnValue
-
-@Example
-@Code
-  ; Hier ist der klassische Fall, um Ereignisse von der Maus und Tastatur zu erhalten
-  ;
-  InputEvent3D(MouseX(), MouseY(), MouseButton(#PB_MouseButton_Left))
-@EndCode
-  
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
 @Function Ergebnis = LoadWorld(Dateiname$)
 
 @Description
@@ -1030,57 +981,6 @@
 @EndFixedFont
   Um weitere Informationen über die ausgewählte Objekt-Position zu erhalten, verwenden Sie @@PickX, 
   @@PickY und @@PickZ.
-    
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
-@Function ShowGUI(Transparenz, ZeigeMaus [, #Kamera, Aktivieren])
-
-@Description
-  Zeigt oder versteckt die kompletten GUI-Elemente, welche sich aus @LibraryLink "Window3D" "3D-Fenstern" 
-  und @LibraryLink "Gadget3D" "3D-Gadgets" zusammensetzen.
-
-@Parameter "Transparenz"
-  Transparenz-Level des GUI. Gültige Werte liegen zwischen 0 (versteckt) und 255 (vollständig angezeigt).
-
-@Parameter "ZeigeMaus"
-  Ändert die Sichtbarkeit des Mauspfeils. Ist ZeigeMaus = 1, wird der Mauspfeil angezeigt,
-  ist ZeigeMaus = 0 wird er versteckt.
-
-@OptionalParameter "#Kamera"
-  Wenn angegeben, wird das GUI auf dieser Kamera angezeigt oder nicht. Arbeitet zusammen mit
-  dem folgenden Parameter 'Aktivieren'.
-  
-@OptionalParameter "Aktivieren"
-  Aktiviert oder deaktiviert die GUI-Anzeige auf der zuvor ausgewählten Kamera. Arbeitet
-  zusammen mit dem vorherigen Parameter '#Kamera'.
-
-@NoReturnValue
-    
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
-@Function SetGUITheme3D(ThemeName$, FontName$)
-
-@Description
-  Da CEGUI "Skinning" (austauschbare Oberflächen) unterstützt, ermöglicht dieser Befehl eine Auswahl,
-  welches "Theme" und welcher Zeichensatz für das GUI verwendet werden sollen.
-@LineBreak  
-  Dieser Befehl muss vor allen anderen GUI-Befehlen aufgerufen werden, um einen Effekt zu
-  haben.
-
-@Parameter "ThemeName$"
-  Das neu zu verwendende Schema ("Theme"), anzugeben ohne die '.scheme' Erweiterung.
-  
-@Parameter "FontName$"
-  Der neu zu verwendende Zeichensatz, anzugeben ohne die '.font' Erweiterung.
-
-@NoReturnValue
-
-@Remarks  
-  Für weitere Informationen über Skins besuchen Sie die @InternetLink "http://www.cegui.org.uk/wiki/index.php/Main_Page" "CEGUI Webseite".
     
 @SupportedOS
 

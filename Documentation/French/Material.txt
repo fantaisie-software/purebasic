@@ -895,6 +895,7 @@
   @#PB_Material_Lighting      : L'éclairage, voir @@DisableMaterialLighting.
   @#PB_Material_ShadingMode   : La teinte, voir @@MaterialShadingMode.
   @#PB_Material_CullingMode   : Le mode d'élimination de la matière, voir @@MaterialCullingMode.
+  @#PB_Material_ReceiveShadows: Si la matière reçoit les ombres (#True ou #False).
 @EndFixedFont
 
 @ReturnValue
@@ -1378,6 +1379,14 @@
                               Si supérieur à zéro, la valeur est la taille en points/1000. Si zéro, la taille en points est désactivée
    @#PB_Material_DepthBias    :Active ou désactive le bias de profondeur pour le matériau.
                               Si supérieur à zéro, la valeur est le bias de profondeur/1000. Si zéro, le bias de profondeur est désactivé
+   @#PB_Material_ReceiveShadows: #True (par défaut) si les objets qui utilisent ce matériau reçoivent les ombres de
+                              texture (voir @@WorldShadows), #False sinon. Les ombres de texture modulatives dessinent
+                              une deuxième fois tous les objets visibles qui les reçoivent : un objet qui ne projette
+                              pas d'ombre (voir @@EntityRenderMode) et n'en reçoit pas ne coûte rien là.
+                              Note : les objets qui ne reçoivent pas les ombres sont dessinés après tous les autres.
+                              Un grand objet qui en cache beaucoup d'autres (une falaise, un mur) doit alors être
+                              placé dans une file de rendu antérieure (voir @@SetRenderQueue), sinon les objets
+                              derrière lui sont dessinés en entier avant d'être cachés.
 
 @EndFixedFont
 

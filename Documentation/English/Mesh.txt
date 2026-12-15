@@ -7,8 +7,10 @@
 @Library Mesh
 
 @Overview
-  Meshes are 3D objects composed of many vertices (and triangles)
-  which are linked together to make a shape. A mesh may have an optional
+  Meshes are the shapes of the 3D objects: they are composed of many points (the vertices) linked by triangles. Each
+  vertex can also have a normal (the direction its surface faces, used for the lighting), texture coordinates (which
+  point of the texture is drawn there) and a color. A mesh can be loaded from a file (@@LoadMesh), made from
+  basic shapes (@@CreateCube, @@CreateSphere...) or built vertex by vertex (@@CreateMesh). A mesh may have an optional
    @LibraryLink "Skeleton" "skeleton", with bones to allow real-time animation. The skeleton
    can be either directly found in the mesh file or dynamically created. A mesh may not be moved or
   displayed directly, but requires to be manipulated through an @LibraryLink "Entity" "entity".
@@ -29,7 +31,7 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = CreateMesh(#Mesh [, Type [, Mode])
+@Function Result = CreateMesh(#Mesh [, Type [, Mode]])
 
 @Description
   Creates a new empty #Mesh. After creation, the further commands of this library like
@@ -71,7 +73,8 @@
 @Function Result = CreateDataMesh(#Mesh, Array.MeshVertex() [, Mode])
 
 @Description
-  Creates a new #Mesh from the specified 2 dimensional array of MeshVertex type. This command allows
+  Creates a new #Mesh from the specified 2 dimensional array of MeshVertex type: a grid of vertices, like a terrain
+  or a surface computed from a formula, each vertex being joined to its neighbours by 2 triangles. This command allows
   faster mesh creation than using @@CreateMesh by preparing an array and submitting in one batch to the command.
 
 @Parameter "#Mesh"
@@ -81,8 +84,8 @@
 @Parameter "Array"
   A 2 dimensional array of type MeshVertex, which will be used to create the new mesh. The MeshVertex structure is
   defined as the following:
-@Code
-  Structure MeshVertex
+@FixedFont
+  @Keyword Structure MeshVertex
     x.f
     y.f
     z.f
@@ -95,8 +98,8 @@
     u.f
     v.f
     Color.l
-  EndStructure
-@EndCode
+  @Keyword EndStructure
+@EndFixedFont
 
 @OptionalParameter "Mode"
   The way to link vertices. It can be one of the following value:
@@ -108,8 +111,95 @@
   @#PB_Mesh_DiagonalClosestNormal : diagonals are between the two closest normals (scalar product). Best mode but requires normals.
 @EndFixedFont
 
+@ReturnValue
+  Returns nonzero if the mesh was created successfully and zero if there was an error.
+  If @#PB_Any was used as the #Mesh parameter, then the new generated number is returned on success.
+
 @Remarks
   If the #Mesh was already created, then it is freed and replaced by a new one.
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = AddMesh(#Mesh, #MeshToAdd, x, y, z [, Pitch, Yaw, Roll [, ScaleX, ScaleY, ScaleZ]])
+
+@Description
+  Add a transformed copy of the geometry of #MeshToAdd to the #Mesh. It's the way to build one mesh from several
+  pieces: the pieces with the same material and the same vertex elements are joined in the same submesh, so they are
+  drawn together (which is faster than one entity per piece).
+
+@Parameter "#Mesh"
+  The mesh which receives the geometry. It can't be a dynamic mesh (@#PB_Mesh_Dynamic), a 3D line
+  (@@CreateLine3D) or a mesh with a skeleton or a vertex animation.
+
+@Parameter "#MeshToAdd"
+  The mesh to copy. It isn't changed, and it can be the #Mesh itself. A mesh with a skeleton is copied in its
+  binding pose.
+
+@Parameter "x, y, z"
+  The position of the copy in the #Mesh.
+
+@OptionalParameter "Pitch, Yaw, Roll"
+  The rotation of the copy, in degrees, with the same angles as @@TransformMesh (default: 0).
+
+@OptionalParameter "ScaleX, ScaleY, ScaleZ"
+  The scale of the copy (default: 1). A negative value mirrors it.
+
+@ReturnValue
+  Nonzero if the geometry has been added, zero otherwise.
+
+@Remarks
+  The scale is applied first, then the rotation, then the position.
+@LineBreak
+@LineBreak
+  The triangle strips, triangle fans and line strips are converted to lists. The levels of detail of the #Mesh are
+  removed. The entities already created from the #Mesh show the new geometry, but the instance entities
+  (@@CreateInstanceEntity) of the #Mesh keep the old one.
+
+@Example
+@Code
+  ; A ship made of 3 pieces joined in one mesh: a hull and 2 wings
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "AddMesh - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateLight(0, RGB(255, 255, 255), 10, 20, 30)
+  AmbientColor(RGB(80, 80, 80))
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 4, 8, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+
+  ; The hull: a long box
+  CreateCube(0, 1)
+  TransformMesh(0, 0, 0, 0, 1, 0.6, 3, 0, 0, 0)
+
+  ; A wing: a flat box
+  CreateCube(1, 1)
+  TransformMesh(1, 0, 0, 0, 2.5, 0.1, 1, 0, 0, 0)
+
+  ; The ship: a copy of the hull, with a wing on each side, tilted up with a roll of 15 degrees
+  CopyMesh(0, 2)
+  AddMesh(2, 1,  1.7, 0, 0, 0, 0,  15)
+  AddMesh(2, 1, -1.7, 0, 0, 0, 0, -15)
+
+  CreateMaterial(0, #Null, RGB(180, 180, 200))
+  CreateEntity(0, MeshID(2), MaterialID(0))
+
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+    RotateEntity(0, 0, 0.5, 0, #PB_Relative)
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
+
+@SeeAlso
+  @@CopyMesh, @@TransformMesh, @@CreateMesh
 
 @SupportedOS
 
@@ -190,6 +280,8 @@
   3D Studio (.3ds), Stanford .ply and STL (.stl). The files used by the model (.mtl materials of an .obj file, .bin
   buffers of a .gltf file, textures) are searched in the archives added with @@Add3DArchive, and the textures
   embedded in the file (.glb, .fbx) are loaded too. A glTF material set as 'doubleSided' is displayed on both faces.
+  The animations of the model are loaded with it (see @@MeshAnimationList and @@StartEntityAnimation), also for a model
+  animated by moving its parts (no skin): each node of the model is then a bone with the node's name (see @@MeshBoneList).
   @LineBreak
 @LineBreak
   A command-line tool based on @InternetLink "http://assimp.sourceforge.net/main_features_formats.html" "assimp" is also available to convert
@@ -208,11 +300,56 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function Result$ = MeshAnimationList(#Mesh)
+
+@Description
+  Returns the names of the animations of a mesh with a skeleton (see @@StartEntityAnimation), for example the
+  animations of a loaded model.
+
+@Parameter "#Mesh"
+  The mesh to use.
+
+@ReturnValue
+  The names of the animations, separated by commas, for example "Die,Idle,Shoot,Walk". @@StringField can be used to
+  get each name. An empty string if the mesh has no skeleton or no animation.
+
+@SeeAlso
+  @@MeshBoneList, @@StartEntityAnimation, @@LoadMesh
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result$ = MeshBoneList(#Mesh)
+
+@Description
+  Returns the names of the bones of a mesh with a skeleton, for example to attach an object to a bone with
+  @@AttachEntityObject.
+
+@Parameter "#Mesh"
+  The mesh to use.
+
+@ReturnValue
+  The names of the bones, separated by commas, for example "Joint1,Joint2,Joint3". @@StringField can be used to get
+  each name. An empty string if the mesh has no skeleton.
+
+@SeeAlso
+  @@MeshAnimationList, @@AttachEntityObject, @@EntityBoneX
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function Result = MeshID(#Mesh)
 
 @Description
-
   Returns the unique MeshID of the #Mesh. The use of this function is required especially by the @@CreateEntity function.
+
+@Parameter "#Mesh"
+  The mesh to use.
+
+@ReturnValue
+  The unique MeshID of the mesh.
 
 @SupportedOS
 
@@ -271,7 +408,8 @@
 @EndFixedFont
 
 @Parameter "FirstIndex, LastIndex"
-  First and last index to get the data from.
+  First and last index (included) of the vertices or the indexes to get, from 0 to @@MeshVertexCount - 1 (or
+  @@MeshIndexCount - 1).
 
 @ReturnValue
   Returns nonzero on success and zero on failure. If success, DataArray() has been resized and contains the mesh information.
@@ -334,7 +472,7 @@
 @EndFixedFont
 
 @Parameter "FirstIndex, LastIndex"
-  First and last index to set the data to.
+  First and last index (included) of the vertices or the indexes to set.
 
 @ReturnValue
   Returns nonzero on success and zero on failure.
@@ -349,8 +487,11 @@
 @Function BuildMeshShadowVolume(#Mesh)
 
 @Description
-  Create the shadow volume for the specified #Mesh. It is required if the mesh needs to cast a shadow. It should be
-  done once the mesh creation is completely done, or the shadow will not match the mesh.
+  Computes again the data the stencil shadows (@#PB_Shadow_Modulative and @#PB_Shadow_Additive, see
+  @@WorldShadows) need to draw the shadow of the specified #Mesh. The meshes get them automatically when they are
+  first needed (loaded meshes, basic shapes, meshes built with @@CreateMesh), but they aren't updated when the
+  vertices change: call this command once the changes of the mesh (@@SetMeshData, @@TransformMesh...) are done, or the
+  shadow will not match the mesh. The texture shadows don't need it.
 
 @Parameter "#Mesh"
   The mesh to act on.
@@ -368,7 +509,7 @@
 
 @Description
   Create a new 3D line mesh. The line is a wireframe object which can be used to ease debugging.
-  To change the line position, just create it again.
+  To move it or change its colors, use @@UpdateLine3D. The line is 1 pixel wide.
 
 @Parameter "#Mesh"
   The number to identify the new mesh. @ReferenceLink "purebasic_objects" "#PB_Any" can be used to
@@ -418,7 +559,62 @@
 @EndCode
 
 @SeeAlso
-  @@FreeMesh, @@CreateSphere, @@CreateMesh, @@CreateCube, @@CreatePlane, @@CreateCylinder
+  @@UpdateLine3D, @@FreeMesh, @@CreateSphere, @@CreateMesh, @@CreateCube, @@CreatePlane, @@CreateCylinder
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function UpdateLine3D(#Mesh, x, y, z, Color, x2, y2, z2, Color2)
+
+@Description
+  Changes the points and the colors of a line created with @@CreateLine3D. It's faster than creating
+  the line again, for a line which moves at each frame (a laser beam, a ray between 2 moving objects).
+  A mesh which isn't a line is ignored.
+
+@Parameter "#Mesh"
+  The line to change.
+
+@Parameter "x, y, z"
+  The new first point of the line, in world units.
+
+@Parameter "Color"
+  The new color of the first point. @@RGB can be used to get a valid color.
+
+@Parameter "x2, y2, z2"
+  The new second point of the line, in world units.
+
+@Parameter "Color2"
+  The new color of the second point. If it's different from the color of the first point, a gradient
+  between the 2 colors is drawn. @@RGB can be used to get a valid color.
+
+@NoReturnValue
+
+@Example
+@Code
+  InitEngine3D()
+  InitSprite()
+
+  OpenWindow(0, 0, 0, 640, 480, "UpdateLine3D example", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 640, 480, 0, 0, 0)
+
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 0, 5, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+
+  ; A line which turns around the center, from red to yellow
+  CreateLine3D(0, 0, 0, 0, RGB(255, 0, 0), 1, 0, 0, RGB(255, 255, 0))
+
+  Repeat
+    Angle.f = ElapsedMilliseconds() / 1000
+    UpdateLine3D(0, 0, 0, 0, RGB(255, 0, 0), 2 * Cos(Angle), 2 * Sin(Angle), 0, RGB(255, 255, 0))
+    RenderWorld()
+    FlipBuffers()
+  Until WindowEvent() = #PB_Event_CloseWindow
+@EndCode
+
+@SeeAlso
+  @@CreateLine3D
 
 @SupportedOS
 
@@ -530,7 +726,7 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = CreateTube(#Mesh, OuterRadius.f, InnerRadius.f, Height.f [, NbBaseSegments, NbHeightSegments)
+@Function Result = CreateTube(#Mesh, OuterRadius.f, InnerRadius.f, Height.f [, NbBaseSegments, NbHeightSegments])
 
 @Description
   Create a new tube mesh.
@@ -591,23 +787,20 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = CreateTorus(#Mesh, Radius.f, SectionRadius.f, Height.f [, NbSectionSegments, NbCircleSegments)
+@Function Result = CreateTorus(#Mesh, Radius.f, SectionRadius.f [, NbSectionSegments, NbCircleSegments])
 
 @Description
-  Create a new torus mesh.
+  Create a new torus mesh: a ring, like a donut, lying flat (around the 'y' axis).
 
 @Parameter "#Mesh"
   The number to identify the new mesh. @ReferenceLink "purebasic_objects" "#PB_Any" can be used to
   auto-generate this number.
 
 @Parameter "Radius"
-  Radius, in world unit, of the torus.
+  Radius, in world unit, of the torus: from its center to the center of the ring.
 
-@Parameter "InnerRadius"
-  Radius of the section, in world unit, of the torus.
-
-@Parameter "Height"
-  Height, in world unit, of the torus.
+@Parameter "SectionRadius"
+  Radius of the section, in world unit, of the torus: the thickness of the ring is twice this radius.
 
 @OptionalParameter "NbSectionSegments"
   Number of segments used for the section of the torus (default: 16).
@@ -652,7 +845,7 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = CreateCapsule(#Mesh, Radius.f, Height.f [, NbRings, NbSegments, NbHeightSegments)
+@Function Result = CreateCapsule(#Mesh, Radius.f, Height.f [, NbRings, NbSegments, NbHeightSegments])
 
 @Description
   Create a new capsule mesh.
@@ -665,7 +858,8 @@
   Radius, in world unit, of the capsule.
 
 @Parameter "Height"
-  Height, in world unit, of the capsule.
+  Height, in world unit, of the straight part of the capsule (between its rounded ends): the whole capsule is
+  'Height' + 2 * 'Radius' high.
 
 @OptionalParameter "NbRings"
   Number of rings used to create the capsule (default: 8).
@@ -713,10 +907,11 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = CreateIcoSphere(#Mesh, Radius.f [, Iterations)
+@Function Result = CreateIcoSphere(#Mesh, Radius.f [, Iterations])
 
 @Description
-  Create a new ico-sphere mesh.
+  Create a new ico-sphere mesh: a sphere made of triangles of the same size (unlike @@CreateSphere, whose triangles
+  are smaller near the poles).
 
 @Parameter "#Mesh"
   The number to identify the new mesh. @ReferenceLink "purebasic_objects" "#PB_Any" can be used to
@@ -726,7 +921,8 @@
   Radius, in world unit, of the ico-sphere.
 
 @OptionalParameter "Iterations"
-  Number of iterations used to create the ico-sphere (default: 2).
+  Number of iterations used to create the ico-sphere (default: 2). Each iteration divides each triangle in 4: the
+  sphere is smoother, with 4 times more triangles.
 
 @ReturnValue
   Returns nonzero if the mesh was created successfully and zero if there was an error.
@@ -888,25 +1084,25 @@
 @Function Result = CreatePlane(#Mesh, TileSizeX, TileSizeZ, TileCountX, TileCountZ, TextureRepeatCountX, TextureRepeatCountZ)
 
 @Description
-  Create a new plane mesh.
+  Create a new plane mesh: a flat rectangle, lying on the ground (in the 'x' and 'z' axes), facing up and centered on
+  0, 0, 0. To stand it up, turn the entity (see @@RotateEntity).
 
 @Parameter "#Mesh"
   The number to identify the new mesh. @ReferenceLink "purebasic_objects" "#PB_Any" can be used to
   auto-generate this number.
 
 @Parameter "TileSizeX"
-  X size of the a single tile, in world unit, of the plane. A tile is the base component of a plane. A plane
-  can be composed of lot of tiles to make it bigger and allow deformation.
+  The size of the whole plane along the 'x' axis, in world units.
 
 @Parameter "TileSizeZ"
-  Z size of the a single tile, in world unit, of the plane. A tile is the base component of a plane. A plane
-  can be composed of lot of tiles to make it bigger and allow deformation.
+  The size of the whole plane along the 'z' axis, in world units.
 
 @Parameter "TileCountX"
-  Number of tiles used to create the X axis of the plane.
+  Number of tiles along the 'x' axis: the plane is divided into tiles, each one made of 2 triangles. One tile is
+  enough for a flat plane, more tiles allow to deform it, and give a better lighting with the lights near it.
 
 @Parameter "TileCountZ"
-  Number of tiles used to create the Z axis of the plane.
+  Number of tiles along the 'z' axis.
 
 @Parameter "TextureRepeatCountX"
   Number of time the texture applied to the plane will be repeated on the X axis. To apply the whole texture all over the
@@ -921,7 +1117,7 @@
   If @#PB_Any was used as the #Mesh parameter then the new generated number is returned on success.
 
 @Remarks
-  The total number of vertices is limited by the product "TileCountX" x "TileCountZ" which must not exceed 65100.
+  The number of tiles "TileCountX" x "TileCountZ" must be lower than 65100.
 
 @Example
 @Code
@@ -1023,7 +1219,7 @@
 @Description
   Return the number of indexes in the mesh.
 
-@Parameter "Mesh"
+@Parameter "#Mesh"
   The mesh to use.
 
 @OptionalParameter "SubMesh"
@@ -1044,7 +1240,7 @@
 @Description
   Return the number of vertices of the mesh.
 
-@Parameter "Mesh"
+@Parameter "#Mesh"
   The mesh to use.
 
 @OptionalParameter "SubMesh"
@@ -1067,7 +1263,7 @@
   recalculated, especially if the mesh is used for collisions. The bounding box is the smallest box
   which can contain the whole mesh.
 
-@Parameter "Mesh"
+@Parameter "#Mesh"
   The mesh to use.
 
 @NoReturnValue
@@ -1088,7 +1284,7 @@
   properties: @@MeshIndex, @@MeshFace, @@MeshVertexPosition, @@MeshVertexNormal, @@MeshVertexTangent, @@MeshVertexColor and
   @@MeshVertexTextureCoordinate.
 
-@Parameter "Mesh"
+@Parameter "#Mesh"
   The mesh to use.
 
 @Parameter "SubMesh"
@@ -1107,13 +1303,13 @@
 @Function MeshIndex(Index)
 
 @Description
-  Add or update a single vertex in the mesh being created with @@CreateMesh or updated with @@UpdateMesh.
-  It behaves like the command @@MeshFace, but with an arbitrary number of vertices. When using
-  the mode @#PB_Mesh_LineList or @#PB_Mesh_LineStrip, there are only two vertices per line,
-  so @@MeshIndex needs to be used in this case.
+  Adds the index of a vertex to the faces of the mesh being created with @@CreateMesh or updated with @@UpdateMesh:
+  the indexes, taken 3 by 3 for a triangle list (2 by 2 for a line list), tell which vertices make each face.
+  It's what @@MeshFace does, one vertex at a time. With @#PB_Mesh_LineList or @#PB_Mesh_LineStrip, there are only
+  two vertices per line, so @@MeshIndex needs to be used in this case.
 
 @Parameter "Index"
-  The vertex index.
+  The index of the vertex, in the order the vertices have been added (the first one is 0).
 
 @NoReturnValue
 
@@ -1130,7 +1326,7 @@
 @Description
   Returns the radius of the smallest sphere which can contain the mesh.
 
-@Parameter "Mesh"
+@Parameter "#Mesh"
   The mesh to use.
 
 @ReturnValue
@@ -1200,8 +1396,8 @@
 
 @Description
   Set normal information to the current vertex previously added with @@MeshVertexPosition or @@MeshVertex. The normal
-  vector is used to calculate lightning on an object. To automatically computes the vector
-  normal once the mesh is created, use @@NormalizeMesh.
+  is the direction the surface faces at this vertex (a vector of length 1, pointing out of the object): it's used to
+  compute the lighting. To automatically compute the normals once the mesh is created, use @@NormalizeMesh.
 
 @Parameter "x, y, z"
   The normal vector.
@@ -1219,7 +1415,8 @@
 
 @Description
   Set tangent information to the current vertex previously added with @@MeshVertexPosition or @@MeshVertex. The tangent
-  vector is mainly used in shader scripts. To automatically compute the tangent vector
+  is a direction along the surface (following the 'u' texture coordinate): it's needed by the shaders which use a
+  normal map, like @#PB_Material_BumpShader. To automatically compute the tangent vector
   once the mesh is created, use @@BuildMeshTangents.
 
 @Parameter "x, y, z"
@@ -1238,9 +1435,9 @@
 
 @Description
   Set color information to the current vertex previously added with @@MeshVertexPosition or @@MeshVertex.
-  To have any effect, the material associated to the mesh has to be defined with
-  SetMaterialColor(@#Material, @#PB_Material_AmbientColor, -1) and @@AmbientColor() set to a positive value.
-  This function needs a vertex created before to apply color to it.
+  The vertex colors are shown when the material isn't lit (see @@DisableMaterialLighting), or, for a lit material,
+  when the material takes its colors from the vertices: SetMaterialColor(@#Material, @#PB_Material_AmbientColor |
+  @#PB_Material_DiffuseColor, -1) (see @@SetMaterialColor).
 
 @Parameter "Color"
   Color of the vertex. This color can be in @Link "2DDrawing/RGB" "RGB" or @Link "2DDrawing/RGBA" "RGBA" format.
@@ -1285,8 +1482,12 @@
 
 @Description
   Add or update a face to the current mesh previously created with @@CreateMesh. The specified vertices must
-  exist. The first vertex index starts from 0. The created face is a triangle or a quad. @@MeshIndex can be used
-  if the number of vertices is more than four.
+  exist. The first vertex index starts from 0. The created face is a triangle or a quad (2 triangles). @@MeshIndex
+  can be used if the number of vertices is more than four.
+@LineBreak
+@LineBreak
+  The face is only visible from the side where its vertices are seen in counterclockwise order (see
+  @@MaterialCullingMode).
 
 @Parameter "Vertex1"
   The first vertex index used to create the face.
@@ -1332,9 +1533,9 @@
 
 @Description
   Normalize the mesh or the submesh. It will automatically compute the normal vector for all vertices
-  of the specified mesh or submesh. Dynamic meshes are not supported (meshes created with the @#PB_Mesh_Dynamic flag).
+  of the specified mesh or submesh (see @@MeshVertexNormal), from the faces around each vertex. Dynamic meshes are not supported (meshes created with the @#PB_Mesh_Dynamic flag).
 
-@Parameter "Mesh"
+@Parameter "#Mesh"
   The mesh to use.
 
 @OptionalParameter "SubMesh"
@@ -1349,19 +1550,38 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function BuildMeshTangents(#Mesh)
+@Function Result = BuildMeshTangents(#Mesh [, Flags])
 
 @Description
   Automatically computes the tangent vectors for all vertices of the specified mesh.
   Dynamic meshes are not supported (meshes created with the @#PB_Mesh_Dynamic flag).
 
-@Parameter "Mesh"
+@Parameter "#Mesh"
   The mesh to use.
 
-@NoReturnValue
+@OptionalParameter "Flags"
+  It can be a combination of the following values:
+@FixedFont
+  @#PB_Mesh_Tangent: computes the tangents (the default when the parameter is omitted).
+  @#PB_Mesh_Outline: prepares the mesh for the outline of its material (see @#PB_Material_OutlineWidth in
+                    @@SetMaterialAttribute). Where several faces meet with different normals (the corners of a cube
+                    for example), the outline would have gaps: this flag computes a common direction for them, which
+                    closes the outline. The normals of the mesh, and so its lighting, aren't changed. Without
+                    @#PB_Mesh_Tangent, the tangents aren't computed.
+@EndFixedFont
+
+@ReturnValue
+  Nonzero if everything requested was computed, zero otherwise: the tangents need a mesh with normals and texture
+  coordinates and without tangents yet, the outline only needs the normals (see @@NormalizeMesh).
+
+@Remarks
+  It has to be called again if the vertices of the mesh are changed. @#PB_Mesh_Outline stores the directions of the
+  outline in the binormals of the mesh, replacing the ones it may have.
+  On a mesh animated by a skeleton or by a vertex animation, the outline follows the normals of the mesh instead, as
+  these directions aren't animated: its corners may open.
 
 @SeeAlso
-  @@CreateMesh, @@MeshVertexTangent
+  @@CreateMesh, @@MeshVertexTangent, @@SetMaterialAttribute
 
 @SupportedOS
 
@@ -1372,13 +1592,14 @@
 @Description
   Add a new level of detail (LOD) to the mesh. The #Mesh will be replaced automatically
   with #MeshLOD (which is often a simplified version of #Mesh, with less details) when
-  displayed above the specified distance from the camera. Several LOD mesh can be used for the same
-  #Mesh depending of the distance.
+  displayed above the specified distance from the camera: the far objects, which are small on the screen, are drawn
+  faster. Several LOD mesh can be used for the same #Mesh depending of the distance (see also the 'Lod' bias of
+  @@CreateCamera).
 
-@Parameter "Mesh"
+@Parameter "#Mesh"
   The mesh to use.
 
-@Parameter "MeshLOD"
+@Parameter "#MeshLOD"
   The mesh to use when the distance from the camera has been reached.
 
 @Parameter "Distance"
@@ -1400,7 +1621,7 @@
   with less complex mesh when displayed above the specified distance from the camera. If more precise LOD
   meshes are required, @@AddMeshManualLOD can be used.
 
-@Parameter "Mesh"
+@Parameter "#Mesh"
   The mesh to use.
 
 @OptionalParameter "NbLOD"
@@ -1414,10 +1635,10 @@
   The reduction to apply, between 0 (no reduction) and 1 (100% reduction). @LineBreak
 
 @LineBreak
-Example: CreateMeshLodLevels(@#Mesh, 3, 100, 0.75) @LineBreak
-- The first reduction of the original mesh starts from 100 units of the camera, vertices number halved by 4 (75% reduction).
-- The second reduction of the original mesh starts from 200 units of the camera, vertices number halved by 16.
-- The third reduction of the original mesh starts from 400 units of the camera, vertices number halved by 64.
+  For example, BuildMeshLOD(@#Mesh, 3, 100, 0.75): @LineBreak
+  - from 100 units of the camera, the mesh has 4 times less vertices (75% reduction). @LineBreak
+  - from 200 units of the camera, 16 times less vertices. @LineBreak
+  - from 400 units of the camera, 64 times less vertices.
 
 @NoReturnValue
 
@@ -1434,7 +1655,7 @@ Example: CreateMeshLodLevels(@#Mesh, 3, 100, 0.75) @LineBreak
   Save the mesh. The saved mesh can be loaded back with the @@LoadMesh command.
   If the file already exists, it is replaced only once the new content has been completely written: if an error occurs (ie: disk full), the existing file stays untouched.
 
-@Parameter "Mesh"
+@Parameter "#Mesh"
   The mesh to save.
 
 @Parameter "Filename$"
@@ -1454,9 +1675,10 @@ Example: CreateMeshLodLevels(@#Mesh, 3, 100, 0.75) @LineBreak
 @Function SetMeshMaterial(#Mesh, MaterialID [, SubMesh])
 
 @Description
-  Set the mesh default material.
+  Set the mesh default material: the material of the entities created from this mesh with @#PB_Material_None (see
+  @@CreateEntity).
 
-@Parameter "Mesh"
+@Parameter "#Mesh"
   The mesh to use.
 
 @Parameter "MaterialID"
@@ -1479,7 +1701,7 @@ Example: CreateMeshLodLevels(@#Mesh, 3, 100, 0.75) @LineBreak
 @Description
   Returns the number of submeshes of the mesh.
 
-@Parameter "Mesh"
+@Parameter "#Mesh"
   The mesh to use.
 
 @ReturnValue
@@ -1495,11 +1717,13 @@ Example: CreateMeshLodLevels(@#Mesh, 3, 100, 0.75) @LineBreak
 @Function TransformMesh(#Mesh, x, y, z, ScaleX, ScaleY, ScaleZ, RotateX, RotateY, RotateZ [, SubMesh])
 
 @Description
-  Transform the Mesh according to the given parameters.
+  Moves, scales and rotates the vertices of the mesh themselves (unlike @@MoveEntity, @@ScaleEntity... which move an
+  entity). It's useful to fix a model which isn't at the right size or orientation, or to prepare a piece for @@AddMesh.
+  The scale is applied first, then the rotation, then the position.
   Dynamic meshes are not supported for transform (meshes created with the @#PB_Mesh_Dynamic flag).
 
 
-@Parameter "Mesh"
+@Parameter "#Mesh"
   The mesh to transform.
 
 @Parameter "x, y, z"

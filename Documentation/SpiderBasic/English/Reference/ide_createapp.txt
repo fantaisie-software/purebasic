@@ -49,6 +49,25 @@
 @LineBreak
 @LineBreak
 
+@Bold "Installable app (PWA, works offline)"
+@LineBreak
+  If enabled, the app can be installed from the browser, on a computer or a mobile, and then starts without network.
+  It's called a 'Progressive Web App' (PWA). All the exported files (program, SpiderBasic libraries, resource directory)
+  are kept by the browser, so the program always gets this copy of its resources. The other web requests still need a
+  network.
+@LineBreak
+@LineBreak
+  The SpiderBasic libraries are always copied with the app ('Copy SpiderBasic libraries' is checked while this option is),
+  so the 'SpiderBasic library path' has to be relative to the HTML file: an installable app can't load them from another
+  server.
+@LineBreak
+@LineBreak
+  The files have to be put on a server which supports HTTPS (it also works on the local computer, with 'localhost' or
+  '127.0.0.1'), with only one app per folder. When a new version is put on the server, it's downloaded at the next start of
+  the app and used at the following one, once all the windows of the app are closed or when its only window is reloaded.
+@LineBreak
+@LineBreak
+
 @Bold "Resource directory"
 @LineBreak
   The path of the resource directory where all the app assets belongs to. It can be only one resource directory

@@ -98,6 +98,28 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function Result = IsNodeAnimation(#NodeAnimation)
+
+@Description
+  Überprüft, ob die angegebene Node-Animation gültig und korrekt initialisiert ist.
+
+@Parameter "#NodeAnimation"
+  Die zu überprüfende Node-Animation.
+
+@ReturnValue
+  Ein Wert ungleich Null, wenn die Node-Animation gültig ist, andernfalls Null.
+
+@Remarks
+  Diese Funktion ist "kugelsicher" und kann mit jedem Wert verwendet werden.
+  Dies ist der korrekte Weg, um sicherzugehen, dass eine Node-Animation fertig zur Benutzung ist.
+
+@SeeAlso
+  @@CreateNodeAnimation, @@FreeNodeAnimation
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function CreateNodeAnimationKeyFrame(#NodeAnimation, Zeit, x, y, z)
 
 @Description

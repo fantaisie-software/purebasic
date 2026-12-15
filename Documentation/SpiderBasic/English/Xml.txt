@@ -201,7 +201,46 @@
   The following returnvalues are possible:
 @FixedFont
   @#PB_XML_Success             : no error
-  @#PB_XML_Error               : an error has occured
+  @#PB_XML_NoMemory            : out of memory
+  @#PB_XML_Syntax              : syntax error
+  @#PB_XML_NoElements          : no element found
+  @#PB_XML_InvalidToken        : not well-formed (invalid token)
+  @#PB_XML_UnclosedToken       : unclosed token
+  @#PB_XML_PartialCharacter    : partial character
+  @#PB_XML_TagMismatch         : mismatched tag
+  @#PB_XML_DublicateAttribute  : duplicate attribute
+  @#PB_XML_JunkAfterDocElement : junk after document element
+  @#PB_XML_ParamEntityRef      : illegal parameter entity reference
+  @#PB_XML_UndefinedEntity     : undefined entity
+  @#PB_XML_RecursiveEntityRef  : recursive entity reference
+  @#PB_XML_AsyncEntity         : asynchronous entity
+  @#PB_XML_BadCharacterRef     : reference to invalid character number
+  @#PB_XML_BinaryEntityRef     : reference to binary entity
+  @#PB_XML_AttributeExternalEntityRef: reference to external entity in attribute
+  @#PB_XML_MisplacedXML        : XML or text declaration not at start of entity
+  @#PB_XML_UnknownEncoding     : unknown encoding
+  @#PB_XML_IncorrectEncoding   : encoding specified in XML declaration is incorrect
+  @#PB_XML_UnclosedCDataSection: unclosed CDATA section
+  @#PB_XML_ExternalEntityHandling: error in processing external entity reference
+  @#PB_XML_NotStandalone       : document is not standalone
+  @#PB_XML_UnexpectedState     : unexpected parser state
+  @#PB_XML_EntityDeclaredInPE  : entity declared in parameter entity
+  @#PB_XML_FeatureRequiresDTD  : requested feature requires XML_DTD support in Expat
+  @#PB_XML_CantChangeFeatures  : cannot change setting once parsing has begun
+  @#PB_XML_UnboundPrefix       : unbound prefix
+  @#PB_XML_UndeclaringPrefix   : must not undeclare prefix
+  @#PB_XML_IncompletePE        : incomplete markup in parameter entity
+  @#PB_XML_XMLDeclaration      : XML declaration not well-formed
+  @#PB_XML_TextDeclaration     : text declaration not well-formed
+  @#PB_XML_PublicID            : illegal character(s) in public id
+  @#PB_XML_Suspended           : parser suspended
+  @#PB_XML_NotSuspended        : parser not suspended
+  @#PB_XML_Aborted             : parsing aborted
+  @#PB_XML_Finished            : parsing finished
+  @#PB_XML_SuspendedPE         : cannot suspend in external parameter entity
+  @#PB_XML_ReservedPrefixXML   : reserved prefix (xml) must not be undeclared or bound to another namespace name
+  @#PB_XML_ReservedPrefixXMLNS : reserved prefix (xmlns) must not be declared or undeclared
+  @#PB_XML_ReservedNamespaceURI: prefix must not be bound to one of the reserved namespace names
 @EndFixedFont
 
 @SupportedOS
@@ -381,6 +420,7 @@
 @FixedFont
   @#PB_XML_StandaloneYes  : The document mode is standalone
   @#PB_XML_StandaloneNo   : The document mode is not standalone
+  @#PB_XML_StandaloneUnset: The standalone mode is not specified in the declaration
 @EndFixedFont
 
 @SeeAlso
@@ -403,6 +443,7 @@
 @FixedFont
   @#PB_XML_StandaloneYes  : The document mode is standalone
   @#PB_XML_StandaloneNo   : The document mode is not standalone
+  @#PB_XML_StandaloneUnset: The standalone mode is not specified in the declaration
 @EndFixedFont
 
   Since this library does not validate document type definitions (DTDs), the value of this
@@ -985,8 +1026,8 @@
 
 @OptionalParameter "PreviousNode"
   A childnode of 'ParentNode' after which the new node should
-  be inserted. If this value is 0 or not specified, the new node is inserted as the first child of 
-  its parent. If this value is -1, the node is inserted as the last child of its parent.
+  be inserted. If this value is 0, the new node is inserted as the first child of 
+  its parent. If this value is -1 or not specified, the node is inserted as the last child of its parent.
 
 @OptionalParameter "Type"
   The @Link "XMLNodeType" "type" for the new node. The default is @#PB_XML_Normal.

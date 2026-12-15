@@ -370,6 +370,51 @@ amount of memory available, and more.
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function Result = IsDarkMode()
+
+@Description
+  Checks if the system uses the dark mode.
+
+@NoParameters
+
+@ReturnValue
+  Returns nonzero if the system uses the dark mode, zero if it uses the light mode or if the mode can't be found.
+
+@Remarks
+  It's always the mode of the system, even if the program uses another theme with @@WindowTheme.
+  The event @#PB_Event_ThemeChanged is sent when the mode changes.
+
+@Example
+@Code
+  Procedure UpdateInfo()
+    If IsDarkMode()
+      SetGadgetText(1, "The system uses the dark mode")
+    Else
+      SetGadgetText(1, "The system uses the light mode")
+    EndIf
+  EndProcedure
+
+  If OpenWindow(0, 0, 0, 320, 60, "IsDarkMode", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    TextGadget(1, 10, 20, 300, 30, "")
+    UpdateInfo()
+
+    Repeat
+      Event = WaitWindowEvent()
+
+      If Event = #PB_Event_ThemeChanged
+        UpdateInfo()
+      EndIf
+    Until Event = #PB_Event_CloseWindow
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@WindowTheme
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function Result.q = MemoryStatus(Type)
 
 @Description

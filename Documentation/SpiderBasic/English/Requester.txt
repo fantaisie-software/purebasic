@@ -20,23 +20,51 @@ all performed through standard windows called 'requesters'.
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Text$ = InputRequester(Message$, DefaultText$)
+@Function Text$ = InputRequester(Title$, Message$, DefaultText$ [, Flags [, ParentID]])
 
 @Description
-  Opens a blocking input requester to enter some text. 
-  
+  Opens a requester to enter some text, and waits until the user closes it. The requester covers the whole
+  page and follows the theme of the windows. The browser keeps running while the program waits (the page is redrawn,
+  the timers run), as the program is automatically made asynchronous.
+
+@Parameter "Title$"
+  The title of the requester.
+
 @Parameter "Message$"
   Message displayed before the input field.
 
 @Parameter "DefaultText$"
-  Default text in the input field.
+  Default text in the input field. It is selected when the requester opens.
+
+@OptionalParameter "Flags"
+  It can be the following value:
+@FixedFont
+  @#PB_InputRequester_Password: the input field hides the typed characters
+@EndFixedFont
+
+@OptionalParameter "ParentID"
+  The window to use as parent, for compatibility with PureBasic. It is ignored, as the requester covers the whole page.
 
 @ReturnValue
   Returns the text in the input field, or an empty string if the requester has been closed without hitting the "OK" button.
 
+@Remarks
+  The Enter key validates the input, the Escape key cancels it.
+@LineBreak
+@LineBreak
+  The older form InputRequester(Message$, DefaultText$), without title, is still supported: the title of the page is used.
+@LineBreak
+@LineBreak
+  A procedure which calls InputRequester() (directly or not) becomes asynchronous: it can't be called through
+  a @ReferenceLink "prototypes" "prototype" or as a callback, as the program wouldn't wait for it. The events and the
+  timers still run while the requester is opened, and the callbacks bound with @@BindEvent are called.
+@LineBreak
+@LineBreak
+  The buttons are in the language of the browser when it is English, French or German, else in English.
+
 @Example
 @Code
-  Input$ = InputRequester("Please make your input:", "I'm the default input.")
+  Input$ = InputRequester("Title", "Please make your input:", "I'm the default input.")
 
   If Input$ > ""
     a$ = "You entered in the requester:" + Chr(10)  ; Chr(10) only needed
@@ -53,43 +81,73 @@ all performed through standard windows called 'requesters'.
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = MessageRequester(Text$ [, Flags])
+@Function Result = MessageRequester(Title$, Text$ [, Flags [, ParentID]])
 
 @Description
-  Opens a blocking requester to display some information. The program execution 
-  is totally stopped until the user close the requester.
+  Opens a requester to display some information, and waits until the user closes it. The requester covers the whole
+  page and follows the theme of the windows. The browser keeps running while the program waits (the page is redrawn,
+  the timers run), as the program is automatically made asynchronous.
+
+@Parameter "Title$"
+  The title of the requester.
 
 @Parameter "Text$"
-  The text displayed in the requester window.
+  The text displayed in the requester. It can have several lines (separated with @ReferenceLink "ascii" "Chr(10)").
+  It is displayed as is (no HTML).
 
 @OptionalParameter "Flags"
-  It can be one of the following value:
+  It can be one of the following values:
 @FixedFont
   @#PB_MessageRequester_Ok          : to have the 'ok' only button (default)
   @#PB_MessageRequester_YesNo       : to have 'yes' or 'no' buttons
+  @#PB_MessageRequester_YesNoCancel : to have 'yes', 'no' and 'cancel' buttons
 @EndFixedFont
-   
+  combined with one of the following values to display an icon:
+@FixedFont
+  @#PB_MessageRequester_Info        : displays an info icon
+  @#PB_MessageRequester_Warning     : displays a warning icon
+  @#PB_MessageRequester_Error       : displays an error icon
+@EndFixedFont
+
+@OptionalParameter "ParentID"
+  The window to use as parent, for compatibility with PureBasic. It is ignored, as the requester covers the whole page.
 
 @ReturnValue
   It can be one of the following constants:
 @FixedFont
   @#PB_MessageRequester_Yes    : the 'yes' or 'ok' button was pressed
   @#PB_MessageRequester_No     : the 'no' button was pressed
+  @#PB_MessageRequester_Cancel : the 'cancel' button was pressed
 @EndFixedFont
+  The Escape key gives the result of the last button.
+
+@Remarks
+  The older form MessageRequester(Text$ [, Flags]), without title, is still supported: the title of the page is used.
+@LineBreak
+@LineBreak
+  A procedure which calls MessageRequester() (directly or not) becomes asynchronous: it can't be called through
+  a @ReferenceLink "prototypes" "prototype" or as a callback, as the program wouldn't wait for it. The events and the
+  timers still run while the requester is opened, and the callbacks bound with @@BindEvent are called.
+@LineBreak
+@LineBreak
+  The buttons are in the language of the browser when it is English, French or German, else in English.
 
 @Example Simple MessageRequester  (usually for information purposes only)
 @Code
-  MessageRequester("Just a short information text.")
+  MessageRequester("Information", "Just a short information text.")
 @EndCode
 
-@Example MessageRequester with Yes / No buttons  (usually to question)
+@Example MessageRequester with Yes / No / Cancel buttons  (usually to question)
 @Code
-  Result = MessageRequester("Please make your input:", #PB_MessageRequester_YesNo)
-  If Result = #PB_MessageRequester_Yes    ; pressed Yes button
-    Debug "Yes"
-  Else                                    ; pressed No button
-    Debug "No"
-  EndIf
+  Result = MessageRequester("Save", "The document has been modified." + Chr(10) + "Do you want to save it?", #PB_MessageRequester_YesNoCancel | #PB_MessageRequester_Warning)
+  Select Result
+    Case #PB_MessageRequester_Yes
+      Debug "Yes"
+    Case #PB_MessageRequester_No
+      Debug "No"
+    Case #PB_MessageRequester_Cancel
+      Debug "Cancel"
+  EndSelect
 @EndCode
 @LineBreak
 @Image messagerequester.png

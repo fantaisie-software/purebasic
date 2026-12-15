@@ -8,7 +8,16 @@
 
 @Overview
   The special effect library allows to apply easily several real-time effects in the
-  @LibraryLink "Engine3D" "3D world" like post processing and ribbon trails.
+  @LibraryLink "Engine3D" "3D world":
+@FixedFont
+  - compositor effects (post processing): a filter applied to the whole picture of a camera, like a blur, a glow
+    (bloom), black and white, a night vision... (see @@CreateCompositorEffect).
+  - ribbon trails: a trail left behind a moving object, like the trace of a sword, the light trail of a car or
+    the smoke trail of a missile (see @@CreateRibbonEffect).
+  - lens flares: the reflections of a bright light (the sun) in the lens of the camera (see @@CreateLensFlareEffect).
+@EndFixedFont
+  All the effects share the same numbers (#Effect): use different numbers for a ribbon and a compositor, else the
+  second one replaces the first one.
 
 @CommandList
 
@@ -34,7 +43,9 @@
   To get a valid 'CameraID', use @@CameraID.
 
 @Parameter "EffectName$"
-  Name of effect, as described in the OGRE compositor file (usually a '.compositor' file).
+  Name of effect, as described in the OGRE compositor file (usually a '.compositor' file), which must have been
+  loaded with @@Add3DArchive and @@Parse3DScripts. Several effects can be applied to the same camera: they are
+  chained in the order they are created.
 
 @ReturnValue
   Returns nonzero if the effect was created successfully and zero if there was an error.
@@ -50,7 +61,9 @@
 @Function Result = CreateRibbonEffect(#Effect, MaterialID, NbChains, NbElements, Length)
 
 @Description
-  Create a new ribbon trail effect. Once created, the effect has to be attached with @@AttachRibbonEffect. It is possible
+  Create a new ribbon trail effect: a trail left behind the nodes it's attached to, which fades with the time. Once
+  created, the effect has to be attached with @@AttachRibbonEffect, and its color and width have to be set with
+  @@RibbonEffectColor and @@RibbonEffectWidth (both are 0 by default: the trail isn't visible). It is possible
   to hide the effect with @@HideEffect.
 
 @Parameter "#Effect"
@@ -61,13 +74,14 @@
   The material to apply on the ribbon trail. To get a valid 'MaterialID', use @@MaterialID.
 
 @Parameter "NbChains"
-  Number of chains of the ribbon trail. The more chains, the more precise the ribbon will be.
+  Number of chains of the ribbon trail: the maximum number of nodes the trail can follow, each node leaving its own
+  chain (its own trail). 1 is enough for a single object.
 
 @Parameter "NbElements"
-  Number of elements per chains. The more elements, the more precise the ribbon will be.
+  Number of elements (segments) per chain. The more elements, the smoother the trail is in the curves.
 
 @Parameter "Length"
-  Maximum length, in world unit, of the ribbon. Once the length is reached the ribbon will be completely fade out.
+  Maximum length, in world unit, of each trail: the older parts of the trail are removed beyond this length.
 
 @ReturnValue
   Returns nonzero if the effect was created successfully and zero if there was an error.
@@ -83,7 +97,7 @@
 @Function RibbonEffectWidth(#Effect, ChainIndex, Width, FadeoutWidth) 
 
 @Description
-  Changed the ribbon chain width.
+  Changes the width of a chain of the ribbon trail.
 
 @Parameter "#Effect"
   The effect to use. This effect has to be created with @@CreateRibbonEffect.
@@ -96,7 +110,8 @@
   The new width of the chain, in world unit.
 
 @Parameter "FadeoutWidth"
-  The fadeout width per second. Every second, the width of the ribbon chain will be decreased by this value up to be zero.
+  How much the trail narrows each second: the width of each part of the trail is decreased by this value every
+  second after it's been left, down to zero. 0 keeps the same width.
 
 @NoReturnValue
 
@@ -116,8 +131,10 @@
   The effect to use. This effect has to be created with @@CreateRibbonEffect.
 
 @Parameter "NodeID"
-  The node to attach the ribbon. A single ribbon can be attached to several nodes.
-  To get a valid node ID, use @@NodeID.
+  The node to attach the ribbon: the trail is left behind it when it moves. A single ribbon can be attached to several
+  nodes (up to its 'NbChains'), each one leaving its own chain, in the order they are attached. To get a valid node
+  ID, use @@NodeID. To leave a trail behind an entity, attach the entity to a node (see @@AttachNodeObject), or attach
+  a node to the entity (see @@AttachEntityObject).
   
 @NoReturnValue
 
@@ -149,11 +166,38 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function ResetRibbonEffect(#Effect [, ChainIndex])
+
+@Description
+  Restarts the ribbon at the current position of its nodes: its trail is removed. Useful when a node jumps to another
+  place (a respawn, a teleport): without it, the ribbon draws a trail from the old position to the new one.
+
+@Parameter "#Effect"
+  The effect to use. This effect has to be created with @@CreateRibbonEffect.
+
+@OptionalParameter "ChainIndex"
+  The index of the chain to restart. The first index starts from zero. If this parameter isn't specified, all the
+  chains are restarted.
+
+@NoReturnValue
+
+@Remarks
+  Move the node to its new position first (with @@MoveNode for example), then call ResetRibbonEffect().
+
+@SeeAlso
+  @@CreateRibbonEffect, @@AttachRibbonEffect, @@HideEffect
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function CreateLensFlareEffect(#Effect, CameraID, NodeID, BurstSize, HaloSize, HaloMaterialID, CircleMaterialID, BurstMaterialID)
 
 @Description
-  Create a new lensflare effect for the given camera. A lensflare is always attached to a node, and will be displayed automatically
-  depending of the node position relative to the camera view.
+  Create a new lensflare effect for the given camera: the halos and circles a bright light (the sun) makes in the lens
+  of a camera, which move on the screen when the camera turns. A lensflare is always attached to a node, at the place
+  of the light, and will be displayed automatically when the node is in the camera view: the closer the node is to
+  the center of the view, the larger it is.
 
 @Parameter "#Effect"
   The number to identify the new effect. @ReferenceLink "purebasic_objects" "#PB_Any" can be used to
@@ -166,10 +210,10 @@
   The parent node to handle the lensflare. To get a valid 'NodeID', use @@NodeID.
  
 @Parameter "BurstSize"
-  The size of the burst, in world unit.
+  The size of the burst (the bright spot at the place of the light), in world unit.
 
 @Parameter "HaloSize"
-  The size of the halo, in world unit.
+  The size of the halos and circles, in world unit.
 
 @Parameter "HaloMaterialID"
   The halo material. To get a valid material ID, use @@MaterialID.
@@ -266,14 +310,14 @@
 @Function HideEffect(#Effect, State)
 
 @Description
-  Hide or show the specified effect. 
+  Hide or show the specified effect. A hidden compositor effect isn't applied anymore. 
 
 @Parameter "#Effect"
   The effect to use.
 
 @Parameter "State"
   The new state of the effect.
-  If State = 1, the effect will be hidden, if State = 0 it will be shown.
+  @#True to hide the effect, @#False to show it.
 
 @NoReturnValue
 
@@ -287,7 +331,8 @@
 @Function CompositorEffectParameter(#Effect, TechniqueID, PassID, EffectName$, DataType, *Data)
 
 @Description
-  Set real-time parameter on the specified effect. The value is read at each frame from the specified memory
+  Sets a parameter (a 'uniform' variable) of the shaders of a compositor effect, for example the strength of a blur.
+  The value is read at each frame from the specified memory
   address, so changing the variable changes the effect. Each effect has its own parameters: the same compositor
   can be used on several cameras with different values (for example in a split screen). Setting the same parameter
   again replaces it.
@@ -295,14 +340,13 @@
 @Parameter "#Effect"
   The effect to use. The effect has to be a compositor effect created with @@CreateCompositorEffect.
 
-@Parameter "TechniqueID"
-  The TechniqueID of the effect.
-
-@Parameter "PassID"
-  The PassID of the effect.
+@Parameter "TechniqueID, PassID"
+  Identify the parameter, with its name: setting a parameter with the same TechniqueID, PassID and name again
+  replaces it. The value is given to all the fragment shaders of the compositor which have a 'uniform' variable of
+  this name. Use 0 for both.
 
 @Parameter "EffectName$"
-  The name of the effect.
+  The name of the 'uniform' variable in the fragment shader of the compositor.
 
 @Parameter "DataType"
   The datatype of the parameter to set. It can be one of the following values:
@@ -342,8 +386,10 @@
   The color of the trail. This color can be in @Link "2DDrawing/RGB" "RGB" or @Link "2DDrawing/RGBA" "RGBA" format.
  
 @Parameter "FadeoutColor"
-  The fade-out color of the trail, the destination color when the ribbon trail fade.
-  This color can be in @Link "2DDrawing/RGB" "RGB" or @Link "2DDrawing/RGBA" "RGBA" format.
+  How the color of the trail changes each second: each component of this color is subtracted from the color of each
+  part of the trail every second after it's been left, down to 0. For example RGBA(255, 255, 255, 255) fades the
+  trail out in 1 second (with a material which uses the alpha, see @@MaterialBlendingMode), RGBA(0, 0, 0, 0) keeps the
+  same color. This color can be in @Link "2DDrawing/RGB" "RGB" or @Link "2DDrawing/RGBA" "RGBA" format.
 
 @NoReturnValue
 

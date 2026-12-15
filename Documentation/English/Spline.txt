@@ -7,7 +7,8 @@
 @Library Spline
 
 @Overview
-A spline contains any number of points which are smoothly interpolated. The time to go 
+A spline is a smooth curve which goes through any number of points: it gives the positions between the points, as
+if a pencil drew a smooth line from one point to the next. The time to go
 from one point to another is always the same, independent from the distance between these points.
 A spline doesn't exist physically in the 3D world, it is a virtual 
 object which can be used for different purposes, like path-finding, smooth node moving
@@ -139,7 +140,8 @@ and more.
   The spline to use.
 
 @Parameter "PointIndex"
-  The point index. The first point index is zero. The point index has to be below than the result of
+  The point index. The first point index is zero. The point index has to be lower than the result of
+  @@CountSplinePoints (an index out of range returns 0, or is ignored by @@UpdateSplinePoint).
   @@CountSplinePoints.
 
 @ReturnValue
@@ -161,7 +163,8 @@ and more.
   The spline to use.
 
 @Parameter "PointIndex"
-  The point index. The first point index is zero. The point index has to be below than the result of
+  The point index. The first point index is zero. The point index has to be lower than the result of
+  @@CountSplinePoints (an index out of range returns 0, or is ignored by @@UpdateSplinePoint).
   @@CountSplinePoints.
 
 @ReturnValue
@@ -183,7 +186,8 @@ and more.
   The spline to use.
 
 @Parameter "PointIndex"
-  The point index. The first point index is zero. The point index has to be below than the result of
+  The point index. The first point index is zero. The point index has to be lower than the result of
+  @@CountSplinePoints (an index out of range returns 0, or is ignored by @@UpdateSplinePoint).
   @@CountSplinePoints.
 
 @ReturnValue
@@ -206,7 +210,8 @@ and more.
   The spline to use.
 
 @Parameter "PointIndex"
-  The point index. The first point index is zero. The point index has to be below than the result of
+  The point index. The first point index is zero. The point index has to be lower than the result of
+  @@CountSplinePoints (an index out of range returns 0, or is ignored by @@UpdateSplinePoint).
   @@CountSplinePoints.
 
 @Parameter "x, y, z"
@@ -224,14 +229,17 @@ and more.
 @Function ComputeSpline(#Spline, Offset)
 
 @Description
-  Computes the spline point position at the specified offset. Once the point has been computed, its position
-  is available with @@SplineX, @@SplineY and @@SplineZ.
+  Computes the position of a point of the curve, at the specified offset. Once the point has been computed, its position
+  is available with @@SplineX, @@SplineY and @@SplineZ. The spline needs at least one point.
 
 @Parameter "#Spline"
   The spline to use.
 
 @Parameter "Offset"
-  The offset in the spline. The offset value ranges from 0.0 (start of the spline) to 1.0 (end of the spline).
+  The offset in the spline. The offset value ranges from 0.0 (start of the spline, the first point) to 1.0 (end of the
+  spline, the last point). As each segment between 2 points takes the same part of the offset, with 5 points (4
+  segments) the offset 0.25 is the second point and 0.5 the third one: a constant step of the offset goes faster
+  along the long segments. An offset out of this range is ignored (the previous position is kept).
 
 @NoReturnValue
 

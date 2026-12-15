@@ -2492,6 +2492,70 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function DrawVectorParagraph(Text$, Width.d, Height.d [, Flags])
+
+@Description
+  Draw a paragraph of text (multiple lines) within a given bounding box
+  with automatic layout for linebreaks. If the text does not fit the defined
+  box, it will be cut at the end. The font to use
+  can be set with @@VectorFont.
+
+@Parameter "Text$"
+  Specifies the text to draw. It can have several lines, separated with @#LF$.
+
+@Parameter "Width.d"
+  Specifies the width for the paragraph. Line breaks will be added if text is longer
+  than the specified width.
+
+@Parameter "Height.d"
+  Specifies the maximum height for the paragraph. If the text does not fit within this
+  height it will be cut, and its last line ends with '...'. The required height for a paragraph
+  can be calculated with @@VectorParagraphHeight.
+
+@OptionalParameter "Flags"
+  Can be one of the following values:
+@FixedFont
+  @#PB_VectorParagraph_Left  : The paragraph is aligned to the left (default)
+  @#PB_VectorParagraph_Right : The paragraph is aligned to the right
+  @#PB_VectorParagraph_Center: The paragraph is centered
+@EndFixedFont
+
+@NoReturnValue
+
+@Remarks
+  The top of the paragraph is at the location of the @Link "MovePathCursor" "path cursor", which is
+  moved below the paragraph.
+
+@Example
+@Code
+  If OpenWindow(0, 0, 0, 400, 250, "VectorDrawing", #PB_Window_ScreenCentered)
+    CanvasGadget(0, 0, 0, 400, 250)
+    LoadFont(0, "Times New Roman", 20)
+
+    If StartVectorDrawing(CanvasVectorOutput(0))
+
+      Text$ = "Every drawing output has a default unit of measurement. The default unit is pixels " +
+              "for screen or raster image outputs and points for printer or vector image outputs. " +
+              "It is however possible to select a different unit of measurement for the output when " +
+              "creating it with the CanvasVectorOutput() or similar function."
+
+      VectorFont(FontID(0), 18)
+
+      MovePathCursor(25, 25)
+      DrawVectorParagraph(Text$, 350, 200)
+
+      StopVectorDrawing()
+    EndIf
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@VectorParagraphHeight, @@DrawVectorText, @@VectorFont
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function VectorFont(FontID [, Size.d])
 
 @Description
@@ -2695,6 +2759,36 @@
 
 @SeeAlso
   @@VectorTextWidth, @@DrawVectorText, @@VectorFont
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result.d = VectorParagraphHeight(Text$, Width.d, Height.d)
+
+@Description
+  Returns the height needed to draw the given paragraph of text using the
+  @@DrawVectorParagraph function.
+
+@Parameter "Text$"
+  The paragraph of text to measure (can be multiple lines).
+
+@Parameter "Width.d"
+  The width to use for the paragraph.
+
+@Parameter "Height.d"
+  The maximum height available for the paragraph.
+
+@ReturnValue
+  The actual height needed to draw the paragraph of text.
+
+@Remarks
+  If the text does not fit within the defined bounding box, the result is the height of the lines
+  which fit in it (and is smaller or equal to "Height.d"). This indicates that calling @@DrawVectorParagraph
+  would cut off parts of the text.
+
+@SeeAlso
+  @@DrawVectorParagraph, @@DrawVectorText, @@VectorFont, @@VectorTextWidth, @@VectorTextHeight
 
 @SupportedOS
 

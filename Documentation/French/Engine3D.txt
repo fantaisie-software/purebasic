@@ -1374,83 +1374,6 @@ consultable @ReferenceLink "license_engine3d" "ici"
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function ShowGUI(Transparence, AfficherCurseur [, #Camera, Activer])
-
-@Description
-  Affiche ou cache l'ensemble des éléments 
-  de l'interface graphique (GUI), qui est 
-  composée de 
-  @LibraryLink "Window3D" "fenêtres 3d" 
-  et de 
-  @LibraryLink "Gadget3D" "gadgets 3d". 
-  
-@Parameter "Transparence" 
-  Transparence des éléments de 
-  l'interface graphique (GUI).
-@LineBreak
-@LineBreak
-  Peut prendre une valeur allant de 0 
-  (invisible) à 255 (Opaque). @LineBreak
-  Les valeurs intermédiaires donneront 
-  un effet de fondu.
-
-@Parameter "AfficherCurseur"
-@FixedFont
-  0: Curseur de la souris masqué. 
-  1: Curseur de la souris affiché.
-@EndFixedfont
-    
-@OptionalParameter "#Camera"
-  Indique si la GUI doit être affichée 
-  ou non sur cette caméra.@LineBreak 
-  Fonctionne conjointement avec le 
-  paramètre 'Activer'.
-
-@OptionalParameter "Activer"
-  Active ou désactive l'affichage de la 
-  GUI sur la caméra indiquée.@LineBreak 
-  Fonctionne conjointement avec le 
-  paramètre '#Camera'.
-
-@NoReturnValue
-
-@SeeAlso
-  @@SetGUITheme3D
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
-@Function SetGUITheme3D(NomTheme$, NomPolice$)
-
-@Description
-  Cette commande permet de sélectionner 
-  le thème et la police utilisés pour 
-  personnaliser l'interface graphique 3D 
-  CEGUI. 
-  
-@Parameter "NomTheme$"
-  Le nom du thème à appliquer, sans 
-  l'extension '.scheme'
-
-@Parameter "NomPolice$"
-  Le nom de la police à appliquer, sans 
-  l'extension '.font'.
-
-@NoReturnValue
-
-@Remarks
-  Pour plus d'informations sur les 
-  'skins', visitez le 
-  @InternetLink "http://www.cegui.org.uk/wiki/index.php/Main_Page" "site web CEGUI".
-    
-@SeeAlso
-  @@ShowGUI
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
 @Function Parse3DScripts()
 
 @Description
@@ -1483,9 +1406,6 @@ consultable @ReferenceLink "license_engine3d" "ici"
   Vous trouverez plus d'informations au 
   sujet des scripts dans le 
   @InternetLink "http://www.ogre3d.org/docs/manual/manual_14.html" "manuel en ligne d'OGRE".
-
-@SeeAlso
-  @@SetGUITheme3D
 
 @SupportedOS
 
@@ -1533,7 +1453,7 @@ consultable @ReferenceLink "license_engine3d" "ici"
 @NoReturnValue
 
 @SeeAlso
-  @@InitEngine3D, @@InputEvent3D
+  @@InitEngine3D
 
 @SupportedOS
 
@@ -1586,16 +1506,27 @@ consultable @ReferenceLink "license_engine3d" "ici"
   fermer complètement le monde.  
   
 @Parameter "NomTexture$"
-  Le nom de chaque texture doit être nommé 
-  selon la règle suivante:
+  Le nom de base des 6 @LibraryLink "texture" "textures" des faces, qui doivent se trouver dans un chemin déclaré
+  avec la fonction @@Add3DArchive. Chaque face est un fichier qui porte son nom : le nom de base suivi d'un suffixe
+  en minuscules (les noms de fichiers distinguent les majuscules sous Linux : 'Ciel_FR.png' n'y est pas trouvé).
+  Par exemple, avec "Ciel.png" :
 @FixedFont
-  NomTexture_BK : Face arrière (BacK)
-  NomTexture_FR : Face avant (FRont)
-  NomTexture_DN : Face du bas (DowN)
-  NomTexture_UP : Face du haut (UP)
-  NomTexture_LF : Face de gauche (LeFt)
-  NomTexture_RT : Face de droite (RighT)
+  Ciel_fr.png : Face avant (FRont) : vue par une caméra qui regarde vers -z (la direction par défaut d'une caméra)
+  Ciel_bk.png : Face arrière (BacK) : vers +z
+  Ciel_lf.png : Face de gauche (LeFt) : vers -x
+  Ciel_rt.png : Face de droite (RighT) : vers +x
+  Ciel_up.png : Face du haut (UP) : vers +y
+  Ciel_dn.png : Face du bas (DowN) : vers -y
 @EndFixedFont
+  Chaque image est affichée telle qu'elle est vue de l'intérieur de la boîte, son haut en haut et sans effet miroir.
+  Le haut de la face du haut est du côté de la face arrière, le haut de la face du bas du côté de la face avant.
+  @LineBreak
+  @LineBreak
+  Les suffixes des outils de cube map peuvent être utilisés à la place (quand 'Ciel_rt.png' n'existe pas) : _px,
+  _nx, _py, _ny, _pz et _nz remplacent _rt, _lf, _up, _dn, _fr et _bk, dans cet ordre. Attention, l'axe z est
+  inversé : _pz (z positif) est la face avant, vue vers -z, et _nz la face arrière, vue vers +z. Donc quand un
+  programme calcule les images des faces avec les formules d'une cube map, une direction (x, y, z) de la cube map est
+  la direction (x, y, -z) dans le monde.
 
 @OptionalParameter "CouleurBrouillard"
   La couleur du brouillard. 

@@ -7,8 +7,30 @@
 @Library VertexAnimation
 
 @Overview
-  Vertex animation allows to handle mesh pose animations.
-  The @LibraryLink "mesh" "mesh" must contain a list of predefined poses.
+  A pose is a deformed version of a @LibraryLink "mesh" "mesh", stored in the mesh file by the 3D modeler: for
+  example a face which smiles, or closed eyes (modelers call them "shape keys" or "morph targets"). A pose
+  animation mixes the poses with the original shape of the mesh: a pose with an influence of 0.5 gives a half
+  smile. These commands can't create poses: the mesh has to contain them (see @@MeshPoseCount).
+@LineBreak
+@LineBreak
+  A pose animation is made of:
+@LineBreak
+  - an animation, with a name and a length (@@CreateVertexAnimation),
+@LineBreak
+  - a track for each part of the mesh to deform (@@CreateVertexTrack),
+@LineBreak
+  - keyframes in each track, at given times (@@CreateVertexPoseKeyFrame),
+@LineBreak
+  - in each keyframe, the influence of each pose (@@AddVertexPoseReference).
+@LineBreak
+  Between two keyframes, the influences go smoothly from the values of the first one to the values of the second.
+  The animation is played with the entity animation commands (@@StartEntityAnimation, @@SetEntityAnimationTime,
+  ...), on the entities created from the mesh after the animation. Changing the influence of a keyframe with
+  @@UpdateVertexPoseReference while the animation plays deforms the mesh by program, for example to make a face
+  speak.
+@LineBreak
+@LineBreak
+  The animation belongs to the mesh: it's the same for all the entities which use this mesh.
 
 @CommandList
 
@@ -21,16 +43,19 @@
 @Function Result = CreateVertexAnimation(#Mesh, Animation$, Length)
 
 @Description
-  Creates a new vertex animation on the specified mesh.
+  Creates a new pose animation on a mesh (see the overview). The entities which play it have to be created
+  from the mesh after this call: the entities created before don't know the animation.
 
 @Parameter "#Mesh"
   The mesh to use to create the new animation.
 
 @Parameter "Animation$"
-  The new animation name. This name is case-sensitive.
+  The new animation name. This name is case-sensitive, and it's the name to give to @@StartEntityAnimation.
 
 @Parameter "Length"
-  The length of new animation (in milliseconds).
+  The length of the animation, in milliseconds, like the other animation commands. A length of
+  0 makes an animation which doesn't move by itself: the mesh shape is only changed by
+  @@UpdateVertexPoseReference.
 
 @ReturnValue
   Returns nonzero if the animation has been successfully created, zero otherwise.
@@ -45,9 +70,8 @@
 @Function Result = CreateVertexTrack(#Mesh, Animation$, Index)
 
 @Description
-  Creates a new vertex animation track on the specified mesh. The animation should already be created 
-  with @@CreateVertexAnimation, or be predefined in the mesh. Every track has the same
-  length, as defined in @@CreateVertexAnimation.
+  Creates a track in a pose animation: the keyframes of a part of the mesh. The animation should already be
+  created with @@CreateVertexAnimation, or be predefined in the mesh. Every track has the length of its animation.
 
 @Parameter "#Mesh"
   The mesh to use to create the new animation track.
@@ -57,10 +81,13 @@
   with @@CreateVertexAnimation.
 
 @Parameter "Index"
-  The new index of the track (should start from zero).
+  The part of the mesh the track deforms: 0 for the vertices shared by the whole mesh, 1 for the first submesh
+  (see @@SubMeshCount), 2 for the second, and so on. The poses used in this track have to be made for this part
+  of the mesh. A mesh made of one part, such as the example's mesh, usually uses 0.
 
 @ReturnValue
-  Returns nonzero if the animation track has been successfully created, zero otherwise.
+  Returns nonzero if the animation track has been successfully created, zero otherwise (if the animation doesn't
+  exist, or already has a track with this index).
 
 @SeeAlso
   @@CreateVertexAnimation
@@ -72,8 +99,10 @@
 @Function Result = CreateVertexPoseKeyFrame(#Mesh, Animation$, Track, Time)
 
 @Description
-  Creates a new keyframe in the vertex animation. The animation should already be created 
-  with @@CreateVertexAnimation, or be predefined in the mesh. 
+  Creates a new keyframe in a track of a pose animation: a time in the animation where the influences of the poses
+  are given (with @@AddVertexPoseReference). The animation should already be created with
+  @@CreateVertexAnimation, or be predefined in the mesh. The keyframes of a track should be created in the order
+  of their time, as the keyframe indexes are sorted by time.
 
 @Parameter "#Mesh"
   The mesh to use.
@@ -86,11 +115,13 @@
   The track index. The track has to be previously created with @@CreateVertexTrack.
 
 @Parameter "Time"
-  The time in the animation to set the keyframe (in milliseconds). This value has to be between zero and the 'Length'
-  defined in @@CreateVertexAnimation.
+  The time in the animation to set the keyframe, in milliseconds like the 'Length' of @@CreateVertexAnimation. This
+  value has to be between zero and this length.
 
 @ReturnValue
-  Returns the new keyframe index.
+  Returns the index of the new keyframe in the track, from 0, to use with @@AddVertexPoseReference. The keyframes
+  are sorted by time: a keyframe set before an existing one takes its index. Returns -1 if the animation or the
+  track doesn't exist.
 
 @SeeAlso
   @@CreateVertexAnimation, @@CreateVertexTrack
@@ -102,8 +133,9 @@
 @Function AddVertexPoseReference(#Mesh, Animation$, Track, Keyframe, PoseIndex, Influence)
 
 @Description
-  Adds a new pose reference to the animation. The animation should already be created 
-  with @@CreateVertexAnimation.
+  Sets the influence of a pose in a keyframe. The animation should already be created with
+  @@CreateVertexAnimation. A keyframe can mix several poses (a smile and closed eyes, for example): call it for
+  each pose. A pose which isn't in a keyframe has no influence there.
 
 @Parameter "#Mesh"
   The mesh to use.
@@ -116,18 +148,24 @@
   The track index. The track has to be previously created with @@CreateVertexTrack.
 
 @Parameter "Keyframe"
-  The keyframe index. The keyframe has to be previously created with @@CreateVertexPoseKeyFrame.
+  The keyframe index, as returned by @@CreateVertexPoseKeyFrame. An index which isn't a keyframe of the track is
+  ignored.
 
 @Parameter "PoseIndex"
-  The pose index. The first pose index starts from zero.
+  The index of the pose in the mesh, from 0 to @@MeshPoseCount - 1 (see @@MeshPoseName).
 
 @Parameter "Influence"
-  The influence of the pose. This value ranges from 0.0 (no influence) to 1.0 (full influence).
+  The influence of the pose: 0.0 gives the original shape, 1.0 the full pose. Higher values exaggerate the
+  pose, and negative values deform the mesh the other way.
 
 @NoReturnValue
 
+@Remarks
+  Adding the same pose twice to a keyframe adds its influences. To change an influence, use
+  @@UpdateVertexPoseReference.
+
 @SeeAlso
-  @@CreateVertexAnimation, @@CreateVertexTrack
+  @@CreateVertexAnimation, @@CreateVertexTrack, @@UpdateVertexPoseReference
 
 @SupportedOS
 
@@ -136,8 +174,11 @@
 @Function UpdateVertexPoseReference(#Mesh, Animation$, Track, Keyframe, PoseIndex, Influence)
 
 @Description
-  Updates a new pose reference to the animation. The animation should already be created 
-  with @@CreateVertexAnimation, or be predefined in the mesh.
+  Changes the influence of a pose in a keyframe, or adds it if it isn't in the keyframe yet (like
+  @@AddVertexPoseReference). The animation should already be created with @@CreateVertexAnimation, or be
+  predefined in the mesh. An entity which plays the animation shows the change only after
+  @@UpdateEntityAnimation (or when its animation time moves). Called at each frame, with
+  @@UpdateEntityAnimation, it deforms the mesh by program.
 
 @Parameter "#Mesh"
   The mesh to use.
@@ -150,18 +191,20 @@
   The track index. The track has to be previously created with @@CreateVertexTrack.
 
 @Parameter "Keyframe"
-  The keyframe index. The keyframe has to be previously created with @@CreateVertexPoseKeyFrame.
+  The keyframe index, as returned by @@CreateVertexPoseKeyFrame. An index which isn't a keyframe of the track is
+  ignored.
 
 @Parameter "PoseIndex"
-  The pose index. The first pose index starts from zero.
+  The index of the pose in the mesh, from 0 to @@MeshPoseCount - 1 (see @@MeshPoseName).
 
 @Parameter "Influence"
-  The new influence of the pose. This value ranges from 0.0 (no influence) to 1.0 (full influence).
+  The new influence of the pose: 0.0 gives the original shape, 1.0 the full pose (see
+  @@AddVertexPoseReference).
 
 @NoReturnValue
 
 @SeeAlso
-  @@CreateVertexAnimation, @@CreateVertexTrack
+  @@CreateVertexAnimation, @@CreateVertexTrack, @@AddVertexPoseReference
 
 @SupportedOS
 
@@ -170,8 +213,9 @@
 @Function Result = VertexPoseReferenceCount(#Mesh, Animation$, Track, Keyframe)
 
 @Description
-  Returns the number of pose references in the specified keyframe. The animation should already be created 
-  with @@CreateVertexAnimation.
+  Returns the number of poses set in a keyframe (with @@AddVertexPoseReference or
+  @@UpdateVertexPoseReference). The animation should already be created with @@CreateVertexAnimation, or be
+  predefined in the mesh.
 
 @Parameter "#Mesh"
   The mesh to use.
@@ -184,10 +228,11 @@
   The track index. The track has to be previously created with @@CreateVertexTrack.
 
 @Parameter "Keyframe"
-  The keyframe index. The keyframe has to be previously created with @@CreateVertexPoseKeyFrame.
+  The keyframe index, as returned by @@CreateVertexPoseKeyFrame. An index which isn't a keyframe of the track is
+  ignored.
 
 @ReturnValue
-  Returns the number of pose references in the specified keyframe. 
+  Returns the number of poses set in the keyframe, or 0 if the animation, the track or the keyframe doesn't exist.
 
 @SeeAlso
   @@CreateVertexAnimation, @@CreateVertexTrack, @@AddVertexPoseReference
@@ -199,13 +244,14 @@
 @Function Result = MeshPoseCount(#Mesh)
 
 @Description
-  Returns the number of pose's in the mesh. A pose is a predefined vertex animation in the mesh.
+  Returns the number of poses in a mesh. A pose is a deformed version of the mesh, stored in the mesh file
+  (see the overview).
 
 @Parameter "#Mesh"
   The mesh to use.
 
 @ReturnValue
-  Returns the number of pose's in the specified mesh. 
+  Returns the number of poses in the mesh, or 0 if it has none.
 
 @SeeAlso
   @@MeshPoseName, @@AddVertexPoseReference
@@ -217,7 +263,8 @@
 @Function Result$ = MeshPoseName(#Mesh, PoseIndex)
 
 @Description
-  Returns the pose name in the mesh. A pose is a predefined vertex animation in the mesh.
+  Returns the name of a pose of a mesh, as given by the 3D modeler. A pose is a deformed version of the mesh,
+  stored in the mesh file (see the overview).
 
 @Parameter "#Mesh"
   The mesh to use.
@@ -227,9 +274,9 @@
   The index has to be lower than the result of @@MeshPoseCount.
 
 @ReturnValue
-  Returns the pose name at the specified index. 
+  Returns the name of the pose, or an empty string if the index isn't valid.
 
 @SeeAlso
-  @@MeshPoseName, @@AddVertexPoseReference
+  @@MeshPoseCount, @@AddVertexPoseReference
 
 @SupportedOS

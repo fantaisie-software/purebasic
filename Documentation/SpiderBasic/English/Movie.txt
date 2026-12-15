@@ -1,0 +1,363 @@
+﻿;
+;     Movie library documentation
+;
+;      (c) 2026 - Fantaisie Software
+;
+
+@Library Movie
+
+@Overview
+
+  This library plays movies (videos with their sound) in a window, or in a container gadget.
+
+@CommandList
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function FreeMovie(#Movie)
+
+@Description
+  Frees the specified movie and all its resources.
+  
+@Parameter "#Movie"
+  The movie to free. If @#PB_All is specified, all the remaining movies are freed.
+
+@NoReturnValue
+
+@Remarks
+  All remaining movies are automatically freed when the program ends.
+
+@SeeAlso
+  @@IsMovie, @@LoadMovie
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = InitMovie()
+
+@Description
+  Initialize the movie environment for later use. You must call this function before any other functions in 
+  this library. 
+  
+@NoParameters
+
+@ReturnValue
+  Returns nonzero if initialization was successful. If zero is returned then the movie library cannot be used.
+  
+@SeeAlso
+  @@LoadMovie
+  
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = IsMovie(#Movie)
+
+@Description
+  Tests if the given #Movie number is a valid and correctly initialized movie. 
+  
+@Parameter "#Movie"
+  The movie to use.
+
+@ReturnValue
+  Returns nonzero if #Movie is a valid movie and zero otherwise. 
+
+@Remarks
+  This function is bulletproof and can be used with any value.
+  If the 'Result' is not zero then the object is valid and
+  initialized, otherwise it will equal zero. This is the correct way to ensure a movie is ready to use.
+  
+@SeeAlso
+  @@LoadMovie
+  
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = LoadMovie(#Movie, Filename$)
+
+@Description
+  Loads the specified movie file and prepares it for playback.
+
+@Parameter "#Movie"
+  A number to identify the loaded movie.
+  @ReferenceLink "spiderbasic_objects" "#PB_Any" can be used to auto-generate this number.
+
+@Parameter "Filename$"
+  The file name of the movie.
+
+@ReturnValue
+  Returns nonzero if the movie was loaded correctly and zero if loading the
+  movie failed (format not supported or file not found).
+  If @#PB_Any was used for the #Movie parameter then the generated number is returned on success.
+
+@Remarks
+  @@InitMovie must be called once before loading movies. Further information about the loaded movie can be
+  read with the @@MovieLength, @@MovieWidth and @@MovieHeight commands.
+@LineBreak
+@LineBreak
+  The function waits until the movie is ready to be played. The supported formats depend on the browser: MP4 (H.264) and
+  WebM are the most common ones. 'Filename$' can also be a file chosen with @@OpenFileRequester or dropped on the page
+  (see @@EventDropFiles).
+
+@SeeAlso
+  @@PlayMovie, @@MovieLength, @@MovieWidth, @@MovieHeight, @@FreeMovie, @@InitMovie
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function MovieAudio(#Movie, Volume, Balance)
+
+@Description
+  Control the audio stream of a movie. Volume and balance can be modified during playback.
+  Changes occur immediately.
+
+@Parameter "#Movie"
+  The movie to use.
+
+@Parameter "Volume"
+  The volume for the movie. This value can be between 0 and 100 (100 being the loudest).
+
+@Parameter "Balance"
+  The balance for the movie. This value can be between -100 and 100
+  (-100 is full left, 0 is middle (normal mode) and 100 is full right).
+
+@NoReturnValue
+
+@Remarks
+  The balance can't be changed for a movie coming from another site.
+
+@SeeAlso
+  @@PlayMovie
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Height = MovieHeight(#Movie)
+
+@Description 
+  Returns the height of the movie. 
+  
+@Parameter "#Movie"
+  The movie to use.
+
+@ReturnValue
+  Returns the height of the movie in pixels.
+  If the result equals -1, then no video stream is
+  found (or isn't compatible), however the audio stream can still be played.
+
+@SeeAlso
+  @@MovieWidth, @@MovieLength
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Length = MovieLength(#Movie)
+
+@Description  
+  Returns the length of the movie.  
+  
+@Parameter "#Movie"
+  The movie to use.
+  
+@ReturnValue
+  Returns the length of the movie in milliseconds, or 0 if it has no end (a live stream).
+
+@SeeAlso
+  @@MovieWidth, @@MovieHeight
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function MovieSeek(#Movie, Position)
+
+@Description
+  Change the movie's playback position. 
+  
+@Parameter "#Movie"
+  The movie to use.
+
+@Parameter "Position"
+  The new playback position, in milliseconds.
+  
+@NoReturnValue
+
+@SeeAlso
+  @@MovieStatus
+  
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = MovieStatus(#Movie)
+
+@Description
+  Get the playback status of the movie.
+  
+@Parameter "#Movie"
+  The movie to use.
+
+@ReturnValue
+  Returns one of the following values:
+@LineBreak
+@LineBreak
+  -1: Movie is paused.
+@LineBreak
+  0: Movie is stopped
+@LineBreak
+  > 0: Movie is playing. The returned value is the current position in milliseconds.
+
+@SeeAlso
+  @@MovieSeek
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Width = MovieWidth(#Movie)
+
+@Description 
+  Returns the width of the movie. 
+  
+@Parameter "#Movie"
+  The movie to use.
+
+@ReturnValue
+  Returns the width of the movie in pixels.
+  If the result equals -1, then no video stream is
+  found (or isn't compatible), however the audio stream can still be played.
+
+@SeeAlso
+  @@MovieWidth, @@MovieLength
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function PauseMovie(#Movie)
+
+@Description
+  Pauses the movie playback. Playback can be resumed using the @@ResumeMovie function.
+
+@Parameter "#Movie"
+  The movie to pause.
+  
+@NoReturnValue
+
+@SeeAlso
+  @@PlayMovie, @@ResumeMovie, @@StopMovie
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = PlayMovie(#Movie, WindowID)
+
+@Description
+  Start to play a movie previously loaded with @@LoadMovie on the specified window.
+
+@Parameter "#Movie"
+  The movie to play.
+  
+@Parameter "WindowID"
+  The window to play the movie on.
+  This value can be easily obtained by using the @@WindowID function.
+@LineBreak
+@LineBreak
+  It's also possible to play a movie in a container gadget, by using the result of @@GadgetID.
+  
+@ReturnValue  
+  Returns nonzero if the movie started playing correctly and zero if there was an error.
+  
+@Remarks
+  The browsers refuse to play a sound before the user does something on the page, like a click. The function
+  returns zero in this case, so it's better to call it from the event of a gadget. A movie can be played without waiting
+  if its sound is off (see @@MovieAudio).
+@LineBreak
+@LineBreak
+  The function @@ResizeMovie can be used to resize and move the movie on this window (to not use the
+  full window area, for example).
+
+@Example
+@Code
+  Procedure PlayEvent()
+    PlayMovie(0, WindowID(0))
+    ResizeMovie(0, 10, 45, 380, 245)
+  EndProcedure
+
+  InitMovie()
+
+  If OpenWindow(0, 100, 100, 400, 300, "Movie", #PB_Window_SystemMenu)
+    ButtonGadget(0, 10, 10, 100, 25, "Play")
+
+    If LoadMovie(0, "movie.mp4") ; change the filename to your own movie
+      BindGadgetEvent(0, @PlayEvent())
+    EndIf
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@LoadMovie, @@StopMovie, @@MovieWidth, @@MovieHeight, @@MovieLength
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function ResizeMovie(#Movie, x, y, Width, Height)
+
+@Description
+  Resize and move the movie display area on the movie window.
+
+@Parameter "#Movie"
+  The movie to resize.
+
+@Parameter "x, y, Width, Height"
+  The new location and size of the movie in pixels.
+
+@NoReturnValue
+
+@SeeAlso
+  @@PlayMovie, @@MovieWidth, @@MovieHeight
+  
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function ResumeMovie(#Movie)
+
+@Description
+  Continue to play the movie, after a @@PauseMovie call.
+
+@Parameter "#Movie"
+  The movie to resume.
+  
+@NoReturnValue
+
+@SeeAlso
+  @@PauseMovie, @@PlayMovie, @@StopMovie
+  
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function StopMovie(#Movie)
+
+@Description
+  Stop playing the movie. If the movie is played again, it will restart from the beginning.
+
+@Parameter "#Movie"
+  The movie to stop.
+  
+@NoReturnValue
+
+@SeeAlso
+  @@PlayMovie, @@PauseMovie, @@ResumeMovie
+  
+@SupportedOS

@@ -33,15 +33,16 @@
   </tr>
   <tr>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_canvasgadget.png"> <a href="../gadget/canvasgadget.html"><u>CanvasGadget</u></a></td>
+    <td vAlign="center" nowrap><img src="../HelpPictures/vd_chartgadget.png"> <a href="../gadget/chartgadget.html"><u>ChartGadget</u></a></td>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_checkboxgadget.png"> <a href="../gadget/checkboxgadget.html"><u>CheckBoxGadget</u></a></td>
-    <td vAlign="center" nowrap><img src="../HelpPictures/vd_comboboxgadget.png"> <a href="../gadget/comboboxgadget.html"><u>ComboBoxGadget</u></a></td>
   </tr>
   <tr>
+    <td vAlign="center" nowrap><img src="../HelpPictures/vd_comboboxgadget.png"> <a href="../gadget/comboboxgadget.html"><u>ComboBoxGadget</u></a></td>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_containergadget.png"> <a href="../gadget/containergadget.html"><u>ContainerGadget</u></a></td>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_dategadget.png"> <a href="../gadget/dategadget.html"><u>DateGadget</u></a></td>
-    <td vAlign="center" nowrap><img src="../HelpPictures/vd_editorgadget.png"> <a href="../gadget/editorgadget.html"><u>EditorGadget</u></a></td>
   </tr>
   <tr>
+    <td vAlign="center" nowrap><img src="../HelpPictures/vd_editorgadget.png"> <a href="../gadget/editorgadget.html"><u>EditorGadget</u></a></td>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_framegadget.png"> <a href="../gadget/framegadget.html"><u>FrameGadget</u></a></td>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_hyperlinkgadget.png"> <a href="../gadget/hyperlinkgadget.html"><u>HyperLinkGadget</u></a></td>
   </tr>
@@ -52,21 +53,19 @@
   </tr>
   <tr>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_optiongadget.png"> <a href="../gadget/optiongadget.html"><u>OptionGadget</u></a></td>
-      </tr>
-  <tr>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_panelgadget.png"> <a href="../gadget/panelgadget.html"><u>PanelGadget</u></a></td>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_progressbargadget.png"> <a href="../gadget/progressbargadget.html"><u>ProgressBarGadget</u></a></td>
-    <td vAlign="center" nowrap><img src="../HelpPictures/vd_scrollareagadget.png"> <a href="../gadget/scrollareagadget.html"><u>ScrollAreaGadget</u></a></td>   
-      </tr>
+  </tr>
   <tr>
+    <td vAlign="center" nowrap><img src="../HelpPictures/vd_scrollareagadget.png"> <a href="../gadget/scrollareagadget.html"><u>ScrollAreaGadget</u></a></td>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_shortcutgadget.png"> <a href="../gadget/shortcutgadget.html"><u>ShortcutGadget</u></a></td>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_spingadget.png"> <a href="../gadget/spingadget.html"><u>SpinGadget</u></a></td>
-      </tr>
+  </tr>
   <tr>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_splittergadget.png"> <a href="../gadget/splittergadget.html"><u>SplitterGadget</u></a></td>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_stringgadget.png"> <a href="../gadget/stringgadget.html"><u>StringGadget</u></a></td>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_textgadget.png"> <a href="../gadget/textgadget.html"><u>TextGadget</u></a></td>
-     </tr>
+  </tr>
   <tr>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_trackbargadget.png"> <a href="../gadget/trackbargadget.html"><u>TrackBarGadget</u></a></td>
     <td vAlign="center" nowrap><img src="../HelpPictures/vd_treegadget.png"> <a href="../gadget/treegadget.html"><u>TreeGadget</u></a></td>
@@ -111,6 +110,8 @@
 @Remarks
   This command can be used with the following types of gadgets:
 @LineBreak
+@LineBreak
+  - @@ChartGadget : the 'Width' parameter is the color of the new series, or @#PB_Default.
 @LineBreak
   - @@ListIconGadget
 
@@ -183,6 +184,8 @@
 @Remarks
   The following gadgets are supported:
 @LineBreak
+@LineBreak
+  - @@ChartGadget : 'Text$' is the label of the item, followed by its values.
 @LineBreak
   - @@ListIconGadget : supports the ImageID.
 @LineBreak
@@ -724,6 +727,164 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function Result = ChartGadget(#Gadget, x, y, Width, Height, Type [, Flags])
+
+@Description
+  Creates a chart gadget in the current GadgetList, which displays values with lines, bars or the parts of a pie. The value
+  below the mouse is displayed in a small window. The arrow keys also choose a value.
+
+@Parameter "#Gadget"
+  A number to identify the new gadget. @ReferenceLink "spiderbasic_objects" "#PB_Any" can
+  be used to auto-generate this number.
+
+@Parameter "x, y, Width, Height"
+  The position and dimensions of the new gadget.
+
+@Parameter "Type"
+  The type of the chart. It can be one of the following constants:
+@FixedFont
+  @#PB_Chart_Line: One line per series.
+  @#PB_Chart_Area: Like @#PB_Chart_Line, but the area below the line is filled.
+  @#PB_Chart_Bar : One bar per value.
+  @#PB_Chart_Pie : The parts of a whole: one part per item. Only the first series is used, without the negative values.
+@EndFixedFont
+
+@OptionalParameter "Flags"
+  Flags to modify the gadget behavior. It can be a combination of the following constants:
+@FixedFont
+  @#PB_Chart_Legend    : Displays the name of the series (or of the items for a pie), with their color.
+  @#PB_Chart_Stacked   : The series are put on top of each other (bars and areas).
+  @#PB_Chart_Horizontal: The bars are horizontal.
+  @#PB_Chart_Doughnut  : The pie has a hole.
+  @#PB_Chart_Smooth    : The lines are curved (lines and areas).
+  @#PB_Chart_NoGrid    : Doesn't draw the lines of the grid.
+  @#PB_Chart_3D        : Gives a 3D look to the bars and the pie.
+  @#PB_Chart_BorderLess: Doesn't draw a border around the gadget.
+  @#PB_Chart_Animated  : The chart appears with a short animation, also when its type changes (unless the animations are
+                         disabled in the system).
+@EndFixedFont
+
+@ReturnValue
+  Returns nonzero on success and zero on failure. If @#PB_Any was used as the #Gadget parameter
+  then the return-value is the auto-generated gadget number on success.
+
+@Remarks
+  A chart is filled like a @@ListIconGadget: a column is a series, and an item is a label followed by its values (one per
+  series), separated by a @Link "String/Chr" "Chr(10)" character. An empty value is a missing value: the line is cut. The
+  column isn't needed if there is only one series.
+@LineBreak
+@LineBreak
+  The following functions can be used to act on the gadget:
+@LineBreak
+@LineBreak
+  - @@AddGadgetColumn: Add a series. The 'Width' parameter is the color of the series, or @#PB_Default to use a color of
+    the theme.
+@LineBreak
+  - @@RemoveGadgetColumn: Remove a series.
+@LineBreak
+  - @@AddGadgetItem, @@RemoveGadgetItem, @@ClearGadgetItems, @@CountGadgetItems: Change the items.
+@LineBreak
+  - @@GetGadgetText, @@SetGadgetText: Get or change the title of the chart.
+@LineBreak
+  - @@GetGadgetItemText, @@SetGadgetItemText: Get or change the label of an item, or one of its values if the 'Column'
+    parameter is specified. If 'Item' = -1, it's the name of the series 'Column'. A value is a text, to convert with
+    @Link "String/ValD" "ValD()" and @Link "String/StrD" "StrD()". An empty text is a missing value.
+@LineBreak
+  - @@GetGadgetState: Returns the index of the last clicked item, or -1 if the click wasn't on a value.
+@LineBreak
+  - @@GetGadgetAttribute, @@SetGadgetAttribute: With the following attributes:
+@FixedFont
+  @#PB_Chart_Type  : The type of the chart.
+  @#PB_Chart_Minimum, @#PB_Chart_Maximum: The lowest and highest values displayed by the chart (integers). What is outside
+    isn't displayed. While the minimum isn't lower than the maximum (both are 0 by default), they are chosen to display
+    all the values. They have no effect on a pie.
+  @#PB_Chart_Series: The index of the last clicked series, or -1. It can't be changed.
+  @#PB_Chart_Image : The ImageID of a new image of the chart, for example to draw it with @@DrawImage (see below).
+@EndFixedFont
+
+  - @@GetGadgetColor, @@SetGadgetColor: With the following values:
+@FixedFont
+  @#PB_Gadget_FrontColor: The color of the texts.
+  @#PB_Gadget_BackColor : The color of the background.
+  @#PB_Gadget_LineColor : The color of the grid.
+@EndFixedFont
+
+  - GetGadgetItemColor(), SetGadgetItemColor(): The color of a value (a bar, a point or the part of a pie),
+    with @#PB_Gadget_FrontColor. If 'Item' = @#PB_All, SetGadgetItemColor() changes the color of the whole series.
+@LineBreak
+@LineBreak
+  The following events are reported by the gadget. The @@EventType function reports the type of the current gadget event:
+@FixedFont
+  @#PB_EventType_LeftClick      : A click with the left mouse button
+  @#PB_EventType_LeftDoubleClick: A double-click with the left mouse button
+  @#PB_EventType_RightClick     : A click with the right mouse button
+@EndFixedFont
+
+@LineBreak
+@LineBreak
+  The image returned by @#PB_Chart_Image doesn't change when the chart does. It can be used to save the chart:
+
+@Example
+@Code
+  Procedure SaveChart()
+    CreateImage(0, GadgetWidth(0), GadgetHeight(0))
+
+    If StartDrawing(ImageOutput(0))
+      DrawImage(GetGadgetAttribute(0, #PB_Chart_Image), 0, 0)
+      StopDrawing()
+    EndIf
+
+    ExportImage(0, "chart.png", #PB_ImagePlugin_PNG)
+  EndProcedure
+
+  If OpenWindow(0, 0, 0, 420, 360, "Save a chart", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    ChartGadget(0, 10, 10, 400, 300, #PB_Chart_Pie)
+    AddGadgetItem(0, -1, "Apples"  + Chr(10) + "46")
+    AddGadgetItem(0, -1, "Oranges" + Chr(10) + "30")
+    AddGadgetItem(0, -1, "Pears"   + Chr(10) + "24")
+
+    ButtonGadget(1, 10, 320, 100, 30, "Save")
+    BindGadgetEvent(1, @SaveChart())
+  EndIf
+@EndCode
+
+@Example
+@Code
+  Procedure ChartEvents()
+    Protected Item = GetGadgetState(0)
+
+    If Item <> -1
+      Debug GetGadgetItemText(0, Item) + ": " + GetGadgetItemText(0, Item, GetGadgetAttribute(0, #PB_Chart_Series))
+    EndIf
+  EndProcedure
+
+  If OpenWindow(0, 0, 0, 420, 320, "ChartGadget", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    ChartGadget(0, 10, 10, 400, 300, #PB_Chart_Bar, #PB_Chart_Legend | #PB_Chart_3D)
+    SetGadgetText(0, "Sales")
+
+    AddGadgetColumn(0, 0, "2025", #PB_Default) ; The series
+    AddGadgetColumn(0, 1, "2026", #PB_Default)
+
+    AddGadgetItem(0, -1, "January"  + Chr(10) + "42" + Chr(10) + "55") ; The label, then one value per series
+    AddGadgetItem(0, -1, "February" + Chr(10) + "58" + Chr(10) + "49")
+    AddGadgetItem(0, -1, "March"    + Chr(10) + "51" + Chr(10) + "70")
+    AddGadgetItem(0, -1, "April"    + Chr(10) + "73" + Chr(10) + "84")
+
+    BindGadgetEvent(0, @ChartEvents(), #PB_EventType_LeftClick)
+  EndIf
+@EndCode
+@LineBreak
+@Image chartgadget.png
+
+@ExampleFile All ChartGadget.sb
+
+@SeeAlso
+  @@AddGadgetColumn, @@AddGadgetItem
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function Result = CheckBoxGadget(#Gadget, x, y, Width, Height, Text$ [, Flags])
 
 @Description
@@ -792,6 +953,8 @@
 @LineBreak
 @LineBreak
   - @@ComboBoxGadget
+@LineBreak
+  - @@ChartGadget
 @LineBreak
   - @@ListIconGadget
 @LineBreak
@@ -1028,6 +1191,8 @@
 @LineBreak
 @LineBreak
   - @@ComboBoxGadget
+@LineBreak
+  - @@ChartGadget
 @LineBreak
   - @@ListIconGadget
 @LineBreak
@@ -1492,6 +1657,8 @@
   @#PB_GadgetType_ButtonImage   : @@ButtonImageGadget
   @#PB_GadgetType_Calendar      : @@CalendarGadget
   @#PB_GadgetType_Canvas        : @@CanvasGadget
+  @#PB_GadgetType_Chart         : @@ChartGadget
+  @#PB_GadgetType_Grid          : @@GridGadget
   @#PB_GadgetType_CheckBox      : @@CheckBoxGadget
   @#PB_GadgetType_ComboBox      : @@ComboBoxGadget
   @#PB_GadgetType_Container     : @@ContainerGadget
@@ -1583,6 +1750,7 @@
   - @@ButtonImageGadget @LineBreak
   - @@CalendarGadget @LineBreak
   - @@CanvasGadget @LineBreak
+  - @@ChartGadget @LineBreak
   - @@DateGadget @LineBreak
   - @@EditorGadget @LineBreak
   - @@ListIconGadget @LineBreak
@@ -1632,6 +1800,8 @@
 @LineBreak
 @LineBreak
   - @@CalendarGadget
+@LineBreak
+  - @@ChartGadget
 @LineBreak
   - @@ContainerGadget
 @LineBreak
@@ -1713,6 +1883,12 @@
 @LineBreak
 @LineBreak
 
+  - @@GridGadget:
+@FixedFont
+  @#PB_Grid_ReadOnly, @#PB_Grid_ColumnWidth, @#PB_Grid_RowHeight, @#PB_Grid_Bold, @#PB_Grid_Italic, @#PB_Grid_Underline,
+  @#PB_Grid_Align, @#PB_Grid_Wrap, @#PB_Grid_Border, @#PB_Grid_MergeRows, @#PB_Grid_MergeColumns, @#PB_Grid_Type
+@EndFixedFont
+
   - @@ListIconGadget:
 @FixedFont
   @#PB_ListIcon_ColumnWidth : Returns the width of the given 'Column'. The 'Item' parameter is ignored.
@@ -1754,6 +1930,8 @@
 @LineBreak
   - @@ComboBoxGadget
 @LineBreak
+  - @@ChartGadget
+@LineBreak
   - @@ListIconGadget
 @LineBreak
   - @@ListViewGadget
@@ -1792,6 +1970,8 @@
   - @@ButtonGadget: returns 1 if a #PB_Button_Toggle button is toggled, else 0.
 @LineBreak
   - @@CalendarGadget: returns the currently selected date.
+@LineBreak
+  - @@ChartGadget: returns the index of the last clicked item, -1 if the click wasn't on a value.
 @LineBreak
   - @@CheckBoxGadget: Returns one of the following values:
 @FixedFont
@@ -1852,6 +2032,8 @@
 @Remarks
   This is a universal function which works for almost all gadgets which handle several items:
 @LineBreak
+@LineBreak
+  - @@ChartGadget - returns the label of the item, or its value of the series 'Column'. If 'Item' = -1, the name of the series is returned.
 @LineBreak
   - @@ComboBoxGadget - 'Item' is the index of the item in the ComboBox list. 'Column' will be ignored.
 @LineBreak
@@ -1967,6 +2149,10 @@
   - @@EditorGadget - return the text content of the editor gadget. Please note, that several
     lines of text are normally separated with "Chr(13)+Chr(10)".
 @LineBreak
+  - @@ChartGadget - return the title of the chart.
+@LineBreak
+  - @@GridGadget - return the content of the grid, as a CSV or JSON text.
+@LineBreak
   - @@HyperLinkGadget - return the text of the HyperLinkGadget.
 @LineBreak
   - @@ListIconGadget - return the content of first column of the currently selected item.
@@ -1983,6 +2169,291 @@
 
 @SeeAlso
   @@SetGadgetText, @@GetGadgetItemText, @@SetGadgetItemText
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = GridGadget(#Gadget, x, y, Width, Height, Rows, Columns [, Flags])
+
+@Description
+  Creates a grid gadget in the current GadgetList: a spreadsheet in which the user can select and change cells.
+
+@Parameter "#Gadget"
+  A number to identify the new gadget. @ReferenceLink "spiderbasic_objects" "#PB_Any" can
+  be used to auto-generate this number.
+
+@Parameter "x, y, Width, Height"
+  The position and dimensions of the new gadget.
+
+@Parameter "Rows"
+  The number of rows, up to 1048576. The rows are the items of the gadget, so the first one has index 0 (but the number
+  displayed on its left is 1, like in other spreadsheets).
+
+@Parameter "Columns"
+  The number of columns, up to 16384.
+
+@OptionalParameter "Flags"
+  Flags to modify the gadget behavior. It can be a combination of the following constants:
+@FixedFont
+  @#PB_Grid_ReadOnly       : The user can't change the cells.
+  @#PB_Grid_NoColumnHeaders: Doesn't display the header of the columns.
+  @#PB_Grid_NoRowHeaders   : Doesn't display the numbers of the rows.
+  @#PB_Grid_NoLines        : Doesn't draw the lines between the cells.
+  @#PB_Grid_BorderLess     : Doesn't draw a border around the gadget.
+  @#PB_Grid_PopupMenu      : Displays a menu on a right click (copy, paste, insert and delete rows or columns, find...), in
+                             English, French or German, according to the language of the browser.
+@EndFixedFont
+
+@ReturnValue
+  Returns nonzero on success and zero on failure. If @#PB_Any was used as the #Gadget parameter
+  then the return-value is the auto-generated gadget number on success.
+
+@Remarks
+  Typing a text, a double-click or F2 changes the current cell. Enter or Tab validates the new text, and Escape cancels
+  it (Alt+Enter adds a line). The keyboard works like in other spreadsheets: arrows, Tab, Home, End, PageUp, PageDown,
+  with Ctrl to go further and Shift to select several cells. Rows and columns can be resized with the mouse in the
+  headers, and a double-click on the right border of a column header fits the column to its texts.
+@LineBreak
+@LineBreak
+  The user can also copy, cut and paste cells (Ctrl+C, Ctrl+X and Ctrl+V), also from and to another spreadsheet, undo and
+  redo (Ctrl+Z and Ctrl+Y), and find or replace a text (Ctrl+F). Dragging the small square at the bottom right of the
+  selection fills the next cells, by continuing the series like 1, 2, 3 or Item 1, Item 2 (Ctrl+D copies the first
+  selected row in the other ones). Ctrl+B, Ctrl+I and Ctrl+U change the selected cells to bold, italic or underlined.
+@LineBreak
+@LineBreak
+  A cell whose text starts with '=' is a formula, like "=SUM(A1:A3) * 2": its result is displayed, and calculated again when
+  the cells it uses are changed. The cells are named with their column and row, like A1 (the first one). A$1 or $A1 don't change the row
+  or the column when the formula is copied, A1:B3 is a range, A:A a whole column and 1:1 a whole row. The names of the functions
+  are in English, the decimal separator is the point, and the parameters are separated by ',' or ';'. While a formula is
+  typed, a click on a cell adds its name. The supported functions are:
+@FixedFont
+  Numbers: SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, COUNTBLANK, MEDIAN, PRODUCT, STDEV, VAR, LARGE, SMALL, RANK, SUMPRODUCT,
+           SUMIF, SUMIFS, COUNTIF, COUNTIFS, AVERAGEIF, AVERAGEIFS, ABS, SIGN, SQRT, EXP, LN, LOG, LOG10, POWER, FACT,
+           INT, TRUNC, ROUND, ROUNDUP, ROUNDDOWN, CEILING, FLOOR, MOD, QUOTIENT, RAND, RANDBETWEEN, PI, SIN, COS, TAN,
+           ASIN, ACOS, ATAN, ATAN2, DEGREES, RADIANS, PMT, FV, PV
+  Logic  : IF, IFS, SWITCH, CHOOSE, AND, OR, XOR, NOT, TRUE, FALSE, IFERROR, IFNA, NA, ISERROR, ISNA, ISBLANK, ISNUMBER,
+           ISTEXT, ISLOGICAL
+  Search : VLOOKUP, HLOOKUP, XLOOKUP, MATCH, INDEX, ROW, COLUMN, ROWS, COLUMNS
+  Texts  : LEN, LEFT, RIGHT, MID, UPPER, LOWER, PROPER, TRIM, CONCAT, CONCATENATE, TEXTJOIN, FIND, SEARCH, SUBSTITUTE,
+           REPLACE, REPT, EXACT, CHAR, CODE, VALUE, TEXT
+  Dates  : TODAY, NOW, DATE, DATEVALUE, YEAR, MONTH, DAY, HOUR, MINUTE, SECOND, WEEKDAY, DAYS, EDATE, EOMONTH. A date is
+           typed and displayed like 2026-12-31.
+@EndFixedFont
+
+  To display a text starting with '=', or a number as a text, add a "'" before it, like "'=A1" or "'007": it isn't displayed.
+@LineBreak
+@LineBreak
+  An error is displayed in the cell if the formula can't be calculated:
+@FixedFont
+  #DIV/0!: A division by zero
+  #VALUE!: A parameter with a wrong type, or a missing one
+  #REF!  : A cell which doesn't exist (anymore)
+  #NAME? : An unknown function
+  #N/A   : A value which isn't found
+  #NUM!  : An impossible calculation
+  #CIRC! : The formula uses its own result
+  #ERROR!: The formula can't be understood
+@EndFixedFont
+@LineBreak
+@LineBreak
+  The following functions can be used to act on the gadget. A row or a column of @#PB_All means all of them:
+@LineBreak
+@LineBreak
+  - @@GetGadgetItemText, @@SetGadgetItemText: Get or change the text of a cell. For a formula, @@GetGadgetItemText returns
+    its result, or the formula if @#PB_Grid_Formula is added to the column: GetGadgetItemText(0, Row, Column + @#PB_Grid_Formula).
+    With another constant added to the column, it's something else (see below): @#PB_Grid_Format (the format of the cell),
+    @#PB_Grid_List (the list of its choices), @#PB_Grid_Rule (the texts which can be typed) or @#PB_Grid_Filter (the
+    filter of the column, 'Item' is ignored).
+    If 'Item' = -1, it's the title of the column. Without column, it's the text of the whole row, with a @Link "String/Chr" "Chr(10)" between the cells.
+@LineBreak
+  - @@AddGadgetItem, @@RemoveGadgetItem, @@ClearGadgetItems, @@CountGadgetItems: Change the rows. The cells of a new row
+    are separated by a @Link "String/Chr" "Chr(10)".
+@LineBreak
+  - @@AddGadgetColumn, @@RemoveGadgetColumn: Change the columns. A column without title is named with letters.
+@LineBreak
+  - @@GetGadgetText, @@SetGadgetText: Get or change the content of the whole grid, to save or load a file. The format is the one
+    of the attribute @#PB_Grid_TextFormat; @@SetGadgetText recognizes it. A CSV text only has the texts of the cells and the
+    results of the formulas, and doesn't change the looks of the grid. Rows and columns are added if needed. A JSON text
+    has everything: formulas, formats, colors, sizes... It can only be loaded by a GridGadget.
+@LineBreak
+  - @@GetGadgetItemData, @@SetGadgetItemData: Get or change the value stored with a row.
+@LineBreak
+  - @@GetGadgetState, @@SetGadgetState: Get or change the current row. It's made visible when it's changed.
+@LineBreak
+  - @@GetGadgetAttribute, @@SetGadgetAttribute: With the following attributes:
+@FixedFont
+  @#PB_Grid_Column          : The current column.
+  @#PB_Grid_ColumnCount     : The number of columns. It can't be changed.
+  @#PB_Grid_FrozenRows      : The number of rows at the top which don't scroll.
+  @#PB_Grid_FrozenColumns   : The number of columns on the left which don't scroll.
+  @#PB_Grid_SelectionRow    : The first row of the selection.
+  @#PB_Grid_SelectionColumn : The first column of the selection.
+  @#PB_Grid_SelectionRows   : The number of rows of the selection.
+  @#PB_Grid_SelectionColumns: The number of columns of the selection.
+  @#PB_Grid_EventRow        : The row of the last changed or clicked cell, -1 for a header. It can't be changed.
+  @#PB_Grid_EventColumn     : The column of the last changed or clicked cell, -1 for a header. It can't be changed.
+  @#PB_Grid_TextFormat      : The format of the text returned by @@GetGadgetText. Can be one of the following values:
+    @#PB_Grid_TextCSV         : CSV, with ',' between the cells (default)
+    @#PB_Grid_TextCSVSemicolon: CSV, with ';' between the cells, for the spreadsheets of the countries which have decimal commas
+    @#PB_Grid_TextJSON        : JSON
+  @#PB_Grid_Excel           : The content of the whole grid as an Excel file (.xlsx), in a memory buffer. @@GetGadgetAttribute returns
+                             a new buffer, to free with @Link "Memory/FreeMemory" "FreeMemory()". @@SetGadgetAttribute loads a buffer in
+                             the grid, which is not changed if it's not an Excel file. Only the first sheet is loaded, with its
+                             texts, formulas, formats and looks. A formula which is unknown to the grid is replaced by its result.
+                             The filters and the checkboxes of the grid are not in the file.
+                             The old format (.xls) is not supported.
+  @#PB_Grid_FilterButtons   : If it's @#True, displays a button in the header of each column, for the user to filter and sort.
+@EndFixedFont
+
+  - @@SetGadgetAttribute: With the following attributes and the value @#True, does the same as the user, for example for
+    a toolbar. The changes can be undone, and send the events:
+@FixedFont
+  @#PB_Grid_Undo, @#PB_Grid_Redo         : Undoes or redoes the last change of the user. @@GetGadgetAttribute returns nonzero
+                                         if there is one. Adding or removing rows or columns with the gadget functions
+                                         clears the list of changes.
+  @#PB_Grid_Copy, @#PB_Grid_Cut          : Copies or cuts the selection.
+  @#PB_Grid_Paste                       : Pastes the clipboard on the selection. The browser may ask the user first.
+  @#PB_Grid_InsertRows                  : Inserts as many rows as the selected ones, before them.
+  @#PB_Grid_DeleteRows                  : Deletes the selected rows.
+  @#PB_Grid_InsertColumns               : Inserts as many columns as the selected ones, before them.
+  @#PB_Grid_DeleteColumns               : Deletes the selected columns.
+  @#PB_Grid_Find                        : Displays the find and replace bar.
+  @#PB_Grid_SortAscending               : Sorts all the rows after the frozen ones. The value is the column. The empty cells
+                                         are at the end. Nothing is done if there are merged rows.
+  @#PB_Grid_SortDescending              : The same, from the greatest to the smallest.
+  @#PB_Grid_Print                       : Opens the window of the browser to print the grid. The hidden rows aren't printed, the
+                                         frozen rows are on each page, and a large grid is reduced.
+  @#PB_Grid_Merge                       : Merges the selected cells, or splits them if the value is @#False.
+@EndFixedFont
+
+    The looks of the selected cells can be changed the same way, with the value of the item attributes below (without
+    sending an event): @#PB_Grid_Bold, @#PB_Grid_Italic, @#PB_Grid_Underline, @#PB_Grid_Align, @#PB_Grid_Wrap and
+    @#PB_Grid_Border. @@GetGadgetAttribute returns the value of the current cell.
+@LineBreak
+
+  - @@GetGadgetItemAttribute, @@SetGadgetItemAttribute: With the following attributes:
+@FixedFont
+  @#PB_Grid_ReadOnly   : The user can't change the cell, the row or the column.
+  @#PB_Grid_ColumnWidth: The width of the column. The 'Item' parameter is ignored.
+  @#PB_Grid_RowHeight  : The height of the row. The 'Column' parameter is ignored.
+  @#PB_Grid_Bold       : The text is bold.
+  @#PB_Grid_Italic     : The text is italic.
+  @#PB_Grid_Underline  : The text is underlined.
+  @#PB_Grid_Align      : The alignment of the text. Can be one of the following values:
+    @#PB_Grid_AlignDefault: The numbers and dates are on the right, the texts on the left
+    @#PB_Grid_AlignLeft
+    @#PB_Grid_AlignCenter
+    @#PB_Grid_AlignRight
+  @#PB_Grid_Wrap       : A long text is displayed on several lines. The height of the row is adjusted, unless it was changed.
+  @#PB_Grid_Border     : The borders drawn around the cell, in the color @#PB_Gadget_LineColor of @@SetGadgetItemColor.
+                         Can be a combination of the following values:
+    @#PB_Grid_BorderNone
+    @#PB_Grid_BorderLeft
+    @#PB_Grid_BorderTop
+    @#PB_Grid_BorderRight
+    @#PB_Grid_BorderBottom
+    @#PB_Grid_BorderAll
+  @#PB_Grid_MergeRows   : The number of rows of the merged cell (1 = not merged). The texts of the other cells are removed.
+  @#PB_Grid_MergeColumns: The number of columns of the merged cell (1 = not merged).
+  @#PB_Grid_Type        : The type of the cell. Can be one of the following values:
+    @#PB_Grid_TypeText    : A normal cell
+    @#PB_Grid_TypeCheckbox: A check box. The text of the cell is "TRUE" if it's checked, else "FALSE" or empty.
+    @#PB_Grid_TypeDate    : A date, which can be chosen in a calendar
+@EndFixedFont
+
+  - @@GetGadgetColor, @@SetGadgetColor: With the following values:
+@FixedFont
+  @#PB_Gadget_FrontColor: The color of the texts.
+  @#PB_Gadget_BackColor : The color of the background.
+  @#PB_Gadget_LineColor : The color of the lines.
+@EndFixedFont
+
+  - GetGadgetItemColor(), SetGadgetItemColor(): The color of a cell, a row or a column, with @#PB_Gadget_FrontColor,
+    @#PB_Gadget_BackColor or @#PB_Gadget_LineColor (the borders of @#PB_Grid_Border).
+@LineBreak
+@LineBreak
+  A format changes how the numbers and the dates of a cell, a row or a column are displayed, without changing their value.
+  For example, for the column 2: SetGadgetItemText(0, @#PB_All, "#,##0.00", 2 + @#PB_Grid_Format). An empty format removes it.
+  It's made like in other spreadsheets, always with the point as decimal separator:
+@FixedFont
+  0          : A digit, always displayed
+  # ?        : A digit, only displayed if needed
+  .          : The decimal separator
+  ,          : The separator of the thousands: "#,##0". A space is possible too: "# ##0"
+  %          : The number is displayed as a percentage: "0.0%"
+  E+00       : The exponent: "0.00E+00"
+  yyyy yy    : The year
+  mmmm mmm   : The name of the month, in the language of the browser
+  mm m       : The month, or the minutes next to the hours or the seconds
+  dddd ddd   : The name of the day
+  dd d       : The day
+  hh h ss s  : The hours and the seconds
+  AM/PM      : The hours go up to 12: "h:mm AM/PM"
+  [h]        : The hours of a duration, over 24 too
+  "text"     : A text. A single character can be written with a "\" before
+  at sign    : The text of the cell
+  [Red]      : A color: Black, Blue, Cyan, Green, Magenta, Red, White or Yellow
+  ;          : Separates the formats for positive numbers, negative ones, zero and texts: "0.00;[Red]-0.00"
+@EndFixedFont
+@LineBreak
+  A cell, a row or a column can have a list of choices, separated by a @Link "String/Chr" "Chr(10)":
+  SetGadgetItemText(0, @#PB_All, "Red" + Chr(10) + "Green", 2 + @#PB_Grid_List). The user can only type one of them, or
+  choose it with the mouse or Alt+Down.
+@LineBreak
+@LineBreak
+  A rule limits what the user can type or paste, like ">=0" or "<>0". Several conditions can be separated by a
+  @Link "String/Chr" "Chr(10)", then all have to be true: SetGadgetItemText(0, @#PB_All, ">=0" + Chr(10) + "<=100", 2 + @#PB_Grid_Rule).
+  The lists, the rules and the types don't apply to the texts changed by the program, nor to the formulas.
+@LineBreak
+@LineBreak
+  A filter hides the rows whose cell isn't one of its values, separated by a @Link "String/Chr" "Chr(10)":
+  SetGadgetItemText(0, 0, "Paris" + Chr(10) + "London", 1 + @#PB_Grid_Filter). A value can also be a condition like ">=5" or
+  "<>Paris", and have the characters '?' (any character) and '*' (any text). "=" is for the empty cells. An empty filter
+  displays all the rows. The frozen rows and the ones after the last used cell are always displayed. The attribute
+  @#PB_Grid_RowHeight of a hidden row is 0.
+@LineBreak
+@LineBreak
+  The following events are reported by the gadget. The @@EventType function reports the type of the current gadget event:
+@FixedFont
+  @#PB_EventType_Change         : The user has changed one or several cells (the event cell is the first one), or inserted or
+                                  deleted rows (the event column is -1) or columns (the event row is -1)
+  @#PB_EventType_SelectionChange: The user has changed the current cell or the selection
+  @#PB_EventType_LeftClick      : A click with the left mouse button
+  @#PB_EventType_LeftDoubleClick: A double-click with the left mouse button
+  @#PB_EventType_RightClick     : A click with the right mouse button
+  @#PB_EventType_Focus          : The gadget has received the keyboard focus
+  @#PB_EventType_LostFocus      : The gadget has lost the keyboard focus
+@EndFixedFont
+
+@Example
+@Code
+  Procedure ChangeEvent()
+    Row = GetGadgetAttribute(0, #PB_Grid_EventRow)
+    Column = GetGadgetAttribute(0, #PB_Grid_EventColumn)
+    Debug "New text: " + GetGadgetItemText(0, Row, Column)
+  EndProcedure
+
+  If OpenWindow(0, 0, 0, 620, 320, "GridGadget", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    GridGadget(0, 10, 10, 600, 300, 100, 26)
+
+    SetGadgetItemText(0, 0, "Product" + #LF$ + "Price" + #LF$ + "Stock" + #LF$ + "Total")
+    SetGadgetItemText(0, 1, "Keyboard" + #LF$ + "49.90" + #LF$ + "120" + #LF$ + "=B2*C2")
+    SetGadgetItemText(0, 2, "Mouse" + #LF$ + "24.50" + #LF$ + "85" + #LF$ + "=B3*C3")
+    SetGadgetItemText(0, 3, "Screen" + #LF$ + "199" + #LF$ + "12" + #LF$ + "=B4*C4")
+
+    ; The first row is always visible, and can't be changed
+    SetGadgetAttribute(0, #PB_Grid_FrozenRows, 1)
+    SetGadgetItemAttribute(0, 0, #PB_Grid_ReadOnly, #True)
+    SetGadgetItemColor(0, 0, #PB_Gadget_BackColor, RGB(37, 125, 224))
+    SetGadgetItemColor(0, 0, #PB_Gadget_FrontColor, RGB(255, 255, 255))
+
+    BindGadgetEvent(0, @ChangeEvent(), #PB_EventType_Change)
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@ListIconGadget, @@SetGadgetItemText, @@SetGadgetItemAttribute, @@SetGadgetAttribute
 
 @SupportedOS
 
@@ -2135,6 +2606,7 @@
   @#PB_EventType_RightClick
   @#PB_EventType_LeftDoubleClick
   @#PB_EventType_RightDoubleClick
+  @#PB_EventType_DragStart: the user tried to start a Drag & Drop operation (see @@DragText).
 @EndFixedFont
   If the support of more event types or double-buffering for regularly updated image contents
   is needed, then take a look at the @@CanvasGadget.
@@ -2275,6 +2747,7 @@
   @#PB_EventType_RightClick
   @#PB_EventType_RightDoubleClick
   @#PB_EventType_Change: the current item changed
+  @#PB_EventType_DragStart: the user tried to start a Drag & Drop operation (see @@DragText).
 @EndFixedFont
 
 @Example
@@ -2398,6 +2871,7 @@
   @#PB_EventType_LeftClick
   @#PB_EventType_LeftDoubleClick
   @#PB_EventType_RightClick
+  @#PB_EventType_DragStart: the user tried to start a Drag & Drop operation (see @@DragText).
 @EndFixedFont
 
 @Example
@@ -2615,7 +3089,11 @@
   The minimum and maximum values that the progress bar can take.
 
 @OptionalParameter "Flags"
-  Not supported yet.
+  It can be a combination of the following values:
+@FixedFont
+  @#PB_ProgressBar_Smooth  : Accepted for compatibility (the progress bar is always smooth).
+  @#PB_ProgressBar_Vertical: The progress bar is vertical, and fills up from the bottom.
+@EndFixedFont
 
 @ReturnValue
   Returns nonzero on success and zero on failure. If @#PB_Any was used as the #Gadget parameter
@@ -2682,6 +3160,8 @@
   The gadget type can be one of the following:
 @LineBreak
 @LineBreak
+  - @@ChartGadget
+@LineBreak
   - @@ListIconGadget
 
 @Example
@@ -2727,6 +3207,8 @@
   - @@PanelGadget
 @LineBreak
   - @@ListViewGadget
+@LineBreak
+  - @@ChartGadget
 @LineBreak
   - @@ListIconGadget
 @LineBreak
@@ -2932,6 +3414,7 @@
   - @@ButtonImageGadget @LineBreak
   - @@CalendarGadget @LineBreak
   - @@CanvasGadget @LineBreak
+  - @@ChartGadget @LineBreak
   - @@DateGadget @LineBreak
   - @@EditorGadget @LineBreak
   - @@ListIconGadget @LineBreak
@@ -2981,6 +3464,8 @@
 @Remarks
   This function is supported by the following gadgets: 
 @LineBreak
+@LineBreak
+  - @@ChartGadget
 @LineBreak
   - @@ContainerGadget
 @LineBreak
@@ -3147,6 +3632,12 @@
 @LineBreak
 @LineBreak
 
+  - @@GridGadget:
+@FixedFont
+  @#PB_Grid_ReadOnly, @#PB_Grid_ColumnWidth, @#PB_Grid_RowHeight, @#PB_Grid_Bold, @#PB_Grid_Italic, @#PB_Grid_Underline,
+  @#PB_Grid_Align, @#PB_Grid_Wrap, @#PB_Grid_Border, @#PB_Grid_MergeRows, @#PB_Grid_MergeColumns, @#PB_Grid_Type
+@EndFixedFont
+
   - @@ListIconGadget:
 @FixedFont
   @#PB_ListIcon_ColumnWidth : Changes the width of the given 'Column'. The 'Item' parameter is ignored.
@@ -3184,6 +3675,8 @@
   This function works with the following gadgets:
 @LineBreak
   - @@ComboBoxGadget
+@LineBreak
+  - @@ChartGadget
 @LineBreak
   - @@ListIconGadget
 @LineBreak
@@ -3359,6 +3852,8 @@
   gadgets which handle several items:
 @LineBreak
 @LineBreak
+  - @@ChartGadget: changes the label of the item, or its value of the series 'Column'. If Item = -1, the name of the series is changed.
+@LineBreak
   - @@ComboBoxGadget
 @LineBreak
   - @@ListIconGadget: If Item = -1, the header text of the given column is changed.
@@ -3460,6 +3955,10 @@
 @LineBreak
 @LineBreak
   - @@ButtonGadget: change the text of the ButtonGadget.
+@LineBreak
+  - @@ChartGadget: change the title of the chart.
+@LineBreak
+  - @@GridGadget: change the content of the grid, with a CSV or JSON text.
 @LineBreak
   - @@ComboBoxGadget: Set the displayed text. If the ComboBoxGadget is not editable, the text must be in the dropdown list.
 @LineBreak
@@ -4033,6 +4532,7 @@
   @#PB_EventType_Change: the current item changed
   @#PB_EventType_Focus
   @#PB_EventType_LostFocus
+  @#PB_EventType_DragStart: the user tried to start a Drag & Drop operation (see @@DragText).
 @EndFixedFont
 
 @Example

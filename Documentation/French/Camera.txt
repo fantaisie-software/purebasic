@@ -610,6 +610,77 @@ Suivre un objet.
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function CameraRenderScale(#Camera, Echelle)
+
+@Description
+  Calcule la vue 3D de la caméra dans une résolution plus basse, puis l'étire sur la zone d'affichage
+  de la caméra (avec un filtrage linéaire). Le rendu est plus rapide sur un écran à haute résolution,
+  quand la carte graphique est la limite, au prix d'une image moins nette. La taille de la zone
+  d'affichage ne change pas (@@CameraViewWidth et @@CameraViewHeight), et les sprites ainsi que le
+  dessin 2D faits après @@RenderWorld gardent la pleine résolution.
+
+@Parameter "#Camera"
+  La caméra à utiliser.
+
+@Parameter "Echelle"
+  La taille du rendu, en facteur de la taille de la zone d'affichage dans chaque direction, de 0.25 à
+  1.0. Par exemple 0.5 calcule un quart des pixels. 1.0 (par défaut) calcule la pleine taille.
+
+@NoReturnValue
+
+@Remarks
+  L'échelle est propre à chaque caméra : chaque caméra d'un écran partagé peut avoir la sienne. La taille
+  du rendu suit celle de la zone d'affichage quand la fenêtre est redimensionnée. Les effets ajoutés avec
+  @@CreateCompositorEffect s'appliquent à la vue réduite, quel que soit l'ordre des appels.
+
+@Example
+@Code
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "CameraRenderScale - [Space] changes the scale, [Esc] quits", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateLight(0, RGB(255, 255, 255), 100, 200, 100)
+  AmbientColor(RGB(80, 80, 80))
+
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 3, 6, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+  CameraBackColor(0, RGB(60, 90, 140))
+
+  CreateMaterial(0, #Null, RGB(230, 120, 40))
+  CreateSphere(0, 1, 32, 32)
+  CreateEntity(0, MeshID(0), MaterialID(0))
+
+  Scale.f = 1.0
+  Repeat
+    Repeat : Event = WindowEvent() : Until Event = 0
+
+    ExamineKeyboard()
+    If KeyboardReleased(#PB_Key_Space)
+      Scale / 2
+      If Scale < 0.25
+        Scale = 1.0
+      EndIf
+      CameraRenderScale(0, Scale) ; 1.0, 0.5, puis 0.25 : les bords de la sphère deviennent plus flous
+      SetWindowTitle(0, "CameraRenderScale - Scale: " + StrF(Scale, 2) + " - [Space] changes the scale, [Esc] quits")
+    EndIf
+
+    RotateEntity(0, 0, 0.5, 0, #PB_Relative)
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape) Or Event = #PB_Event_CloseWindow
+@EndCode
+
+@SeeAlso
+  @@CreateCamera, @@CameraViewWidth, @@CameraViewHeight, @@CreateCompositorEffect
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function CameraRenderMode(#Camera, Mode)
 
 @Description

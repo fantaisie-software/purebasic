@@ -7,12 +7,29 @@
 @Library Vehicle
 
 @Overview
-
-Vehicle are usually composed of one body and one or many wheels (cars, trucks, bicycle, etc.). The new created vehicle 
-is a regular @LibraryLink "entity" "entity", so all entity functions can be used to manipulate a vehicle.
+  A vehicle is a car, a truck or a kart driven by the physics engine: a body (the chassis) on wheels with
+  suspensions, which rolls on the ground, bumps, skids and turns like a real vehicle. The wheels aren't bodies
+  which roll: each wheel casts a ray towards the ground from its suspension, which is much more stable, and the
+  vehicle places the wheel entities where the wheels are.
 @LineBreak
 @LineBreak
-@@InitEngine3D should be called successfully before using the vehicle functions.
+  The steps to make a vehicle are:
+@LineBreak
+  - @@CreateVehicle creates an empty vehicle entity,
+@LineBreak
+  - @@AddSubEntity adds the entities of the chassis, with the shape of their body,
+@LineBreak
+  - @@CreateVehicleBody creates the physic body and sets the suspensions,
+@LineBreak
+  - @@AddVehicleWheel adds each wheel.
+@LineBreak
+  The vehicle is then driven with @@ApplyVehicleForce (the engine), @@ApplyVehicleBrake and @@ApplyVehicleSteering,
+  usually at each frame. Its front is along its 'z' axis, its up along 'y', its right along 'x'.
+@LineBreak
+@LineBreak
+  A vehicle is a regular @LibraryLink "entity" "entity", so all entity functions can be used on it (for example
+  @@MoveEntity to put it on the ground, or @@EntityX to know where it is). @@InitEngine3D should be called
+  successfully before using the vehicle functions.
 
 @CommandList
 
@@ -25,34 +42,38 @@ is a regular @LibraryLink "entity" "entity", so all entity functions can be used
 @Function AddVehicleWheel(#Entity, #WheelEntity, ConnectX.f, ConnectY.f, ConnectZ.f, AxisX.f, AxisY.f, AxisZ.f, MaxSuspensionLength.f, WheelRadius.f, TractionWheel, RollInfluence.f)
 
 @Description
-  Add a new wheel to a vehicle previous created with @@CreateVehicle.
+  Adds a wheel to a vehicle. @@CreateVehicleBody has to be called before, or nothing is done. The wheels are
+  numbered in the order they are added, from 0. A wheel takes the suspension settings of the vehicle body (see
+  @@CreateVehicleBody), which can then be changed with @@SetVehicleAttribute.
 
 @Parameter "#Entity"
   The vehicle entity to use.
 
 @Parameter "#WheelEntity"
-  The entity to use for the wheel.
+  The entity which shows the wheel. It's moved and turned by the vehicle: it shouldn't have a physic body.
 
 @Parameter "ConnectX, ConnectY, ConnectZ"
-  The starting point of the ray, where the suspension connects to the chassis.
+  Where the suspension of the wheel is fixed to the chassis, relative to the center of the vehicle (in the axes
+  of the vehicle: 'z' to the front, 'y' up). The suspension goes down from this point.
   
 @Parameter "AxisX, AxisY, AxisZ"
-  The axis the wheel rotates around.
+  The axle of the wheel: the axis it turns around, in the axes of the vehicle. It's usually -1, 0, 0 (along 'x').
   
 @Parameter "MaxSuspensionLength"
-  The maximum length of the suspension (in meters).
+  The length of the suspension at rest (in world units), from the connection point down to the center of the
+  wheel. It can then be compressed or extended by the 'MaxSuspensionCompression' of @@CreateVehicleBody.
 
 @Parameter "WheelRadius"
-  Radius of the wheel.
+  The radius of the wheel (in world units).
   
 @Parameter "TractionWheel"
-  If sets to @#True, this wheel will be a traction wheel: @@ApplyVehicleForce and @@ApplyVehicleSteering can be
-  used on it. If sets to @#False, no force can be applied to the wheel.
+  @#True for a front wheel, @#False otherwise. It's only an information for the physics engine, which doesn't
+  use it: @@ApplyVehicleForce, @@ApplyVehicleBrake and @@ApplyVehicleSteering work on any wheel.
 
 @Parameter "RollInfluence"
-  Reduces the rolling torque applied from the wheels that cause the vehicle to roll over.
-  (0.0: no roll, 1.0: physical behaviour). If friction is too high, it could be needed to reduce 
-  this value to stop the vehicle rolling over.
+  How much the side forces on the wheel can roll the vehicle over, from 0.0 (never: the forces are applied at the
+  height of the center of the vehicle) to 1.0 (the real physical behaviour). A vehicle which rolls over too
+  easily in the turns, especially with a high friction, needs a lower value, such as 0.1.
 
 @NoReturnValue
 
@@ -65,8 +86,8 @@ is a regular @LibraryLink "entity" "entity", so all entity functions can be used
 @Function ApplyVehicleForce(#Entity, Wheel, Force.f)
 
 @Description
-  Apply the specified traction force to the vehicle wheel. The new traction force value replace any previous force previously
-  applied to the vehicle wheel.
+  Sets the engine force of a wheel, which pushes the vehicle. The force stays until it's changed: call it again
+  with 0 to stop pushing. The wheels which aren't pushed roll freely.
 
 @Parameter "#Entity"
   The vehicle entity to use.
@@ -75,7 +96,8 @@ is a regular @LibraryLink "entity" "entity", so all entity functions can be used
   The wheel index, starting from 0.
 
 @Parameter "Force"
-  The traction force to apply on the wheel.
+  The engine force, for example 2000 for a car of a mass of 700 (see @@CreateVehicleBody). A positive force pushes
+  forward, a negative one backward.
 
 @NoReturnValue
 
@@ -88,8 +110,7 @@ is a regular @LibraryLink "entity" "entity", so all entity functions can be used
 @Function ApplyVehicleBrake(#Entity, Wheel, Brake.f)
 
 @Description
-  Apply the specified brake force to the vehicle wheel. The new brake force value replace any previous force previously
-  applied to the vehicle wheel.
+  Sets the brake of a wheel. The brake stays until it's changed: call it again with 0 to release it.
 
 @Parameter "#Entity"
   The vehicle entity to use.
@@ -98,7 +119,8 @@ is a regular @LibraryLink "entity" "entity", so all entity functions can be used
   The wheel index, starting from 0.
 
 @Parameter "Brake"
-  The brake force to apply on the wheel.
+  The brake strength (0: no brake, the wheel rolls freely), for example 150 for a car of a mass of 700. When
+  the wheel is also pushed by @@ApplyVehicleForce, the brake isn't used.
 
 @NoReturnValue
 
@@ -111,8 +133,7 @@ is a regular @LibraryLink "entity" "entity", so all entity functions can be used
 @Function ApplyVehicleSteering(#Entity, Wheel, Steering.f)
 
 @Description
-  Apply the specified steering force to the vehicle wheel. The new steering force value replace any previous force previously
-  applied to the vehicle wheel.
+  Turns a wheel to steer the vehicle, usually the front wheels. The angle stays until it's changed.
 
 @Parameter "#Entity"
   The vehicle entity to use.
@@ -121,7 +142,8 @@ is a regular @LibraryLink "entity" "entity", so all entity functions can be used
   The wheel index, starting from 0.
 
 @Parameter "Steering"
-  The steering force to apply on the wheel.
+  The angle of the wheel, in degrees: 0 is straight ahead, a positive angle turns to the left, a negative one to
+  the right. 30 is a large angle for a car.
 
 @NoReturnValue
 
@@ -134,71 +156,70 @@ is a regular @LibraryLink "entity" "entity", so all entity functions can be used
 @Function Result = CreateVehicle(#Entity)
 
 @Description
-  Creates a new vehicle #Entity.
+  Creates a new vehicle entity, empty and at the position 0,0,0. Its chassis is made by adding entities with
+  @@AddSubEntity, then its body is created with @@CreateVehicleBody (see the overview).
   
 @Parameter "#Entity" 
   The number to identify the new entity. @ReferenceLink "purebasic_objects" "#PB_Any" can
   be used to auto-generate this number.
 
 @ReturnValue
-  Returns zero if the vehicle entity can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used 
+  Returns nonzero if the vehicle entity was created, and zero otherwise. If @ReferenceLink "purebasic_objects" "#PB_Any" is used 
   as '#Entity' parameter, the new vehicle entity number is returned.
 
 @SeeAlso
-  @@FreeEntity
+  @@AddSubEntity, @@CreateVehicleBody, @@FreeEntity
 
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function CreateVehicleBody(#Entity, Mass.f, Restitution.f, Friction.f [, SuspensionStiffness.f, SuspensionCompression.f, SuspensionDamping.f, MaxSuspensionCompression.f, Friction.f)
+@Function CreateVehicleBody(#Entity, Mass.f, Restitution.f, Friction.f [, SuspensionStiffness.f, SuspensionCompression.f, SuspensionDamping.f, MaxSuspensionCompression.f, WheelFriction.f])
 
 @Description
-  Creates a physic body associated with the vehicle #Entity. 
+  Creates the physic body of a vehicle, from the shapes of the entities added with @@AddSubEntity, which has to
+  be called before (nothing is done otherwise). The body is created where the vehicle is. Then the wheels are
+  added with @@AddVehicleWheel.
 @LineBreak
 @LineBreak
-  To have its collisions managed by the physic engine, an entity has to set a body. 
-  In fact, only the body is known by the physic engine, which will
-  do all the calculation about the entity, check the mass, friction and if it collides will move back
-  the real entity. 
-@LineBreak
-@LineBreak
-  To have any effect, the physic engine needs to be activated with the @@EnableWorldPhysics.
+  The suspension settings are given to the wheels added afterwards: they can't be changed by calling
+  CreateVehicleBody() again, but with @@SetVehicleAttribute. A vehicle body never goes to sleep (it stays
+  simulated even when it stops, see @#PB_Entity_IsActive in @@GetEntityAttribute).
   
 @Parameter "#Entity"
   The vehicle entity to use.
   
 @Parameter "Mass"
-  Mass of the vehicle. Don't use too big value or it could produce physic incoherencies (1 is the preferred value). 
+  The mass of the vehicle, for example 700 for a small car. The forces of @@ApplyVehicleForce and
+  @@ApplyVehicleBrake have to be adapted to it.
  
 @Parameter "Restitution"
-  Restitution of the vehicle. This value can also be get or set via @@GetEntityAttribute and @@SetEntityAttribute
+  How much the vehicle bounces when it hits something (0.0: no bounce). This value can also be get or set via
+  @@GetEntityAttribute and @@SetEntityAttribute.
 
 @Parameter "Friction"
-  Friction of the vehicle. This value can also be get or set via @@GetEntityAttribute and @@SetEntityAttribute
+  The friction of the chassis when it touches something (not of the wheels: see 'WheelFriction'). This value can
+  also be get or set via @@GetEntityAttribute and @@SetEntityAttribute.
 
 @OptionalParameter "SuspensionStiffness"
-  The stiffness value for the suspension (10: Offroad buggy, 50: Sports car, 200: F1 Car)
+  How hard the suspensions are (20 by default): 10 for an off-road buggy, 50 for a sports car, 200 for a
+  Formula 1 car.
 
 @OptionalParameter "SuspensionCompression"
-  The damping coefficient to use when the suspension is compressed. Sets to value * 2 * SquareRoot(SuspensionStiffness), so it is proportional to critical damping.
-  Value examples:
-@FixedFont
-  value = 0: undamped & bouncy
-  value = 1: critical damping
-@EndFixedFont
-  Recommended values are from 0.1 to 0.3.
+  How much the suspension slows down when it's compressed (4.4 by default): with 0, the vehicle bounces a lot.
+  A value of k * 2 * Sqr(SuspensionStiffness) is usual, with 'k' from 0.1 to 0.3 (k = 1 removes any bouncing).
 
 @OptionalParameter "SuspensionDamping"
-  The damping when the suspension is expanding. See the SuspensionCompression to know how to set this value.
-  SuspensionDamping should be slightly larger than SuspensionCompression. Recommended values are from 0.2 to 0.5.
+  How much the suspension slows down when it extends again (2.3 by default). It's usually a bit higher than
+  'SuspensionCompression': k * 2 * Sqr(SuspensionStiffness), with 'k' from 0.2 to 0.5.
   
 @OptionalParameter "MaxSuspensionCompression"
-  The length the suspension can be compressed (in centimeters).
+  How far the suspension can move from its length at rest (see @@AddVehicleWheel), in both directions, in
+  centimeters (500 by default: 5 world units).
 
-@OptionalParameter "Friction"
-  The friction between the tyre and the ground. Should be about 0.8 for realistic cars, but can increased for better handling.
-  A large value (10000.0) can be used for kart racers like handling.
+@OptionalParameter "WheelFriction"
+  The grip of the tyres on the ground (10.5 by default). About 0.8 is realistic for a car, a higher value
+  gives a better grip and an easier driving; a very large value (10000) never skids, like a kart.
 
 @NoReturnValue
 
@@ -212,7 +233,7 @@ is a regular @LibraryLink "entity" "entity", so all entity functions can be used
 @Function Result.f = GetVehicleAttribute(#Entity, Attribute, Wheel)
 
 @Description
-  Get the specified attribute of the given vehicle entity.
+  Gets an attribute of a wheel of the vehicle. The vehicle body has to be created (see @@CreateVehicleBody).
 
 @Parameter "#Entity"
   The vehicle entity to use.
@@ -220,32 +241,41 @@ is a regular @LibraryLink "entity" "entity", so all entity functions can be used
 @Parameter "Attribute"
   The attribute to get. The following attributes are available:
 @FixedFont
-  @#PB_Vehicle_Friction: get the wheel friction value (see @@CreateVehicleBody for more info).
-  @#PB_Vehicle_MaxSuspensionForce: get the wheel maximum suspension force value (see @@CreateVehicleBody for more info).
-  @#PB_Vehicle_SuspensionStiffness: get the stiffness value for the suspension (see @@CreateVehicleBody for more info).
-  @#PB_Vehicle_MaxSuspensionCompression: get the wheel maximum suspension compression value (see @@CreateVehicleBody for more info).
-  @#PB_Vehicle_MaxSuspensionLength: get the maximum length of the suspension (meters).
-  @#PB_Vehicle_WheelDampingCompression: get the wheel damping compression value.
-  @#PB_Vehicle_WheelDampingRelaxation: get the wheel damping relaxation value.
-  @#PB_Vehicle_RollInfluence: get the wheel roll influence value (see @@AddVehicleWheel for more info).
-  @#PB_Vehicle_IsInContact: return @#True if the vehicle is in contact with another object, @#False otherwise.
-  @#PB_Vehicle_CurrentSpeed : get the current vehicle speed in Km/Hour.
-  @#PB_Vehicle_ContactPointX: get the X contact point coordinate.
-  @#PB_Vehicle_ContactPointY: get the Y contact point coordinate.
-  @#PB_Vehicle_ContactPointZ: get the Z contact point coordinate.
-  @#PB_Vehicle_ContactPointNormalX: get the X normal value of the contact point.
-  @#PB_Vehicle_ContactPointNormalY: get the Y normal value of the contact point.
-  @#PB_Vehicle_ContactPointNormalZ: get the Z normal value of the contact point.
-  @#PB_Vehicle_ForwardVectorX: get the X forward vector value of the contact point.
-  @#PB_Vehicle_ForwardVectorY: get the Y forward vector value of the contact point.
-  @#PB_Vehicle_ForwardVectorZ: get the Z forward vector value of the contact point.
+  @#PB_Vehicle_Friction: the grip of the tyre ('WheelFriction' of @@CreateVehicleBody).
+  @#PB_Vehicle_MaxSuspensionForce: the strongest force the suspension can give (6000 by default), multiplied
+                                   by the mass of the vehicle. A heavy vehicle which sinks to the ground
+                                   needs a higher value.
+  @#PB_Vehicle_SuspensionStiffness: the hardness of the suspension (see @@CreateVehicleBody).
+  @#PB_Vehicle_MaxSuspensionCompression: how far the suspension can move from its length at rest, in
+                                         centimeters (see @@CreateVehicleBody).
+  @#PB_Vehicle_MaxSuspensionLength: the length of the suspension at rest (see @@AddVehicleWheel).
+  @#PB_Vehicle_WheelDampingCompression: the 'SuspensionCompression' of @@CreateVehicleBody.
+  @#PB_Vehicle_WheelDampingRelaxation: the 'SuspensionDamping' of @@CreateVehicleBody.
+  @#PB_Vehicle_RollInfluence: see @@AddVehicleWheel.
+  @#PB_Vehicle_IsInContact: @#True if the wheel touches the ground (or another object), @#False otherwise.
+  @#PB_Vehicle_CurrentSpeed: the speed of the vehicle, in km/h if a world unit is a meter. It's negative
+                             when the vehicle goes backward. The same for all the wheels.
+  @#PB_Vehicle_ContactPointX: the position where the wheel touches the ground, in the world (if
+  @#PB_Vehicle_ContactPointY: @#PB_Vehicle_IsInContact is @#True).
+  @#PB_Vehicle_ContactPointZ
+  @#PB_Vehicle_ContactPointNormalX: the direction of the ground where the wheel touches it (the normal: the
+  @#PB_Vehicle_ContactPointNormalY: direction perpendicular to the ground, upwards on flat ground).
+  @#PB_Vehicle_ContactPointNormalZ
+  @#PB_Vehicle_ForwardVectorX: the front direction of the vehicle, in the world. The same for all the wheels.
+  @#PB_Vehicle_ForwardVectorY
+  @#PB_Vehicle_ForwardVectorZ
+  @#PB_Vehicle_Skid: get how much the wheel slides: 0 when it grips, up to 1 when the engine, brake or turning
+                    forces are more than its grip (to play a tyre squeal or draw skid marks, for example).
+  @#PB_Vehicle_SuspensionLength: get the current length of the suspension (meters): shorter than
+                                @#PB_Vehicle_MaxSuspensionLength when it's compressed.
 @EndFixedFont
 
 @Parameter "Wheel"
-  The wheel index, starting from 0. 
+  The wheel index, starting from 0 (see @@AddVehicleWheel).
 
 @ReturnValue
-  Returns the value of the specified attribute or 0 if the vehicle does not support the attribute.
+  Returns the value of the attribute, or 0 if the vehicle, the wheel or the attribute isn't valid. The contact,
+  skid and suspension length values are from the last physics step.
 
 @SeeAlso
   @@SetVehicleAttribute
@@ -257,8 +287,8 @@ is a regular @LibraryLink "entity" "entity", so all entity functions can be used
 @Function SetVehicleAttribute(#Entity, Attribute, Value.f [, Wheel])
 
 @Description
-  Set the specified attribute value to the given vehicle entity.
-  For more info about attributes possible value, .
+  Changes an attribute of the wheels of the vehicle, for example to change the grip on ice, or to make the
+  suspensions harder. The vehicle body has to be created (see @@CreateVehicleBody).
 
 @Parameter "#Entity"
   The vehicle entity to use.
@@ -266,14 +296,16 @@ is a regular @LibraryLink "entity" "entity", so all entity functions can be used
 @Parameter "Attribute"
   The attribute to set. The following attributes are available:
 @FixedFont
-  @#PB_Vehicle_Friction: set the wheel friction value (see @@CreateVehicleBody for more info).
-  @#PB_Vehicle_MaxSuspensionForce: set the wheel maximum suspension force value (see @@CreateVehicleBody for more info).
-  @#PB_Vehicle_SuspensionStiffness: set the stiffness value for the suspension (see @@CreateVehicleBody for more info).
-  @#PB_Vehicle_MaxSuspensionCompression: set the wheel maximum suspension compression value (see @@CreateVehicleBody for more info).
-  @#PB_Vehicle_MaxSuspensionLength: set the maximum length of the suspension (meters).
-  @#PB_Vehicle_WheelDampingCompression: set the wheel damping compression value.
-  @#PB_Vehicle_WheelDampingRelaxation: set the wheel damping relaxation value.
-  @#PB_Vehicle_RollInfluence: set the wheel roll influence value (see @@AddVehicleWheel for more info).
+  @#PB_Vehicle_Friction: the grip of the tyre ('WheelFriction' of @@CreateVehicleBody).
+  @#PB_Vehicle_MaxSuspensionForce: the strongest force the suspension can give (6000 by default), multiplied
+                                   by the mass of the vehicle.
+  @#PB_Vehicle_SuspensionStiffness: the hardness of the suspension (see @@CreateVehicleBody).
+  @#PB_Vehicle_MaxSuspensionCompression: how far the suspension can move from its length at rest, in
+                                         centimeters (see @@CreateVehicleBody).
+  @#PB_Vehicle_MaxSuspensionLength: the length of the suspension at rest (see @@AddVehicleWheel).
+  @#PB_Vehicle_WheelDampingCompression: the 'SuspensionCompression' of @@CreateVehicleBody.
+  @#PB_Vehicle_WheelDampingRelaxation: the 'SuspensionDamping' of @@CreateVehicleBody.
+  @#PB_Vehicle_RollInfluence: see @@AddVehicleWheel.
 @EndFixedFont
 
 @Parameter "Value"
