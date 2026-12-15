@@ -421,6 +421,10 @@
 @LineBreak
   The integer part is created by cutting off the fractional part of the value. There is no rounding.
   To perform rounding, use the @@Round function.
+@LineBreak
+@LineBreak
+  If the value is @@NaN or infinite (see @@Infinity), the result is 0. A value too large or too small for the
+  result gives the largest or smallest value the result can hold.
 
 @Example
 @Code
@@ -452,6 +456,10 @@
 @LineBreak
   The integer part is created by cutting off the fractional part of the value. There is no rounding.
   To perform rounding, use the @@Round function.
+@LineBreak
+@LineBreak
+  If the value is @@NaN or infinite (see @@Infinity), the result is 0. A value too large or too small for the
+  result gives the largest or smallest value the result can hold.
 
 @Example
 @Code
