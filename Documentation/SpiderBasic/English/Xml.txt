@@ -198,6 +198,11 @@
   indicate various error conditions.
 @LineBreak
 @LineBreak
+  @Bold "Note: " Since SpiderBasic 4.10, the result is the same error code as in PureBasic, so a
+  parsing error no longer returns @#PB_XML_Error (which is kept for compatibility). To check for an error,
+  compare the result with @#PB_XML_Success: 'If XMLStatus(#XML) <> #PB_XML_Success'.
+@LineBreak
+@LineBreak
   The following returnvalues are possible:
 @FixedFont
   @#PB_XML_Success             : no error
@@ -1043,7 +1048,8 @@
   - PreviousNode must be a direct child of ParentNode (if it is specified) @LineBreak
   - A node of type @#PB_XML_Root cannot be created manually @LineBreak
   - If the XML tree already has a @Link "MainXMLNode" "main node", only nodes other than @#PB_XML_Normal
-    and @#PB_XML_CData can be inserted at the root level
+    can be inserted at the root level @LineBreak
+  - A node of type @#PB_XML_CData can't be inserted at the root level
 
 @SeeAlso
   @@DeleteXMLNode
