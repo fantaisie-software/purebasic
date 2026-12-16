@@ -456,7 +456,7 @@ or using the whole display (fullscreen mode).
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = OpenWindowedScreen(WindowID, x, y, Width, Height [, AutoStretch, RightOffset, BottomOffset [, FlipMode [, Flags]]])
+@Function Result = OpenWindowedScreen(WindowID, x, y, Width, Height [, AutoStretch, RightOffset, BottomOffset [, Flags]])
 
 @Description
   Open a new screen area according to given parameters on the given Window, which must be
@@ -479,21 +479,16 @@ or using the whole display (fullscreen mode).
 @OptionalParameter "RightOffset, BottomOffset"
   Ignored.
 
-@OptionalParameter "FlipMode"
-  Ignored.
-  
 @OptionalParameter "Flags"
-  Only used by the programs compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch". By default, the
-  position, the size and the offsets are expressed in DPI independent units, like the window and gadget coordinates,
-  and the screen has the size of the covered area in real pixels: for example, with a 150% desktop scale, a 'Width'
-  of 800 creates a 1200 pixels wide screen. So use @@ScreenWidth and @@ScreenHeight to get the screen size. It can be
-  a combination of the following values:
+  It can be the following value:
 @FixedFont
-   @#PB_Screen_Zoom      : same units, but the screen has the requested size: it's zoomed to cover the area.
-   @#PB_Screen_RealPixels: the position, size and offsets are in real pixels, and the screen is not zoomed.
+   @#PB_Screen_RealPixels: the position, the size and the offsets are in real pixels, and the screen isn't zoomed.
+       Only used by the programs compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch", ignored by the others.
 @EndFixedFont
-  All the screen coordinates (sprites, @@MouseX, etc.) are always expressed in the @@ScreenWidth x @@ScreenHeight space.
-  A program which isn't DPI aware always gets a screen of the requested size.
+  By default, the position, the size and the offsets are in DPI independent units, like the window and gadget coordinates.
+  The screen has the requested size, and is zoomed to cover its area: with a 200% desktop scale, a 800x600 screen covers
+  1600x1200 real pixels. The result is the same with or without the 'DPI Aware' switch. All the screen coordinates
+  (sprites, @@MouseX, etc.) are always expressed in the @@ScreenWidth x @@ScreenHeight space.
 
 @ReturnValue
   Nonzero if the screen has been successfully opened, zero otherwise.
