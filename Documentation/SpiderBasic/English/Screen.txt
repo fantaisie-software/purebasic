@@ -489,6 +489,11 @@ or using the whole display (fullscreen mode).
   The screen has the requested size, and is zoomed to cover its area: with a 200% desktop scale, a 800x600 screen covers
   1600x1200 real pixels. The result is the same with or without the 'DPI Aware' switch. All the screen coordinates
   (sprites, @@MouseX, etc.) are always expressed in the @@ScreenWidth x @@ScreenHeight space.
+@Linebreak
+@Linebreak
+  The zoom stretches the screen, so it's less sharp on a high density display. @#PB_Screen_RealPixels is useful to get a
+  sharp display, but the program has to scale its sizes, its positions and its sprites itself, or everything will look
+  smaller.
 
 @ReturnValue
   Nonzero if the screen has been successfully opened, zero otherwise.
