@@ -337,7 +337,8 @@ respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
   The buffers can be manipulated with the @@FlipBuffers function. 
 @Linebreak
 @Linebreak
-  It can be combined (with the '|' operator) with the following value:
+  It can be combined (with the '|' operator) with the following value, which can also be used alone (the synchronization
+  is then enabled):
 @FixedFont
    @#PB_Screen_RealPixels: the position, the size and the offsets are in real pixels, and the screen isn't zoomed.
        Only used by the programs compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch", ignored by the others.
