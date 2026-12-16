@@ -1358,7 +1358,7 @@ CompilerEndIf
 #PB_Screen_NoSynchronization    = 1 << 2
 
 ; OpenWindowedScreen() flag, can be combined with one of the values above
-#PB_Screen_RealPixels = 1 << 8
+#PB_Screen_NoZoom = 1 << 8
 
 ; Sprite library
 ;
