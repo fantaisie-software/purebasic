@@ -347,6 +347,17 @@ respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
   The screen has the requested size, and is zoomed to cover its area: with a 200% desktop scale, a 800x600 screen covers
   1600x1200 real pixels. The result is the same with or without the 'DPI Aware' switch. All the screen coordinates
   (sprites, @@MouseX, etc.) are always expressed in the @@ScreenWidth x @@ScreenHeight space.
+@Linebreak
+@Linebreak
+  The zoom stretches the sprites and the 2D drawings, so they are less sharp on a high density display. The 3D scenes are
+  always rendered in real pixels, so they stay sharp: use @Link "Camera/CameraRenderScale" "CameraRenderScale()" to render
+  less pixels if they are too slow.
+@Linebreak
+@Linebreak
+  @#PB_Screen_RealPixels is useful to get a sharp 2D display (texts, interface of a game, pixel art, image viewer...). The
+  program has to scale its sizes, its positions and its sprites itself, for example with @@DesktopScaledX and
+  @@DesktopScaledY, or everything will look smaller. The fonts have to be scaled as well on Linux and macOS, while Windows
+  already does it. It doesn't change the quality of a 3D scene.
 
 @ReturnValue
   Nonzero if the screen has been successfully opened, zero otherwise.
@@ -449,6 +460,48 @@ respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
 @Image openwindowedscreen2.png
 @Linebreak
   For a more detailed example look at @ExampleFile All WindowedScreen.pb
+
+@Example Sharp 2D display in real pixels
+@Code
+  ; Compile it with the 'DPI Aware' switch. Each size is scaled by the program, so the text is
+  ; as big as on a zoomed screen, but sharper
+  ;
+  If InitSprite() = 0
+    MessageRequester("Error", "Can't open the screen", 0)
+    End
+  EndIf
+
+  If OpenWindow(0, 0, 0, 400, 200, "Real pixels", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    If OpenWindowedScreen(WindowID(0), 0, 0, DesktopScaledX(400), DesktopScaledY(200), 0, 0, 0, #PB_Screen_WaitSynchronization | #PB_Screen_RealPixels)
+      CompilerIf #PB_Compiler_OS = #PB_OS_Windows
+        LoadFont(0, "Arial", 20) ; Windows already scales the fonts of a DPI aware program
+      CompilerElse
+        LoadFont(0, "Arial", DesktopScaledY(20))
+      CompilerEndIf
+
+      Repeat
+        Repeat ; Always process all the events to flip the screen without any delays
+          Event = WindowEvent()
+          If Event = #PB_Event_CloseWindow
+            End
+          EndIf
+        Until Event = 0
+
+        ClearScreen(RGB(0, 60, 120))
+
+        If StartDrawing(ScreenOutput())
+          DrawingMode(#PB_2DDrawing_Transparent)
+          DrawingFont(FontID(0))
+          DrawText(DesktopScaledX(20), DesktopScaledY(20), "Screen size: " + ScreenWidth() + " x " + ScreenHeight())
+          Box(DesktopScaledX(20), DesktopScaledY(100), DesktopScaledX(360), DesktopScaledY(4), RGB(255, 200, 0))
+          StopDrawing()
+        EndIf
+
+        FlipBuffers()
+      ForEver
+    EndIf
+  EndIf
+@EndCode
 
 @SeeAlso
   @@OpenScreen
