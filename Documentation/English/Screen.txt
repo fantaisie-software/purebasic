@@ -340,12 +340,12 @@ respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
   It can be combined (with the '|' operator) with the following value, which can also be used alone (the synchronization
   is then enabled):
 @FixedFont
-   @#PB_Screen_RealPixels: the position, the size and the offsets are in real pixels, and the screen isn't zoomed.
-       Only used by the programs compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch", ignored by the others.
+   @#PB_Screen_NoZoom: the screen covers the same area of the window, but it isn't zoomed: it has the size of this area
+       in real pixels, returned by @@ScreenWidth and @@ScreenHeight. Only used by the programs compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch", ignored by the others.
 @EndFixedFont
-  By default, the position, the size and the offsets are in DPI independent units, like the window and gadget coordinates.
-  The screen has the requested size, and is zoomed to cover its area: with a 200% desktop scale, a 800x600 screen covers
-  1600x1200 real pixels. The result is the same with or without the 'DPI Aware' switch. All the screen coordinates
+  The position, the size and the offsets are always in DPI independent units, like the window and gadget coordinates. By
+  default, the screen has the requested size, and is zoomed to cover its area: with a 200% desktop scale, a 800x600 screen
+  covers 1600x1200 real pixels. The result is the same with or without the 'DPI Aware' switch. All the screen coordinates
   (sprites, @@MouseX, etc.) are always expressed in the @@ScreenWidth x @@ScreenHeight space.
 @Linebreak
 @Linebreak
@@ -354,10 +354,11 @@ respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
   less pixels if they are too slow.
 @Linebreak
 @Linebreak
-  @#PB_Screen_RealPixels is useful to get a sharp 2D display (texts, interface of a game, pixel art, image viewer...). The
-  program has to scale its sizes, its positions and its sprites itself, for example with @@DesktopScaledX and
-  @@DesktopScaledY, or everything will look smaller. The fonts have to be scaled as well on Linux and macOS, while Windows
-  already does it. It doesn't change the quality of a 3D scene.
+  @#PB_Screen_NoZoom is useful to get a sharp 2D display (texts, interface of a game, pixel art, image viewer...). With a
+  200% desktop scale, a screen opened with a size of 800x600 has then a size of 1600x1200. The program has to draw for this
+  size, so it has to scale its sizes, its positions and its sprites itself (see the example below), or everything will look
+  smaller. The fonts have to be scaled as well on Linux and macOS, while Windows already does it. It doesn't change the
+  quality of a 3D scene.
 
 @ReturnValue
   Nonzero if the screen has been successfully opened, zero otherwise.
@@ -461,22 +462,24 @@ respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
 @Linebreak
   For a more detailed example look at @ExampleFile All WindowedScreen.pb
 
-@Example Sharp 2D display in real pixels
+@Example Sharp 2D display, without zoom
 @Code
-  ; Compile it with the 'DPI Aware' switch. Each size is scaled by the program, so the text is
-  ; as big as on a zoomed screen, but sharper
+  ; Compile it with the 'DPI Aware' switch. The program scales everything it draws, so the text
+  ; is as big as on a zoomed screen, but sharper. It works without the switch as well ('Scale' is 1)
   ;
   If InitSprite() = 0
     MessageRequester("Error", "Can't open the screen", 0)
     End
   EndIf
 
-  If OpenWindow(0, 0, 0, 400, 200, "Real pixels", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
-    If OpenWindowedScreen(WindowID(0), 0, 0, DesktopScaledX(400), DesktopScaledY(200), 0, 0, 0, #PB_Screen_WaitSynchronization | #PB_Screen_RealPixels)
+  If OpenWindow(0, 0, 0, 400, 200, "No zoom", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    If OpenWindowedScreen(WindowID(0), 0, 0, 400, 200, 0, 0, 0, #PB_Screen_NoZoom)
+      Scale.d = ScreenWidth() / 400
+
       CompilerIf #PB_Compiler_OS = #PB_OS_Windows
         LoadFont(0, "Arial", 20) ; Windows already scales the fonts of a DPI aware program
       CompilerElse
-        LoadFont(0, "Arial", DesktopScaledY(20))
+        LoadFont(0, "Arial", 20 * Scale)
       CompilerEndIf
 
       Repeat
@@ -492,8 +495,8 @@ respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
         If StartDrawing(ScreenOutput())
           DrawingMode(#PB_2DDrawing_Transparent)
           DrawingFont(FontID(0))
-          DrawText(DesktopScaledX(20), DesktopScaledY(20), "Screen size: " + ScreenWidth() + " x " + ScreenHeight())
-          Box(DesktopScaledX(20), DesktopScaledY(100), DesktopScaledX(360), DesktopScaledY(4), RGB(255, 200, 0))
+          DrawText(20 * Scale, 20 * Scale, "Screen size: " + ScreenWidth() + " x " + ScreenHeight())
+          Box(20 * Scale, 100 * Scale, 360 * Scale, 4 * Scale, RGB(255, 200, 0))
           StopDrawing()
         EndIf
 

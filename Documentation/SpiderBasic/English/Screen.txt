@@ -482,18 +482,18 @@ or using the whole display (fullscreen mode).
 @OptionalParameter "Flags"
   It can be the following value:
 @FixedFont
-   @#PB_Screen_RealPixels: the position, the size and the offsets are in real pixels, and the screen isn't zoomed.
-       Only used by the programs compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch", ignored by the others.
+   @#PB_Screen_NoZoom: the screen covers the same area of the window, but it isn't zoomed: it has the size of this area
+       in real pixels, returned by @@ScreenWidth and @@ScreenHeight. Only used by the programs compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch", ignored by the others.
 @EndFixedFont
-  By default, the position, the size and the offsets are in DPI independent units, like the window and gadget coordinates.
-  The screen has the requested size, and is zoomed to cover its area: with a 200% desktop scale, a 800x600 screen covers
-  1600x1200 real pixels. The result is the same with or without the 'DPI Aware' switch. All the screen coordinates
+  The position, the size and the offsets are always in DPI independent units, like the window and gadget coordinates. By
+  default, the screen has the requested size, and is zoomed to cover its area: with a 200% desktop scale, a 800x600 screen
+  covers 1600x1200 real pixels. The result is the same with or without the 'DPI Aware' switch. All the screen coordinates
   (sprites, @@MouseX, etc.) are always expressed in the @@ScreenWidth x @@ScreenHeight space.
 @Linebreak
 @Linebreak
-  The zoom stretches the screen, so it's less sharp on a high density display. @#PB_Screen_RealPixels is useful to get a
-  sharp display, but the program has to scale its sizes, its positions and its sprites itself, or everything will look
-  smaller.
+  The zoom stretches the screen, so it's less sharp on a high density display. @#PB_Screen_NoZoom is useful to get a
+  sharp display, but the program has to draw for the size returned by @@ScreenWidth and @@ScreenHeight, so it has to scale
+  its sizes, its positions and its sprites itself, or everything will look smaller.
 
 @ReturnValue
   Nonzero if the screen has been successfully opened, zero otherwise.
