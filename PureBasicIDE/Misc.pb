@@ -331,6 +331,22 @@ Procedure.s ModulePrefix(Name$, ModuleName$)
   EndIf
 EndProcedure
 
+; 'Main' is a reserved module name for the global scope (since PB 6.60), so Main::Name reaches it from inside a module
+;
+Procedure IsMainModulePrefix(Prefix$)
+  ProcedureReturn Bool(LCase(Prefix$) = "main")
+EndProcedure
+
+; Returns the name used for the given module prefix in the sorted parser data (where the global scope is "")
+;
+Procedure.s ModuleFromPrefix(Prefix$)
+  If IsMainModulePrefix(Prefix$)
+    ProcedureReturn ""
+  Else
+    ProcedureReturn Prefix$
+  EndIf
+EndProcedure
+
 ; Convert string to Ascii/UTF8 depending on CodePage
 ; CodePage is the scintilla value #SC_CP_UTF8 or 0
 ;

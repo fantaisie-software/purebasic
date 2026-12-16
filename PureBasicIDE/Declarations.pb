@@ -402,6 +402,7 @@ Declare.s GetDebuggerTooltipExpression(Line$, Column) ; Expression to evaluate f
 Declare.s GetWord(*Buffer, BufferLength, Position)                                                       ; extract the word at position from *Buffer
 Declare IsWholeWordMatch(*BufferStart, *BufferEnd, *Match, Length)                                       ; check that the chars around a match are not identifier chars
 Declare.s GetModulePrefix(*Buffer, BufferLength, Position)                                               ; get module prefix from the given (Wordstart) position
+Declare FindPBFunctionOverride(Line$, Word$, line, Column)                                                ; procedure/macro of a module used by this call instead of the PB function (or 0)
 Declare.s GetCurrentWord()                                                                               ; get the current word of the source file.
 Declare.s GetCurrentLine()                                                                               ; return the text of the current line
 Declare.s GetNumber(Line$, Position)                                                                     ; position is 0-based
@@ -495,6 +496,8 @@ Declare IsNumeric(Text$, *Output.INTEGER)                      ; check if a text
 Declare.s RGBString(Color)                                     ; turns a color into a string "RGB(a,b,c)" as a platform independent color representation
 Declare ColorFromRGBString(String$)                            ; turns the result of RGBString() back into a color
 Declare.s ModulePrefix(Name$, ModuleName$)                     ; prefix a module name (if not empty)
+Declare IsMainModulePrefix(Prefix$)                            ; true for 'Main', the module prefix of the global scope
+Declare.s ModuleFromPrefix(Prefix$)                            ; module name in the sorted parser data for a prefix ("" for 'Main')
 Declare StringToCodePage(CodePage, String$)                    ; transform string to Scintilla compatible code page (must be freed!)
 Declare CodePageLength(CodePage, String$)                      ; get length of string in Scintilla compatible code page
 

@@ -275,3 +275,98 @@ ProcedureUnit BlockSelect_UTF8Line()
   FreeSourceItemArray(@Source\Parser)
   CloseWindow(Window)
 EndProcedureUnit
+
+; Main:: is the global scope (since PB 6.60)
+ProcedureUnit QuickHelp_MainPrefix()
+  Protected Line$ = "    Main::Init(Init(1)) : Call.Main::Proto : Call(1)"
+  Protected Line = 8
+  
+  OpenTestSource("Procedure Init(Global1) : EndProcedure" + #LF$ +
+                 "Prototype Proto(Global2)" + #LF$ +
+                 "DeclareModule Geo" + #LF$ +
+                 "  Declare Init(Module1)" + #LF$ +
+                 "EndDeclareModule" + #LF$ +
+                 "Module Geo" + #LF$ +
+                 "  Procedure Init(Module1) : EndProcedure" + #LF$ +
+                 "  Procedure Test()" + #LF$ +
+                 Line$ + #LF$ +
+                 "  EndProcedure" + #LF$ +
+                 "EndModule")
+  
+  AssertString(GenerateQuickHelpText(Line$, "Init", Line, FindString(Line$, "Init(") - 1), "Init(Global1)", "with Main::")
+  AssertString(GenerateQuickHelpText(Line$, "Init", Line, FindString(Line$, "Init(1") - 1), "Init(Module1)", "without prefix in the same line")
+  AssertString(GenerateQuickHelpText(Line$, "Call", Line, FindString(Line$, "Call(") - 1), "Proto(Global2)", "a prototype of the global scope")
+  
+  CloseTestSource()
+EndProcedureUnit
+
+; A module can have its own version of a PB function (since PB 6.60)
+ProcedureUnit QuickHelp_ModuleOverridesPBFunction()
+  Protected Line$ = ~"    \"é\" + MyPBStr(1) + Main::MyPBStr(2) + Geo::MyPBStr(3)"
+  Protected Outside$ = "MyPBStr(1) + Geo::MyPBStr(2)"
+  
+  SetTestPBFunction("MyPBStr", "(Value) - PB help")
+  OpenTestSource("DeclareModule Geo" + #LF$ +
+                 "  Declare.s MyPBStr(Module1)" + #LF$ +
+                 "EndDeclareModule" + #LF$ +
+                 "Module Geo" + #LF$ +
+                 "  Procedure.s MyPBStr(Module1) : EndProcedure" + #LF$ +
+                 "  Procedure Test()" + #LF$ +
+                 Line$ + #LF$ +
+                 "  EndProcedure" + #LF$ +
+                 "EndModule" + #LF$ +
+                 Outside$ + #LF$ +
+                 "DeclareModule Other : EndDeclareModule" + #LF$ +
+                 "Module Other" + #LF$ +
+                 "UseModule Geo" + #LF$ +
+                 Outside$ + #LF$ +
+                 "EndModule")
+  
+  AssertString(GenerateQuickHelpText(Line$, "MyPBStr", 6, FindString(Line$, "MyPBStr(1") - 1), "MyPBStr(Module1)", "inside the module")
+  AssertString(GenerateQuickHelpText(Line$, "MyPBStr", 6, FindString(Line$, "MyPBStr(2") - 1), "MyPBStr(Value) - PB help", "Main:: is the PB function")
+  AssertString(GenerateQuickHelpText(Line$, "MyPBStr", 6, FindString(Line$, "MyPBStr(3") - 1), "MyPBStr(Module1)", "with the module prefix")
+  
+  AssertString(GenerateQuickHelpText(Outside$, "MyPBStr", 9, 0), "MyPBStr(Value) - PB help", "outside the module")
+  AssertString(GenerateQuickHelpText(Outside$, "MyPBStr", 9, FindString(Outside$, "MyPBStr(2") - 1), "MyPBStr(Module1)", "outside, with the module prefix")
+  AssertString(GenerateQuickHelpText(Outside$, "MyPBStr", 13, 0), "MyPBStr(Value) - PB help", "UseModule doesn't replace the PB function")
+  
+  CloseTestSource()
+EndProcedureUnit
+
+; The PB function is used until the procedure or macro of the module is declared
+ProcedureUnit QuickHelp_PBFunctionBeforeDeclare()
+  Protected Call$ = "MyPBStr(1)", SameLine$ = "Procedure MyPBStr(x) : ProcedureReturn MyPBStr(1) : EndProcedure"
+  
+  SetTestPBFunction("MyPBStr", "(Value) - PB help")
+  OpenTestSource("Module Geo" + #LF$ +
+                 Call$ + #LF$ +
+                 "Procedure.s MyPBStr(x, y) : EndProcedure" + #LF$ +
+                 Call$ + #LF$ +
+                 "EndModule" + #LF$ +
+                 "Module Other" + #LF$ +
+                 Call$ + #LF$ +
+                 SameLine$ + #LF$ +
+                 "EndModule" + #LF$ +
+                 "Module Third" + #LF$ +
+                 Call$ + #LF$ +
+                 "Declare.s MyPBStr(z)" + #LF$ +
+                 Call$ + #LF$ +
+                 "EndModule" + #LF$ +
+                 "Module Fourth" + #LF$ +
+                 Call$ + #LF$ +
+                 "Macro MyPBStr(m)" + #LF$ +
+                 "EndMacro" + #LF$ +
+                 Call$ + #LF$ +
+                 "EndModule")
+  
+  AssertString(GenerateQuickHelpText(Call$, "MyPBStr", 1, 0), "MyPBStr(Value) - PB help", "before the procedure")
+  AssertString(GenerateQuickHelpText(Call$, "MyPBStr", 3, 0), "MyPBStr(x, y)", "after the procedure")
+  AssertString(GenerateQuickHelpText(Call$, "MyPBStr", 6, 0), "MyPBStr(Value) - PB help", "before the one-line procedure")
+  AssertString(GenerateQuickHelpText(SameLine$, "MyPBStr", 7, FindString(SameLine$, "MyPBStr(1") - 1), "MyPBStr(x)", "a recursive call in the same line")
+  AssertString(GenerateQuickHelpText(Call$, "MyPBStr", 10, 0), "MyPBStr(Value) - PB help", "before the Declare")
+  AssertString(GenerateQuickHelpText(Call$, "MyPBStr", 12, 0), "MyPBStr(z)", "after the Declare")
+  AssertString(GenerateQuickHelpText(Call$, "MyPBStr", 15, 0), "MyPBStr(Value) - PB help", "before the macro")
+  AssertString(GenerateQuickHelpText(Call$, "MyPBStr", 18, 0), "MyPBStr(m)", "after the macro")
+  
+  CloseTestSource()
+EndProcedureUnit

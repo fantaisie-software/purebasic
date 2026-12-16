@@ -420,3 +420,51 @@ ProcedureUnit Structure_BaseItemAfterUTF8String()
   
   FreeSourceItemArray(@Source\Parser)
 EndProcedureUnit
+
+;- Main:: (the global scope, since PB 6.60)
+
+; Find the structure fields of the variable before the '\^' of Line$ (in a module procedure), separated by "|"
+Procedure.s MainModuleFields(Line$)
+  Protected *BaseItem.SourceItem, BaseItemLine, OutType, Type$, Result$, CodeLine$
+  Protected NewList Stack.s(), NewList Fields.s()
+  
+  OpenTestSource("Structure Pt : x.l : y.l : EndStructure" + #LF$ +
+                 "Global Position.Pt" + #LF$ +
+                 "Global NewList Positions.Pt()" + #LF$ +
+                 "Module Geo" + #LF$ +
+                 "  Structure Pt : z.l : EndStructure" + #LF$ +
+                 "  Structure Line Extends Main::Pt : Color.l : EndStructure" + #LF$ +
+                 "  Global Position.Pt" + #LF$ +
+                 "  Procedure Test()" + #LF$ +
+                 "    " + Line$ + #LF$ +
+                 "  EndProcedure" + #LF$ +
+                 "EndModule")
+  
+  CodeLine$ = GetCurrentLine()
+  BaseItemLine = *ActiveSource\CurrentLine - 1
+  If LocateStructureBaseItem(CodeLine$, *ActiveSource\CurrentColumnChars - 2, @*BaseItem, @BaseItemLine, Stack())
+    Type$ = ResolveItemType(*BaseItem, BaseItemLine, @OutType)
+    If FindStructure(Type$, Fields())
+      ForEach Fields()
+        Result$ + StructureFieldName(Fields()) + "|"
+      Next Fields()
+    EndIf
+  EndIf
+  
+  CloseTestSource()
+  ProcedureReturn RTrim(Result$, "|")
+EndProcedure
+
+ProcedureUnit Structure_MainPrefix()
+  AssertString(MainModuleFields("Main::Position\^"), "x|y", "a variable of the global scope")
+  AssertString(MainModuleFields("Main::Positions()\^"), "x|y", "a list of the global scope")
+  AssertString(MainModuleFields("Protected Position.Line : Main::Position\^"), "x|y", "not the local variable with the same name")
+  AssertString(MainModuleFields("Protected Position : Main::Position\^"), "x|y", "not the local variable without type")
+  AssertString(MainModuleFields("Protected NewList Positions.Line() : Main::Positions()\^"), "x|y", "not the local list")
+  AssertString(MainModuleFields("Protected Position.Line : Position\^"), "x|y|Color", "the local variable")
+  AssertString(MainModuleFields("Position\^"), "z", "the variable of the module")
+  AssertString(MainModuleFields("a.Main::Pt : a\^"), "x|y", "a structure of the global scope")
+  AssertString(MainModuleFields("a.main::Pt : a\^"), "x|y", "case insensitive")
+  AssertString(MainModuleFields("a.Pt : a\^"), "z", "the structure of the module")
+  AssertString(MainModuleFields("a.Line : a\^"), "x|y|Color", "Extends Main::")
+EndProcedureUnit
