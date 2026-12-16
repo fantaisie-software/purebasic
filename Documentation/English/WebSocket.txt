@@ -14,7 +14,7 @@ many web services (chats, live data, remote control, games, etc.). It starts as 
 through most proxies and firewalls.
 @LineBreak
 @LineBreak
-This library can be used to write clients and servers. Unlike a raw @ReferenceLink "network" "network"
+This library can be used to write clients and servers. Unlike a raw @LibraryLink "network" "network"
 connection, which is a stream of bytes, a WebSocket always delivers whole messages: a message is received
 exactly as it was sent, either as a text or as binary data. Encrypted connections ('wss://') are supported
 through @@UseNetworkTLS.
@@ -69,7 +69,7 @@ the messages.
   The maximum time (in milliseconds) to establish the connection. The default value is 10000.
 
 @OptionalParameter "Headers()"
-  A @ReferenceLink "map" "map" of strings with additional HTTP headers to send to the server, for example
+  A @LibraryLink "map" "map" of strings with additional HTTP headers to send to the server, for example
   "Authorization", "Origin" or "Sec-WebSocket-Protocol". The map key is the header name and the map element is
   its value. The headers of the connection itself ('Upgrade', 'Connection' and the 'Sec-WebSocket-' ones, except
   'Sec-WebSocket-Protocol') are set by the command and ignored here. The connection fails if a name or a value isn't
@@ -223,7 +223,7 @@ the messages.
 @LineBreak
 @LineBreak
   In a program with a window, call this command without TimeOut in the event loop, for example each time a
-  @ReferenceLink "window" "window timer" occurs.
+  window timer (see @@AddWindowTimer) occurs.
 
 @SeeAlso
   @@OpenWebSocket, @@WebSocketServerEvent
