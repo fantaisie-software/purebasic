@@ -10,7 +10,8 @@
   variables defined as such may then be accessed within a @ReferenceLink "Procedures" Procedure. In this case the 
   command @Keyword Global must be called for the according variables, @Bold before the declaration of the procedure.
   This rule is true everywhere except in a single case: The @ReferenceLink "module" "modules"
-  do not have access to the global declared variables outside this module.
+  do not have direct access to the global declared variables outside this module, the 'Main::' prefix is needed
+  (for example 'Main::MyVariable').
   Each variable may have a default value directly assigned to it. If a type is specified for a variable after @Keyword Global, 
   the default type is changed through the use of this declaration.  @Keyword Global may also be used with @ReferenceLink "dim" "arrays", 
   @ReferenceLink "newlist" "lists" and @ReferenceLink "newmap" "maps". @LineBreak

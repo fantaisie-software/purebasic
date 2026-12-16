@@ -21,7 +21,8 @@
   @Keyword Module section (which is the implementation).
   Only items declared in the @Keyword DeclareModule section will be accessible from outside the module. All the
   code put in the @Keyword Module section will be kept private to this module. Items from main code
-  like procedures, variables etc. won't be accessible inside the module, even if they are @ReferenceLink "global" "global". A module can be seen
+  like procedures, variables etc. won't be directly accessible inside the module, even if they are @ReferenceLink "global" "global":
+  the 'Main::' prefix is needed (see below). A module can be seen
   as a blackbox, an empty code sheet where item names can not conflict with the main code. It makes it easier
   to write specific code, as simple names can be reused within each module without risk of conflict.
 @LineBreak
@@ -41,8 +42,15 @@
   have global data available for all modules.
 @LineBreak
 @LineBreak
-  Default items available in modules are all SpiderBasic commands, structure and constants. Therefore module items can not be named like
-  internal SpiderBasic commands, structure or constants.
+  The items of the main code are accessible from a module with the 'Main::' prefix, for example 'Main::MyProcedure()', 'Main::MyVariable' or
+  'Main::#MyConstant'. 'Main' is a reserved name, it can't be used for a module or with @Keyword UseModule.
+@LineBreak
+@LineBreak
+  Default items available in modules are all SpiderBasic commands, structures and constants. A module can have a procedure with the same name as
+  a SpiderBasic command: it replaces the command inside this module, once it's declared. The SpiderBasic command is still accessible with the 'Main::' prefix,
+  for example 'Main::Str()'. Outside the module, the procedure is only accessible with the module name: @Keyword UseModule doesn't replace
+  the SpiderBasic command. Module structures can not be named like internal SpiderBasic structures, and a module constant can only have the name of an internal
+  SpiderBasic constant if its value is the same.
 @LineBreak
 @LineBreak
   All code put inside @Keyword DeclareModule and @Keyword Module sections is executed like any other code when the program flow reaches the module.
@@ -142,6 +150,51 @@
   EndModule
   
   Debug Cars::NbCars
+
+@EndCode
+
+@Example With the main code items
+
+@Code
+
+  Global NbCars = 2
+
+  Procedure Init()
+    Debug "Main Init()"
+  EndProcedure
+
+  DeclareModule Ferrari
+    Declare Start()
+    Declare.s Str(Value)
+  EndDeclareModule
+
+  Module Ferrari
+
+    Procedure Init()
+      Debug "Ferrari Init()"
+    EndProcedure
+
+    ; In this module, Str() is now this procedure
+    ;
+    Procedure.s Str(Value)
+      ProcedureReturn "Car number " + Main::Str(Value) ; Main::Str() is the SpiderBasic command
+    EndProcedure
+
+    Procedure Start()
+      Init()       ; The procedure of the module
+      Main::Init() ; The procedure of the main code
+
+      Main::NbCars + 1
+      Debug Str(Main::NbCars)
+    EndProcedure
+
+  EndModule
+
+  Ferrari::Start()
+
+  Debug NbCars          ; Display 3
+  Debug Str(5)          ; The SpiderBasic command, as we are outside of the module
+  Debug Ferrari::Str(5) ; The procedure of the module
 
 @EndCode
 
