@@ -1356,9 +1356,8 @@ CompilerEndIf
 #PB_Screen_WaitSynchronization  = 1
 #PB_Screen_SmartSynchronization = 2
 
-; OpenWindowedScreen() flags
-#PB_Screen_Zoom       = 1 << 0
-#PB_Screen_RealPixels = 1 << 1
+; OpenWindowedScreen() flag, combined with one of the values above
+#PB_Screen_RealPixels = 1 << 8
 
 ; Sprite library
 ;
