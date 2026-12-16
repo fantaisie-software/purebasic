@@ -1352,11 +1352,12 @@ CompilerEndIf
 
 ; Screen library
 ;
-#PB_Screen_NoSynchronization    = 0
-#PB_Screen_WaitSynchronization  = 1
-#PB_Screen_SmartSynchronization = 2
+; No flip mode (0) is the default one, #PB_Screen_WaitSynchronization
+#PB_Screen_WaitSynchronization  = 1 << 0
+#PB_Screen_SmartSynchronization = 1 << 1
+#PB_Screen_NoSynchronization    = 1 << 2
 
-; OpenWindowedScreen() flag, combined with one of the values above
+; OpenWindowedScreen() flag, can be combined with one of the values above
 #PB_Screen_RealPixels = 1 << 8
 
 ; Sprite library
