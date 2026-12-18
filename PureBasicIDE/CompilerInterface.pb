@@ -1297,6 +1297,7 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
     EndIf
     
     ; compilation succeeded
+    IdeIpc_OnCompileOk() ;[IdeIpc]
     ProcedureReturn #True
     
   ElseIf Left(Response$, 13) = "ERROR"+Chr(9)+"SYNTAX"+Chr(9) ; syntax error
@@ -1393,6 +1394,7 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
       
     EndIf
     
+    IdeIpc_OnCompileError(ErrorFile$, ErrorLine, Message$) ;[IdeIpc]
     ; Display info to the user
     ;
     If CommandlineBuild
