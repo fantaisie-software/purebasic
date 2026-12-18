@@ -627,7 +627,6 @@ CompilerIf #CompileWindows
     Protected Result, File$, Mutex$, Timeout.q, Target, AllowSetForeground, TargetPID, List$
     Protected copydata.COPYDATASTRUCT
     Protected InstallationID, Done, GiveUp.q, NoAnswer.q
-
     
     Result = #False ; do not quit IDE
     
