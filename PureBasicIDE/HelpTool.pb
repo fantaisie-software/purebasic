@@ -52,13 +52,14 @@ DeclareModule HelpTool
   Declare GadgetEvent(Gadget, Type)
   Declare Timer()
   Declare ShowPage(Name$)
-  Declare SetZoom(Value.f)  ; page zoom: restored from the preferences
+  Declare SetZoom(Value.f)  ; page zoom: restored from the preferences (also used for the fonts of the gadgets)
   Declare.f GetZoom()       ; page zoom: saved in the preferences ([HelpTool] group)
   Declare SetChipsHeight(Value) ; height of the search filters: restored from the preferences
   Declare GetChipsHeight()      ; height of the search filters: saved in the preferences ([HelpTool] group)
   Declare SetFavorites(Names$)  ; favorite pages: restored from the preferences
   Declare.s GetFavorites()      ; favorite pages: saved in the preferences ([HelpTool] group)
   Declare ResetZoom()       ; back to 100% if the page has the focus (returns #True), see #MENU_ZoomDefault
+  Declare SetBaseFont(Name$, Size, Style = 0) ; IDE: tools panel font, base of the gadgets zoom (empty name: system font)
 EndDeclareModule
 
 
@@ -79,14 +80,22 @@ Module HelpTool
   #ChipsListMinimum = 50    ; minimum height of the results list above the filters
   #GroupReference$  = "Reference" ; group of the pages outside a library
 
+  #MinFontSize      = 6    ; smallest zoomed font size (gadgets and filters)
+
   CompilerSelect #PB_Compiler_OS
     CompilerCase #PB_OS_Windows
+      #DefaultFontName$ = "Segoe UI"   ; gadgets font at 100%: system font (standalone, or no tools panel font in the IDE)
+      #DefaultFontSize  = 9
       #ChipFontName$ = "Segoe UI"      ; IDE default font, size 10 -> chips 8 (or a little smaller: 7)
       #ChipFontSize  = 8
     CompilerCase #PB_OS_MacOS
+      #DefaultFontName$ = "Lucida Grande"
+      #DefaultFontSize  = 13
       #ChipFontName$ = "Lucida Grande" ; IDE default font, size 13 -> chips 10 (or 9)
       #ChipFontSize  = 10
     CompilerDefault
+      #DefaultFontName$ = "DejaVu Sans"
+      #DefaultFontSize  = 10
       #ChipFontName$ = "DejaVu Sans"   ; IDE default font, size 10 -> chips 8 (or 7)
       #ChipFontSize  = 8
   CompilerEndSelect
@@ -151,7 +160,9 @@ Module HelpTool
   Global *CurrentPage.HelpPage, CurrentPageName$
   Global LastReloadDate.q
   Global IEMode                          ; Windows: WebView2 not available, degraded display in a WebGadget (Internet Explorer)
-  Global Zoom.f = 1.0                    ; page zoom, kept from page to page (see SetPageHtml())
+  Global Zoom.f = 1.0                    ; page zoom, kept from page to page (see SetPageHtml()) and used for the gadgets fonts
+  Global ZoomFont, ZoomFontSize          ; zoomed font of the contents, search and favorites gadgets
+  Global BaseFontName$ = #DefaultFontName$, BaseFontSize = #DefaultFontSize, BaseFontStyle ; gadgets font at 100% (see SetBaseFont())
   Global WaitingFirstPage, WaitingFirstPageTime.q
 
   ; Page rendering state (see PageToHtml())
@@ -162,7 +173,7 @@ Module HelpTool
   Global GadgetPanel, GadgetContents, GadgetSearch, GadgetSearchList, GadgetWeb, GadgetHome, GadgetBack, GadgetForward
   Global GadgetLanguage, GadgetOS, GadgetEdit, GadgetSplitter, GadgetRoot, GadgetShowContents = -1
   Global GadgetFavorite = -1, GadgetFavoritesList = -1
-  Global GadgetChips = -1, GadgetChipsSplitter = -1, ChipFont, ChipHeight ; search filters: scroll area of the dialog, its splitter, font and height of the chips
+  Global GadgetChips = -1, GadgetChipsSplitter = -1, ChipFont, ChipFontSize, ChipHeight ; search filters: scroll area of the dialog, its splitter, font and height of the chips
   Global ChipsAreaHeight = #ChipsHeight, ChipsHeightPending, ChipsScrollbarWidth ; height of the scroll area (user defined), not applied yet to the splitter, width of a vertical scrollbar
   Global NewList Chips.ChipInfo()
   Global ImageBack, ImageForward, ImageHome, ImageFavorite, ImageEdit, ImageContents, ImageBranch, ImageLeaf
@@ -835,6 +846,68 @@ Module HelpTool
   EndProcedure
 
 
+  Declare ChipsZoomChanged()
+
+  ; font size for the current zoom (rounded to the nearest size: #PB_Round_Down could give 10 for 10 * 1.1, float)
+  Procedure ZoomedSize(Size)
+    Size = Round(Size * Zoom, #PB_Round_Nearest)
+    If Size < #MinFontSize
+      Size = #MinFontSize
+    EndIf
+    ProcedureReturn Size
+  EndProcedure
+
+
+  ; The dialog doesn't update the height of the search field when its font changes: sets the required height and moves the splitter below.
+  ; A new layout of the dialog gives back the previous height, so it's also called by ChipsPlace() on every resize.
+  Procedure SearchFit()
+    Protected Required, Delta
+
+    If IsGadget(GadgetSearch) = 0 Or IsGadget(GadgetChipsSplitter) = 0
+      ProcedureReturn
+    EndIf
+    Required = GadgetHeight(GadgetSearch, #PB_Gadget_RequiredSize)
+    Delta = Required - GadgetHeight(GadgetSearch)
+    If Delta <> 0 And GadgetHeight(GadgetChipsSplitter) > Delta ; < 0: zoom out
+      ResizeGadget(GadgetSearch, #PB_Ignore, #PB_Ignore, #PB_Ignore, Required)
+      ResizeGadget(GadgetChipsSplitter, #PB_Ignore, GadgetY(GadgetChipsSplitter) + Delta, #PB_Ignore, GadgetHeight(GadgetChipsSplitter) - Delta)
+    EndIf
+  EndProcedure
+
+
+  ; Zoom of the contents, search, favorites gadgets and panel tabs (the page zoom is done by the page): new font, then the previous one is freed
+  Procedure ApplyZoomFont()
+    Protected Size, NewFont
+
+    If IsDialog(Dialog) = 0 Or IsGadget(GadgetContents) = 0
+      ProcedureReturn
+    EndIf
+
+    Size = ZoomedSize(BaseFontSize)
+
+    ; 100% and never zoomed: the gadgets keep their font (the IDE one, see ApplyColorsCallback)
+    If Size <> ZoomFontSize And (ZoomFont <> 0 Or Abs(Zoom - 1.0) > 0.001)
+      NewFont = LoadFont(#PB_Any, BaseFontName$, Size, BaseFontStyle)
+      If NewFont
+        SetGadgetFont(GadgetContents, FontID(NewFont))
+        SetGadgetFont(GadgetSearch, FontID(NewFont))
+        SetGadgetFont(GadgetSearchList, FontID(NewFont))
+        SetGadgetFont(GadgetFavoritesList, FontID(NewFont))
+        SetGadgetFont(GadgetPanel, FontID(NewFont))
+        If IsFont(ZoomFont)
+          FreeFont(ZoomFont)
+        EndIf
+        ZoomFont = NewFont
+        ZoomFontSize = Size
+        RefreshDialog(Dialog)
+        SearchFit()
+      EndIf
+    EndIf
+
+    ChipsZoomChanged() ; filters: own font
+  EndProcedure
+
+
   Procedure SetZoom(Value.f) ; the zoom is kept between #MinZoom and #MaxZoom
     If Value < #MinZoom
       Value = #MinZoom
@@ -842,6 +915,20 @@ Module HelpTool
       Value = #MaxZoom
     EndIf
     Zoom = Value
+    ApplyZoomFont() ; nothing until the dialog is created (preferences are loaded first)
+  EndProcedure
+
+
+  ; IDE: same font as the other tools (ToolsPanelFont*), called before Create()
+  Procedure SetBaseFont(Name$, Size, Style = 0)
+    If Name$ = "" Or Size <= 0 ; no tools panel font: system font
+      Name$ = #DefaultFontName$
+      Size  = #DefaultFontSize
+      Style = 0
+    EndIf
+    BaseFontName$ = Name$
+    BaseFontSize  = Size
+    BaseFontStyle = Style
   EndProcedure
 
 
@@ -2484,6 +2571,7 @@ Module HelpTool
     Protected w, h, Height, Bar, Applied
     Static ChipsW, ChipsH
 
+    SearchFit()
     If IsGadget(GadgetChips) = 0
       ProcedureReturn
     EndIf
@@ -2538,6 +2626,10 @@ Module HelpTool
       EndIf
     Next
     ClearList(Chips())
+    If ChipFont And ChipFontSize <> ZoomedSize(#ChipFontSize) ; zoom changed: the buttons are freed, the font can be replaced
+      FreeFont(ChipFont)
+      ChipFont = 0
+    EndIf
 
     ; library of a file = title of its lib_ page
     ForEach Pages()
@@ -2588,7 +2680,8 @@ Module HelpTool
     OpenGadgetList(GadgetChips)
     ; chip size = required size of a button with the small font
     If ChipFont = 0
-      ChipFont = LoadFont(#PB_Any, #ChipFontName$, #ChipFontSize)
+      ChipFontSize = ZoomedSize(#ChipFontSize)
+      ChipFont = LoadFont(#PB_Any, #ChipFontName$, ChipFontSize)
     EndIf
     Dummy = ButtonGadget(#PB_Any, 0, 0, 0, 0, "Abc")
     If ChipFont
@@ -2627,6 +2720,14 @@ Module HelpTool
     EndIf
     ChipsPlace(#True)
     SearchPages(#True) ; the list has been emptied above: fills it again for the current text and selection
+  EndProcedure
+
+
+  ; Zoom changed: the chips are rebuilt only if their font size changes (before the first ChipsBuild(), it will use the current zoom).
+  Procedure ChipsZoomChanged()
+    If IsGadget(GadgetChips) And ListSize(Chips()) > 0 And ChipFontSize <> ZoomedSize(#ChipFontSize)
+      ChipsBuild()
+    EndIf
   EndProcedure
 
 
@@ -2832,6 +2933,8 @@ Module HelpTool
     CompilerElse
       SetGadgetState(GadgetSplitter, 0) ; contents hidden by default
     CompilerEndIf
+
+    ApplyZoomFont() ; after ApplyColorsCallback(): the IDE font
   EndProcedure
 
 
@@ -3246,6 +3349,12 @@ Module HelpTool
       FreeFont(ChipFont)
     EndIf
     ChipFont = 0
+    ChipFontSize = 0
+    If IsFont(ZoomFont) ; the gadgets are freed with the dialog
+      FreeFont(ZoomFont)
+    EndIf
+    ZoomFont = 0
+    ZoomFontSize = 0
     ContentsVisible = #False
     *CurrentPage = 0
   EndProcedure
@@ -3758,6 +3867,12 @@ CompilerElse
       HelpTool::ApplyColorsCallback = @ToolsPanel_ApplyColors()
     Else
       HelpTool::ApplyColorsCallback = 0
+    EndIf
+    ; Tools panel font: base of the gadgets zoom
+    If (*Entry\IsSeparateWindow = 0 Or NoIndependentToolsColors = 0) And ToolsPanelFontID <> #PB_Default
+      HelpTool::SetBaseFont(ToolsPanelFontName$, ToolsPanelFontSize, ToolsPanelFontStyle)
+    Else
+      HelpTool::SetBaseFont("", 0)
     EndIf
     HelpTool::SetColors(HelpTool_ThemeColors(), UserLibColor)
     CompilerIf #CompileMac ; only macOS has a system appearance here. Elsewhere the pages follow the IDE theme (SetColors()), and DisplayDarkMode isn't a Windows/Linux option
