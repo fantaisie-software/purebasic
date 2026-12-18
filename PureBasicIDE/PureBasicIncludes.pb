@@ -118,6 +118,7 @@ XIncludeFile "DiffWindow.pb"
 XIncludeFile "EditHistory.pb"
 XIncludeFile "UpdateCheck.pb"
 XIncludeFile "RadixTree.pb"
+XIncludeFile "IdeIpc.pb" ;[IdeIpc]
 
 CompilerIf #SpiderBasic
   XIncludeFile "CreateApp.pb"
