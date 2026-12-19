@@ -639,6 +639,62 @@ CompilerIf #CompileMacCocoa
   
 CompilerEndIf
 
+; Colors of the TabBarGadget which follow the light or dark theme (Windows and Linux, see UpdateAppearance() for macOS)
+Procedure SetTabBarThemeColors()
+  
+  CompilerIf #CompileWindows
+    ; GetSysColor_() always gives the light colors: use the ones of the dark theme of the Window library
+    If ActiveColorSet = #COLORSET_Dark
+      TabBarGadgetInclude\TabBarColor = $FF<<24 | RGB(32, 32, 32)
+      TabBarGadgetInclude\BorderColor = $FF<<24 | RGB(85, 85, 85)
+      TabBarGadgetInclude\FaceColor   = $FF<<24 | RGB(32, 32, 32)
+      TabBarGadgetInclude\TextColor   = $FF<<24 | RGB(235, 235, 235)
+    Else
+      TabBarGadgetInclude\TabBarColor = $FF<<24 | GetSysColor_(#COLOR_BTNFACE) ; TabBarGadget defaults
+      TabBarGadgetInclude\BorderColor = $FF<<24 | GetSysColor_(#COLOR_3DSHADOW)
+      TabBarGadgetInclude\FaceColor   = $FF<<24 | GetSysColor_(#COLOR_BTNFACE)
+      TabBarGadgetInclude\TextColor   = $FF<<24 | GetSysColor_(#COLOR_BTNTEXT)
+    EndIf
+  CompilerEndIf
+  
+  CompilerIf #CompileLinuxGtk
+    Protected *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
+    TabBarGadgetInclude\TabBarColor = RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
+
+    ;Added to get nicer tabbar on darkmode: Erlend 'Preacher' Rovik
+    TabBarGadgetInclude\BorderColor = $FF<<24 | RGB(*Style\dark[#GTK_STATE_NORMAL]\red >> 8, *Style\dark[#GTK_STATE_NORMAL]\green >> 8, *Style\dark[#GTK_STATE_NORMAL]\blue >> 8)
+    TabBarGadgetInclude\FaceColor = $FF<<24 | RGB(*Style\mid[#GTK_STATE_NORMAL]\red >> 8 +30, *Style\mid[#GTK_STATE_NORMAL]\green >> 8+30, *Style\mid[#GTK_STATE_NORMAL]\blue >> 8+30)
+    TabBarGadgetInclude\TextColor = $FF<<24 | RGB(*Style\fg[#GTK_STATE_NORMAL]\red >> 8, *Style\fg[#GTK_STATE_NORMAL]\green >> 8, *Style\fg[#GTK_STATE_NORMAL]\blue >> 8)
+  CompilerEndIf
+  
+  CompilerIf #CompileLinuxQt
+    TabBarGadgetInclude\TabBarColor = QT_WindowBackgroundColor(WindowID(#WINDOW_Main))
+  CompilerEndIf
+  
+EndProcedure
+
+; After a theme change: new TabBarGadget colors, and the tab colors which use them (RefreshSourceTitle())
+Procedure UpdateTabBarThemeColors()
+  
+  CompilerIf #CompileMac
+    If OSVersion() >= #PB_OS_MacOSX_10_14
+      UpdateAppearance()
+    EndIf
+  CompilerElse
+    SetTabBarThemeColors()
+  CompilerEndIf
+  
+  If IsGadget(#GADGET_FilesPanel)
+    PushListPosition(FileList())
+    ForEach FileList()
+      RefreshSourceTitle(@FileList())
+    Next FileList()
+    PopListPosition(FileList())
+    UpdateTabBarGadget(#GADGET_FilesPanel)
+  EndIf
+  
+EndProcedure
+
 Procedure CustomizeTabBarGadget()
   Protected CGColor, NbComponents, *Components, c, r, g, b
   
@@ -650,25 +706,10 @@ Procedure CustomizeTabBarGadget()
   
   ; determine colors and font in an OS-specific way
   ;
-  CompilerIf #CompileWindows
-    ; Windows defaults of the TabBarGadget are ok
-  CompilerEndIf
+  SetTabBarThemeColors()
   
-  CompilerIf #CompileLinuxGtk
-    *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
-    TabBarGadgetInclude\TabBarColor = RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
-
-    ;Added to get nicer tabbar on darkmode: Erlend 'Preacher' Rovik
-    TabBarGadgetInclude\BorderColor = $FF<<24 | RGB(*Style\dark[#GTK_STATE_NORMAL]\red >> 8, *Style\dark[#GTK_STATE_NORMAL]\green >> 8, *Style\dark[#GTK_STATE_NORMAL]\blue >> 8)
-    TabBarGadgetInclude\FaceColor = $FF<<24 | RGB(*Style\mid[#GTK_STATE_NORMAL]\red >> 8 +30, *Style\mid[#GTK_STATE_NORMAL]\green >> 8+30, *Style\mid[#GTK_STATE_NORMAL]\blue >> 8+30)
-    TabBarGadgetInclude\TextColor = $FF<<24 | RGB(*Style\fg[#GTK_STATE_NORMAL]\red >> 8, *Style\fg[#GTK_STATE_NORMAL]\green >> 8, *Style\fg[#GTK_STATE_NORMAL]\blue >> 8)
-    
+  CompilerIf #CompileLinux
     ; some adjustments to the generally larger fonts on Linux
-    TabBarGadgetInclude\CloseButtonSize = DesktopScaledX(15)
-  CompilerEndIf
-  
-  CompilerIf #CompileLinuxQt
-    TabBarGadgetInclude\TabBarColor = QT_WindowBackgroundColor(WindowID(#WINDOW_Main))
     TabBarGadgetInclude\CloseButtonSize = DesktopScaledX(15)
   CompilerEndIf
   
@@ -2539,12 +2580,8 @@ EndProcedure
 ;
 Procedure UpdateMainWindow()
   
-  CompilerIf #CompileMac
-    If OSVersion() >= #PB_OS_MacOSX_10_14
-      ; Update DarkMode
-      UpdateAppearance()
-    EndIf
-  CompilerEndIf
+  ; The theme may have changed
+  UpdateTabBarThemeColors()
   
   ToolsPanel_Update()
   
@@ -2621,6 +2658,14 @@ Procedure DispatchEvent(EventID)
   
   If EventID = 0
     ProcedureReturn 0
+  EndIf
+  
+  ; The system switched between the light and the dark mode (not linked to a window). The colors are changed from
+  ; the main loop: DispatchEvent() is also called by FlushEvents(), before the GUI exists (splash screen) or while
+  ; a tool of the Tools Panel, which SystemThemeChanged() re-creates, is running
+  If EventID = #PB_Event_ThemeChanged
+    SystemThemeChangePending = #True
+    ProcedureReturn EventID
   EndIf
   
   ; Handle the RunOnce message here as it is posted to the queue

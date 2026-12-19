@@ -275,6 +275,7 @@ Procedure FormPanel_CreateFunction(*Entry.ToolsPanelEntry)
   EndIf
   
   propgrid = GridGadget(0, 0, GadgetWidth(#Form_GridContainer), GadgetHeight(#Form_GridContainer), CurrentParentWindow, 3, 0, 20, 100, P_FontGrid, #P_FontGridSize, 0, #Form_GridContainer)
+  FD_ApplyGridTheme(propgrid)
   grid_SetGadgetAttribute(propgrid, #Grid_Scrolling_Horizontal_Disabled, 1)
   grid_SetGadgetAttribute(propgrid, #Grid_Caption_Row, 1)
   grid_SetGadgetAttribute(propgrid, #Grid_Caption_Col, 1)

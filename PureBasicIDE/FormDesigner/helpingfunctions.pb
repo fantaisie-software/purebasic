@@ -110,6 +110,31 @@ Procedure FD_PropGridColumnWidths()
   grid_SetColumnWidth(propgrid, 2, valuewidth)
 EndProcedure
 
+; Colors of a new Form Designer grid in the dark theme (the light one keeps the grid's own colors).
+; The Tools Panel colors are then applied to the property grid by ToolsPanel_ApplyColors().
+;
+Procedure FD_ApplyGridTheme(grid)
+  If ActiveColorSet = #COLORSET_Dark
+    grid_SetGadgetColor(grid, #Grid_Color_Background, RGB(32, 32, 32))
+    grid_SetGadgetColor(grid, #Grid_Color_CheckboxBackground, RGB(32, 32, 32))
+    grid_SetDefaultStyle(grid, P_FontGrid, #P_FontGridSize, RGB(235, 235, 235))
+    grid_SetGadgetColor(grid, #Grid_Color_HeaderBackground, RGB(45, 45, 45))
+    grid_SetGadgetColor(grid, #Grid_Color_HeaderText, RGB(220, 220, 220))
+    grid_SetGadgetColor(grid, #Grid_Color_SelectAllButton, RGB(60, 60, 60))
+    grid_SetGadgetColor(grid, #Grid_Color_LineLight, RGB(60, 60, 60))
+    grid_SetGadgetColor(grid, #Grid_Color_LineDark, RGB(85, 85, 85))
+    grid_SetGadgetColor(grid, #Grid_Color_CellFirstSelected, RGBA(50, 80, 120, 200))
+    grid_SetGadgetColor(grid, #Grid_Color_CellSelected, RGBA(40, 65, 100, 200))
+    grid_SetGadgetColor(grid, #Grid_Color_ButtonBackground, RGB(60, 60, 60))
+    grid_SetGadgetColor(grid, #Grid_Color_ButtonHighlight, RGB(75, 75, 75))
+    grid_SetGadgetColor(grid, #Grid_Color_ButtonBorder, RGB(110, 110, 110))
+    grid_SetGadgetColor(grid, #Grid_Color_ButtonArrow, RGB(220, 220, 220))
+    grid_SetGadgetColor(grid, #Grid_Color_ListBackground, RGB(45, 45, 45))
+    grid_SetGadgetColor(grid, #Grid_Color_ListText, RGB(235, 235, 235))
+    grid_SetGadgetColor(grid, #Grid_Color_ListSelected, RGB(60, 90, 130))
+  EndIf
+EndProcedure
+
 ; Drawing functions for special cells in grid gadget
 Procedure DrawFileRequester(x,y,width,height,col,row)
   Protected address, text.s, x1, y1
@@ -131,19 +156,19 @@ Procedure DrawFileRequester(x,y,width,height,col,row)
   y1 = y
   width = width + x - x1
   DrawingMode(#PB_2DDrawing_Gradient)
-  BackColor(RGB(255,255,255))
-  FrontColor(RGB(244,244,244))
+  BackColor(grid_color_button_top)
+  FrontColor(grid_color_button_mid)
   LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
   Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),grid_color_button_bottom)
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, DesktopScaledY(18),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(18),DesktopScaledX(3),DesktopScaledY(3),grid_color_button_border)
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   x = x1 + (width - TextWidth("...")) / 2
   y = y1 - DesktopScaledY(2)
   DrawingFont(FontID(#Form_Font))
-  DrawText(x,y,"...",RGB(0,0,0))
+  DrawText(x,y,"...",grid_color_button_text)
 EndProcedure
 Procedure DrawFontPicker(x,y,width,height,col,row)
   Protected address, text.s, x1, y1
@@ -165,19 +190,19 @@ Procedure DrawFontPicker(x,y,width,height,col,row)
   y1 = y
   width = width + x - x1
   DrawingMode(#PB_2DDrawing_Gradient)
-  BackColor(RGB(255,255,255))
-  FrontColor(RGB(244,244,244))
+  BackColor(grid_color_button_top)
+  FrontColor(grid_color_button_mid)
   LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
   Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),grid_color_button_bottom)
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, height,DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
+  RoundBox(x1,y1,width, height,DesktopScaledX(3),DesktopScaledY(3),grid_color_button_border)
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   x = x1 + (width - TextWidth("...")) / 2
   y = y1 - DesktopScaledY(2)
   DrawingFont(FontID(#Form_Font))
-  DrawText(x,y,"...",RGB(0,0,0))
+  DrawText(x,y,"...",grid_color_button_text)
 EndProcedure
 Procedure DrawColorPicker(x,y,width,height,col,row)
   Protected color, x1, y1
@@ -200,19 +225,19 @@ Procedure DrawColorPicker(x,y,width,height,col,row)
   y1 = y
   width = width - DesktopScaledX(34)
   DrawingMode(#PB_2DDrawing_Gradient)
-  BackColor(RGB(255,255,255))
-  FrontColor(RGB(244,244,244))
+  BackColor(grid_color_button_top)
+  FrontColor(grid_color_button_mid)
   LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
   Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),grid_color_button_bottom)
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, height,DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
+  RoundBox(x1,y1,width, height,DesktopScaledX(3),DesktopScaledY(3),grid_color_button_border)
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   x = x1 + (width - TextWidth("...")) / 2
   y = y1 - DesktopScaledY(2)
   DrawingFont(FontID(#Form_Font))
-  DrawText(x,y,"...",RGB(0,0,0))
+  DrawText(x,y,"...",grid_color_button_text)
 EndProcedure
 Procedure DrawButton(x1,y1,width,height,col,row)
   Protected caption.s, x, y
@@ -221,20 +246,20 @@ Procedure DrawButton(x1,y1,width,height,col,row)
   width - 2
   
   DrawingMode(#PB_2DDrawing_Gradient)
-  BackColor(RGB(255,255,255))
-  FrontColor(RGB(244,244,244))
+  BackColor(grid_color_button_top)
+  FrontColor(grid_color_button_mid)
   LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
   Box(x1+1,y1+1,width-2, DesktopScaledY(8))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+DesktopScaledY(9),width-2, DesktopScaledY(7),RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(9),width-2, DesktopScaledY(7),grid_color_button_bottom)
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, DesktopScaledY(18),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(18),DesktopScaledX(3),DesktopScaledY(3),grid_color_button_border)
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   DrawingFont(FontID(#Form_Font))
   caption.s = Language("Form", "Select")
   x = x1 + (width- TextWidth(caption)) / 2
   y = y1 + (DesktopScaledY(18) - TextHeight(caption)) / 2
-  DrawText(x,y,caption,RGB(0,0,0))
+  DrawText(x,y,caption,grid_color_button_text)
 EndProcedure
 Procedure DrawButtonB(x1,y1,width,height,col,row)
   Protected caption.s, x, y
@@ -242,20 +267,20 @@ Procedure DrawButtonB(x1,y1,width,height,col,row)
   height - 1
   width - 2
   DrawingMode(#PB_2DDrawing_Gradient)
-  BackColor(RGB(255,255,255))
-  FrontColor(RGB(244,244,244))
+  BackColor(grid_color_button_top)
+  FrontColor(grid_color_button_mid)
   LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
   Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),grid_color_button_bottom)
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),grid_color_button_border)
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   DrawingFont(FontID(#Form_Font))
   caption.s = Language("Form", "Select")
   x = x1 + (width- TextWidth(caption)) / 2
   y = y1 + (DesktopScaledY(22) - TextHeight(caption)) / 2
-  DrawText(x,y,caption,RGB(0,0,0))
+  DrawText(x,y,caption,grid_color_button_text)
 EndProcedure
 Procedure DrawButtonC(x1,y1,width,height,col,row)
   Protected caption.s, x, y
@@ -263,33 +288,33 @@ Procedure DrawButtonC(x1,y1,width,height,col,row)
   height - 1
   width - 2
   DrawingMode(#PB_2DDrawing_Gradient)
-  BackColor(RGB(255,255,255))
-  FrontColor(RGB(244,244,244))
+  BackColor(grid_color_button_top)
+  FrontColor(grid_color_button_mid)
   LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
   Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),grid_color_button_bottom)
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),grid_color_button_border)
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   DrawingFont(FontID(#Form_Font))
   caption.s = Language("Form", "SetRelativePath")
   x = x1 + (width- TextWidth(caption)) / 2
   y = y1 + (DesktopScaledY(22) - TextHeight(caption)) / 2
-  DrawText(x,y,caption,RGB(0,0,0))
+  DrawText(x,y,caption,grid_color_button_text)
 EndProcedure
 Procedure DrawUp(x1,y1,width,height,col,row)
   Protected x, y
   
   DrawingMode(#PB_2DDrawing_Gradient)
-  BackColor(RGB(255,255,255))
-  FrontColor(RGB(244,244,244))
+  BackColor(grid_color_button_top)
+  FrontColor(grid_color_button_mid)
   LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
   Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),grid_color_button_bottom)
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),grid_color_button_border)
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   x = x1 + (width - ImageWidth(#Img_Up)) / 2
   y = y1 + (DesktopScaledY(22) - ImageHeight(#Img_Up)) / 2
@@ -299,14 +324,14 @@ Procedure DrawDown(x1,y1,width,height,col,row)
   Protected x, y
   
   DrawingMode(#PB_2DDrawing_Gradient)
-  BackColor(RGB(255,255,255))
-  FrontColor(RGB(244,244,244))
+  BackColor(grid_color_button_top)
+  FrontColor(grid_color_button_mid)
   LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
   Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),grid_color_button_bottom)
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),grid_color_button_border)
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   x = x1 + (width - ImageWidth(#Img_Down)) / 2
   y = y1 + (DesktopScaledY(22) - ImageHeight(#Img_Down)) / 2
@@ -316,14 +341,14 @@ Procedure DrawDelete(x1,y1,width,height,col,row)
   Protected x, y
   
   DrawingMode(#PB_2DDrawing_Gradient)
-  BackColor(RGB(255,255,255))
-  FrontColor(RGB(244,244,244))
+  BackColor(grid_color_button_top)
+  FrontColor(grid_color_button_mid)
   LinearGradient(x1+1,y1+1,x1+1, y1+DesktopScaledY(9))
   Box(x1+1,y1+1,width-2, DesktopScaledY(10))
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),RGB(236,236,236))
+  Box(x1+1,y1+DesktopScaledY(11),width-2, DesktopScaledY(9),grid_color_button_bottom)
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),RGB(144,144,144))
+  RoundBox(x1,y1,width, DesktopScaledY(22),DesktopScaledX(3),DesktopScaledY(3),grid_color_button_border)
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   x = x1 + (width - ImageWidth(#Img_Delete)) / 2
   y = y1 + (DesktopScaledY(22) - ImageHeight(#Img_Delete)) / 2

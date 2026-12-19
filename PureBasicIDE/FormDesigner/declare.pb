@@ -16,6 +16,8 @@ Global P_SplitterWidth, ScrollAreaW, Panel_Height, P_ScrollWidth
 Global multiselectStart, multiselectParent, multiselectFirstScan
 
 Global grid_color_bg.l, grid_color_fg.l, grid_color_text.l, grid_color_light.l, grid_color_mid.l, grid_color_dark.l
+Global grid_color_button_top.l, grid_color_button_mid.l, grid_color_button_bottom.l, grid_color_button_border.l, grid_color_button_text.l ; buttons drawn in the grid cells
+Global grid_color_fold_border.l, grid_color_fold_back.l, grid_color_fold_sign.l ; fold box of the property grid nodes
 
 #Page_Padding = 10
 
@@ -1322,6 +1324,65 @@ Procedure FlagValue(flag.s)
   Next
 EndProcedure
 
+; Colors of the Form Designer grids, which follow the light or dark theme
+; (also called when the theme changes, before the Tools Panel is re-created)
+;
+Procedure FD_SetGridThemeColors()
+  CompilerIf #CompileMac
+    If IDETheme <> #PB_Theme_Light
+      grid_color_bg = GetCocoaColor("underPageBackgroundColor")
+      grid_color_text = GetCocoaColor("textColor")
+      grid_color_light = GetCocoaColor("windowBackgroundColor")
+      grid_color_mid = #Gray
+    Else
+      grid_color_bg = RGB(238, 238, 238)
+      grid_color_text = #Black
+      grid_color_light = #Gray; RGB(238, 238, 238)
+      grid_color_mid = #Gray
+    EndIf
+  CompilerElse
+    CompilerIf #CompileLinuxGtk
+      Global *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main)) ; also used by ColorPicker.pb
+      grid_color_bg = RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
+      grid_color_text = RGB(*Style\text[#GTK_STATE_NORMAL]\red >> 8, *Style\text[#GTK_STATE_NORMAL]\green >> 8, *Style\text[#GTK_STATE_NORMAL]\blue >> 8)
+      grid_color_light = RGB(*Style\light[#GTK_STATE_NORMAL]\red >> 8, *Style\light[#GTK_STATE_NORMAL]\green >> 8, *Style\light[#GTK_STATE_NORMAL]\blue >> 8)
+      grid_color_mid = RGB(*Style\mid[#GTK_STATE_NORMAL]\red >> 8, *Style\mid[#GTK_STATE_NORMAL]\green >> 8, *Style\mid[#GTK_STATE_NORMAL]\blue >> 8)
+    CompilerElse
+      If ActiveColorSet = #COLORSET_Dark
+        grid_color_bg = RGB(45, 45, 45)
+        grid_color_text = RGB(235, 235, 235)
+        grid_color_light = RGB(85, 85, 85)
+        grid_color_mid = #Gray
+      Else
+        grid_color_bg = RGB(238, 238, 238)
+        grid_color_text = #Black
+        grid_color_light = #Gray; RGB(238, 238, 238)
+        grid_color_mid = #Gray
+      EndIf
+    CompilerEndIf
+  CompilerEndIf
+  
+  If ActiveColorSet = #COLORSET_Dark
+    grid_color_button_top = RGB(75, 75, 75)
+    grid_color_button_mid = RGB(65, 65, 65)
+    grid_color_button_bottom = RGB(60, 60, 60)
+    grid_color_button_border = RGB(110, 110, 110)
+    grid_color_button_text = RGB(235, 235, 235)
+    grid_color_fold_border = RGB(128, 128, 128)
+    grid_color_fold_back = RGB(45, 45, 45)
+    grid_color_fold_sign = RGB(220, 220, 220)
+  Else
+    grid_color_button_top = RGB(255, 255, 255)
+    grid_color_button_mid = RGB(244, 244, 244)
+    grid_color_button_bottom = RGB(236, 236, 236)
+    grid_color_button_border = RGB(144, 144, 144)
+    grid_color_button_text = RGB(0, 0, 0)
+    grid_color_fold_border = RGB(0, 0, 0)
+    grid_color_fold_back = RGB(255, 255, 255)
+    grid_color_fold_sign = RGB(0, 0, 0)
+  EndIf
+EndProcedure
+
 Procedure InitVars()
   Select FormSkin
     Case #PB_OS_MacOS
@@ -1408,32 +1469,7 @@ Procedure InitVars()
     P_FontColumnSize + 3
   CompilerEndIf
   
-  CompilerIf #CompileMac
-    If DisplayDarkMode
-      grid_color_bg = GetCocoaColor("underPageBackgroundColor")
-      grid_color_text = GetCocoaColor("textColor")
-      grid_color_light = GetCocoaColor("windowBackgroundColor")
-      grid_color_mid = #Gray
-    Else
-      grid_color_bg = RGB(238, 238, 238)
-      grid_color_text = #Black
-      grid_color_light = #Gray; RGB(238, 238, 238)
-      grid_color_mid = #Gray
-    EndIf
-  CompilerElse
-    CompilerIf #CompileLinuxGtk
-      Global *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
-      grid_color_bg = RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
-      grid_color_text = RGB(*Style\text[#GTK_STATE_NORMAL]\red >> 8, *Style\text[#GTK_STATE_NORMAL]\green >> 8, *Style\text[#GTK_STATE_NORMAL]\blue >> 8)
-      grid_color_light = RGB(*Style\light[#GTK_STATE_NORMAL]\red >> 8, *Style\light[#GTK_STATE_NORMAL]\green >> 8, *Style\light[#GTK_STATE_NORMAL]\blue >> 8)
-      grid_color_mid = RGB(*Style\mid[#GTK_STATE_NORMAL]\red >> 8, *Style\mid[#GTK_STATE_NORMAL]\green >> 8, *Style\mid[#GTK_STATE_NORMAL]\blue >> 8)
-    CompilerElse
-      grid_color_bg = RGB(238, 238, 238)
-      grid_color_text = #Black
-      grid_color_light = #Gray; RGB(238, 238, 238)
-      grid_color_mid = #Gray
-    CompilerEndIf
-  CompilerEndIf
+  FD_SetGridThemeColors()
   
   If IsFont(#Form_Font) : FreeFont(#Form_Font) : EndIf
   If IsFont(#Form_FontColumnHeader) : FreeFont(#Form_FontColumnHeader) : EndIf

@@ -36,15 +36,11 @@ CompilerIf #CompileMac
   EndIf
 CompilerEndIf
 
+; Light or dark theme for all the windows (before any is opened). The editor colors of the theme are already selected by LoadPreferences()
+WindowTheme(IDETheme)
+
 CompilerIf #CompileMac
   If OSVersion() >= #PB_OS_MacOSX_10_14
-    ; Force Appearance Aqua
-    If Not DisplayDarkMode
-      Define NSApp.i, NSAppearanceAqua
-      NSApp.i = CocoaMessage(0, 0, "NSApplication sharedApplication")
-      NSAppearanceAqua = CocoaMessage(0, 0, "NSAppearance appearanceNamed:$", @"NSAppearanceNameAqua")
-      CocoaMessage(0, NSApp, "setAppearance:", NSAppearanceAqua)
-    EndIf
     ; Init Apperance Observer
     InitAppearanceObserver()
   EndIf
@@ -385,6 +381,12 @@ QuitIDE = 0
 Repeat
   DispatchEvent(WaitWindowEvent())
   EventLoopCallback()
+  
+  ; Not in DispatchEvent(), see there
+  If SystemThemeChangePending
+    SystemThemeChangePending = #False
+    SystemThemeChanged()
+  EndIf
   
   ; On Linux x64 and Cocoa, opening the files from the RunOnce message filter causes the IDE to lock up
   ; So check for new files in this list (a ListSize() is a really fast check, so this is ok)

@@ -798,7 +798,6 @@ DataSection
   Data$ "Email",            "Email"
   Data$ "EnableMenuIcons",  "Display Icons in the Menu"
   Data$ "DisplayFullPath",  "Display full Source Path in TitleBar"
-  Data$ "DisplayDarkMode",  "Enable Dark Mode appearance"
   Data$ "NoSplashScreen",   "Disable Splash Screen"
   
   Data$ "Updates",          "Updates"
@@ -916,6 +915,12 @@ DataSection
   Data$ "FoldEndWords",     "Folding end Keywords"
   
   Data$ "Themes",           "Themes"
+  Data$ "Theme",            "Theme"
+  Data$ "ThemeSystem",      "System"
+  Data$ "ThemeLight",       "Light"
+  Data$ "ThemeDark",        "Dark"
+  Data$ "ColorSetLight",    "These colors are used with the light theme (see General / Themes)."
+  Data$ "ColorSetDark",     "These colors are used with the dark theme (see General / Themes)."
   Data$ "Toolbar",          "Toolbar"
   Data$ "ToolbarLayout",    "Toolbar Layout"
   Data$ "Icon",             "Icon"

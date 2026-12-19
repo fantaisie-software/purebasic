@@ -507,6 +507,7 @@ Declare LoadPreferences()             ; load the preferences file
 Declare SavePreferences()             ; save the prefs to file
 Declare ApplyPreferences()            ; apply prefs changes to the editor and all open windows
 Declare OpenPreferencesWindow()
+Declare SystemThemeChanged()           ; #PB_Event_ThemeChanged: the editor colors follow the system mode with the System theme
 Declare UpdatePreferenceWindow()
 Declare PreferencesWindowEvents(EventID)
 Declare UpdatePreferenceSyntaxColor(ColorIndex, Color)

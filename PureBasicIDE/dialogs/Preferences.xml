@@ -50,9 +50,6 @@
                   <checkbox id="#GADGET_Preferences_AutoReload"           lang="Preferences:AutoReload" />
                   <checkbox id="#GADGET_Preferences_DisplayFullPath"      lang="Preferences:DisplayFullPath" />
                   <checkbox id="#GADGET_Preferences_EnableAccessibility"  lang="Preferences:EnableAccessibility" />
-                  <compiler if="#CompileMac">
-                    <checkbox id="#GADGET_Preferences_DisplayDarkMode"      lang="Preferences:DisplayDarkMode" />                
-                  </compiler>
                 </vbox>
 
                 <gridbox colspacing="10" colexpand="item:2">
@@ -127,17 +124,29 @@
 
         <!-- Themes -->
         <container margin="0" expand="yes" invisible="yes" id="#GADGET_Preferences_FirstContainer+3">
-          <frame lang="Preferences:Themes" margin="5">
-            <vbox expand="item:1" spacing="5">
-              <scroll   id="#GADGET_Preferences_Themes" flags="#PB_ScrollArea_Single" innerwidth="-1" innerheight="-1"/>
-              <singlebox margin="top:5,left:5">
-                <vbox spacing="5">
-                  <checkbox id="#GADGET_Preferences_EnableMenuIcons"      lang="Preferences:EnableMenuIcons" />
-                  <checkbox id="#GADGET_Preferences_ShowMainToolbar"      lang="Preferences:ShowMainToolbar" />
-                </vbox>
-              </singlebox>
-            </vbox>
-          </frame>
+          <vbox expand="item:2" spacing="10">
+            <singlebox margin="0" expand="no" align="left">
+              <hbox expand="no" align="center">
+                <text lang="Preferences:Theme" text=": " />
+                <combobox id="#GADGET_Preferences_Theme" width="150"> <!-- the items are in the order of the #PB_Theme_xxx constants -->
+                  <item lang="Preferences:ThemeSystem" />
+                  <item lang="Preferences:ThemeLight" />
+                  <item lang="Preferences:ThemeDark" />
+                </combobox>
+              </hbox>
+            </singlebox>
+            <frame lang="Preferences:Themes" margin="5">
+              <vbox expand="item:1" spacing="5">
+                <scroll   id="#GADGET_Preferences_Themes" flags="#PB_ScrollArea_Single" innerwidth="-1" innerheight="-1"/>
+                <singlebox margin="top:5,left:5">
+                  <vbox spacing="5">
+                    <checkbox id="#GADGET_Preferences_EnableMenuIcons"      lang="Preferences:EnableMenuIcons" />
+                    <checkbox id="#GADGET_Preferences_ShowMainToolbar"      lang="Preferences:ShowMainToolbar" />
+                  </vbox>
+                </singlebox>
+              </vbox>
+            </frame>
+          </vbox>
         </container>
 
         <!-- Toolbar -->
@@ -302,7 +311,8 @@
         <!-- Colors -->
         <container margin="0" invisible="yes" id="#GADGET_Preferences_FirstContainer+7">
           <frame lang="Preferences:Colors" margin="5">
-            <vbox expand="item:1" spacing="10">
+            <vbox expand="item:2" spacing="10">
+              <text id="#GADGET_Preferences_ColorSetInfo" /> <!-- set by the code: the colors of the light or the dark theme are shown -->
               <scroll flags="#PB_ScrollArea_Single" scrolling="vertical">
                 <gridbox columns="4" colexpand="item:2" colspacing="10">
                   <checkbox id="#GADGET_Preferences_FirstColorCheck+6"  text="" invisible="yes" /> <text id="#GADGET_Preferences_FirstColorText+6"  lang="Preferences:Color6"  text=": " flags="#PB_Text_Right" /> <image id="#GADGET_Preferences_FirstColor+6"  /> <button id="#GADGET_Preferences_FirstSelectColor+6"  text="..." width="40" />                

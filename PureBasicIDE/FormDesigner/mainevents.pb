@@ -198,13 +198,13 @@ Procedure PropGridFoldImgProc(x,y,width,height,column,row)
   type = grid_GetCellData(propgrid, 0, row)
   xpos = x + (width - size) / 2
   ypos = y + (height - size) / 2
-  Box(xpos, ypos, size, size, RGB(0, 0, 0))
-  Box(xpos + thickness, ypos + thickness, size - thickness * 2, size - thickness * 2, RGB(255, 255, 255))
+  Box(xpos, ypos, size, size, grid_color_fold_border)
+  Box(xpos + thickness, ypos + thickness, size - thickness * 2, size - thickness * 2, grid_color_fold_back)
   If type = 1
-    Box(xpos + center, ypos + signpos, thickness, sign, RGB(0, 0, 0))
+    Box(xpos + center, ypos + signpos, thickness, sign, grid_color_fold_sign)
   EndIf
   
-  Box(xpos + signpos, ypos + center, sign, thickness, RGB(0, 0, 0))
+  Box(xpos + signpos, ypos + center, sign, thickness, grid_color_fold_sign)
   DrawingMode(#PB_2DDrawing_Transparent)
 EndProcedure
 Procedure PropGridAddNode(grid, row, title.s)

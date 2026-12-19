@@ -667,6 +667,7 @@ CompilerIf #CompileLinux
     
     If Gadget = propgrid
       grid_SetGadgetColor(Gadget, #Grid_Color_Background, ToolsPanelBackColor)
+      grid_SetGadgetColor(Gadget, #Grid_Color_CheckboxBackground, ToolsPanelBackColor)
       grid_SetDefaultStyle(Gadget,P_FontGrid, #P_FontGridSize, ToolsPanelFrontColor)
       
     Else

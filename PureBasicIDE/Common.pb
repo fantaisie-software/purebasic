@@ -235,6 +235,7 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Preferences_ToolsPanelDelay
   #GADGET_Preferences_MemorizeMarkers
   #GADGET_Preferences_ColorSchemes
+  #GADGET_Preferences_ColorSetInfo
   #GADGET_Preferences_ColorSchemeSet
   #GADGET_Preferences_ExpShortcut
   #GADGET_Preferences_ExpToolbar
@@ -254,9 +255,6 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Preferences_AutoHidePanel
   #GADGET_Preferences_NoSplashScreen
   #GADGET_Preferences_DisplayFullPath
-  CompilerIf #CompileMac
-    #GADGET_Preferences_DisplayDarkMode
-  CompilerEndIf
   #GADGET_Preferences_EnableMenuIcons
   #GADGET_Preferences_DebuggerMode
   #GADGET_Preferences_AutoClearLog
@@ -448,6 +446,7 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Preferences_ToolSettingsTitle
   #GADGET_Preferences_AutoPopupText
   #GADGET_Preferences_Themes
+  #GADGET_Preferences_Theme
   #GADGET_Preferences_DefaultCompiler
   #GADGET_Preferences_CompilerList
   #GADGET_Preferences_AddCompiler
@@ -2379,6 +2378,17 @@ Structure ColorSetting
   DisplayValue.l ; Actual value currently in use (when color is disabled, this is the fallback actually used)
 EndStructure
 
+; The editor colors of a theme (light or dark, see IDETheme): the active one is copied in Colors() and ToolsPanelFront/BackColor
+Structure ColorSet
+  Value.l[#COLOR_Last+1]   ; Colors()\UserValue
+  Enabled.l[#COLOR_Last+1] ; Colors()\Enabled
+  ToolsPanelFrontColor.l
+  ToolsPanelBackColor.l
+EndStructure
+
+#COLORSET_Light = 0
+#COLORSET_Dark  = 1
+
 Structure ProcedureInfo
   Name$
   Line.l ; 1 based!
@@ -2632,7 +2642,7 @@ Global FileViewerX, FileViewerY, FileViewerWidth, FileViewerHeight, FileViewerPa
 Global ProcedureBrowserMode, ProcedureBrowserSort, RealTab, EnableFolding, NbFoldStartWords, NbFoldEndWords
 Global ToolbarItemCount.l, PreferenceToolbarCount.l, ToolbarPreferenceMode, ToolbarPreferenceAction
 Global SaveProjectSettings
-Global EnableMenuIcons, AutoClearLog, DisplayFullPath, DisplayDarkMode, NoSplashScreen, DisplayProtoType, DisplayErrorWindow
+Global EnableMenuIcons, AutoClearLog, DisplayFullPath, NoSplashScreen, DisplayProtoType, DisplayErrorWindow
 Global InitialSourceLine, MemorizeMarkers, LanguageFile$, ToolsPanelWidth_Hidden, ErrorLogHeight_Hidden
 Global EnableBraceMatch, EnableKeywordMatch, ShowWhiteSpace, ShowIndentGuides, MonitorFileChanges, RemoveTrailingWhitespaceOnSave, NormalizeSourceFileEndOnSave, FormatIndentationOnSave
 Global FormVariable, FormVariableCaption, FormGrid, FormGridSize, FormEventProcedure, FormSkin, FormSkinVersion, FormVersionWarnings
@@ -2920,6 +2930,13 @@ Global Dim Prefs_KeyboardShortcuts.l(#MENU_LastShortcutItem)
 Global NewList BraceStack.l()
 
 Global Dim Colors.ColorSetting(#COLOR_Last)
+
+Global IDETheme                      ; #PB_Theme_System, #PB_Theme_Light or #PB_Theme_Dark (preferences, given to WindowTheme())
+Global ActiveColorSet                ; #COLORSET_Light or #COLORSET_Dark: the one in Colors() and ToolsPanelFront/BackColor
+Global Dim ColorSets.ColorSet(1)     ; the colors of the light and the dark theme
+Global Dim PreferenceColorSets.ColorSet(1) ; temp storage while the prefs window is open
+Global PreferenceColorSet            ; the set shown in the prefs window (the one of the theme selected there)
+Global SystemThemeChangePending      ; a #PB_Event_ThemeChanged was received, SystemThemeChanged() runs from the main loop
 
 Global NewList CustomKeywordList.s()
 

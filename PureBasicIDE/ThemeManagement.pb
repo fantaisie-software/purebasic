@@ -275,7 +275,8 @@ Procedure Theme_AddToPrefslist(Filename$)
     
     PreviewWidth  = DesktopScaledX(#MAX_ThemePreview*19+3)
     PreviewHeight = DesktopScaledY(22)
-    PrefsThemeList()\Preview   = CreateImage(#PB_Any, PreviewWidth, PreviewHeight)
+    ; Transparent background: the window background shows through, so it follows the light or dark theme
+    PrefsThemeList()\Preview   = CreateImage(#PB_Any, PreviewWidth, PreviewHeight, 32, #PB_Image_Transparent)
     
     ; Load the icons for preview
     ; This must be done outside the StartDrawing() as it seems to mess up the StartDrawing() on OSX else
@@ -290,12 +291,10 @@ Procedure Theme_AddToPrefslist(Filename$)
     Wend
     
     If PrefsThemeList()\Preview And StartDrawing(ImageOutput(PrefsThemeList()\Preview))
-      Box(0, 0, PreviewWidth  , PreviewHeight  , $000000)
-      Box(DesktopScaledX(1), DesktopScaledY(1), PreviewWidth-2, PreviewHeight-2, $FFFFFF)
+      DrawingMode(#PB_2DDrawing_AlphaBlend | #PB_2DDrawing_Outlined)
+      Box(0, 0, PreviewWidth, PreviewHeight, RGBA(128, 128, 128, 255)) ; visible on a light and a dark background
       
-      CompilerIf #CompileLinux
-        DrawingMode(#PB_2DDrawing_AlphaBlend) ; the theme icons aren't DPI resized on Linux (see Theme_LoadImage()), so do it here
-      CompilerEndIf
+      DrawingMode(#PB_2DDrawing_AlphaBlend) ; on Linux the theme icons aren't DPI resized (see Theme_LoadImage()), so it's done here
 
       For i = 0 To count-1
         CompilerIf #CompileLinux
