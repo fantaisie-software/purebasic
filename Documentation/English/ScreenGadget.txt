@@ -163,7 +163,8 @@
 @Parameter "#Image"
   The replacement image.
 @Parameter "FreePrevious"
-  If true, erase the previous image.
+  If true, erase the previous image. It has no effect with #PB_ScreenGadget_Mouse: the mouse pointer is a
+  copy of #Image, which can be freed once the command returns.
 
 @NoReturnValue
  
