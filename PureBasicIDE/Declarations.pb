@@ -551,8 +551,23 @@ Declare ProjectPanelMenuEvent(MenuItemID)
 
 Declare CloseSplashScreen()
 
+Global IdeIpc_Active, IdeIpc_Modal ;[IdeIpc]
+Declare IdeIpc_Dialog(Title$, Text$, Flags) ;[IdeIpc]
+Declare IdeIpc_OnCompileOk() ;[IdeIpc]
+Declare IdeIpc_OnCompileError(File$, Line, Message$) ;[IdeIpc]
+Declare IdeIpc_OnLog(Text$) ;[IdeIpc]
+Declare IdeIpc_OnDebug(*Debugger.DebuggerData) ;[IdeIpc]
+Declare IdeIpc_Start() ;[IdeIpc]
+Declare IdeIpc_Stop() ;[IdeIpc]
+Declare IdeIpc_Process() ;[IdeIpc]
 Procedure MessageRequesterSafe(Title$, Text$, Flags=0)
   CloseSplashScreen()
+  If IdeIpc_Active : ProcedureReturn IdeIpc_Dialog(Title$, Text$, Flags) : EndIf ;[IdeIpc]
+  Protected IdeIpc_Result ;[IdeIpc]
+  IdeIpc_Modal + 1 ;[IdeIpc]
+  IdeIpc_Result = MessageRequester(Title$, Text$, Flags) ;[IdeIpc]
+  IdeIpc_Modal - 1 ;[IdeIpc]
+  ProcedureReturn IdeIpc_Result ;[IdeIpc]
   ProcedureReturn MessageRequester(Title$, Text$, Flags)
 EndProcedure
 
