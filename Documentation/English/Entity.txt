@@ -1956,6 +1956,7 @@ which falls, bounces, collides and can be pushed with forces (@@ApplyEntityForce
   @#PB_Entity_MassCenterY     : Get the mass center 'y' position.
   @#PB_Entity_MassCenterZ     : Get the mass center 'z' position.
   @#PB_Entity_NbSubEntities   : Get the number of sub-entities.
+  @#PB_Entity_LightsPerSubMesh: Get if each small submesh gets its own closest lights (see @@SetEntityAttribute).
   @#PB_Entity_LinearSleeping  : Get the minimum linear velocity value under which the entity will be sleeping.
   @#PB_Entity_AngularSleeping : Get the minimum angular velocity value under which the entity will be sleeping.
   @#PB_Entity_DeactivationTime: Get the time to wait (in milliseconds) before putting the entity in sleep mode when the above conditions are met.
@@ -2017,6 +2018,11 @@ which falls, bounces, collides and can be pushed with forces (@@ApplyEntityForce
   @#PB_Entity_GravityX        : Change the gravity of the entity body on 'x' axis (an acceleration, in units per second squared).
   @#PB_Entity_GravityY        : Change the gravity of the entity body on 'y' axis.
   @#PB_Entity_GravityZ        : Change the gravity of the entity body on 'z' axis.
+  @#PB_Entity_LightsPerSubMesh: Each small submesh of a big mesh (a level, a landscape) gets the lights closest
+                                to it, instead of the ones closest to the entity (OpenGL lights an object with
+                                8 lights at most). Value can be @#True or @#False (default). It has a cost for each
+                                submesh and each frame, so only enable it where it is needed. Not available for the
+                                compound and instance entities, and no effect on an entity with a skeleton.
 @EndFixedFont
   For an entity created with @@CreateWaterEntity, these attributes are available too:
 @FixedFont
