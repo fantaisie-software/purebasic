@@ -394,7 +394,8 @@ amount of memory available, and more.
   It's the mode to use when drawing custom gadgets.
 @LineBreak
 @LineBreak
-  The event @#PB_Event_ThemeChanged is sent when the system mode changes, and when @@WindowTheme changes the mode of the program.
+  The event @#PB_Event_ThemeChanged is sent when the system mode changes and the program follows it, and when @@WindowTheme
+  changes the mode of the program.
 
 @Example
 @Code

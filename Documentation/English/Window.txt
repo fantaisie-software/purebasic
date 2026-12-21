@@ -1928,8 +1928,9 @@
 @LineBreak
 @LineBreak
   With @#PB_Theme_System, the windows are updated automatically when the system mode changes. The event
-  @#PB_Event_ThemeChanged is sent as well, so the program can update its own colors and images. The event
-  is also sent when a theme is forced (with Qt or GTK, only if the desktop supports it).
+  @#PB_Event_ThemeChanged is sent as well, so the program can update its own colors and images. It isn't sent
+  when the system mode changes while a theme is forced, nor on Windows before this command has been used with
+  @#PB_Theme_System.
 @LineBreak
 @LineBreak
   The event is also sent when this command changes the light or dark mode of the program (see @@IsDarkMode with
