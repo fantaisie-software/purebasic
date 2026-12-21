@@ -1324,16 +1324,23 @@
 @Function Result = MeshRadius(#Mesh)
 
 @Description
-  Returns the radius of the smallest sphere which can contain the mesh.
+  Returns the radius of the smallest sphere centered on the origin of the mesh which contains the whole mesh. An
+  entity of this mesh is always inside a sphere of this radius (multiplied by its largest scale factor) around its position.
 
 @Parameter "#Mesh"
   The mesh to use.
 
 @ReturnValue
-  Returns the radius the mesh.
+  Returns the radius of the mesh.
+
+@Remarks
+  The sphere is centered on the origin of the mesh, not on the middle of its geometry: for a model placed away
+  from its origin, the radius is larger than the size of the model. To get the sphere around the model itself,
+  use the bounding box of an entity of the mesh (@@EntityBoundingBox with @#PB_Entity_LocalBoundingBox): its center
+  is the middle of the box, and its radius half the length of the box's diagonal.
 
 @SeeAlso
-  @@CreateMesh
+  @@CreateMesh, @@UpdateMeshBoundingBox, @@EntityBoundingBox
 
 @SupportedOS
 
