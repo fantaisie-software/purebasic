@@ -1286,7 +1286,7 @@
   @#PB_Event_LeftClick       : a left mouse button click has occurred on the window
   @#PB_Event_LeftDoubleClick : a left mouse button double-click has occurred on the window
   @#PB_Event_WindowResolutionChanged : the window has been moved to a screen with a different DPI, and it (and its gadgets) have been rescaled. The new scale factor is available from @@WindowResolutionX / @@WindowResolutionY. Only fired on Windows, for executables compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch" set to 'Per-Monitor'.
-  @#PB_Event_ThemeChanged    : the system switched between the light and the dark mode. The event isn't linked to a window. See @@IsDarkMode and @@WindowTheme
+  @#PB_Event_ThemeChanged    : the light or dark mode of the system or of the program changed. The event isn't linked to a window. See @@IsDarkMode and @@WindowTheme
 
 @EndFixedFont
   A basic example for event handling can be found in the @@WaitWindowEvent description.
@@ -1930,6 +1930,10 @@
   With @#PB_Theme_System, the windows are updated automatically when the system mode changes. The event
   @#PB_Event_ThemeChanged is sent as well, so the program can update its own colors and images. The event
   is also sent when a theme is forced (with Qt or GTK, only if the desktop supports it).
+@LineBreak
+@LineBreak
+  The event is also sent when this command changes the light or dark mode of the program (see @@IsDarkMode with
+  @#PB_Theme_Program). On Linux, it's received a short time after the call.
 @LineBreak
 @LineBreak
   The dark theme requires Windows 10 version 1809 or OS X 10.14, or newer. This command has no effect on older versions,
