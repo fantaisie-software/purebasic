@@ -154,8 +154,35 @@ CompilerIf #CompileLinux
         *Color\green = Int(Green * 65535)
         *Color\blue  = Int(Blue  * 65535)
       EndProcedure
+    CompilerElseIf #CompileLinuxGtk3
+      ImportC "" ; not in the API functions known by the compiler
+        gtk_widget_get_style_context(*Widget)
+        gtk_style_context_lookup_color(*Context, Name.p-utf8, *Color)
+      EndImport
+      
+      Structure Gtk3_RGBA ; GdkRGBA has double components in GTK3
+        red.d
+        green.d
+        blue.d
+        alpha.d
+      EndStructure
+      
+      Procedure Gtk3_SetStyleColor(*Color.GdkColor, Red.d, Green.d, Blue.d, Factor.d = 1.0)
+        Red * Factor
+        Green * Factor
+        Blue * Factor
+        If Red > 1   : Red = 1   : EndIf
+        If Green > 1 : Green = 1 : EndIf
+        If Blue > 1  : Blue = 1  : EndIf
+        *Color\red   = Int(Red   * 65535)
+        *Color\green = Int(Green * 65535)
+        *Color\blue  = Int(Blue  * 65535)
+      EndProcedure
     CompilerEndIf
     
+    ; GTK3 updates the GtkStyle some time after a theme change (on #PB_Event_ThemeChanged it still has the colors of
+    ; the previous theme), so the colors are read from the theme. Only the #GTK_STATE_NORMAL colors are set.
+    ;
     ; GTK4 has no GtkStyle anymore and no way to get the theme background color: the text color tells if the theme is
     ; dark or light, and the background is the one of Adwaita. Only the #GTK_STATE_NORMAL colors are set.
     ;
@@ -182,6 +209,29 @@ CompilerIf #CompileLinux
         Gtk4_SetStyleColor(@Style\dark[#GTK_STATE_NORMAL], Dark, Dark, Dark)
         Gtk4_SetStyleColor(@Style\light[#GTK_STATE_NORMAL], Light, Light, Light)
         Gtk4_SetStyleColor(@Style\mid[#GTK_STATE_NORMAL], (Dark + Light) / 2, (Dark + Light) / 2, (Dark + Light) / 2)
+        ProcedureReturn @Style
+      CompilerElseIf #CompileLinuxGtk3
+        Static Style.GtkStyle
+        Protected Bg.Gtk3_RGBA, Fg.Gtk3_RGBA, Base.Gtk3_RGBA, Text.Gtk3_RGBA, *Context
+        
+        *Context = gtk_widget_get_style_context(*Widget)
+        If gtk_style_context_lookup_color(*Context, "theme_bg_color", @Bg) = 0 Or
+           gtk_style_context_lookup_color(*Context, "theme_fg_color", @Fg) = 0 Or
+           gtk_style_context_lookup_color(*Context, "theme_base_color", @Base) = 0 Or
+           gtk_style_context_lookup_color(*Context, "theme_text_color", @Text) = 0
+          ProcedureReturn gtk_widget_get_style_(*Widget) ; a theme without these color names
+        EndIf
+        
+        ; same shades as the ones of a GtkStyle
+        Gtk3_SetStyleColor(@Style\fg[#GTK_STATE_NORMAL], Fg\red, Fg\green, Fg\blue)
+        Gtk3_SetStyleColor(@Style\text[#GTK_STATE_NORMAL], Text\red, Text\green, Text\blue)
+        Gtk3_SetStyleColor(@Style\bg[#GTK_STATE_NORMAL], Bg\red, Bg\green, Bg\blue)
+        Gtk3_SetStyleColor(@Style\base[#GTK_STATE_NORMAL], Base\red, Base\green, Base\blue)
+        Gtk3_SetStyleColor(@Style\dark[#GTK_STATE_NORMAL], Bg\red, Bg\green, Bg\blue, 0.7)
+        Gtk3_SetStyleColor(@Style\light[#GTK_STATE_NORMAL], Bg\red, Bg\green, Bg\blue, 1.3)
+        Style\mid[#GTK_STATE_NORMAL]\red   = (Style\dark[#GTK_STATE_NORMAL]\red   + Style\light[#GTK_STATE_NORMAL]\red)   / 2
+        Style\mid[#GTK_STATE_NORMAL]\green = (Style\dark[#GTK_STATE_NORMAL]\green + Style\light[#GTK_STATE_NORMAL]\green) / 2
+        Style\mid[#GTK_STATE_NORMAL]\blue  = (Style\dark[#GTK_STATE_NORMAL]\blue  + Style\light[#GTK_STATE_NORMAL]\blue)  / 2
         ProcedureReturn @Style
       CompilerElse
         ProcedureReturn gtk_widget_get_style_(*Widget)
