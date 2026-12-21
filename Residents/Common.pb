@@ -378,6 +378,10 @@ CompilerEndIf
 #PB_Theme_Light  = 1
 #PB_Theme_Dark   = 2
 
+; IsDarkMode() mode, with #PB_Theme_System (default)
+;
+#PB_Theme_Program = 3
+
 ; For Web, these are declared in the JavaScript specific file
 CompilerIf #PB_Compiler_OS <> #PB_OS_Web
   #PB_EventType_LeftClick         = 0
