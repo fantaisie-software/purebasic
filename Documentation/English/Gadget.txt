@@ -3073,6 +3073,7 @@
 @Parameter "Color"
   The color for the text when the mouse is over the gadget. The text color for the non-highlighted state
   can be changed with @@SetGadgetColor.
+  In the dark theme, a color which would be unreadable on a dark background is lightened (see @@WindowTheme).
 
 @OptionalParameter "Flags"
   Flags to modify the gadget behavior. It can be a combination of the following values:
