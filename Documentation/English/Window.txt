@@ -1934,6 +1934,7 @@
 @LineBreak
   The dark theme requires Windows 10 version 1809 or OS X 10.14, or newer. This command has no effect on older versions,
   nor for the dark theme of the Linux GTK2 subsystem.
+  With GTK3, the theme set by the GTK_THEME environment variable can't be changed: GTK ignores the theme settings when it is set.
 
 @Example
 @Code
