@@ -2441,6 +2441,7 @@ EndStructure
 #PB_SkyDome_CloudsSpeed                    = 31
 #PB_SkyDome_Stars                          = 32
 #PB_Water_Level                            = 40
+#PB_World_PhysicsStep                      = 50
 
 CompilerIf #PB_Compiler_OS <> #PB_OS_Web
 
