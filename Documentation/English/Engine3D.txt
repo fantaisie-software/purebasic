@@ -1726,7 +1726,7 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
 @Function Result.f = GetWorldAttribute(Attribute)
 
 @Description
-  Gets the specified attribute of the world (shadows, sky dome, water).
+  Gets the specified attribute of the world (shadows, sky dome, water, physics).
 
 @Parameter "Attribute"
   The attribute value to get. The following attributes are available:
@@ -1747,6 +1747,7 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
   @#PB_Water_Swell          : get the water swell intensity.
   @#PB_Water_Foam           : get the foam intensity.
   @#PB_Water_Level          : get the height of the water plane.
+  @#PB_World_PhysicsStep    : get the time step of the physics engine, in milliseconds.
 @EndFixedFont
   The sky dome and water attributes return 0 when there is no sky dome (@@SkyDome) or no water (@@CreateWater).
 
@@ -1763,7 +1764,7 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
 @Function SetWorldAttribute(Attribute, Value.f)
 
 @Description
-  Sets the specified attribute of the world (shadows, sky dome, water).
+  Sets the specified attribute of the world (shadows, sky dome, water, physics).
 
 @Parameter "Attribute"
   The attribute value to set. The following attributes are available:
@@ -1787,10 +1788,75 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
   @#PB_Water_Foam           : set the foam intensity (value between 0 to 1).
   @#PB_Water_Level          : set the height of the water plane (default: 0)
   @#PB_Water_Free           : free the world water plane previously created with @@CreateWater
+  @#PB_World_PhysicsStep    : set the time step of the physics engine, in milliseconds (default: 1000/60, value
+                              between 1 to 100). See the remarks below.
 @EndFixedFont
   Note: the colors are given as a float value, so only use @@RGB colors (an alpha channel would lose precision).
 
+@Parameter "Value"
+  The value of the attribute.
+
 @NoReturnValue
+
+@Remarks
+  The physics engine always moves the bodies by the same time step, whatever the frame rate: @@RenderWorld does as many
+  steps as needed to follow the elapsed time. A smaller @#PB_World_PhysicsStep makes the simulation more precise: the
+  fast bodies are less likely to go through a thin wall, the joints are stiffer, and the wheels of a car made of
+  bodies and joints jump less on the edges between the triangles of the ground. It also takes more time: a step
+  2 times smaller needs 2 times more calculations. It applies to all the bodies, and is reset to its
+  default value by @@OpenScreen and @@OpenWindowedScreen.
+
+@Example
+@Code
+  ; A fast ball thrown at a thin wall: with the default step it goes through, with a small step it's stopped
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "Physics step - [Space] to change it", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateLight(0, RGB(255, 255, 255), 20, 50, 50)
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 8, 25, #PB_Absolute)
+  CameraLookAt(0, 0, 2, 0)
+
+  CreateCube(0, 1)
+  CreateSphere(1, 0.3)
+  CreateEntity(0, MeshID(0), #PB_Material_None, 5, 2, 0) ; The wall
+  ScaleEntity(0, 0.1, 4, 4)
+  CreateEntityBody(0, #PB_Entity_BoxBody, 0)
+
+  Time = 2000
+  Repeat
+    Repeat
+      Event = WindowEvent()
+    Until Event = 0 Or Event = #PB_Event_CloseWindow
+
+    ExamineKeyboard()
+    If KeyboardReleased(#PB_Key_Space)
+      Small = 1 - Small
+      If Small
+        SetWorldAttribute(#PB_World_PhysicsStep, 2)
+        SetWindowTitle(0, "Physics step: 2 ms")
+      Else
+        SetWorldAttribute(#PB_World_PhysicsStep, 1000.0 / 60)
+        SetWindowTitle(0, "Physics step: 16.7 ms")
+      EndIf
+      Time = 2000
+    EndIf
+
+    If Time >= 2000 ; A new ball every 2 seconds
+      CreateEntity(1, MeshID(1), #PB_Material_None, -9, 2, 0)
+      CreateEntityBody(1, #PB_Entity_SphereBody, 1)
+      EntityVelocity(1, 100, 0, 0)
+      Time = 0
+    EndIf
+
+    Time + RenderWorld()
+    FlipBuffers()
+  Until Event = #PB_Event_CloseWindow Or KeyboardPushed(#PB_Key_Escape)
+@EndCode
 
 @SeeAlso
   @@GetWorldAttribute
