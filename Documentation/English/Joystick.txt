@@ -12,6 +12,10 @@
 
 @Remarks  
   On Windows, this library uses the DirectX technology. On Linux it uses SDL.
+@LineBreak
+@LineBreak
+  On Windows, the Xbox controllers and the compatible gamepads are handled with XInput: their name is
+  "XBox 360 controller" followed by a number, whatever the model. The other joysticks use DirectInput.
 
 @CommandList
 
@@ -137,7 +141,9 @@
   The joystick to use. The first joystick index is 0. The number of available joysticks is returned by @@InitJoystick.
 
 @OptionalParameter "Pad"
-  The pad to use, if the joystick has multiple pads. The first pad index is 0.
+  The pad to use, if the joystick has multiple pads. The first pad index is 0. With an Xbox controller on Windows, the
+  pad 0 is the left trigger and the pad 1 the right one. In @#PB_Relative mode, their value is between 0 (released)
+  and 1000 (fully pressed).
 
 @OptionalParameter "Mode"
   The mode can be one of the following values:
