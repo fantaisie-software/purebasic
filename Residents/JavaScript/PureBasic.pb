@@ -30,6 +30,7 @@ IncludeFile "../Common.pb"
 #PB_Status_Saved = 3
 
 #PB_File_Streaming = 1 << 0
+#PB_File_Requester = 1 << 1
 
 ; #PB_Compiler_App constants
 ;
