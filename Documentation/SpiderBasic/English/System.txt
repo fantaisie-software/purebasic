@@ -283,12 +283,16 @@ The system library offers access to specialized commands.
   
 @NoReturnValue
 
+@Remarks
+  In a browser, it only works on a secured page (https, or 'localhost'), and if the browser supports it (all the recent ones do).
+  The browser can also refuse it, for example when the battery is low: the screen then turns off as usual.
+
 @Example
 @Code
   DeviceAlwaysOn(#True) ; Starting from now, the screen won't turn off while the app is displayed
 @EndCode
   
-@SupportedOS Android, iOS
+@SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
 

@@ -85,7 +85,6 @@ PurchaseAppProduct: Android, iOS
 ;
 #Library: System
 BatteryLevel: Android, iOS
-DeviceAlwaysOn: Android, iOS
 DeviceBrightness: Android, iOS
 DeviceInfo: Android, iOS
 VibrateDevice: Android, iOS

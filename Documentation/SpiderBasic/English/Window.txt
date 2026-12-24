@@ -945,7 +945,13 @@
   @#PB_Event_Pause           : the program isn't displayed any more: another app or another tab of the browser is, or the device is locked.
                               It's the moment to pause a game and to save its progress, as the program can be closed after that without another event.
   @#PB_Event_Resume          : the program is displayed again.
+  @#PB_Event_BackButton      : the back button of the device has been pushed, or its back gesture done (Android apps only). See below.
+  @#PB_Event_SpeechEnd       : the text started by @LibraryLink "speech" "SpeakText()" is finished. EventData() is @#False if it couldn't be said.
 @EndFixedFont
+  By default, the back button closes an Android app. As soon as a callback is bound to @#PB_Event_BackButton, it doesn't any more:
+  the program decides what to do, usually to go back to the previous screen, or to close the app with 'End' on the first one.
+  The button closes the app again once the callback is unbound. As it depends on the bound callback, this event is only sent to
+  a program using @@BindEvent. If a dialog is opened, the program has to close it itself.
 
 @Parameter "@Callback()"
   The callback procedure to call when the event occurs. It has to be declared like this:
@@ -1016,6 +1022,37 @@
   ; Show another tab of the browser, then come back
   BindEvent(#PB_Event_Pause, @PauseHandler())
   BindEvent(#PB_Event_Resume, @ResumeHandler())
+@EndCode
+
+@Example With the back button of an Android device
+@Code
+  Global Page = 1
+  
+  Procedure ShowPage()
+    SetGadgetText(0, "Page " + Page)
+  EndProcedure
+  
+  Procedure NextPage()
+    Page + 1
+    ShowPage()
+  EndProcedure
+  
+  Procedure BackButton()
+    If Page > 1
+      Page - 1
+      ShowPage()
+    Else
+      End ; Nothing to go back to: closes the app
+    EndIf
+  EndProcedure
+  
+  OpenWindow(0, 0, 0, 300, 100, "Back button", #PB_Window_ScreenCentered)
+  TextGadget(0, 10, 10, 280, 25, "")
+  ButtonGadget(1, 10, 45, 280, 35, "Next page")
+  ShowPage()
+  
+  BindGadgetEvent(1, @NextPage())
+  BindEvent(#PB_Event_BackButton, @BackButton())
 @EndCode
 
 @SeeAlso @@BindGadgetEvent, @@BindMenuEvent, @@UnbindEvent
