@@ -2085,6 +2085,7 @@ CompilerEndIf
 #PB_Material_ReceiveShadows = 23
 #PB_Material_OutlineWidth    = 24 ; / 1000, % of the height of the view
 #PB_Material_OutlineDistance = 25 ; / 1000
+#PB_Material_DepthPrePass    = 26
 
 ; #PB_Material_EnvironmentMap values
 #PB_Material_NoMap         = 0
@@ -2413,6 +2414,7 @@ EndStructure
 #PB_World_DebugLight    = 1 << 4
 #PB_World_DebugLabel    = 1 << 5
 
+#PB_World_HeightmapBody = -2 ; CreateHeightmapBody()
 #PB_World_WaterPick   = -3
 
 ; Get/SetWorldAttribute()
