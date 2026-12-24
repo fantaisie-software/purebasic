@@ -126,10 +126,10 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function ExportFile(#File, MimeType$ [, Filename$])
+@Function Result = ExportFile(#File, MimeType$ [, Filename$ [, Flags]])
 
 @Description
-  Exports the specified file to the user through a download.
+  Exports the specified file to the user, through a download or with a requester to choose where it's saved.
 
 @Parameter "#File"
   The file to export.
@@ -147,10 +147,23 @@
   Full list can be found here: @InternetLink "http://www.freeformatter.com/mime-types-list.html" "http://www.freeformatter.com/mime-types-list.html".
 
 @OptionalParameter "Filename$"
-  The filename to use for the download. If not specified the filename for the #File will be used.
+  The filename to use for the download. If not specified, or if it's empty, the filename for the #File will be used.
+
+@OptionalParameter "Flags"
+  It can be the following value:
+@FixedFont
+  @#PB_File_Requester: the user chooses the name and the location of the file in a requester.
+@EndFixedFont
 
 @ReturnValue
-  Return non zero if the file has been properly exported, zero otherwise.
+  Returns nonzero if the file has been properly exported, zero otherwise. With @#PB_File_Requester, the command waits for the choice
+  of the user, and returns zero if the requester is cancelled or if the file can't be written. When the file is downloaded, the
+  result only means that the download has been started.
+
+@Remarks
+  The requester is available in the Android apps, in the iOS apps (iOS 14 or newer) and in the browsers based on Chromium on a computer
+  (Chrome, Edge...). The other browsers don't have one: the file is downloaded, as without the flag. A browser only opens the requester
+  in the event of a click or of a key: the file is also downloaded otherwise.
 
 @Example
 @Code
@@ -161,6 +174,28 @@
     ExportFile(0, "text/plain")
     CloseFile(0)                      
   EndIf
+@EndCode
+
+@Example With a requester
+@Code
+  Procedure Save()
+    If CreateFile(0, "Text.txt")
+      WriteString(0, GetGadgetText(0))
+      
+      If ExportFile(0, "text/plain", "", #PB_File_Requester)
+        Debug "Saved"
+      Else
+        Debug "Cancelled, or not saved"
+      EndIf
+      
+      CloseFile(0)
+    EndIf
+  EndProcedure
+  
+  OpenWindow(0, 0, 0, 300, 90, "Export", #PB_Window_ScreenCentered)
+  StringGadget(0, 10, 10, 280, 25, "Hello")
+  ButtonGadget(1, 10, 45, 280, 30, "Save as...")
+  BindGadgetEvent(1, @Save())
 @EndCode
 
 @SeeAlso
