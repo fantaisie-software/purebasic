@@ -189,6 +189,8 @@ IncludeFile "../Common.pb"
 #PB_Event_WindowDrop       = 27
 #PB_Event_Pause            = 28
 #PB_Event_Resume           = 29
+#PB_Event_BackButton       = 30
+#PB_Event_SpeechEnd        = 31
 
 ; ScreenSafeArea()
 ;
