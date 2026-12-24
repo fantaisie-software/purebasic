@@ -909,10 +909,10 @@ which falls, bounces, collides and can be pushed with forces (@@ApplyEntityForce
   see @@ExamineWorldCollisions.
 
 @Parameter "#Entity"
-  The first entity to test.
+  The first entity to test. It can be @#PB_World_HeightmapBody, for the body created with @@CreateHeightmapBody.
   
 @Parameter "#Entity2"
-  The second entity to test.
+  The second entity to test. It can be @#PB_World_HeightmapBody too.
 
 @ReturnValue
   Returns non-zero if the two entities are colliding.

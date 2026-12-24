@@ -934,6 +934,7 @@
   @#PB_Material_ReceiveShadows: get the material shadow receiving state (#True or #False).
   @#PB_Material_OutlineWidth  : get the width of the outline, as set with @@SetMaterialAttribute (0 if there is none).
   @#PB_Material_OutlineDistance: get the maximum distance of the outline, as set with @@SetMaterialAttribute.
+  @#PB_Material_DepthPrePass  : 1 if the depth is drawn first, 0 if not, as set with @@SetMaterialAttribute.
 @EndFixedFont
 
 @ReturnValue
@@ -1417,6 +1418,9 @@
  @#PB_Material_OutlineDistance: The distance from the camera / 1000 (in world units) up to which the outline keeps the
                             same width. Farther, it gets thinner with the object, so the small objects in the distance
                             don't become dark spots. If zero (the default), the width is the same at every distance.
+ @#PB_Material_DepthPrePass: #True to draw the objects using this material twice: only their depth first, then their
+                            colors where they are the nearest. A transparent object then only shows its nearest
+                            surface, whatever the order of its triangles: see the remarks. #False by default.
 
 @EndFixedFont
 @Parameter "Value"
@@ -1434,6 +1438,14 @@
   @@BuildMeshTangents with the @#PB_Mesh_Outline flag to avoid gaps in the corners of the outline. These directions
   aren't used on an animated mesh (skeleton or vertex animation), nor on an instance entity (see @@CreateInstanceEntity)
   whose mesh has more than one set of texture coordinates: the outline then follows the normals.
+@LineBreak
+@LineBreak
+  @#PB_Material_DepthPrePass is made for a transparent object which has several surfaces one behind the other (a character
+  which fades out, a water with waves seen from a low angle): without it, they are blended in the order of the triangles in
+  the mesh, which is often wrong. The objects behind are still seen through it, but not the back of the object itself (the
+  back of a glass for example). As it's in the depth buffer, a transparent object drawn after it isn't seen through it: it
+  can happen when it's behind it but its center is nearer to the camera. For the water of @@CreateWaterEntity, get its
+  material with @@FetchEntityMaterial.
 
 @Example
 @Code

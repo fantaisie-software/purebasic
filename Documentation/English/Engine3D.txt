@@ -428,7 +428,8 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
   Returns the #Entity number of the first object in the collision being examined with @@ExamineWorldCollisions.
       
 @ReturnValue
-  Returns the #Entity number of the first object in the current collision.
+  Returns the #Entity number of the first object in the current collision, or @#PB_World_HeightmapBody if it's the body
+  created with @@CreateHeightmapBody.
 
 @SeeAlso
   @@ExamineWorldCollisions, @@SecondWorldCollisionEntity
@@ -443,7 +444,8 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
   Returns the #Entity number of the second object in the collision being examined with @@ExamineWorldCollisions.
       
 @ReturnValue
-  Returns the #Entity number of the second object in the current collision.
+  Returns the #Entity number of the second object in the current collision, or @#PB_World_HeightmapBody if it's the body
+  created with @@CreateHeightmapBody.
 
 @SeeAlso
   @@ExamineWorldCollisions, @@FirstWorldCollisionEntity
@@ -886,11 +888,12 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
   @@SetEntityCollisionFilter). If they are omitted, or if one of them is -1, all the entities can be hit.
 
 @ReturnValue
-  Returns the @LibraryLink "Entity" "entity" number of the first body hit, or -1 if no collision has occurred.
-  Test it with '>= 0': the entity 0 is a valid result.
+  Returns the @LibraryLink "Entity" "entity" number of the first body hit, @#PB_World_HeightmapBody if it's the body
+  created with @@CreateHeightmapBody, or -1 if no collision has occurred.
+  Test it with '>= 0' to know if an entity is hit: the entity 0 is a valid result.
 
 @SeeAlso
-  @@SphereCast, @@NormalX, @@NormalY, @@NormalZ, @@SetEntityCollisionFilter
+  @@SphereCast, @@CreateHeightmapBody, @@NormalX, @@NormalY, @@NormalZ, @@SetEntityCollisionFilter
  
 @SupportedOS
 
@@ -926,7 +929,8 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
   is -1, all the entities can be hit.
 
 @ReturnValue
-  Returns the @LibraryLink "Entity" "entity" number if the sphere has collided with one, or -1 if no collision has occurred.
+  Returns the @LibraryLink "Entity" "entity" number if the sphere has collided with one, @#PB_World_HeightmapBody if
+  it's the body created with @@CreateHeightmapBody, or -1 if no collision has occurred.
 
 @Remarks
   If the sphere already overlaps an entity at the start, this entity can be returned with the start position.
@@ -1328,6 +1332,124 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
 @SeeAlso
   @@SkyBox
   
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = CreateHeightmapBody(Heights.f(), x, y, z, SizeX, SizeZ, Restitution, Friction)
+
+@Description
+  Creates a static physic body from an array of heights, to use as the ground. It's made in a few milliseconds even for a
+  very large ground (1000 x 1000 heights), when a @#PB_Entity_StaticBody made from a mesh takes seconds, and it doesn't
+  slow down the physics engine.
+@LineBreak
+@LineBreak
+  The body isn't tied to an @LibraryLink "Entity" "entity" and nothing is displayed: the ground can be drawn with any
+  number of meshes and entities, without giving them a body. There is only one such body in the world: a new one replaces
+  the previous one. For a terrain made with the @LibraryLink "Terrain" "Terrain" library, see @@CreateTerrainBody.
+
+@Parameter "Heights.f()"
+  The heights, in a float array with 2 dimensions: Heights(x, z). Heights(0, 0) is the corner of the ground with the lowest
+  'x' and 'z' coordinates, and the points are regularly spaced in each direction. The array is copied, so it can be freed or
+  changed: to apply the changes to the body, call CreateHeightmapBody() again.
+
+@Parameter "x, y, z"
+  The position of the center of the ground, in the world. 'y' is added to all the heights.
+
+@Parameter "SizeX, SizeZ"
+  The size of the whole ground along the 'x' and 'z' axis, in world units.
+
+@Parameter "Restitution"
+  How much the entities bounce on the ground. At 0.0, they don't bounce at all. The higher the value, the more they
+  bounce (1.0: nearly without losing speed).
+
+@Parameter "Friction"
+  How much the entities are slowed down when they slide on the ground. At 0.0, they slide without losing speed, like on
+  ice. The higher the value, the more they are slowed down.
+
+@ReturnValue
+  Returns nonzero if the body has been created, zero otherwise.
+
+@Remarks
+  @@RayCollide, @@SphereCast, @@FirstWorldCollisionEntity and @@SecondWorldCollisionEntity return
+  @#PB_World_HeightmapBody (-2) for this body, and it can be used instead of an #Entity in @@EntityCollide.
+@LineBreak
+@LineBreak
+  Each square of the ground is made of 2 triangles, cut like @@CreateDataMesh does by default: a mesh made from the same
+  heights has exactly the shape of the body.
+
+@Example
+@Code
+  ; Balls rolling down the hills: the ground is a mesh, its body comes from the same heights
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "CreateHeightmapBody - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 40, 60, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+  CreateLight(0, RGB(255, 255, 255), 100, 100, 50)
+  AmbientColor(RGB(60, 60, 60))
+
+  ; 101 x 101 points, one unit apart
+  Dim Heights.f(100, 100)
+  Dim Vertices.MeshVertex(100, 100)
+  For x = 0 To 100
+    For z = 0 To 100
+      Heights(x, z) = Sin(x * 0.2) * 2 + Cos(z * 0.15) * 3
+      Vertices(x, z)\x = x - 50
+      Vertices(x, z)\y = Heights(x, z)
+      Vertices(x, z)\z = z - 50
+    Next
+  Next
+
+  ; What is seen
+  CreateDataMesh(0, Vertices())
+  NormalizeMesh(0)
+  CreateMaterial(0, 0, RGB(90, 160, 70))
+  MaterialCullingMode(0, #PB_Material_NoCulling)
+  CreateEntity(0, MeshID(0), MaterialID(0))
+
+  ; What the balls roll on
+  CreateHeightmapBody(Heights(), 0, 0, 0, 100, 100, 0.3, 0.5)
+
+  CreateSphere(1, 1)
+  CreateMaterial(1, 0, RGB(220, 60, 40))
+  For i = 1 To 30
+    CreateEntity(i, MeshID(1), MaterialID(1), Random(60) - 30, 10 + i, Random(60) - 30)
+    CreateEntityBody(i, #PB_Entity_SphereBody, 1, 0.3, 0.5)
+  Next
+
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
+
+@SeeAlso
+  @@FreeHeightmapBody, @@CreateEntityBody, @@CreateTerrainBody, @@CreateDataMesh, @@RayCollide
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function FreeHeightmapBody()
+
+@Description
+  Frees the body created with @@CreateHeightmapBody. If there is none, nothing happens. It's also freed when the screen
+  is closed.
+
+@NoReturnValue
+
+@SeeAlso
+  @@CreateHeightmapBody
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
