@@ -1172,6 +1172,7 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
   @@RotateMaterial...) and the entity animations, so they all follow the same time.
   It can be useful to make the simulation faster or slower than real-time, to pause it (0), or to run it at a fixed
   time step (for example 1000.0 / 60), so it behaves the same way on every computer.
+  The physics engine does a limited number of steps per call, see @#PB_World_PhysicsStep in @@SetWorldAttribute.
 
 @ReturnValue
   Returns the real elapsed time since the last call, in milliseconds (10 for the first call). It can be useful to have
@@ -1789,7 +1790,7 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
   @#PB_Water_Level          : set the height of the water plane (default: 0)
   @#PB_Water_Free           : free the world water plane previously created with @@CreateWater
   @#PB_World_PhysicsStep    : set the time step of the physics engine, in milliseconds (default: 1000/60, value
-                              between 1 to 100). See the remarks below.
+                              between 1 to 1000/30). See the remarks below.
 @EndFixedFont
   Note: the colors are given as a float value, so only use @@RGB colors (an alpha channel would lose precision).
 
@@ -1805,6 +1806,10 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
   bodies and joints jump less on the edges between the triangles of the ground. It also takes more time: a step
   2 times smaller needs 2 times more calculations. It applies to all the bodies, and is reset to its
   default value by @@OpenScreen and @@OpenWindowedScreen.
+
+  @@RenderWorld does 100 steps at most when it uses the real elapsed time, and 1000 when a time is given. When more
+  would be needed, the simulation is slower than real-time, instead of freezing the program: with a step of 1 ms, this
+  happens below 10 frames per second.
 
 @Example
 @Code

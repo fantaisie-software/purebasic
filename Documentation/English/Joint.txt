@@ -51,8 +51,9 @@
   A positive velocity increases the hinge's angle (towards its upper limit).
 
 @Parameter "MaxMotorImpulse"
-  The maximum impulse the motor can set at each step of the physics simulation: the higher it is, the
-  heavier the load the motor can turn. A motor turning against the hinge's limits holds the entity there.
+  The maximum impulse the motor can set during 1/60 second (the default time step of the physics engine): the higher
+  it is, the heavier the load the motor can turn. Its strength doesn't change with @#PB_World_PhysicsStep (see
+  @@SetWorldAttribute). A motor turning against the hinge's limits holds the entity there.
 
 @NoReturnValue
 

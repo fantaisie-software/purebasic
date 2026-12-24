@@ -52,8 +52,10 @@ which falls, bounces, collides and can be pushed with forces (@@ApplyEntityForce
 
 @Description
   Applies a force to the body of the entity (see @@CreateEntityBody), like a push which lasts: an engine, a wind,
-  a jet. The physics engine applies it during the next @@RenderWorld only (the forces are cleared after each step):
-  to push an entity continuously, call it at each frame. A force applied at the same time adds to the other ones.
+  a jet. The physics engine applies it during the next @@RenderWorld only: to push an entity continuously, call it at
+  each frame. The forces applied to an entity during the same frame add up. If @@RenderWorld is too short to move the
+  physics forward (see @#PB_World_PhysicsStep in @@SetWorldAttribute), the force is kept for the next one, unless
+  another force or torque is applied to the entity before, which replaces it.
   For a shock which changes the speed at once (a hit, a jump), use @@ApplyEntityImpulse.
 
 @Parameter "#Entity"
