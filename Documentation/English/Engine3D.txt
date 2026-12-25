@@ -1337,7 +1337,7 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = CreateHeightmapBody(Heights.f(), x, y, z, SizeX, SizeZ, Restitution, Friction)
+@Function Result = CreateHeightmapBody(Heights.f(), x, y, z, SizeX, SizeZ, Restitution, Friction [, Mode])
 
 @Description
   Creates a static physic body from an array of heights, to use as the ground. It's made in a few milliseconds even for a
@@ -1368,6 +1368,17 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
   How much the entities are slowed down when they slide on the ground. At 0.0, they slide without losing speed, like on
   ice. The higher the value, the more they are slowed down.
 
+@OptionalParameter "Mode"
+  Each square of the ground is made of 2 triangles: this is the diagonal which cuts it. Use the same one as the mesh
+  drawn, else the objects float over it or sink in it a little. It can be one of the following values:
+@FixedFont
+  @#PB_Mesh_DiagonalShortestLength: between the two closest points, like @@CreateDataMesh does by default (default)
+  @#PB_Mesh_DiagonalClosestNormal : between the two closest normals, computed from the heights
+  @#PB_Mesh_DiagonalAlternate     : once in a way and once in the other way
+  @#PB_Mesh_DiagonalRegular1      : all in the same way, the one of the meshes made with @@CreatePlane
+  @#PB_Mesh_DiagonalRegular2      : all in the other way
+@EndFixedFont
+
 @ReturnValue
   Returns nonzero if the body has been created, zero otherwise.
 
@@ -1376,8 +1387,8 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
   @#PB_World_HeightmapBody (-2) for this body, and it can be used instead of an #Entity in @@EntityCollide.
 @LineBreak
 @LineBreak
-  Each square of the ground is made of 2 triangles, cut like @@CreateDataMesh does by default: a mesh made from the same
-  heights has exactly the shape of the body.
+  A mesh made with @@CreateDataMesh from the same heights and with the same 'Mode' has exactly the shape of the body. With
+  @#PB_Mesh_DiagonalClosestNormal, the normals of the mesh have to be the ones of the ground.
 
 @Example
 @Code
