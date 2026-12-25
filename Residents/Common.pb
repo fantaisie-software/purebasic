@@ -106,6 +106,10 @@
 #PB_Engine3D_Raw      = 1 << 5
 #PB_Engine3D_Adjusted = 1 << 6
 
+; Mode of JoystickAxisX/Y/Z(), with #PB_Relative and #PB_Absolute
+;
+#PB_Joystick_Float = 1 << 2
+
 #PB_Vector_X = 0
 #PB_Vector_Y = 1
 #PB_Vector_Z = 2
