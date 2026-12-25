@@ -532,13 +532,15 @@
   - 1: sampler2D normal (the relief, in the OpenGL format, as in the glTF files: green is up)
   - 2: sampler2D surface: red = ambient occlusion, green = roughness, blue = metal (as in the glTF files, often
     named 'ARM' or 'ORM')
-  The 4th one isn't used.
+  - 3: sampler2D glow: what shines by itself (the lights of a dashboard), multiplied by the self illumination color.
+    This color becomes white if it was black.
   
   MaterialShaderParameter :
   @#PB_Shader_Fragment
   - float roughness - default value : 0.5, 1 with a surface texture, which it multiplies (0: a mirror, 1: matt)
   - float metalness - default value : 0, 1 with a surface texture, which it multiplies (0: not metal, 1: metal)
   - float bumpy - default value : 1 (strength of the relief)
+  - float occlusion - default value : 1 (strength of the red of the surface texture, 0: not used)
   - float reflection - default value : 1 (strength of the reflections)
   - int nblight - default value : 4 (maximum number of lights, up to 8)
   
@@ -553,6 +555,7 @@
   
   remark(s) :
   - the tangents aren't needed ('BuildMeshTangents')
+  - 'LoadMesh' uses it for the models which need it
   - see 'WorldEnvironment' for an example
 
 @EndFixedFont

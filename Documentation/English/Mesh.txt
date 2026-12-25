@@ -280,6 +280,15 @@
   3D Studio (.3ds), Stanford .ply and STL (.stl). The files used by the model (.mtl materials of an .obj file, .bin
   buffers of a .gltf file, textures) are searched in the archives added with @@Add3DArchive, and the textures
   embedded in the file (.glb, .fbx) are loaded too. A glTF material set as 'doubleSided' is displayed on both faces.
+  @LineBreak
+  @LineBreak
+  The materials of the model are used when @#PB_Material_None is given to @@CreateEntity. The ones with a relief (normal
+  map) or a metal/roughness texture use the @#PB_Material_PBRShader shader (see @@CreateShaderMaterial): call
+  @@WorldEnvironment to give them something to reflect. In such a glTF model, the materials without these textures use it
+  too, except the 'unlit' ones. All the other models use simple materials, without shader. To change a material of the
+  model, use @@FetchEntityMaterial.
+  @LineBreak
+  @LineBreak
   The animations of the model are loaded with it (see @@MeshAnimationList and @@StartEntityAnimation), also for a model
   animated by moving its parts (no skin): each node of the model is then a bone with the node's name (see @@MeshBoneList).
   @LineBreak
