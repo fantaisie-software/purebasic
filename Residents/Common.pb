@@ -1794,6 +1794,10 @@ CompilerEndIf
 
 #PB_Camera_FollowOrientation = 2   ; CameraFollow() mode flag
 
+; CameraToneMapping()
+#PB_Camera_NoToneMapping     = 0
+#PB_Camera_FilmicToneMapping = 1
+
 ; Effect
 ;
 #PB_LensFlare_HaloColor   = 0
@@ -2117,6 +2121,7 @@ Enumeration
   #PB_Material_CubicEnvShader
   #PB_Material_CubicEnvBumpShader
   #PB_Material_ToonShader
+  #PB_Material_PBRShader = $1000C ; $1000B is internal (the outline)
 EndEnumeration
 
 ; Shader type
