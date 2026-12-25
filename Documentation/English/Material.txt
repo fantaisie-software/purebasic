@@ -281,6 +281,7 @@
   @#PB_Material_CubicEnvShader
   @#PB_Material_CubicEnvBumpShader
   @#PB_Material_ToonShader
+  @#PB_Material_PBRShader
 @EndFixedFont
 
 
@@ -519,6 +520,40 @@
   
   remark(s) :
   - to draw the outline of the object, see @#PB_Material_OutlineWidth in 'SetMaterialAttribute'
+
+  ___________________________________________________________________________________________
+  @#PB_Material_PBRShader
+  
+  Effect: realistic surfaces (PBR, physically based rendering): metal, wood, stone, plastic... described by how
+  rough and how metallic they are
+  
+  texture(s), all optional (#Null: not used) :
+  - 0: sampler2D color
+  - 1: sampler2D normal (the relief, in the OpenGL format, as in the glTF files: green is up)
+  - 2: sampler2D surface: red = ambient occlusion, green = roughness, blue = metal (as in the glTF files, often
+    named 'ARM' or 'ORM')
+  The 4th one isn't used.
+  
+  MaterialShaderParameter :
+  @#PB_Shader_Fragment
+  - float roughness - default value : 0.5, 1 with a surface texture, which it multiplies (0: a mirror, 1: matt)
+  - float metalness - default value : 0, 1 with a surface texture, which it multiplies (0: not metal, 1: metal)
+  - float bumpy - default value : 1 (strength of the relief)
+  - float reflection - default value : 1 (strength of the reflections)
+  - int nblight - default value : 4 (maximum number of lights, up to 8)
+  
+  Taking into account of :
+  - WorldEnvironment (else the ambient color is used, and a metal looks flat)
+  - CameraToneMapping
+  - SetMaterialColor(@#Material, @#PB_Material_DiffuseColor|@#PB_Material_SelfIlluminationColor, color)
+  - LightAttenuation, SpotLightRange
+  - AmbiantColor
+  - Fog
+  - ScaleMaterial / ScrollMaterial / RotateMaterial
+  
+  remark(s) :
+  - the tangents aren't needed ('BuildMeshTangents')
+  - see 'WorldEnvironment' for an example
 
 @EndFixedFont
 
@@ -825,6 +860,8 @@
 
 @Description
   Sets the textures to use for the shader based material previous created with @@CreateShaderMaterial.
+  For the @#PB_Material_PBRShader shader, #Null keeps the place of a texture which isn't used, and calling this
+  command again replaces the textures. For the other shaders, the textures are added one after the other.
 
 @Parameter "#Material"
   The shader material to use.

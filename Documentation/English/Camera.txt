@@ -602,6 +602,41 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function CameraToneMapping(#Camera, Mode [, Exposure.f])
+
+@Description
+  Sets how the light of the materials created with the @#PB_Material_PBRShader shader is converted to the colors of the
+  screen, in the view of this camera. The light can be stronger than what a screen can show: without conversion, the
+  bright parts are cut to a flat white. The other materials, the sky and the sprites don't change.
+
+@Parameter "#Camera"
+  The camera to use.
+
+@Parameter "Mode"
+  It can be one of the following values:
+@FixedFont
+  @#PB_Camera_NoToneMapping    : the light is shown as it is, what is too bright becomes white (default).
+  @#PB_Camera_FilmicToneMapping: the bright parts are compressed like on a film: they keep their details, and the
+                                contrast is stronger.
+@EndFixedFont
+
+@OptionalParameter "Exposure.f"
+  The light is multiplied by this value before the conversion, like the exposure of a photo: 2 is twice as much light,
+  0.5 is half of it. The default value is 1. It's used in both modes.
+
+@NoReturnValue
+
+@Remarks
+  It's done when each object is drawn, not on the whole picture: it costs almost nothing, even on a phone.
+  See @Link "Engine3D/WorldEnvironment" "WorldEnvironment()" for an example.
+
+@SeeAlso
+  @Link "Engine3D/WorldEnvironment" "WorldEnvironment()", @Link "Material/CreateShaderMaterial" "CreateShaderMaterial()"
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function CameraRenderMode(#Camera, RenderMode)
 
 @Description
