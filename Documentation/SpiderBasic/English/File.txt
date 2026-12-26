@@ -157,13 +157,18 @@
 
 @ReturnValue
   Returns nonzero if the file has been properly exported, zero otherwise. With @#PB_File_Requester, the command waits for the choice
-  of the user, and returns zero if the requester is cancelled or if the file can't be written. When the file is downloaded, the
-  result only means that the download has been started.
+  of the user, and returns zero if the requester is cancelled, if the file can't be written or if another requester is already
+  opened. Except for a cancel, the reason is displayed in the console of the browser. When the file is downloaded, the result only
+  means that the download has been started.
 
 @Remarks
   The requester is available in the Android apps, in the iOS apps (iOS 14 or newer) and in the browsers based on Chromium on a computer
   (Chrome, Edge...). The other browsers don't have one: the file is downloaded, as without the flag. A browser only opens the requester
   in the event of a click or of a key: the file is also downloaded otherwise.
+@LineBreak
+@LineBreak
+  A procedure which calls ExportFile() (directly or not, with or without @#PB_File_Requester) becomes asynchronous: if it's called
+  through a @ReferenceLink "prototypes" "prototype" or as a callback, the program doesn't wait for it and its result can't be used.
 
 @Example
 @Code
