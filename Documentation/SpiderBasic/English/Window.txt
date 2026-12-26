@@ -951,7 +951,8 @@
   By default, the back button closes an Android app. As soon as a callback is bound to @#PB_Event_BackButton, it doesn't any more:
   the program decides what to do, usually to go back to the previous screen, or to close the app with 'End' on the first one.
   The button closes the app again once the callback is unbound. As it depends on the bound callback, this event is only sent to
-  a program using @@BindEvent. If a dialog is opened, the program has to close it itself.
+  a program using @@BindEvent. It isn't linked to a window, so the callback has to be bound without the 'Window' parameter.
+  If a dialog is opened, the program has to close it itself.
 
 @Parameter "@Callback()"
   The callback procedure to call when the event occurs. It has to be declared like this:
