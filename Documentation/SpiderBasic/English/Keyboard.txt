@@ -35,7 +35,7 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = ExamineKeyboard()
+@Function ExamineKeyboard()
 
 @Description
   Updates the keyboard state. This function has to be called before using @@KeyboardInkey,
@@ -73,18 +73,17 @@
     
     ClearScreen(RGB(0, 0, 0))
     
-    If ExamineKeyboard()
-      ; If we press the 'Back' key, we will delete the last character
-      ;
-      If KeyboardReleased(#PB_Key_Back)
-        FullText$ = Left(FullText$, Len(FullText$)-1)
-      Else
-        Result$ = KeyboardInkey()
-        If FindString("1234567890 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", Result$) ; Or your chosen valid characters
-          FullText$ + Result$
-          Debug FullText$
-        EndIf ; Add the new text to the current one (if any)
-      EndIf
+    ExamineKeyboard()
+    ; If we press the 'Back' key, we will delete the last character
+    ;
+    If KeyboardReleased(#PB_Key_Back)
+      FullText$ = Left(FullText$, Len(FullText$)-1)
+    Else
+      Result$ = KeyboardInkey()
+      If FindString("1234567890 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", Result$) ; Or your chosen valid characters
+        FullText$ + Result$
+        Debug FullText$
+      EndIf ; Add the new text to the current one (if any)
     EndIf
     
     FlipBuffers(); // continue the rendering
@@ -235,21 +234,20 @@
     
     ClearScreen(RGB(0, 0, 0))
     
-    If ExamineKeyboard()
-      If KeyboardPushed(#PB_Key_Left)
-        x-2
-      ElseIf KeyboardPushed(#PB_Key_Right)
-        x+2
-      EndIf
-      
-      If KeyboardPushed(#PB_Key_Up)
-        y-2
-      ElseIf KeyboardPushed(#PB_Key_Down)
-        y+2
-      EndIf
-      
-      DisplaySprite(0, x, y)
+    ExamineKeyboard()
+    If KeyboardPushed(#PB_Key_Left)
+      x-2
+    ElseIf KeyboardPushed(#PB_Key_Right)
+      x+2
     EndIf
+    
+    If KeyboardPushed(#PB_Key_Up)
+      y-2
+    ElseIf KeyboardPushed(#PB_Key_Down)
+      y+2
+    EndIf
+    
+    DisplaySprite(0, x, y)
     
     FlipBuffers(); // continue the rendering
   EndProcedure
@@ -292,21 +290,20 @@
     
     ClearScreen(RGB(0, 0, 0))
     
-    If ExamineKeyboard()
-      If KeyboardReleased(#PB_Key_Left)
-        x-10
-      ElseIf KeyboardReleased(#PB_Key_Right)
-        x+10
-      EndIf
-      
-      If KeyboardReleased(#PB_Key_Up)
-        y-10
-      ElseIf KeyboardReleased(#PB_Key_Down)
-        y+10
-      EndIf
-      
-      DisplaySprite(0, x, y)
+    ExamineKeyboard()
+    If KeyboardReleased(#PB_Key_Left)
+      x-10
+    ElseIf KeyboardReleased(#PB_Key_Right)
+      x+10
     EndIf
+    
+    If KeyboardReleased(#PB_Key_Up)
+      y-10
+    ElseIf KeyboardReleased(#PB_Key_Down)
+      y+10
+    EndIf
+    
+    DisplaySprite(0, x, y)
     
     FlipBuffers(); // continue the rendering
   EndProcedure
