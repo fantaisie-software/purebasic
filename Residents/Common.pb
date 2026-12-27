@@ -1897,6 +1897,9 @@ CompilerEndIf
 #PB_Entity_GravityY = 33
 #PB_Entity_GravityZ = 34
 #PB_Entity_LightsPerSubMesh = 35
+#PB_Entity_MassCenterOffsetX = 36
+#PB_Entity_MassCenterOffsetY = 37
+#PB_Entity_MassCenterOffsetZ = 38
 #PB_Entity_WaterColor = 40
 #PB_Entity_WaterSkyColor = 41
 #PB_Entity_WaterWaveHeight = 42
