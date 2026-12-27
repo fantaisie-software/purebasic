@@ -1249,7 +1249,14 @@
 #SCI_GETBIDIRECTIONAL = 2708
 #SCI_SETBIDIRECTIONAL = 2709
 
-Structure SCCharacterRange Align #PB_Structure_AlignC
+CompilerIf #PB_Compiler_OS = #PB_OS_Web
+  ; SpiderBasic: a structure isn't in a memory block, it has no alignment
+  Macro SCAlign : EndMacro
+CompilerElse
+  Macro SCAlign : Align #PB_Structure_AlignC : EndMacro
+CompilerEndIf
+
+Structure SCCharacterRange SCAlign
   CompilerIf #PB_Compiler_OS = #PB_OS_Windows
     cpMin.l  ; The 'long' is 32bit on Windows64
     cpMax.l
@@ -1259,40 +1266,40 @@ Structure SCCharacterRange Align #PB_Structure_AlignC
   CompilerEndIf
 EndStructure
 
-Structure SCTextRange Align #PB_Structure_AlignC
+Structure SCTextRange SCAlign
   chrg.SCCharacterRange
   *lpstrText
 EndStructure
 
-Structure SCTextToFind Align #PB_Structure_AlignC
+Structure SCTextToFind SCAlign
   chrg.SCCharacterRange
   *lpstrText
   chrgText.SCCharacterRange
 EndStructure
 
-Structure SCCharacterRangeFull Align #PB_Structure_AlignC
+Structure SCCharacterRangeFull SCAlign
 	cpMin.i
 	cpMax.i
 EndStructure
 
-Structure SCTextRangeFull Align #PB_Structure_AlignC
+Structure SCTextRangeFull SCAlign
 	chrg.SCCharacterRangeFull
 	*lpstrText
 EndStructure
 
-Structure SCTextToFindFull  Align #PB_Structure_AlignC
+Structure SCTextToFindFull  SCAlign
 	chrg.SCCharacterRangeFull
 	*lpstrText
 	chrgText.SCCharacterRangeFull
 EndStructure
 
-Structure SCNotifyHeader Align #PB_Structure_AlignC
+Structure SCNotifyHeader SCAlign
   hwndFrom.i
   idFrom.i  ; defined as uptr_t in scintilla headers (differs from NMHDR in 64bits mode, but does not hurt)
   code.l    ; defined unsigned int (always 32bit)
 EndStructure ; SizeOf 12
 
-Structure SCNotification Align #PB_Structure_AlignC
+Structure SCNotification SCAlign
   nmhdr.SCNotifyHeader
   position.i			;// SCN_STYLENEEDED, SCN_MODIFIED, SCN_DWELLSTART, SCN_DWELLEND
   ch.l            ;// SCN_CHARADDED, SCN_KEY
@@ -1322,6 +1329,8 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Windows
   Structure TextRange Extends SCTextRange : EndStructure
 CompilerEndIf
 
+
+UndefineMacro SCAlign
 
 ; Deprecated features
 #SCI_SETKEYSUNICODE = 2521
