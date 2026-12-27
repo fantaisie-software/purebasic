@@ -871,6 +871,8 @@
 @OptionalParameter "Length"
   Read the file until the length (in characters) have been reached. If an end of line is encountered
   before the length is reached, the read will stop (unless the flag @#PB_File_IgnoreEOL has been set).
+  A character above $FFFF (an emoji for example) counts for 2 characters, like with @Link "String/Len" "Len()". It's never cut in two:
+  it's read even if the maximum length is in its middle.
 
 @ReturnValue
   Returns the read string, or an empty string if the read has failed.

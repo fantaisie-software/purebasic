@@ -96,18 +96,23 @@
 @Function Text$ = Chr(CharacterValue)
 
 @Description
-  Returns a string created with the given UTF-16 character value. 
+  Returns a string created with the given character value.
 
 @Parameter "CharacterValue"
-  The UTF-16 character value, between 0 et 65535.
+  The unicode character value, between 0 and $10FFFF. A constant value can't be above $FFFF, use a variable for these characters.
+  The range between $D800 and $DFFF is reserved for surrogate characters.
 
 @ReturnValue
-  Returns a string created with the given character value.
+  Returns a string created with the given character value. If the value is above $FFFF (an emoji for example), the string has
+  2 characters.
 
 @Example
 @Code
   Debug Chr(33)   ; Will display "!"
   Debug Chr(8226) ; Will display "•"
+
+  Smiley = $1F600
+  Debug Chr(Smiley) ; Will display "😀"
 @EndCode
 
 @SeeAlso
