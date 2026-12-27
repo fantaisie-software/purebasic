@@ -99,7 +99,7 @@
   Returns a string created with the given character value.
 
 @Parameter "CharacterValue"
-  The unicode character value, between 0 and $10FFFF. A constant value can't be above $FFFF, use a variable for these characters.
+  The unicode character value, between 0 and $10FFFF.
   The range between $D800 and $DFFF is reserved for surrogate characters.
 
 @ReturnValue
@@ -111,8 +111,7 @@
   Debug Chr(33)   ; Will display "!"
   Debug Chr(8226) ; Will display "•"
 
-  Smiley = $1F600
-  Debug Chr(Smiley) ; Will display "😀"
+  Debug Chr($1F600) ; Will display "😀"
 @EndCode
 
 @SeeAlso
