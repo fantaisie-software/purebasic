@@ -382,6 +382,7 @@ CheckForUpdatesSchedule()
 ; Display a warm welcome :)
 ;
 AddGadgetItem(#GADGET_ErrorLog, -1, Language("Misc", "Welcome"))
+IdeIpc_Start() ;[IdeIpc]
 
 ;- Main loop
 
@@ -389,6 +390,7 @@ QuitIDE = 0
 Repeat
   DispatchEvent(WaitWindowEvent())
   EventLoopCallback()
+  IdeIpc_Process() ;[IdeIpc]
   
   ; On Linux x64 and Cocoa, opening the files from the RunOnce message filter causes the IDE to lock up
   ; So check for new files in this list (a ListSize() is a really fast check, so this is ok)
@@ -436,6 +438,7 @@ End
 
 
 Procedure ShutdownIDE()
+  IdeIpc_Stop() ;[IdeIpc]
   Protected *PanelToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface, Tool.ToolsPanelInterface
   Protected Window
   ; This is now packed in a procedure, so the #WM_ENDSESSION message

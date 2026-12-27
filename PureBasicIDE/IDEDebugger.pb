@@ -397,6 +397,7 @@ Procedure SetDebuggerMenuStates()
 EndProcedure
 
 Procedure Debugger_AddLog_BySource(*Source.SourceFile, Message$, TimeStamp)
+  IdeIpc_OnLog(Message$) ;[IdeIpc]
   Protected i
   
   If LogTimeStamp
@@ -440,6 +441,7 @@ Procedure Debugger_AddLog_BySource(*Source.SourceFile, Message$, TimeStamp)
 EndProcedure
 
 Procedure Debugger_AddLog(*Debugger.DebuggerData, Message$, TimeStamp)
+  IdeIpc_OnLog(Message$) ;[IdeIpc]
   Protected MaxLines, i
   
   If LogTimeStamp And TimeStamp <> 0
@@ -836,6 +838,7 @@ Procedure Debugger_SwitchToFile(*Debugger.DebuggerData, Line)
 EndProcedure
 
 Procedure DebuggerCallback(*Debugger.DebuggerData)
+  IdeIpc_OnDebug(*Debugger) ;[IdeIpc]
   Protected Text$, Command.CommandInfo, *Target.CompileTarget, FileName$, LineNumber
   Protected *Point.DataBreakPoint, Message$, String$, Name$, CodePage, *Buffer, *Pointer, Type$
   Protected Count, WorkAreaWidth, WorkAreaHeight, NbDesktops, i, ToolTipMouseX, ToolTipMouseY
