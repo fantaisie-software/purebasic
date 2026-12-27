@@ -1,0 +1,251 @@
+﻿;
+;     Scintilla library documentation
+;
+;      (c) Fantaisie Software
+;
+
+@Library Scintilla
+
+@Overview
+  Scintilla is a free source code editing component. It comes with complete source code and a
+  license that permits use in any project or product personal or commercial. The license may be viewed
+@ReferenceLink "license_application" "here". The source code, as well as the library documentation may be found
+  on the @InternetLink "https://www.scintilla.org/" "Scintilla Homepage".
+@LineBreak
+@LineBreak
+
+@Bold "From the Scintilla Homepage: "
+  As well as features found in standard text editing components, Scintilla includes features especially useful when editing
+  and debugging source code. These include support for syntax styling, error indicators, code completion and call tips.
+  The selection margin can contain markers like those used in debuggers to indicate breakpoints and the current line.
+  Styling choices are more open than with many editors, allowing the use of proportional fonts, bold and italics, multiple
+  foreground and background colors and multiple fonts.
+
+@LineBreak
+@LineBreak
+
+@Bold "Important:" The scintilla license requires that a copyright notice be included in all software that uses it
+  and the license text itself be included in the documentation for the software.
+  So if this library is used in software that is to be made public, the above linked license MUST be included with
+  the software.
+
+@LineBreak
+@LineBreak
+
+  SpiderBasic integrates the Scintilla library with the @LibraryLink "Gadget" "gadget library", so standard commands like
+  @Link "Gadget/ResizeGadget" "ResizeGadget()" or @Link "Gadget/HideGadget" "HideGadget()" can be used to control it. Furthermore it provides the @@ScintillaSendMessage function to communicate
+  with the control to use its full potential. All structures and constants needed are already defined in SpiderBasic.
+
+@LineBreak
+@LineBreak
+  It's the same Scintilla as the one of PureBasic, compiled to WebAssembly, so most of the code using it can be shared between
+  both. See @@ScintillaSendMessage for the differences. It adds one file of about 700 KB (300 KB when the web server compresses it),
+  'scintilla.js', to the programs which use it.
+
+@LineBreak
+@LineBreak
+
+@CommandList
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = ScintillaGadget(#Gadget, x, y, Width, Height, @Callback())
+
+@Description
+  Creates a new scintilla editing control in the current GadgetList.
+
+@Parameter "#Gadget"
+  A number to identify the new gadget. @ReferenceLink "spiderbasic_objects" "#PB_Any" can
+  be used to auto-generate this number.
+
+@Parameter "x, y, Width, Height"
+  The position and dimensions of the new gadget.
+
+@Parameter "@Callback()"
+  The address of a procedure to receive events from the control, or zero if it's not needed. It must be defined
+  as follows, where 'Gadget' is the gadget number of the control and *scinotify points to a structure
+  with information on the event:
+@Code
+  Procedure ScintillaCallBack(Gadget, *scinotify.SCNotification)
+    ; You code here
+  EndProcedure
+@EndCode
+
+@ReturnValue
+  Nonzero on success, zero otherwise. If @#PB_Any was used as the #Gadget parameter
+  then the return-value is the auto-generated gadget number on success.
+
+@Remarks
+  The following events are supported through @Link "Gadget/EventType" "EventType()":
+@FixedFont
+  @#PB_EventType_RightClick
+@EndFixedFont
+
+  After creation, Scintilla specific commands may be sent to the control with the
+  @@ScintillaSendMessage command. In addition common gadget commands like
+  @Link "Gadget/ResizeGadget" "ResizeGadget()" or @Link "Gadget/HideGadget" "HideGadget()" may be used
+  with the control as well.
+@LineBreak
+@LineBreak
+  Scintilla doesn't wait for a callback which uses an asynchronous command (for example a requester): what is done after this
+  command comes too late to have an effect on the event.
+@LineBreak
+@LineBreak
+  In the callback, '*scinotify\text' is a memory block which holds a copy of the text, in UTF-8, or zero if the event has no text.
+
+@Example
+@Code
+  If OpenWindow(0, 0, 0, 340, 90, "ScintillaGadget", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    
+    ScintillaGadget(0, 10, 10, 320, 70, 0)
+    
+    ; Output set to red color
+    ScintillaSendMessage(0, #SCI_STYLESETFORE, 0, RGB(255, 0, 0))
+    
+    ; Set the initial text to the ScintillaGadget
+    *Text = UTF8("This is a simple ScintillaGadget with text...")
+    ScintillaSendMessage(0, #SCI_SETTEXT, 0, *Text)
+    FreeMemory(*Text)
+    
+    ; Adding a second line of text with linebreak before
+    Text$ = Chr(10) + "Second line"
+    *Text = UTF8(Text$)
+    ScintillaSendMessage(0, #SCI_APPENDTEXT, StringByteLength(Text$), *Text)
+    FreeMemory(*Text)
+  EndIf
+@EndCode
+@LineBreak
+@Image scintillagadget.png
+
+@Example With a callback
+@Code
+  Procedure Callback(Gadget, *scinotify.SCNotification)
+    Select *scinotify\nmhdr\code
+      Case #SCN_CHARADDED
+        Debug "Character added: " + Chr(*scinotify\ch)
+        
+      Case #SCN_MODIFIED
+        If *scinotify\modificationType & #SC_MOD_DELETETEXT
+          Debug "Text removed: " + PeekS(*scinotify\text, 0, *scinotify\length, #PB_UTF8)
+        EndIf
+    EndSelect
+  EndProcedure
+  
+  If OpenWindow(0, 0, 0, 340, 120, "Type or remove some text", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    ScintillaGadget(0, 10, 10, 320, 100, @Callback())
+    
+    *Text = UTF8("Some text")
+    ScintillaSendMessage(0, #SCI_SETTEXT, 0, *Text)
+    FreeMemory(*Text)
+    
+    SetActiveGadget(0)
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@ScintillaSendMessage
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = ScintillaSendMessage(#Gadget, Message [, Param [, LParam]])
+
+@Description
+  Sends a message to the scintilla control to perform a specific task.
+
+@Parameter "#Gadget"
+  The scintilla gadget to use.
+
+@Parameter "Message"
+  The message to send. More information about the possible messages may be found on the
+@InternetLink "https://www.scintilla.org/ScintillaDoc.html" "Scintilla Homepage".
+  The @#SCI_[...] constants representing the possible values are already defined
+  in SpiderBasic. 
+
+@OptionalParameter "Param"
+  The first custom parameter for the specified message. Default value if not specified is zero.
+
+@OptionalParameter "LParam"
+  The second custom parameter for the specified message. Default value if not specified is zero.
+
+@ReturnValue
+  The result of the message sent.
+
+@Remarks
+  When a message needs a text or a buffer, use a memory block: @Link "String/UTF8" "UTF8()" creates one from a string, and @Link "Memory/AllocateMemory" "AllocateMemory()" one
+  to receive a text. It has to be big enough for the result, as Scintilla doesn't know its size. The messages which take a text range
+  accept a 'SCTextRange' or a 'SCTextToFind' structure, with a memory block in its 'lpstrText' field.
+@LineBreak
+@LineBreak
+  There are some differences with PureBasic:
+@LineBreak
+@LineBreak
+  - @#SCI_GETCHARACTERPOINTER and @#SCI_GETRANGEPOINTER return a new memory block with a copy of the text: changing it doesn't
+  change the text of the gadget.
+@LineBreak
+  - @#SCI_PASTE is asynchronous: the text is inserted once the browser has given access to the clipboard, which may ask the user for a
+  permission. If it's refused, the last text copied from a ScintillaGadget is inserted. The paste shortcut of the keyboard
+  doesn't have this limit.
+@LineBreak
+  - Printing (@#SCI_FORMATRANGE) and the direct access (@#SCI_GETDIRECTFUNCTION, @#SCI_GETDIRECTPOINTER) aren't supported: these messages
+  return zero.
+@LineBreak
+  - A text can be dragged inside a ScintillaGadget, but not from or to another program.
+
+@Example Get the text
+@Code
+  If OpenWindow(0, 0, 0, 340, 90, "ScintillaGadget", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    ScintillaGadget(0, 10, 10, 320, 70, 0)
+    
+    *Text = UTF8("First line" + #LF$ + "Second line")
+    ScintillaSendMessage(0, #SCI_SETTEXT, 0, *Text)
+    FreeMemory(*Text)
+    
+    ; The whole text. The buffer needs one more byte, for the null character
+    Length = ScintillaSendMessage(0, #SCI_GETLENGTH)
+    *Buffer = AllocateMemory(Length + 1)
+    ScintillaSendMessage(0, #SCI_GETTEXT, Length, *Buffer)
+    Debug PeekS(*Buffer, 0, Length, #PB_UTF8)
+    FreeMemory(*Buffer)
+    
+    ; A part of the text
+    Range.SCTextRange
+    Range\chrg\cpMin = 6
+    Range\chrg\cpMax = 10
+    Range\lpstrText = AllocateMemory(5)
+    ScintillaSendMessage(0, #SCI_GETTEXTRANGE, 0, @Range)
+    Debug PeekS(Range\lpstrText, 0, 4, #PB_UTF8) ; Displays "line"
+    FreeMemory(Range\lpstrText)
+  EndIf
+@EndCode
+
+@Example Text with red highlighting
+@Code
+  #num_indicator = 0
+  
+  If OpenWindow(0, 0, 0, 340, 90, "ScintillaGadget", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+  
+    ScintillaGadget(0, 10, 5, 320, 80, 0)
+    *Text = UTF8("This is a simple ScintillaGadget with text..." + #LF$ + "More text" + #LF$ + "Even more text!")
+    ScintillaSendMessage(0, #SCI_SETTEXT, 0, *Text)
+    FreeMemory(*Text)
+    
+    ScintillaSendMessage(0, #SCI_INDICSETSTYLE, #num_indicator, #INDIC_STRAIGHTBOX)
+    ScintillaSendMessage(0, #SCI_INDICSETFORE, #num_indicator, RGB(255, 0, 0))
+    ScintillaSendMessage(0, #SCI_SETINDICATORCURRENT, #num_indicator) ; set the indicator as the current one
+    ScintillaSendMessage(0, #SCI_INDICSETUNDER, #num_indicator, 1)    ; set indicator under the text, i.e. doesn't obscure it
+    ScintillaSendMessage(0, #SCI_INDICSETALPHA, #num_indicator, 127)  ; set transparency
+    nLine = 1 ; line number starts from 0
+    start = ScintillaSendMessage(0, #SCI_POSITIONFROMLINE, nLine)
+    length = ScintillaSendMessage(0, #SCI_GETLINEENDPOSITION, nLine) - start
+    ScintillaSendMessage(0, #SCI_INDICATORFILLRANGE, start, length) ; start and length
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@ScintillaGadget, @Link "String/UTF8" "UTF8()"
+
+@SupportedOS

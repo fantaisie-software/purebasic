@@ -1010,3 +1010,38 @@
   @@Len
 
 @SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function *Buffer = UTF8(String$)
+
+@Description
+  Creates a memory buffer with an UTF-8 representation of the string.  When the buffer is no longer needed, 
+  it needs to be freed with @Link "Memory/FreeMemory" "FreeMemory()".
+
+@Parameter "String$"
+  The string to convert.
+
+@ReturnValue
+  The memory buffer with the UTF-8 representation of the string.
+
+@Remarks
+  This function is mainly useful with the commands which need a text in a memory buffer,
+  like @Link "Scintilla/ScintillaSendMessage" "ScintillaSendMessage()".
+@LineBreak
+@LineBreak
+  The buffer includes a null-terminated character.
+
+@Example
+@Code
+  *UTF8 = UTF8("Hélé")
+  Debug MemorySize(*UTF8) ; Displays 7: 6 bytes, and the null character
+
+  Debug PeekS(*UTF8, 0, -1, #PB_UTF8) ; Displays "Hélé"
+  FreeMemory(*UTF8)
+@EndCode
+
+@SeeAlso
+  @@StringByteLength, @Link "Memory/FreeMemory" "FreeMemory()", @Link "Memory/MemorySize" "MemorySize()", @Link "Memory/PeekS" "PeekS()"
+
+@SupportedOS

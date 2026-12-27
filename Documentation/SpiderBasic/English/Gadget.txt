@@ -73,6 +73,15 @@
   </tr>
   </table>
   </center>
+  <p>
+  <center>
+  <table WIDTH="96%" BORDER=0>
+  <caption> <b>Additional gadgets:</b> </caption>
+  <tr>
+    <td vAlign="center" nowrap><img src="../HelpPictures/vd_scintillagadget.png"> <a href="../scintilla/index.html"><u>Scintilla</u></a></td>
+  </tr>
+  </table>
+  </center>
 @FormatEndIf
 
 
@@ -1672,6 +1681,7 @@
   @#PB_GadgetType_Option        : @@OptionGadget
   @#PB_GadgetType_Panel         : @@PanelGadget
   @#PB_GadgetType_ProgressBar   : @@ProgressBarGadget
+  @#PB_GadgetType_Scintilla     : @Link "Scintilla/ScintillaGadget" "ScintillaGadget()"
   @#PB_GadgetType_ScrollArea    : @@ScrollAreaGadget
   @#PB_GadgetType_Shortcut      : @@ShortcutGadget
   @#PB_GadgetType_Spin          : @@SpinGadget
