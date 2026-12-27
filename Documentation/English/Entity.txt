@@ -66,8 +66,9 @@ which falls, bounces, collides and can be pushed with forces (@@ApplyEntityForce
   of 10 on a body of mass 1 accelerates it by 10 units per second at each second).
 
 @OptionalParameter "PositionX, PositionY, PositionZ"
-  The point where the force is applied, relative to the center of the entity (default: 0, 0, 0). A force applied
-  away from the center also makes the entity turn.
+  The point where the force is applied, relative to the center of mass of the entity (default: 0, 0, 0), which can be
+  different from its position (see @@CreateEntityBody). A force applied away from the center of mass also makes the
+  entity turn.
 
 @OptionalParameter "Mode"
   The axes of the force. It can be one of the following values:
@@ -104,8 +105,9 @@ which falls, bounces, collides and can be pushed with forces (@@ApplyEntityForce
   mass 2 adds 5 units per second to its speed).
 
 @OptionalParameter "PositionX, PositionY, PositionZ"
-  The point where the impulse is applied, relative to the center of the entity (default: 0, 0, 0). An impulse applied
-  away from the center also makes the entity turn.
+  The point where the impulse is applied, relative to the center of mass of the entity (default: 0, 0, 0), which can be
+  different from its position (see @@CreateEntityBody). An impulse applied away from the center of mass also makes the
+  entity turn.
 
 @OptionalParameter "Mode"
   The axes of the impulse and of its position. It can be one of the following values:
@@ -989,6 +991,18 @@ which falls, bounces, collides and can be pushed with forces (@@ApplyEntityForce
 
 @ReturnValue
   Returns zero if the body can't be created, non-zero otherwise.
+
+@Remarks
+  The center of mass of the body, the point it turns around when it falls or is pushed, is the center of its shape, as if
+  it was made of the same material everywhere: the middle of a box, a quarter of the height of a cone from its base. For a
+  compound entity, it's the center of its parts, a big one counting more than a small one. It's not always the
+  position of the entity, for example when the origin of its mesh is at its bottom. It can be changed with
+  @@SetEntityAttribute, for example to put it lower for an object which must be hard to knock over. For a vehicle (see
+  @@CreateVehicleBody), it's the position of the entity.
+@LineBreak
+@LineBreak
+  The center of mass doesn't change the meaning of the position of the entity: @@EntityX, @@MoveEntity, @@RotateEntity
+  and the joints still use the origin of its mesh.
 
 @SeeAlso
   @@FreeEntityBody
@@ -1954,9 +1968,12 @@ which falls, bounces, collides and can be pushed with forces (@@ApplyEntityForce
   @#PB_Entity_LinearVelocityX : Get the current linear velocity on 'x' axis.
   @#PB_Entity_LinearVelocityY : Get the current linear velocity on 'y' axis.
   @#PB_Entity_LinearVelocityZ : Get the current linear velocity on 'z' axis.
-  @#PB_Entity_MassCenterX     : Get the mass center 'x' position.
-  @#PB_Entity_MassCenterY     : Get the mass center 'y' position.
-  @#PB_Entity_MassCenterZ     : Get the mass center 'z' position.
+  @#PB_Entity_MassCenterX     : Get the 'x' position of the center of mass, in the world.
+  @#PB_Entity_MassCenterY     : Get the 'y' position of the center of mass, in the world.
+  @#PB_Entity_MassCenterZ     : Get the 'z' position of the center of mass, in the world.
+  @#PB_Entity_MassCenterOffsetX: Get the 'x' position of the center of mass, relative to the entity (see @@SetEntityAttribute).
+  @#PB_Entity_MassCenterOffsetY: Get the 'y' position of the center of mass, relative to the entity.
+  @#PB_Entity_MassCenterOffsetZ: Get the 'z' position of the center of mass, relative to the entity.
   @#PB_Entity_NbSubEntities   : Get the number of sub-entities.
   @#PB_Entity_LightsPerSubMesh: Get if each small submesh gets its own closest lights (see @@SetEntityAttribute).
   @#PB_Entity_LinearSleeping  : Get the minimum linear velocity value under which the entity will be sleeping.
@@ -2020,6 +2037,9 @@ which falls, bounces, collides and can be pushed with forces (@@ApplyEntityForce
   @#PB_Entity_GravityX        : Change the gravity of the entity body on 'x' axis (an acceleration, in units per second squared).
   @#PB_Entity_GravityY        : Change the gravity of the entity body on 'y' axis.
   @#PB_Entity_GravityZ        : Change the gravity of the entity body on 'z' axis.
+  @#PB_Entity_MassCenterOffsetX: Change the 'x' position of the center of mass, relative to the entity (see below).
+  @#PB_Entity_MassCenterOffsetY: Change the 'y' position of the center of mass, relative to the entity.
+  @#PB_Entity_MassCenterOffsetZ: Change the 'z' position of the center of mass, relative to the entity.
   @#PB_Entity_LightsPerSubMesh: Each small submesh of a big mesh (a level, a landscape) gets the lights closest
                                 to it, instead of the ones closest to the entity (OpenGL lights an object with
                                 8 lights at most). Value can be @#True or @#False (default). It has a cost for each
@@ -2049,6 +2069,13 @@ which falls, bounces, collides and can be pushed with forces (@@ApplyEntityForce
   @#PB_Entity_GravityY or @#PB_Entity_GravityZ attributes is set, the body keeps its own gravity: @@WorldGravity
   doesn't change it anymore. It can be used to have objects falling towards a planet, or a body which doesn't fall
   (all 3 components set to 0) while the others do. To change the 3 components, set the 3 attributes.
+@LineBreak
+@LineBreak
+  The center of mass of a body is by default the center of its shape (see @@CreateEntityBody). Its position is relative to
+  the position of the entity, in the axes of the entity which turn with it, and in the units of the world (it isn't
+  multiplied by the scale of the entity): with the 3 attributes set to 0, it's the position of the entity. Lower than the
+  shape, the entity stands back up like a roly-poly toy. A new @@CreateEntityBody sets it back to its default. It has no
+  effect on a static body.
 
 @SeeAlso
   @@GetEntityAttribute
