@@ -11,6 +11,12 @@
 
 @Image ide_compiler_createwebapp.png
 
+  The files should be put on a server which supports HTTPS: since its version 27, Safari (iPhone, iPad and Mac) runs the
+  programs of an 'http://' address without its fast compiler, for security reasons. They work, but a game can be more
+  than 10 times slower. A program running on the local computer ('localhost' or '127.0.0.1') isn't concerned.
+@LineBreak
+@LineBreak
+
 @Bold "AppName" 
 @LineBreak
   The name of the web app, will be displayed in the browser tab title. If nothing is specified, 'SpiderApp' will be used as default.

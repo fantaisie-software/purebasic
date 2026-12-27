@@ -230,6 +230,10 @@
   as 'address:port' (example: 'localhost:8080' or 'mydomain:80').
   If set to an empty value, localhost will be used with a random dynamic port, starting from the 
   value set in Preferences/Compiler.
+@LineBreak
+@LineBreak
+  Safari 27 or newer (iPhone, iPad and Mac) runs a program loaded from the network with this server much slower than once
+  it's on an HTTPS server, see @ReferenceLink "ide_createapp" "Creating app".
 
 @LineBreak
 @LineBreak
