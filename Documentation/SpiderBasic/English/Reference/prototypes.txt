@@ -15,7 +15,10 @@
   these parameters are omitted when the function is called, the default value will be used.
   @LineBreak
   @LineBreak
-  
+  @LineBreak
+  @LineBreak
+  A prototype can return a @ReferenceLink "structures" "structure", to call a SpiderBasic procedure returning one.
+
 @Example 
 
 @Code
@@ -37,5 +40,27 @@
 @EndCode
 
 
+@Example Returning a structure
 
+@Code
+  Structure Point2D
+    x.i
+    y.i
+  EndStructure
+
+  Prototype.Point2D ProtoMakePoint(x, y)
+
+  Procedure.Point2D MakePoint(x, y)
+    Protected Result.Point2D
+    Result\x = x
+    Result\y = y
+    ProcedureReturn Result
+  EndProcedure
+
+  MakePointFunction.ProtoMakePoint = @MakePoint()
+
+  Position.Point2D = MakePointFunction(10, 20)
+  Debug Position\x                 ; 10
+  Debug MakePointFunction(5, 6)\y  ; 6
+@EndCode
 
