@@ -1249,14 +1249,7 @@
 #SCI_GETBIDIRECTIONAL = 2708
 #SCI_SETBIDIRECTIONAL = 2709
 
-CompilerIf #PB_Compiler_OS = #PB_OS_Web
-  ; A structure isn't in a memory block there, it has no alignment
-  Macro SCAlign : EndMacro
-CompilerElse
-  Macro SCAlign : Align #PB_Structure_AlignC : EndMacro
-CompilerEndIf
-
-Structure SCCharacterRange SCAlign
+Structure SCCharacterRange Align #PB_Structure_AlignC
   CompilerIf #PB_Compiler_OS = #PB_OS_Windows
     cpMin.l  ; The 'long' is 32bit on Windows64
     cpMax.l
@@ -1266,40 +1259,40 @@ Structure SCCharacterRange SCAlign
   CompilerEndIf
 EndStructure
 
-Structure SCTextRange SCAlign
+Structure SCTextRange Align #PB_Structure_AlignC
   chrg.SCCharacterRange
   *lpstrText
 EndStructure
 
-Structure SCTextToFind SCAlign
+Structure SCTextToFind Align #PB_Structure_AlignC
   chrg.SCCharacterRange
   *lpstrText
   chrgText.SCCharacterRange
 EndStructure
 
-Structure SCCharacterRangeFull SCAlign
+Structure SCCharacterRangeFull Align #PB_Structure_AlignC
 	cpMin.i
 	cpMax.i
 EndStructure
 
-Structure SCTextRangeFull SCAlign
+Structure SCTextRangeFull Align #PB_Structure_AlignC
 	chrg.SCCharacterRangeFull
 	*lpstrText
 EndStructure
 
-Structure SCTextToFindFull  SCAlign
+Structure SCTextToFindFull  Align #PB_Structure_AlignC
 	chrg.SCCharacterRangeFull
 	*lpstrText
 	chrgText.SCCharacterRangeFull
 EndStructure
 
-Structure SCNotifyHeader SCAlign
+Structure SCNotifyHeader Align #PB_Structure_AlignC
   hwndFrom.i
   idFrom.i  ; defined as uptr_t in scintilla headers (differs from NMHDR in 64bits mode, but does not hurt)
   code.l    ; defined unsigned int (always 32bit)
 EndStructure ; SizeOf 12
 
-Structure SCNotification SCAlign
+Structure SCNotification Align #PB_Structure_AlignC
   nmhdr.SCNotifyHeader
   position.i			;// SCN_STYLENEEDED, SCN_MODIFIED, SCN_DWELLSTART, SCN_DWELLEND
   ch.l            ;// SCN_CHARADDED, SCN_KEY
@@ -1329,8 +1322,6 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Windows
   Structure TextRange Extends SCTextRange : EndStructure
 CompilerEndIf
 
-
-UndefineMacro SCAlign
 
 ; Deprecated features
 #SCI_SETKEYSUNICODE = 2521
