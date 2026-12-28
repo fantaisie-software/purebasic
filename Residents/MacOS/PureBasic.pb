@@ -188,7 +188,7 @@ IncludeFile "../Common.pb"
 #PB_Event_LeftClick      = 17
 #PB_Event_LeftDoubleClick= 18
 #PB_Event_WindowResolutionChanged = 19
-#PB_Event_ThemeChanged    = 25 ; Same value as SpiderBasic
+#PB_Event_ThemeChanged    = 25
 
 ; Event type
 ;

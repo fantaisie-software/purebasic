@@ -1250,7 +1250,7 @@
 #SCI_SETBIDIRECTIONAL = 2709
 
 CompilerIf #PB_Compiler_OS = #PB_OS_Web
-  ; SpiderBasic: a structure isn't in a memory block, it has no alignment
+  ; A structure isn't in a memory block there, it has no alignment
   Macro SCAlign : EndMacro
 CompilerElse
   Macro SCAlign : Align #PB_Structure_AlignC : EndMacro

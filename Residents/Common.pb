@@ -1636,7 +1636,7 @@ CompilerEndIf
 
 CompilerIf #PB_Compiler_OS = #PB_OS_Web
 
-  ; Old SpiderBasic value of XMLStatus() for an error, kept for compatibility
+  ; Old value of XMLStatus() for an error, kept for compatibility
   #PB_XML_Error = 1
 
 CompilerEndIf
@@ -1763,8 +1763,6 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Web
 CompilerEndIf
 
 ;--------------------------------- 3D Engine Constants ----------------------------------------------
-;
-; Also on the web: SpiderBasic has the 3D commands (the engine compiled to WebAssembly)
 
 ; Engine3D
 ;
@@ -1930,82 +1928,6 @@ CompilerEndIf
 
 #PB_EntityAnimation_Average    = 0
 #PB_EntityAnimation_Cumulative = 1
-
-; GUI (Window3D and Gadget3D are deprecated, not on the web)
-;
-CompilerIf #PB_Compiler_OS <> #PB_OS_Web
-
-#PB_Window3D_Invisible =  1 << 0
-#PB_Window3D_SizeGadget = 1 << 1
-#PB_Window3D_Borderless = 1 << 2
-
-#PB_Event3D_Gadget = 1
-#PB_Event3D_CloseWindow = 2
-#PB_Event3D_SizeWindow = 3
-#PB_Event3D_MoveWindow = 4
-#PB_Event3D_ActivateWindow = 5
-
-#PB_EventType3D_Focus = 1
-#PB_EventType3D_LostFocus = 2
-#PB_EventType3D_Change = 3
-
-; Gadgets3D
-;
-Enumeration
-  #PB_GadgetType3D_Unknown
-
-  #PB_GadgetType3D_Button
-  #PB_GadgetType3D_String
-  #PB_GadgetType3D_Text
-  #PB_GadgetType3D_CheckBox
-  #PB_GadgetType3D_Option
-  #PB_GadgetType3D_ListView
-  #PB_GadgetType3D_Frame
-  #PB_GadgetType3D_ComboBox
-  #PB_GadgetType3D_Image
-  #PB_GadgetType3D_Container
-  #PB_GadgetType3D_ProgressBar
-  #PB_GadgetType3D_ScrollBar
-  #PB_GadgetType3D_ScrollArea
-  #PB_GadgetType3D_Editor
-  #PB_GadgetType3D_Spin
-  #PB_GadgetType3D_Panel
-EndEnumeration
-
-#PB_ComboBox3D_Editable = 1
-
-#PB_Editor3D_ReadOnly = 1
-
-#PB_Image3D_Border = 1
-
-#PB_ListView3D_Multiselect = 1
-
-#PB_Panel3D_ItemWidth  = 1
-#PB_Panel3D_ItemHeight = 1 << 1
-#PB_Panel3D_TabHeight  = 1 << 2
-
-#PB_ProgressBar3D_Minimum = 0
-#PB_ProgressBar3D_Maximum = 1
-
-#PB_ScrollArea3D_InnerWidth  = 1
-#PB_ScrollArea3D_InnerHeight = 2
-#PB_ScrollArea3D_X = 3
-#PB_ScrollArea3D_Y = 4
-
-#PB_ScrollBar3D_Vertical = 1
-
-#PB_ScrollBar3D_Minimum    = 1
-#PB_ScrollBar3D_Maximum    = 1 << 1
-#PB_ScrollBar3D_PageLength = 1 << 2
-
-#PB_Spin3D_Minimum = 1
-#PB_Spin3D_Maximum = 2
-
-#PB_String3D_ReadOnly = 1
-#PB_String3D_Password = 1 << 1
-#PB_String3D_Numeric  = 1 << 2
-
-CompilerEndIf
 
 ; Joint
 
