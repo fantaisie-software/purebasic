@@ -35,7 +35,7 @@ CompilerIf #CompileLinux
   Global AlreadyRunning
   
   Procedure OSStartupCode()
-    Protected Home$
+    Protected Home$, RunOncePath$
     Shared DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger
     
     Home$ = GetEnvironmentVariable("HOME")
@@ -123,11 +123,25 @@ CompilerIf #CompileLinux
       SourcePath$ = PureBasicPath$ + "examples/"
     EndIf
     
+    ; The files used by RunOnce go in a directory only this user can write to, not in /tmp: their names are
+    ; predictable, so another user could put a file or a symbolic link there first.
+    ;
+    ; $XDG_RUNTIME_DIR (/run/user/<uid>) can be the one of another user (a root shell opened with 'su' keeps it),
+    ; so only use it if it's really ours. The names have the user ID too, as $HOME can be kept the same way.
+    ;
+    RunOncePath$ = RTrim(GetEnvironmentVariable("XDG_RUNTIME_DIR"), "/")
+    If GetFilePart(RunOncePath$) = Str(getuid_()) And FileSize(RunOncePath$) = -2
+      RunOncePath$ + "/"
+    Else
+      RunOncePath$ = PureBasicConfigPath()
+    EndIf
+    
     CompilerIf #SpiderBasic
-      RunOnceFile$      = TempPath$ + ".sbrunonce.txt"
+      RunOnceFile$      = RunOncePath$ + ".sbrunonce." + Str(getuid_()) + ".txt"
     CompilerElse
-      RunOnceFile$      = TempPath$ + ".pbrunonce.txt"
+      RunOnceFile$      = RunOncePath$ + ".pbrunonce." + Str(getuid_()) + ".txt"
     CompilerEndIf
+    RunningFile$        = RunOncePath$ + ".purebasic.running." + Str(getuid_())
     
     ;Debug "PureBasicPath: "+PureBasicPath$
     ;Debug "Preferences: "+ PreferencesFile$
@@ -194,7 +208,7 @@ CompilerIf #CompileLinux
   Procedure OSEndCode()
     
     If AlreadyRunning = 0
-      DeleteFile(TempPath$ + ".purebasic.running")
+      DeleteFile(RunningFile$)
     EndIf
     
     ; still used for IDE->Debugger communication when using a FIFO
@@ -279,12 +293,16 @@ CompilerIf #CompileLinux
   EndProcedure
   
   Procedure RunOnceSignalReceived()
-    Protected FileName$
+    Static HandledContent$ ; content of a RunOnce file which couldn't be deleted
+    Protected NewList ReceivedFiles.s()
+    Protected Content$, IsNew
     
     If ReadFile(#FILE_RunOnce, RunOnceFile$)
       
       While Eof(#FILE_RunOnce) = 0
-        FileName$ = ReadString(#FILE_RunOnce)
+        AddElement(ReceivedFiles())
+        ReceivedFiles() = ReadString(#FILE_RunOnce)
+        Content$ + ReceivedFiles() + #LF$
         
         ;If Left(FileName$, 7) = "--LINE "
         ;  ; apply the current line commandline option
@@ -303,17 +321,30 @@ CompilerIf #CompileLinux
         ;   We still have the file reading in here, as all this could happen multiple times in succession
         ;   when PB files are opened by a file explorer etc.
         ;
-        AddElement(OpenFilesCommandLine())
-        OpenFilesCommandLine() = FileName$
       Wend
       CloseFile(#FILE_RunOnce)
+      
+      ; If the RunOnce file can't be deleted, RunOnce_Timer() finds it again at every check: only open its files once
+      ;
+      If DeleteFile(RunOnceFile$)
+        HandledContent$ = ""
+        IsNew = #True
+      ElseIf Content$ <> HandledContent$
+        HandledContent$ = Content$
+        IsNew = #True
+      EndIf
+      
+      If IsNew
+        ForEach ReceivedFiles()
+          AddElement(OpenFilesCommandLine())
+          OpenFilesCommandLine() = ReceivedFiles()
+        Next ReceivedFiles()
+        
+        ; Still need the SetWindowForeground here, as apparently it has no effect if we delay it until after the X message
+        SetWindowForeground(#WINDOW_Main)
+        ;ResizeMainWindow()
+      EndIf
     EndIf
-    
-    DeleteFile(RunOnceFile$)
-    
-    ; Still need the SetWindowForeground here, as apparently it has no effect if we delay it until after the X message
-    SetWindowForeground(#WINDOW_Main)
-    ;ResizeMainWindow()
   EndProcedure
   
   ProcedureC RunOnce_MessageFilter(*XEvent.XClientMessageEvent, *Event.GdkEventClient, user_data)
@@ -377,18 +408,18 @@ CompilerIf #CompileLinux
     
     IsRunning = 0
     
-    If ReadFile(#FILE_RunOnce, TempPath$ + ".purebasic.running")
+    If ReadFile(#FILE_RunOnce, RunningFile$)
       PID = Val(ReadString(#FILE_RunOnce))
       CloseFile(#FILE_RunOnce)
       IsRunning = IsRunningIDEInstance(PID)
       
       If IsRunning = 0
-        DeleteFile(TempPath$ + ".purebasic.running") ; this was the file of a dead instance so delete it.
+        DeleteFile(RunningFile$) ; this was the file of a dead instance so delete it.
       EndIf
     EndIf
     
     If IsRunning = 0
-      If CreateFile(#FILE_RunOnce, TempPath$ + ".purebasic.running")
+      If CreateFile(#FILE_RunOnce, RunningFile$)
         WriteString(#FILE_RunOnce, Str(getpid_()))
         CloseFile(#FILE_RunOnce)
       EndIf
@@ -430,10 +461,13 @@ CompilerIf #CompileLinux
           WriteStringN(#FILE_RunOnce, "--LINE "+Str(InitialSourceLine)) ; send this option on to the opened IDE (always as last one!)
         EndIf
         CloseFile(#FILE_RunOnce)
-        RenameFile(TempFile$, RunOnceFile$)
         
-        EmitRunOnceSignal()
-        Result = #True ; close IDE
+        If RenameFile(TempFile$, RunOnceFile$)
+          EmitRunOnceSignal()
+          Result = #True ; close IDE
+        Else
+          DeleteFile(TempFile$) ; the running instance can't get the files, so open them in this one
+        EndIf
       EndIf
     EndIf
     
@@ -443,12 +477,12 @@ CompilerIf #CompileLinux
   Procedure RunOnce_UpdateSetting()
     
     If Editor_RunOnce
-      If CreateFile(#FILE_RunOnce, TempPath$ + ".purebasic.running")
+      If CreateFile(#FILE_RunOnce, RunningFile$)
         WriteString(#FILE_RunOnce, Str(getpid_()))
         CloseFile(#FILE_RunOnce)
       EndIf
     Else
-      DeleteFile(TempPath$ + ".purebasic.running")
+      DeleteFile(RunningFile$)
     EndIf
     
   EndProcedure

@@ -2625,7 +2625,7 @@ Global ProjectInfoFrameHeight
 ; Path Settings:
 ;
 Global PureBasicPath$, PreferencesFile$, SourcePath$, TempPath$, ExplorerPath$
-Global FileViewerPath$, RunOnceFile$, CurrentDirectory$, AddToolsFile$, BookmarksFile$
+Global FileViewerPath$, RunOnceFile$, RunningFile$, CurrentDirectory$, AddToolsFile$, BookmarksFile$
 Global TemplatesFile$, SourcePathSet, UpdateCheckFile$
 
 ; Editor Settings:
