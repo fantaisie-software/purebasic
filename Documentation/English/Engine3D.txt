@@ -1672,12 +1672,12 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
 
 @Description
   Sets what is around the scene for the materials created with the @#PB_Material_PBRShader shader (see
-  @Link "Material/CreateShaderMaterial" "CreateShaderMaterial()"): the surfaces reflect it, and it lights them from every
+  @@CreateShaderMaterial): the surfaces reflect it, and it lights them from every
   direction instead of the ambient color (@@AmbientColor). A metal only looks like metal with an environment.
 
 @Parameter "TextureID"
-  The cube texture to use, made with @Link "Texture/CreateCubicTexture" "CreateCubicTexture()", or a cube '.dds' file loaded
-  with @Link "Texture/LoadTexture" "LoadTexture()". Use @Link "Texture/TextureID" "TextureID()" to get a valid TextureID. A
+  The cube texture to use, made with @@CreateCubicTexture, or a cube '.dds' file loaded
+  with @@LoadTexture. Use @@TextureID to get a valid TextureID. A
   texture which isn't a cube is ignored. If it's #Null, there is no environment anymore: the ambient color is used again.
 
 @OptionalParameter "Intensity.f"
@@ -1761,7 +1761,7 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
 @EndCode
 
 @SeeAlso
-  @Link "Material/CreateShaderMaterial" "CreateShaderMaterial()", @Link "Camera/CameraToneMapping" "CameraToneMapping()",
+  @@CreateShaderMaterial, @@CameraToneMapping,
   @@AmbientColor, @@SkyBox
 
 @SupportedOS

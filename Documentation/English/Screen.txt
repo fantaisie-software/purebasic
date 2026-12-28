@@ -350,7 +350,7 @@ respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
 @Linebreak
 @Linebreak
   The zoom stretches the sprites and the 2D drawings, so they are less sharp on a high density display. The 3D scenes are
-  always rendered in real pixels, so they stay sharp: use @Link "Camera/CameraRenderScale" "CameraRenderScale()" to render
+  always rendered in real pixels, so they stay sharp: use @@CameraRenderScale to render
   less pixels if they are too slow.
 @Linebreak
 @Linebreak
