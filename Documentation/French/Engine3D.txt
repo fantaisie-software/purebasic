@@ -1506,27 +1506,16 @@ consultable @ReferenceLink "license_engine3d" "ici"
   fermer complètement le monde.  
   
 @Parameter "NomTexture$"
-  Le nom de base des 6 @LibraryLink "texture" "textures" des faces, qui doivent se trouver dans un chemin déclaré
-  avec la fonction @@Add3DArchive. Chaque face est un fichier qui porte son nom : le nom de base suivi d'un suffixe
-  en minuscules (les noms de fichiers distinguent les majuscules sous Linux : 'Ciel_FR.png' n'y est pas trouvé).
-  Par exemple, avec "Ciel.png" :
+  Le nom de chaque texture doit être nommé 
+  selon la règle suivante:
 @FixedFont
-  Ciel_fr.png : Face avant (FRont) : vue par une caméra qui regarde vers -z (la direction par défaut d'une caméra)
-  Ciel_bk.png : Face arrière (BacK) : vers +z
-  Ciel_lf.png : Face de gauche (LeFt) : vers -x
-  Ciel_rt.png : Face de droite (RighT) : vers +x
-  Ciel_up.png : Face du haut (UP) : vers +y
-  Ciel_dn.png : Face du bas (DowN) : vers -y
+  NomTexture_BK : Face arrière (BacK)
+  NomTexture_FR : Face avant (FRont)
+  NomTexture_DN : Face du bas (DowN)
+  NomTexture_UP : Face du haut (UP)
+  NomTexture_LF : Face de gauche (LeFt)
+  NomTexture_RT : Face de droite (RighT)
 @EndFixedFont
-  Chaque image est affichée telle qu'elle est vue de l'intérieur de la boîte, son haut en haut et sans effet miroir.
-  Le haut de la face du haut est du côté de la face arrière, le haut de la face du bas du côté de la face avant.
-  @LineBreak
-  @LineBreak
-  Les suffixes des outils de cube map peuvent être utilisés à la place (quand 'Ciel_rt.png' n'existe pas) : _px,
-  _nx, _py, _ny, _pz et _nz remplacent _rt, _lf, _up, _dn, _fr et _bk, dans cet ordre. Attention, l'axe z est
-  inversé : _pz (z positif) est la face avant, vue vers -z, et _nz la face arrière, vue vers +z. Donc quand un
-  programme calcule les images des faces avec les formules d'une cube map, une direction (x, y, z) de la cube map est
-  la direction (x, y, -z) dans le monde.
 
 @OptionalParameter "CouleurBrouillard"
   La couleur du brouillard. 
