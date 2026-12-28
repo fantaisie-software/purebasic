@@ -55,15 +55,9 @@
   @LineBreak  
   /DEPLOY (-p, --deploy): automatically deploy the app on USB connected device (iOS and Android only) @LineBreak
   @LineBreak  
-  /DEVICE (-dv, --device) "name": deploy the app on this device: its name, or its identifier as given by
-  'xcrun devicectl list devices' (iOS) or 'adb devices' (Android). Implies /DEPLOY (iOS and Android only) @LineBreak
+  /FULLSCREEN (-fs, --fullscreen): activate fullscreen mode for the app (iOS and Android only) @LineBreak
   @LineBreak  
-  /PWA (-pw, --pwa): create an installable web app (PWA), which works without network. The SpiderBasic dependencies are
-  always copied with the app. /FULLSCREEN, /ORIENTATION and /STARTUPCOLOR can be used. See @ReferenceLink "ide_createapp" "Creating app" for details. @LineBreak
-  @LineBreak  
-  /FULLSCREEN (-fs, --fullscreen): activate fullscreen mode for the app (iOS, Android and /PWA only) @LineBreak
-  @LineBreak  
-  /ORIENTATION (-w, --orientation) "orientation": set the app orientation (iOS, Android and /PWA only): @LineBreak
+  /ORIENTATION (-w, --orientation) "orientation": set the app orientation (iOS and Android only): @LineBreak
   - "any": the app can be in landscape or portrait mode, depending of the device orientation (default).  @LineBreak
   - "portrait": the app will always launch in portait mode. @LineBreak
   - "landscape": the app will always launch in landscape mode. @LineBreak
@@ -174,12 +168,9 @@
   @LineBreak  
   -p, --deploy: automatically deploy the app on USB connected device (iOS and Android only) @LineBreak
   @LineBreak  
-  -pw, --pwa: create an installable web app (PWA), which works without network. The SpiderBasic dependencies are
-  always copied with the app. --fullscreen, --orientation and --startupcolor can be used. See @ReferenceLink "ide_createapp" "Creating app" for details. @LineBreak
+  -fs, --fullscreen: activate fullscreen mode for the app (iOS and Android only) @LineBreak
   @LineBreak  
-  -fs, --fullscreen: activate fullscreen mode for the app (iOS, Android and --pwa only) @LineBreak
-  @LineBreak  
-  -w, --orientation "orientation": set the app orientation (iOS, Android and --pwa only): @LineBreak
+  -w, --orientation "orientation": set the app orientation (iOS and Android only): @LineBreak
   - "any": the app can be in landscape or portrait mode, depending of the device orientation (default).  @LineBreak
   - "portrait": the app will always launch in portait mode. @LineBreak
   - "landscape": the app will always launch in landscape mode. @LineBreak

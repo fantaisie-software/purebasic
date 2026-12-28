@@ -75,18 +75,13 @@
   @#PB_Absolute: Returned value is either -1 (left), 0 (no movement) or 1 (right) (default)
   @#PB_Relative: Returned value is between the range -1000 (left) and 1000 (right). If the gamepad
                 doesn't support relative movement, the result will be -1000, 0 or 1000.
-  @#PB_Joystick_Float: Returned value is a float between -1.0 (left) and 1.0 (right): the exact position of the axis.
 @EndFixedFont
 
 @ReturnValue
   Returns the joystick X axis value, depending of the specified mode.
 
 @Remarks
-  @@ExamineJoystick has to be called before this function is used, to update the current joystick state.
-@LineBreak
-@LineBreak
-  With @#PB_Joystick_Float, a released stick is rarely exactly at 0: ignore the small values, for example with
-  "If Abs(JoystickAxisX(0, 0, @#PB_Joystick_Float)) > 0.15".
+  @@ExamineJoystick has to be called before this function is used, to update the current joystick state.  
 
 @SeeAlso
   @@ExamineJoystick, @@JoystickAxisY, @@JoystickAxisZ
@@ -114,19 +109,14 @@
   @#PB_Absolute: Returned value is either -1 (up), 0 (no movement) or 1 (down) (default)
   @#PB_Relative: Returned value is between the range -1000 (up) and 1000 (down). If the gamepad doesn't
                 support relative movement, the result will be -1000, 0 or 1000.
-  @#PB_Joystick_Float: Returned value is a float between -1.0 (up) and 1.0 (down): the exact position of the axis.
 @EndFixedFont
 
 @ReturnValue
   Returns the joystick Y axis value, depending of the specified mode.
 
 @Remarks
-  @@ExamineJoystick has to be called before this function is used, to update the current joystick state.
-@LineBreak
-@LineBreak
-  With @#PB_Joystick_Float, a released stick is rarely exactly at 0: ignore the small values, for example with
-  "If Abs(JoystickAxisY(0, 0, @#PB_Joystick_Float)) > 0.15".
-
+  @@ExamineJoystick has to be called before this function is used, to update the current joystick state.  
+  
 @SeeAlso
   @@ExamineJoystick, @@JoystickAxisX, @@JoystickAxisZ
   
@@ -154,7 +144,6 @@
   @#PB_Absolute: Returned value is either -1, 0 (no movement) or 1 (default)
   @#PB_Relative: Returned value is between the range -1000 and 1000. If the gamepad doesn't
                 support relative movement, the result will be -1000, 0 or 1000.
-  @#PB_Joystick_Float: Returned value is a float between -1.0 and 1.0: the exact position of the axis.
 @EndFixedFont
 
 @ReturnValue
@@ -208,117 +197,5 @@
 
 @SeeAlso
   @@ExamineJoystick
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
-@Function Result = DisplayVirtualJoystick(Flags [, Opacity [, Size [, Color]]])
-
-@Description
-  Displays (or hides) a transparent virtual joystick over the screen, to play on a touch device (phone, tablet).
-  It then behaves like a real gamepad: it is read with the regular @@ExamineJoystick, @@JoystickAxisX,
-  @@JoystickAxisY and @@JoystickButton functions, so the same code works with a real gamepad and with the
-  virtual one.
-
-@Parameter "Flags"
-  It can be a combination of the following values:
-@FixedFont
-  @#PB_VirtualJoystick_LeftStick      : an analog stick on the left of the screen (pad 0, X and Y axis).
-  @#PB_VirtualJoystick_DPad           : a 4 direction pad on the left of the screen (pad 0, X and Y axis, and the buttons
-                                        13 (up), 14 (down), 15 (left) and 16 (right)). It can't be combined with
-                                        @#PB_VirtualJoystick_LeftStick.
-  @#PB_VirtualJoystick_RightStick     : an analog stick on the right of the screen (pad 1, X and Y axis).
-  @#PB_VirtualJoystick_Buttons2       : 2 action buttons on the right of the screen (buttons 1 and 2).
-  @#PB_VirtualJoystick_Buttons4       : 4 action buttons on the right of the screen (buttons 1 to 4). It can't be combined
-                                        with @#PB_VirtualJoystick_Buttons2.
-  @#PB_VirtualJoystick_Shoulders      : 2 shoulder buttons at the top of the screen (buttons 5 and 6).
-  @#PB_VirtualJoystick_Select         : a 'Select' button at the top of the screen (button 9).
-  @#PB_VirtualJoystick_Start          : a 'Start' button at the top of the screen (button 10), for example to pause the game.
-  @#PB_VirtualJoystick_Floating       : the sticks appear where the finger touches the screen, instead of being fixed (see
-                                        the remarks). It needs @#PB_VirtualJoystick_LeftStick or @#PB_VirtualJoystick_RightStick.
-  @#PB_VirtualJoystick_Always         : displays the virtual joystick even if no touch screen is detected (to test it
-                                        with a mouse).
-  @#PB_VirtualJoystick_KeepWithGamepad: keeps the virtual joystick when a real gamepad is connected.
-  @#PB_VirtualJoystick_Hide           : hides the virtual joystick. The other flags are ignored.
-@EndFixedFont
-  The buttons have the numbers of the same buttons of a standard gamepad, so a game written for a gamepad works the
-  same way with the virtual joystick.
-
-@OptionalParameter "Opacity"
-  The opacity of the controls, in percent (from 0 to 100). The default value is 40.
-
-@OptionalParameter "Size"
-  The size of the controls, in percent (from 10 to 300). The default value is 100, which is about a third of the
-  smaller side of the screen for a stick. The controls are made smaller if needed, so they never cover each other.
-
-@OptionalParameter "Color"
-  The color of the controls, as a @@RGB value. The default value is white.
-
-@ReturnValue
-  Returns nonzero if the virtual joystick is displayed, or zero if it has been hidden or if the device has no touch screen
-  (and @#PB_VirtualJoystick_Always isn't set).
-
-@Remarks
-  The virtual joystick is the joystick following the real ones: it is joystick 0 when no real gamepad is connected.
-  @@InitJoystick counts it, so the number of joysticks it returns is the right one to loop on. While a real
-  gamepad is connected, the virtual joystick is hidden (unless @#PB_VirtualJoystick_KeepWithGamepad is used), and it
-  comes back when it is disconnected.
-@LineBreak
-@LineBreak
-  Like a real joystick, its state is read by @@ExamineJoystick: the other functions return the state it had at this
-  call. A button pressed and released between two calls is reported as pressed once, so a short tap isn't lost
-  even if the game reads the joystick only once per frame. A finger can slide from an action button to another one,
-  as on a gamepad: the button under the finger is the pressed one.
-@LineBreak
-@LineBreak
-  This function can be called again to change the layout, the color..., and it is safe to call it on every device:
-  nothing is displayed when there is no touch screen.
-@LineBreak
-@LineBreak
-  With a screen opened with @@OpenWindowedScreen, the virtual joystick is drawn over this screen and follows its
-  window. Otherwise it is drawn over the whole browser window. The other windows and the requesters are displayed
-  over it.
-@LineBreak
-@LineBreak
-  The virtual joystick doesn't take the touches outside of its controls, so the @LibraryLink "TouchScreen" "TouchScreen"
-  functions can still be used at the same time. With @#PB_VirtualJoystick_Floating, a floating stick takes all the
-  touches starting in the lower three quarters of its half of the screen (the left half for the left stick, the right
-  half for the right stick), except on the buttons: the TouchScreen functions don't see them.
-  Several controls can be used at the same time (multi touch).
-@LineBreak
-@LineBreak
-  The virtual joystick has no analog triggers (@@JoystickAxisZ always returns 0), and the labels and positions of
-  its controls can't be changed.
-
-@Example
-@Code
-  OpenScreen(800, 600, 32, "Test")
-
-  DisplayVirtualJoystick(#PB_VirtualJoystick_LeftStick | #PB_VirtualJoystick_Buttons2, 50, 100, RGB(255, 200, 0))
-
-  Procedure RenderFrame()
-    Static x = 400, y = 300
-
-    ClearScreen(0)
-
-    If InitJoystick() And ExamineJoystick(0)
-      x + JoystickAxisX(0, 0, #PB_Relative) / 100
-      y + JoystickAxisY(0, 0, #PB_Relative) / 100
-
-      If JoystickButton(0, 1)
-        x = 400
-        y = 300
-      EndIf
-    EndIf
-
-    ; ... draw something at x, y
-
-    FlipBuffers()
-  EndProcedure
-@EndCode
-
-@SeeAlso
-  @@InitJoystick, @@ExamineJoystick
 
 @SupportedOS

@@ -49,7 +49,7 @@
   The value to add to the date. A negative value can be used to subtract a date.
 
 @ReturnValue
-  Returns the new date, -1 otherwise.
+  Returns the new date.
 
 @Example
 @Code
@@ -76,11 +76,9 @@
 @OptionalParameter "Year, Month, Day, Hour, Minute, Second"
   The components of the date to return. If these parameters are
   not specified, then the current system date and time are used.
-  The allowed range for the Year value is 1601 to 9999.
 
 @ReturnValue
   Returns the specified date value.
-  If the given parameters are not valid (or outside the supported date range) then -1 will be returned.
 
 @Example
 @Code
@@ -125,7 +123,7 @@
   The date value from which to extract the day.
   
 @ReturnValue
-  Returns the day component, -1 otherwise. The result is always between 1 and 31.
+  Returns the day component. The result is always between 1 and 31.
 
 @Example
 @Code
@@ -149,7 +147,7 @@
   The date value from which to extract the weekday.
 
 @ReturnValue
-  Returns a number between 0 and 6 representing the day of the week, -1 otherwise:
+  Returns a number between 0 and 6 representing the day of the week:
 @FixedFont
   0 : Sunday
   1 : Monday
@@ -182,7 +180,7 @@
   The date value from which to extract the number of days.
 
 @ReturnValue
-  Returns the number of days since the beginning of the year, -1 otherwise.
+  Returns the number of days since the beginning of the year.
   The result is always between 1 and 366.
 
 @Example
@@ -207,7 +205,7 @@
   The date from which to extract the month.
 
 @ReturnValue
-  Returns the month component of the date, -1 otherwise. The result is always between 1 and 12.
+  Returns the month component of the date. The result is always between 1 and 12.
 
 @Example
 @Code
@@ -231,7 +229,7 @@
   The date from which to extract the year.
 
 @ReturnValue
-  Returns the year component of the date, -1 otherwise.
+  Returns the year component of the date. 
 
 @Example
 @Code
@@ -255,7 +253,7 @@
   The date from which to extract the hour.
 
 @ReturnValue
-  Returns the hour component of the date, -1 otherwise. The result is always between 0 and 23.
+  Returns the hour component of the date. The result is always between 0 and 23.
 
 @Example
 @Code
@@ -279,7 +277,7 @@
   The date from which to extract the minutes.
 
 @ReturnValue
-  Returns the minute component of the date, -1 otherwise.
+  Returns the minute component of the date.
   The result is always between 0 and 59.
 
 @Example
@@ -304,7 +302,7 @@
   The date from which to extract the seconds.
 
 @ReturnValue
-  Returns the second component of the date, -1 otherwise. The result is always between 0 and 59.
+  Returns the second component of the date.  The result is always between 0 and 59.
 
 @Example
 @Code
@@ -340,7 +338,7 @@
   The date value to use.
 
 @ReturnValue
-  Returns the mask string with all tokens replaced by the date values if the date was valid, an empty string otherwise.
+  Returns the mask string with all tokens replaced by the date values.
 
 @Example
 @Code

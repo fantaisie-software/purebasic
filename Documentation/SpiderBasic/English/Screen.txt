@@ -202,16 +202,9 @@ or using the whole display (fullscreen mode).
 
 @Description
   Flip the back and front buffers of the current screen. The invisible area is now visible and vice versa,
-  which allows to do a 'double-buffering' effect (flicker free graphical displays).
-  A screen must have been opened with @@OpenScreen or @@OpenWindowedScreen.
-@LineBreak
-@LineBreak
-  The frame is shown at the next refresh of the display (see @@SetFrameRate), and FlipBuffers() waits
-  until then. The browser keeps running while the program waits (the program is automatically made asynchronous),
-  so the screen can be animated with an event loop, like in PureBasic: the frame is drawn, then FlipBuffers() is
-  called, in a loop (see the example below). The other way is to bind a callback to the @#PB_Event_RenderFrame event
-  with @@BindEvent: the callback draws the frame and calls FlipBuffers() to request the next one. In this case, the
-  code which follows FlipBuffers() in the callback runs once the next frame has been shown.
+  which allowss to do a 'double-buffering' effect (flicker free graphical displays).
+  A screen must have been opened with @@OpenScreen or @@OpenWindowedScreen. The way the buffer are flipped 
+  (with or without synchronization) is set by @@OpenScreen or @@OpenWindowedScreen.
 
 @NoParameters
 
@@ -219,37 +212,6 @@ or using the whole display (fullscreen mode).
 
 @Remarks
   FlipBuffers() has to be called outside a @@StartDrawing : ... : @@StopDrawing program block.
-@LineBreak
-@LineBreak
-  A procedure which calls FlipBuffers() (directly or not) becomes asynchronous: it can't be called through
-  a @ReferenceLink "prototypes" "prototype" or as a callback, as the program wouldn't wait for it. A loop which
-  doesn't call FlipBuffers(), @@WindowEvent or @@WaitWindowEvent blocks the browser.
-
-@Example
-@Code
-  InitSprite()
-  InitKeyboard()
-  
-  OpenScreen(800, 600, 32, "Event loop")
-  
-  CreateSprite(0, 64, 64)
-  If StartDrawing(SpriteOutput(0))
-    Box(0, 0, 64, 64, RGB(255, 200, 0))
-    StopDrawing()
-  EndIf
-  
-  Repeat
-    ExamineKeyboard()
-    If KeyboardPushed(#PB_Key_Right) : x + 4 : EndIf
-    If KeyboardPushed(#PB_Key_Left)  : x - 4 : EndIf
-    
-    ClearScreen(RGB(0, 0, 40))
-    DisplaySprite(0, x, 268)
-    FlipBuffers() ; Shows the frame, and waits for the next display refresh
-  Until KeyboardPushed(#PB_Key_Escape)
-  
-  CloseScreen()
-@EndCode
 
 @SeeAlso
   @@OpenScreen, @@OpenWindowedScreen
@@ -284,9 +246,7 @@ or using the whole display (fullscreen mode).
 @NoParameters
 
 @ReturnValue
-  The current screen width, in pixels, or zero if no screen is opened. With the
-  @ReferenceLink "ide_compiler" "'DPI Aware' switch", it can be bigger than the width given to @@OpenScreen or
-  @@OpenWindowedScreen (see their parameters).
+  The current screen width, or zero if no screen is opened.
   
 @SeeAlso
   @@OpenScreen, @@OpenWindowedScreen, @@ScreenHeight, @@ScreenDepth
@@ -303,9 +263,7 @@ or using the whole display (fullscreen mode).
 @NoParameters
 
 @ReturnValue
-  The current screen height, in pixels, or zero if no screen is opened. With the
-  @ReferenceLink "ide_compiler" "'DPI Aware' switch", it can be bigger than the height given to @@OpenScreen or
-  @@OpenWindowedScreen (see their parameters).
+  The current screen height, or zero if no screen is opened.
   
 @SeeAlso
   @@OpenScreen, @@OpenWindowedScreen, @@ScreenWidth, @@ScreenDepth
@@ -326,65 +284,6 @@ or using the whole display (fullscreen mode).
   
 @SeeAlso
   @@OpenScreen, @@OpenWindowedScreen, @@ScreenWidth, @@ScreenHeight
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
-@Function Result = ScreenSafeArea(Side)
-
-@Description
-  Returns the size of the area to keep free on a side of the screen. On some devices, what's displayed there can be hidden
-  or cut by the notch (the camera), the rounded corners or the bar at the bottom: the background can cover it, but not the
-  buttons or the texts.
-
-@Parameter "Side"
-  The side of the screen. It can be one of the following values:
-@FixedFont
-  @#PB_Left  : the left side
-  @#PB_Top   : the top side
-  @#PB_Right : the right side
-  @#PB_Bottom: the bottom side
-@EndFixedFont
-
-@ReturnValue
-  The size of the area, in the same unit as @@ScreenWidth. It's zero if the device has no such area on this side, if the
-  screen doesn't reach it, or if there is no opened screen.
-
-@Remarks
-  It changes when the device is rotated, so it has to be checked again when a @#PB_Event_SizeDesktop event occurs.
-@LineBreak
-@LineBreak
-  An app which uses this command covers the whole display of the device. Without it, the device can leave empty bands around
-  the app.
-
-@Example
-@Code
-  Procedure RenderFrame()
-    ClearScreen(RGB(60, 40, 90))
-    
-    ; The sprite is in the top left corner, but never under the notch
-    DisplaySprite(0, 10 + ScreenSafeArea(#PB_Left), 10 + ScreenSafeArea(#PB_Top))
-    
-    FlipBuffers()
-  EndProcedure
-
-  InitSprite()
-  ExamineDesktops()
-  OpenScreen(DesktopWidth(0), DesktopHeight(0), 32, "Safe area")
-
-  CreateSprite(0, 80, 80)
-  If StartDrawing(SpriteOutput(0))
-    Box(0, 0, 80, 80, RGB(255, 200, 80))
-    StopDrawing()
-  EndIf
-
-  BindEvent(#PB_Event_RenderFrame, @RenderFrame())
-  FlipBuffers()
-@EndCode
-
-@SeeAlso
-  @@ScreenWidth, @@ScreenHeight, @@OpenScreen
 
 @SupportedOS
 
@@ -421,11 +320,6 @@ or using the whole display (fullscreen mode).
 @Parameter "Width, Height"
   The screen resolution, in pixels. The specified resolution has to be supported
   or the screen won't be created.
-  With the @ReferenceLink "ide_compiler" "'DPI Aware' switch", it's expressed in DPI independent units, like
-  @@DesktopWidth and the window coordinates, and the screen has the size of the covered area in real pixels: for example,
-  with a 150% desktop scale (or a phone with a pixel ratio of 1.5), a 'Width' of 800 creates a 1200 pixels wide
-  screen. So use @@ScreenWidth and @@ScreenHeight to get the screen size: all the screen coordinates (sprites,
-  @@MouseX, @LibraryLink "TouchScreen" "touches", etc.) are expressed in this real pixels space.
 
 @Parameter "Depth"
   Ignored.
@@ -456,7 +350,7 @@ or using the whole display (fullscreen mode).
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = OpenWindowedScreen(WindowID, x, y, Width, Height [, AutoStretch, RightOffset, BottomOffset [, Flags]])
+@Function Result = OpenWindowedScreen(WindowID, x, y, Width, Height [, AutoStretch, RightOffset, BottomOffset [, FlipMode]])
 
 @Description
   Open a new screen area according to given parameters on the given Window, which must be
@@ -479,22 +373,9 @@ or using the whole display (fullscreen mode).
 @OptionalParameter "RightOffset, BottomOffset"
   Ignored.
 
-@OptionalParameter "Flags"
-  It can be the following value:
-@FixedFont
-   @#PB_Screen_NoZoom: the screen covers the same area of the window, but it isn't zoomed: it has the size of this area
-       in real pixels, returned by @@ScreenWidth and @@ScreenHeight. Only used by the programs compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch", ignored by the others.
-@EndFixedFont
-  The position, the size and the offsets are always in DPI independent units, like the window and gadget coordinates. By
-  default, the screen has the requested size, and is zoomed to cover its area: with a 200% desktop scale, a 800x600 screen
-  covers 1600x1200 real pixels. The result is the same with or without the 'DPI Aware' switch. All the screen coordinates
-  (sprites, @@MouseX, etc.) are always expressed in the @@ScreenWidth x @@ScreenHeight space.
-@Linebreak
-@Linebreak
-  The zoom stretches the screen, so it's less sharp on a high density display. @#PB_Screen_NoZoom is useful to get a
-  sharp display, but the program has to draw for the size returned by @@ScreenWidth and @@ScreenHeight, so it has to scale
-  its sizes, its positions and its sprites itself, or everything will look smaller.
-
+@OptionalParameter "FlipMode"
+  Ignored.
+  
 @ReturnValue
   Nonzero if the screen has been successfully opened, zero otherwise.
 

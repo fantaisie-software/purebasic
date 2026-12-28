@@ -19,6 +19,7 @@ jquery-ui (@InternetLink "https://github.com/jquery/jquery-ui" "https://github.c
 jquery-injectCSS (@InternetLink "https://github.com/kajic/jquery-injectCSS" "https://github.com/kajic/jquery-injectCSS") @LineBreak @LineBreak
 jquery-blockui (@InternetLink "https://github.com/malsup/blockui" "https://github.com/malsup/blockui") @LineBreak @LineBreak
 pako (@InternetLink "https://github.com/nodeca/pako" "https://github.com/nodeca/pako") @LineBreak @LineBreak
+PaperJS (@InternetLink "http://paperjs.org" "http://paperjs.org") @LineBreak @LineBreak
 PixiJS (@InternetLink "https://github.com/pixijs/pixijs" "https://github.com/pixijs/pixijs") @LineBreak @LineBreak
 Platform.js (@InternetLink "https://github.com/bestiejs/platform.js" "https://github.com/bestiejs/platform.js") @LineBreak @LineBreak
 PreloadJS (@InternetLink "https://createjs.com/preloadjs" "https://createjs.com/preloadjs") @LineBreak @LineBreak
@@ -54,6 +55,43 @@ DEALINGS IN THE SOFTWARE.
 
 @EndFixedFont
 
+
+@Section Using BSD License
+
+Dojo (@InternetLink "https://github.com/dojo/dojo" "https://github.com/dojo/dojo") @LineBreak @LineBreak
+
+@FixedFont
+
+BSD License:
+------------
+
+Copyright (c) 2005-2018, The JS Foundation
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+  * Redistributions of source code must retain the above copyright notice, this
+    list of conditions and the following disclaimer.
+  * Redistributions in binary form must reproduce the above copyright notice,
+    this list of conditions and the following disclaimer in the documentation
+    and/or other materials provided with the distribution.
+  * Neither the name of the JS Foundation nor the names of its contributors
+    may be used to endorse or promote products derived from this software
+    without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+@EndFixedFont
 
 @Section Using BSD License
 
@@ -281,32 +319,3 @@ Apache License
 
 @EndFixedFont
 
-
-@Section Using the Scintilla License
-
-Scintilla (@InternetLink "https://www.scintilla.org" "https://www.scintilla.org") @LineBreak @LineBreak
-
-@FixedFont
-
-License for Scintilla and SciTE
-
-Copyright 1998-2003 by Neil Hodgson <neilh@scintilla.org>
-
-All Rights Reserved 
-
-Permission to use, copy, modify, and distribute this software and its 
-documentation for any purpose and without fee is hereby granted, 
-provided that the above copyright notice appear in all copies and that 
-both that copyright notice and this permission notice appear in 
-supporting documentation. 
-
-NEIL HODGSON DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS 
-SOFTWARE, INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY 
-AND FITNESS, IN NO EVENT SHALL NEIL HODGSON BE LIABLE FOR ANY 
-SPECIAL, INDIRECT OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES 
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, 
-WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER 
-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE 
-OR PERFORMANCE OF THIS SOFTWARE. 
-
-@EndFixedFont

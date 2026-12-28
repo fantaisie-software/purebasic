@@ -15,11 +15,6 @@
   For Android, the GooglePlay public app API key needs to be specified in the create app dialog. 
   It can be found in the google play console 'Service & API' -> 'Public key RSA for this app'
   (the key which looks like: MIIB......AQAB).
-@LineBreak
-@LineBreak
-  Outside an app (in a browser), there is no store: @@RegisterAppProduct, @@PurchaseAppProduct and
-  @@FinishAppProductPurchase do nothing, @@ExamineAppProducts returns zero and the @@FetchAppProducts
-  callback is called with #False. The same program can therefore run in a browser and as an app.
 
 @CommandList
 
@@ -104,7 +99,6 @@
     ; Success will be #True if fetch has been successful, or #False if it failed.
   EndProcedure
 @EndCode
-  Outside an app (in a browser), Success is #False.
 
 @NoReturnValue
 

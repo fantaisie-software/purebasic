@@ -720,59 +720,6 @@ you can start opening a @Link "Screen/OpenScreen" "full-size" or @Link "Screen/O
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function TransformSprite(#Sprite, x1, y1, [z1], x2, y2, [z2], x3, y3, [z3], x4, y4, [z4])
-
-@Description
-  Transforms the sprite to the new given coordinates. This is typically used to perform
-  real-time transformations. If one of the optional 'z' parameter is specified, all need to be specified.
-
-@Parameter "#Sprite"
-  The sprite to transform.
-
-@Parameter "x1, y1"
-  First point coordinate, in pixel, relative to the position given to @@DisplaySprite.
-
-@Parameter "x2, y2"
-  Second point coordinate, in pixel
-
-@Parameter "x3, y3"
-  Third point coordinate, in pixel
-
-@Parameter "x4, y4"
-  Fourth point coordinate, in pixel
-
-@Parameter "z1, z2, z3, z4"
-  The 'z' value, which specify the depth of the points: the texture is drawn with a perspective
-  correction (the farther the point, the smaller its part of the sprite). It needs WebGL: with the
-  canvas renderer, the 'z' values are ignored.
-
-@NoReturnValue
-
-@Remarks
-  @@RotateSprite, @@ZoomSprite and @@ClipSprite cancel the transformation.
-
-@FixedFont
-
-  ;
-  ; x1         x2
-  ;   ---------
-  ;   |      /|
-  ;   |    /  |
-  ;   |  /    |
-  ;   |/      |
-  ;   ---------
-  ; x4         x3
-  ;
-
-@EndFixedFont
-
-@SeeAlso
-  @@RotateSprite, @@ZoomSprite
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
 @Function ZoomSprite(#Sprite, Width, Height)
 
 @Description

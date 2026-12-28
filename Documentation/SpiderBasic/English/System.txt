@@ -18,36 +18,6 @@ The system library offers access to specialized commands.
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Delay(Time)
-
-@Description
-  Waits for the specified amount of time. The browser keeps running during the delay (the page is redrawn, the events
-  and the timers run), as the program is automatically made asynchronous.
-
-@Parameter "Time"
-  The delay time in milliseconds. The actual delay may be longer than the specified time.
-
-@NoReturnValue
-
-@Remarks
-  A procedure which calls Delay() (directly or not) becomes asynchronous: it can't be called through a
-  @ReferenceLink "prototypes" "prototype" or as a callback, as the program wouldn't wait for it.
-  To run some code regularly without waiting, use @@AddTimer.
-
-@Example
-@Code
-  Debug "Start"
-  Delay(1000)
-  Debug "One second later"
-@EndCode
-
-@SeeAlso
-  @@ElapsedMilliseconds, @@AddTimer
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
 @Function Result = ElapsedMilliseconds()
 
 @Description
@@ -203,75 +173,6 @@ The system library offers access to specialized commands.
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function DeviceHaptic(Type)
-
-@Description
-  Makes a short haptic feedback: it's felt as a tap, for example when a button is pressed. For a longer vibration, use
-  @@VibrateDevice.
-  
-@Parameter "Type"
-  The type of feedback. It can be one of the following values:
-@FixedFont
-  @#PB_Haptic_Light  : a light tap
-  @#PB_Haptic_Medium : a stronger tap
-  @#PB_Haptic_Success: an action is done
-@EndFixedFont
-  
-@NoReturnValue
-
-@Remarks
-  Nothing happens if the device can't do it (the iPads can't), or if the user has disabled the haptic feedback in the
-  settings of the device. In a web browser, the shortest possible vibration is used, if the device can vibrate.
-
-@Example
-@Code
-  Procedure ButtonEvent()
-    DeviceHaptic(#PB_Haptic_Light)
-  EndProcedure
-
-  OpenWindow(0, 0, 0, 200, 60, "Haptic", #PB_Window_SystemMenu)
-  ButtonGadget(0, 10, 10, 180, 40, "Press me")
-  BindGadgetEvent(0, @ButtonEvent())
-@EndCode
-
-@SeeAlso
-  @@VibrateDevice
-  
-@SupportedOS Android, iOS
-
-;--------------------------------------------------------------------------------------------------------
-
-@Function RequestAppReview()
-
-@Description
-  Asks the store (App Store or Google Play) to display its rating window over the app, so the user can rate it without
-  leaving it.
-  
-@NoReturnValue
-
-@Remarks
-  The store decides if the window is really displayed: only a few times a year for a user, and never when the app wasn't
-  installed from the store (except on iOS, where a test version displays it, without sending anything). The program can't
-  know if it was displayed, nor the rating. So this command shouldn't be called from a "Rate this app" button, but at a
-  good moment, like the end of a level. Nothing happens in a web browser.
-
-@Example
-@Code
-  Procedure LevelFinished(Level)
-    Debug "Level " + Level + " finished"
-    
-    If Level = 10
-      RequestAppReview()
-    EndIf
-  EndProcedure
-  
-  LevelFinished(10)
-@EndCode
-
-@SupportedOS Android, iOS
-
-;--------------------------------------------------------------------------------------------------------
-
 @Function DeviceAlwaysOn(AlwaysOn)
 
 @Description
@@ -283,16 +184,12 @@ The system library offers access to specialized commands.
   
 @NoReturnValue
 
-@Remarks
-  In a browser, it only works on a secured page (https, or 'localhost'), and if the browser supports it (all the recent ones do).
-  The browser can also refuse it, for example when the battery is low: the screen then turns off as usual.
-
 @Example
 @Code
   DeviceAlwaysOn(#True) ; Starting from now, the screen won't turn off while the app is displayed
 @EndCode
   
-@SupportedOS
+@SupportedOS Android, iOS
 
 ;--------------------------------------------------------------------------------------------------------
 

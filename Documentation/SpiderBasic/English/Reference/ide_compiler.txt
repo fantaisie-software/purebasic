@@ -68,23 +68,6 @@
 @LineBreak
 @LineBreak
 
-@Bold "Run on Save"
-@LineBreak
-  When this is checked, saving a source of the program which has been started with "Compile/Run" (the
-  source itself or one of its included files) compiles it and runs it again from the start. The cursor stays in the
-  editor. The program is reloaded in the WebView of the IDE, and in every browser showing it, including
-  the one of a phone (the web server address in the compiler options must then be an address of this computer on the
-  network). The debugger is only available on this computer, for one page. This option also has a button in the
-  toolbar and in the WebView tool.
-@LineBreak
-@LineBreak
-  If the compilation fails, the error is displayed in the error log and in the status bar, and the previous version of
-  the program keeps running. "Kill Program" stops the program, and saving doesn't run it again until the next
-  "Compile/Run".
-
-@LineBreak
-@LineBreak
-
 @Bold "Restart Compiler" (not present on all OS)
 @LineBreak
   This causes the compiler to restart. It also causes the compiler to reload all the libraries and 
@@ -230,10 +213,6 @@
   as 'address:port' (example: 'localhost:8080' or 'mydomain:80').
   If set to an empty value, localhost will be used with a random dynamic port, starting from the 
   value set in Preferences/Compiler.
-@LineBreak
-@LineBreak
-  Safari 27 or newer (iPhone, iPad and Mac) runs a program loaded from the network with this server much slower than once
-  it's on an HTTPS server, see @ReferenceLink "ide_createapp" "Creating app".
 
 @LineBreak
 @LineBreak

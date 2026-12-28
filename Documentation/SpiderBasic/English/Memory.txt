@@ -460,8 +460,6 @@
   The maximum number of characters to read. If this parameter is not specified or -1 is used then
   there is no maximum.
   The string is read until a terminating null-character is encountered or the maximum length is reached.
-  A character above $FFFF (an emoji for example) counts for 2 characters, like with @Link "String/Len" "Len()". It's never cut in two:
-  it's read even if the maximum length is in its middle.
 
 @OptionalParameter "Format"  
   The string format to use when reading the string. This can be one of the following values:
@@ -682,8 +680,6 @@
   The maximum number of characters to write. If this parameter is not specified or -1 is used then
   the full length is written.
   The terminating null-character that is always written (unless the @#PB_String_NoZero flag is set) is not included in this count.
-  A character above $FFFF (an emoji for example) counts for 2 characters, like with @Link "String/Len" "Len()". It's not written
-  if the maximum length is in its middle.
 
 @OptionalParameter "Flags"  
   The string format to use when writing the string. This can be one of the following values:

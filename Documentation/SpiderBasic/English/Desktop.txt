@@ -258,7 +258,7 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = DesktopHeight(#Desktop [, Flags])
+@Function Result = DesktopHeight(#Desktop)
 
 @Description
   Returns the height of the specified desktop. 
@@ -266,21 +266,12 @@
 @Parameter "#Desktop"
   The index of the desktop. Should be always zero as only one web page is active at once.
 
-@OptionalParameter "Flags"
-  It can be the following value:
-@FixedFont
-   @#PB_Desktop_RealPixels: return the value in real pixels instead of DPI independent units.
-@EndFixedFont
-
 @ReturnValue
-  Returns the height of the desktop. The returned value is DPI independant, which means it's not 
+  Returns the height in pixels. The returned value is DPI independant, which means it's not 
   the real pixel count if the DPI factor is not 1. To get the real pixel count, use @@DesktopScaledY
   to scale the result (the @ReferenceLink "ide_compiler" "'DPI Aware' switch" needs to be activated).
 
 @Remarks
-  The value is expressed in DPI independent units, like the window and gadget coordinates. With a desktop scale, a
-  program compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch" can get the value in real pixels with
-  the @#PB_Desktop_RealPixels flag.
   @@ExamineDesktops must be called before using this function to retrieve information about the available desktops.
 
 @Example
@@ -304,7 +295,7 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = DesktopX(#Desktop [, Flags])
+@Function Result = DesktopX(#Desktop)
 
 @Description
   Returns the x coordinate of the specified desktop.
@@ -312,19 +303,10 @@
 @Parameter "#Desktop"
   The index of the desktop. Should be always zero as only one web page is active at once.
 
-@OptionalParameter "Flags"
-  It can be the following value:
-@FixedFont
-   @#PB_Desktop_RealPixels: return the value in real pixels instead of DPI independent units.
-@EndFixedFont
-
 @ReturnValue
   Will always retuns zero, as the web page has no offset.
 
 @Remarks
-  The value is expressed in DPI independent units, like the window and gadget coordinates. With a desktop scale, a
-  program compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch" can get the value in real pixels with
-  the @#PB_Desktop_RealPixels flag.
   @@ExamineDesktops must be called before using this function to retrieve information about the available desktops.
 
 @SeeAlso
@@ -336,7 +318,7 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = DesktopY(#Desktop [, Flags])
+@Function Result = DesktopY(#Desktop)
 
 @Description
   Returns the y coordinate of the specified desktop.
@@ -344,19 +326,10 @@
 @Parameter "#Desktop"
   The index of the desktop. Should be always zero as only one web page is active at once.
 
-@OptionalParameter "Flags"
-  It can be the following value:
-@FixedFont
-   @#PB_Desktop_RealPixels: return the value in real pixels instead of DPI independent units.
-@EndFixedFont
-
 @ReturnValue
   Will always retuns zero, as the web page has no offset.
 
 @Remarks
-  The value is expressed in DPI independent units, like the window and gadget coordinates. With a desktop scale, a
-  program compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch" can get the value in real pixels with
-  the @#PB_Desktop_RealPixels flag.
   @@ExamineDesktops must be called before using this function to retrieve information about the available desktops.
 
 @SeeAlso
@@ -368,26 +341,17 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = DesktopMouseX([Flags])
+@Function Result = DesktopMouseX()
 
 @Description
   Returns the absolute x position of the mouse on the desktop.
 
-@OptionalParameter "Flags"
-  It can be the following value:
-@FixedFont
-   @#PB_Desktop_RealPixels: return the value in real pixels instead of DPI independent units.
-@EndFixedFont
+@NoParameters
 
 @ReturnValue
-  Returns the x coordinate of the mouse relative to the top left corner of the web page. If the mouse
+  Returns the x coordinate (in pixel) of the mouse relative to the top left corner of the web page. If the mouse
   cursor is not inside the web page, it will returns -1.
   
-@Remarks
-  The value is expressed in DPI independent units, like the window and gadget coordinates. With a desktop scale, a
-  program compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch" can get the value in real pixels with
-  the @#PB_Desktop_RealPixels flag.
-
 @Example
 @Code
   Procedure TimerEvent()
@@ -409,25 +373,16 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = DesktopMouseY([Flags])
+@Function Result = DesktopMouseY()
 
 @Description
   Returns the absolute y position of the mouse on the desktop.
 
-@OptionalParameter "Flags"
-  It can be the following value:
-@FixedFont
-   @#PB_Desktop_RealPixels: return the value in real pixels instead of DPI independent units.
-@EndFixedFont
+@NoParameters
 
 @ReturnValue
-  Returns the y coordinate of the mouse relative to the top left corner of the web page. If the mouse
+  Returns the y coordinate (in pixel) of the mouse relative to the top left corner of the web page. If the mouse
   cursor is not inside the web page, it will returns -1.
-
-@Remarks
-  The value is expressed in DPI independent units, like the window and gadget coordinates. With a desktop scale, a
-  program compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch" can get the value in real pixels with
-  the @#PB_Desktop_RealPixels flag.
 
 @Example
 @Code
@@ -479,7 +434,7 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = DesktopWidth(#Desktop [, Flags])
+@Function Result = DesktopWidth(#Desktop)
 
 @Description
   Returns the width for the specified desktop. 
@@ -487,21 +442,12 @@
 @Parameter "#Desktop"
   The index of the desktop. Should be always zero as only one web page is active at once.
 
-@OptionalParameter "Flags"
-  It can be the following value:
-@FixedFont
-   @#PB_Desktop_RealPixels: return the value in real pixels instead of DPI independent units.
-@EndFixedFont
-
 @ReturnValue
-  Returns the width of the desktop. The returned value is DPI independant, which means it's not 
+  Returns the width in pixels. The returned value is DPI independant, which means it's not 
   the real pixel count if the DPI factor is not 1. To get the real pixel count, use @@DesktopScaledX
   to scale the result (the @ReferenceLink "ide_compiler" "'DPI Aware' switch" needs to be activated).
 
 @Remarks
-  The value is expressed in DPI independent units, like the window and gadget coordinates. With a desktop scale, a
-  program compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch" can get the value in real pixels with
-  the @#PB_Desktop_RealPixels flag.
   @@ExamineDesktops must be called before using this function to retrieve information about the available desktops.
 
 @Example

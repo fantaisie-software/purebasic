@@ -29,10 +29,7 @@
 @NoParameters
 
 @ReturnValue
-  Nonzero if the device has a touchscreen, zero otherwise. A desktop browser can have the touch events
-  without a touchscreen: it isn't counted. Once a touch has been received, it returns nonzero until the
-  page is closed. A touch device which doesn't report its touch points returns zero until its first touch:
-  a program choosing between touch and mouse controls should check it again later, not only once at the start.
+  Nonzero if touchscreen commands are available (i.e. the device has a touchscreen), zero otherwise.
 
 @SeeAlso
   @@TouchX, @@TouchY, @@TouchDeltaX, @@TouchDeltaY

@@ -126,10 +126,10 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = ExportFile(#File, MimeType$ [, Filename$ [, Flags]])
+@Function ExportFile(#File, MimeType$ [, Filename$])
 
 @Description
-  Exports the specified file to the user, through a download or with a requester to choose where it's saved.
+  Exports the specified file to the user through a download.
 
 @Parameter "#File"
   The file to export.
@@ -147,28 +147,10 @@
   Full list can be found here: @InternetLink "http://www.freeformatter.com/mime-types-list.html" "http://www.freeformatter.com/mime-types-list.html".
 
 @OptionalParameter "Filename$"
-  The filename to use for the download. If not specified, or if it's empty, the filename for the #File will be used.
-
-@OptionalParameter "Flags"
-  It can be the following value:
-@FixedFont
-  @#PB_File_Requester: the user chooses the name and the location of the file in a requester.
-@EndFixedFont
+  The filename to use for the download. If not specified the filename for the #File will be used.
 
 @ReturnValue
-  Returns nonzero if the file has been properly exported, zero otherwise. With @#PB_File_Requester, the command waits for the choice
-  of the user, and returns zero if the requester is cancelled, if the file can't be written or if another requester is already
-  opened. Except for a cancel, the reason is displayed in the console of the browser. When the file is downloaded, the result only
-  means that the download has been started.
-
-@Remarks
-  The requester is available in the Android apps, in the iOS apps (iOS 14 or newer) and in the browsers based on Chromium on a computer
-  (Chrome, Edge...). The other browsers don't have one: the file is downloaded, as without the flag. A browser only opens the requester
-  in the event of a click or of a key: the file is also downloaded otherwise.
-@LineBreak
-@LineBreak
-  A procedure which calls ExportFile() (directly or not, with or without @#PB_File_Requester) becomes asynchronous: if it's called
-  through a @ReferenceLink "prototypes" "prototype" or as a callback, the program doesn't wait for it and its result can't be used.
+  Return non zero if the file has been properly exported, zero otherwise.
 
 @Example
 @Code
@@ -179,28 +161,6 @@
     ExportFile(0, "text/plain")
     CloseFile(0)                      
   EndIf
-@EndCode
-
-@Example With a requester
-@Code
-  Procedure Save()
-    If CreateFile(0, "Text.txt")
-      WriteString(0, GetGadgetText(0))
-      
-      If ExportFile(0, "text/plain", "", #PB_File_Requester)
-        Debug "Saved"
-      Else
-        Debug "Cancelled, or not saved"
-      EndIf
-      
-      CloseFile(0)
-    EndIf
-  EndProcedure
-  
-  OpenWindow(0, 0, 0, 300, 90, "Export", #PB_Window_ScreenCentered)
-  StringGadget(0, 10, 10, 280, 25, "Hello")
-  ButtonGadget(1, 10, 45, 280, 30, "Save as...")
-  BindGadgetEvent(1, @Save())
 @EndCode
 
 @SeeAlso
@@ -871,8 +831,6 @@
 @OptionalParameter "Length"
   Read the file until the length (in characters) have been reached. If an end of line is encountered
   before the length is reached, the read will stop (unless the flag @#PB_File_IgnoreEOL has been set).
-  A character above $FFFF (an emoji for example) counts for 2 characters, like with @Link "String/Len" "Len()". It's never cut in two:
-  it's read even if the maximum length is in its middle.
 
 @ReturnValue
   Returns the read string, or an empty string if the read has failed.

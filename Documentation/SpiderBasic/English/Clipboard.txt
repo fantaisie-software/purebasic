@@ -20,52 +20,6 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function ClearClipboard()
-
-@Description
-  Clears the clipboard. This means that any data contained within the clipboard is flushed and no
-  longer available from the clipboard.
-
-@NoParameters
-
-@NoReturnValue
-
-@Remarks
-  A browser can't empty the clipboard: its content is replaced by an empty text.
-
-@SeeAlso
-  @@SetClipboardText, @@GetClipboardText
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
-@Function Text$ = GetClipboardText()
-
-@Description
-  Returns the text string currently contained within the clipboard.
-
-@NoParameters
-
-@ReturnValue
-  Returns the content of the clipboard if it contains text.
-  If the clipboard contains no data or no text data, then an empty string is returned.
-
-@Remarks
-  The browser reads the clipboard asynchronously: the program waits for the text before continuing.
-  The browser can ask the user to allow it first, and only allows it on a secure (https) page. If the
-  clipboard can't be read, an empty string is returned.
-@LineBreak
-@LineBreak
-  On a mobile app, the 'cordova-clipboard' plugin is used.
-
-@SeeAlso
-  @@SetClipboardText, @@ClearClipboard
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
 @Function SetClipboardText(Text$)
 
 @Description

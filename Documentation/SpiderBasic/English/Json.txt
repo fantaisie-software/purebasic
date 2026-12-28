@@ -225,18 +225,11 @@
   @ReferenceLink "spiderbasic_objects" "#PB_Any" can be used to auto-generate this number.  
 
 @OptionalParameter "Flags"
-  If set to @#PB_JSON_NoCase, the JSON data will be treated as case insensitive. 
-  The default is to be case sensitive.  
+  Not used.
   
 @ReturnValue
   Nonzero if the JSON data was created correctly, zero otherwise. If @#PB_Any was used
   for the #JSON parameter then the generated number is returned on success.
-
-@Remarks
-  JSON is a case sensitive data format. However, in some situations, such as deserializing
-  structures with @@ExtractJSONStructure or similar commands it may be useful to treat
-  JSON objects as case insensitive. The @#PB_JSON_NoCase flag causes all
-  member related functions to treat keys in this object as case insensitive.
 
 @Example
 @Code
@@ -480,12 +473,12 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function ExtractJSONStructure(JSONValue, *Buffer, Structure [, Flags])
+@Function ExtractJSONStructure(JSONValue, *Buffer, Structure)
 
 @Description
   Extract members from the given JSON value of @Link "JSONType" "type" @#PB_JSON_Object into
   the specified structure memory. The structure will be cleared of any previous content
-  before extracting the JSON values, unless @#PB_JSON_NoClear flag is set.
+  before extracting the JSON values.
 
 @Parameter "JSONValue"
   The JSON value. The value must be of type @#PB_JSON_Object. 
@@ -495,11 +488,6 @@
   
 @Parameter "Structure"
   The type of the structure to fill.
-  
-@OptionalParameter "Flags"
-  If set to @#PB_JSON_NoClear, the structure won't be cleared before extracting the JSON data:
-  if the JSON data doesn't specify a structure field, the current field value will be kept. 
-  If not specified, the whole structure will be cleared before extracting data from JSON.
 
 @NoReturnValue
 
@@ -1346,7 +1334,6 @@
   Combined with:
 @FixedFont
   @#PB_ASync: the JSON will be loaded in async mode. This function will return immediately and the JSON will be available only once the binded loading callbacks will be called.
-  @#PB_JSON_NoCase: the JSON data will be parsed case insensitive. The default is to be case sensitive.
 @EndFixedFont  
   
 @ReturnValue
@@ -1410,8 +1397,7 @@
   The string containing the JSON data to parse.
 
 @OptionalParameter "Flags"
-  If set to @#PB_JSON_NoCase, the JSON data will be parsed case insensitive. 
-  The default is to be case sensitive.
+  Not used.
     
 @ReturnValue
   Nonzero if the JSON data was parsed correctly, zero otherwise. If @#PB_Any was used
