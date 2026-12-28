@@ -13,4 +13,3 @@ endif
 
 all:
 	sbcompiler PureBasic.pb $(IGNORERESIDENT) spiderbasic.res $(RESIDENT) "$(SPIDERBASIC_HOME)/residents/spiderbasic.res" $(QUIET)
-	sbcompiler ../Scintilla.pb $(IGNORERESIDENT) scintilla.res $(RESIDENT) "$(SPIDERBASIC_HOME)/residents/scintilla.res" $(QUIET)
