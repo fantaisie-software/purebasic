@@ -1,4 +1,4 @@
-ï»¿;
+;
 ; Database library documentation
 ;
 ; (c) Fantaisie Software
@@ -8,14 +8,14 @@
 
 @Overview
 
-La bibliothÃ¨que database est un jeu d'instructions 
-simple pour l'accÃ¨s Ã  SQLite, PostgreSQL, MySQL, DBMaria  ou Ã  
-tous types de bases de donnÃ©es (Oracle, MySQL, 
+La bibliothèque database est un jeu d'instructions 
+simple pour l'accès à SQLite, PostgreSQL, MySQL, DBMaria  ou à 
+tous types de bases de données (Oracle, MySQL, 
 Access, etc..) via l'API commune ODBC. La 
-bibliothÃ¨que est basÃ©e sur des requÃªtes SQL
-pour lire / Ã©crire des donnÃ©es dans une base. 
-Il est donc recommandÃ© de disposer d'une 
-documentation si nÃ©cessaire.
+bibliothèque est basée sur des requêtes SQL
+pour lire / écrire des données dans une base. 
+Il est donc recommandé de disposer d'une 
+documentation si nécessaire.
 @LineBreak
 @LineBreak
 Voici quelques liens concernant la syntaxe SQL:
@@ -29,7 +29,7 @@ Voici quelques liens concernant la syntaxe SQL:
 @LineBreak
 @LineBreak
   L'environnement de gestion des bases de 
-  donnÃ©es est initialisÃ© Ã  l'aide des commandes 
+  données est initialisé à l'aide des commandes 
   @@UseODBCDatabase, @@UseSQLiteDatabase, @@UseMySQLDatabase  et 
   @@UsePostgreSQLDatabase.
 
@@ -37,12 +37,12 @@ Voici quelques liens concernant la syntaxe SQL:
   @LineBreak
   @LineBreak
   Note : Sous Windows, avant d'employer cette 
-  bibliothÃ¨que il est nÃ©cessaire d'Ã©tablir une 
-  source de donnÃ©es utilisateur, ce qui rend 
-  votre base de donnÃ©es disponible par 
-  l'intermÃ©diaire d'ODBC et utilisable avec 
-  cette bibliothÃ¨que. 
-  Pour plus d'informations, rÃ©fÃ©rez vous au 
+  bibliothèque il est nécessaire d'établir une 
+  source de données utilisateur, ce qui rend 
+  votre base de données disponible par 
+  l'intermédiaire d'ODBC et utilisable avec 
+  cette bibliothèque. 
+  Pour plus d'informations, référez vous au 
   document d'aide de l'ODBC de Windows.
 @EndOS
 
@@ -50,9 +50,9 @@ Voici quelques liens concernant la syntaxe SQL:
   @LineBreak
   @LineBreak
   Note: Le package iODBC (y compris le package 
-  'dev') doit Ãªtre installÃ© sous Linux pour 
-  utiliser cette bibliothÃ¨que.
-  Reportez vous Ã  la section Download de ce site 
+  'dev') doit être installé sous Linux pour 
+  utiliser cette bibliothèque.
+  Reportez vous à la section Download de ce site 
   @InternetLink "http://www.iodbc.org" "http://www.iodbc.org" pour plus d'informations.
 @EndOS 
 
@@ -66,16 +66,16 @@ Voici quelques liens concernant la syntaxe SQL:
 @Function Resultat = AffectedDatabaseRows(#BaseDeDonnees)
 
 @Description
-  Renvoie le nombre de lignes affectÃ©es 
-  par la derniÃ¨re opÃ©ration 
+  Renvoie le nombre de lignes affectées 
+  par la dernière opération 
   @@DatabaseUpdate .
 
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @ReturnValue
-  Renvoie le nombre de lignes affectÃ©es 
-  par la derniÃ¨re opÃ©ration 
+  Renvoie le nombre de lignes affectées 
+  par la dernière opération 
   @@DatabaseUpdate.
 
 @SeeAlso
@@ -88,26 +88,26 @@ Voici quelques liens concernant la syntaxe SQL:
 @Function CloseDatabase(#BaseDeDonnees)
 
 @Description
-  Ferme une  base de donnÃ©es et les 
+  Ferme une  base de données et les 
   connexions / transactions si elles 
   existent. 
 
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  fermer.
+  La base de données à fermer.
 @LineBreak
 @LineBreak
-  Si @#PB_All est spÃ©cifiÃ©, toutes les 
-  bases de donnÃ©es restantes sont fermÃ©es.
+  Si @#PB_All est spécifié, toutes les 
+  bases de données restantes sont fermées.
 
 @NoReturnValue
 
 @Remarks
-   Aucune opÃ©ration ne peut plus Ãªtre 
-   faite sur la base concernÃ©e.
+   Aucune opération ne peut plus être 
+   faite sur la base concernée.
 @LineBreak
 @LineBreak
-  Toutes les bases de donnÃ©es restant 
-  ouvertes sont automatiquement fermÃ©es 
+  Toutes les bases de données restant 
+  ouvertes sont automatiquement fermées 
   quand le programme se termine. 
 
 @SeeAlso
@@ -120,17 +120,17 @@ Voici quelques liens concernant la syntaxe SQL:
 @Function Resultat = DatabaseColumns(#BaseDeDonnees)
 
 @Description
-  Renvoie le nombre de champs aprÃ¨s la 
-  derniÃ¨re requÃªte exÃ©cutÃ©e avec 
+  Renvoie le nombre de champs après la 
+  dernière requête exécutée avec 
   @@DatabaseQuery.
 
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @ReturnValue
   Renvoie le nombre de colonnes de la 
-  base de donnÃ©es depuis la derniÃ¨re 
-  requÃªte.
+  base de données depuis la dernière 
+  requête.
 
 @SeeAlso
   @@DatabaseColumnName, 
@@ -144,24 +144,24 @@ Voici quelques liens concernant la syntaxe SQL:
 @Function Resultat = DatabaseColumnIndex(#BaseDeDonnees, NomColonne$)
 
 @Description
-  Renvoie l'index (le numÃ©ro) de la 
-  colonne aprÃ¨s l'exÃ©cution d'une requÃªte 
+  Renvoie l'index (le numéro) de la 
+  colonne après l'exécution d'une requête 
   avec @@DatabaseQuery dans la base de 
-  donnÃ©es.
+  données.
 
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @Parameter "NomColonne$"
   Le nom de la colonne.
 
 @ReturnValue
-  Renvoie l'index de la colonne spÃ©cifiÃ©e ou -1 si le nom de la colonne est invalide. @LineBreak
-  Ceci n'est valable qu'aprÃ¨s avoir 
-  exÃ©cutÃ© une requÃªte avec @@DatabaseQuery.
+  Renvoie l'index de la colonne spécifiée ou -1 si le nom de la colonne est invalide. @LineBreak
+  Ceci n'est valable qu'après avoir 
+  exécuté une requête avec @@DatabaseQuery.
 
 @Remarks
-  Cela peut Ãªtre utile pour utiliser des 
+  Cela peut être utile pour utiliser des 
   commandes telles que @@GetDatabaseLong 
   qui requiert un indice de colonne.
   
@@ -179,10 +179,10 @@ Voici quelques liens concernant la syntaxe SQL:
   Renvoie le nom d'un champ.
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @Parameter "Colonne"
-  Le champ Ã  utiliser.
+  Le champ à utiliser.
 @LineBreak
 @LineBreak
   @@DatabaseColumnIndex est disponible 
@@ -206,17 +206,17 @@ Voici quelques liens concernant la syntaxe SQL:
   Renvoie la taille d'un champ. 
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @Parameter "Colonne"
-  Le champ Ã  utiliser.
+  Le champ à utiliser.
   
 @ReturnValue
   Renvoie la taille de la colonne en 
   octets.
 
 @Remarks
-  C'est particuliÃ¨rement utile quand la 
+  C'est particulièrement utile quand la 
   taille de la colonne peut changer en 
   fonction des enregistrements, comme 
   une colonne de type blob ou string.
@@ -237,27 +237,27 @@ Voici quelques liens concernant la syntaxe SQL:
 @LineBreak
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @Parameter "Colonne"
-  Le champ Ã  utiliser.
+  Le champ à utiliser.
   
 @ReturnValue  
-  Renvoie le type de donnÃ©e du champ.
+  Renvoie le type de donnée du champ.
 @LineBreak
 @LineBreak
-  Si le rÃ©sultat est nul, le type est 
-  indÃ©terminÃ© ou la commande a Ã©chouÃ© 
-  (impossibilitÃ© de retrouver le type).
+  Si le résultat est nul, le type est 
+  indéterminé ou la commande a échoué 
+  (impossibilité de retrouver le type).
 @LineBreak
 @LineBreak
-Les valeur du type peuvent Ãªtre:
+Les valeur du type peuvent être:
 @FixedFont
-  @#PB_Database_Long  : Format numÃ©rique         :  Long (.l) sous PureBasic
-  @#PB_Database_String: Format chaÃ®ne            :  String (.s) sous PureBasic
-  @#PB_Database_Float : Format numÃ©rique flottant:  Float (.f) sous PureBasic
-  @#PB_Database_Double: Format numÃ©rique double  :  Double (.d) sous PureBasic
-  @#PB_Database_Quad  : Format numÃ©rique quad    :  Quad (.q) sous PureBasic
+  @#PB_Database_Long  : Format numérique         :  Long (.l) sous PureBasic
+  @#PB_Database_String: Format chaîne            :  String (.s) sous PureBasic
+  @#PB_Database_Float : Format numérique flottant:  Float (.f) sous PureBasic
+  @#PB_Database_Double: Format numérique double  :  Double (.d) sous PureBasic
+  @#PB_Database_Quad  : Format numérique quad    :  Quad (.q) sous PureBasic
   @#PB_Database_Blob  : Format blob
 @EndFixedFont    
 
@@ -283,15 +283,15 @@ Les valeur du type peuvent Ãªtre:
   Renvoie la description du pilote.
 
 @Remarks
-  Les pilotes sont listÃ©s d'aprÃ¨s les 
+  Les pilotes sont listés d'après les 
   commandes @@ExamineDatabaseDrivers et 
   @@NextDatabaseDriver.
 @LineBreak
 @LineBreak
-  C'est une commande spÃ©cifique aux 
-  @Link "UseODBCDatabase" "bases de donnÃ©es ODBC".
+  C'est une commande spécifique aux 
+  @Link "UseODBCDatabase" "bases de données ODBC".
   @LineBreak  
-  Les @Link "UseSQLiteDatabase" "bases de donnÃ©es SQLite" 
+  Les @Link "UseSQLiteDatabase" "bases de données SQLite" 
   ne supportent pas cette commande.
 
 @SeeAlso
@@ -315,15 +315,15 @@ Les valeur du type peuvent Ãªtre:
   Renvoie le nom du pilote.
   
 @Remarks
-  Les pilotes sont listÃ©s d'aprÃ¨s les 
+  Les pilotes sont listés d'après les 
   commandes @@ExamineDatabaseDrivers et 
   @@NextDatabaseDriver.
 @LineBreak
 @LineBreak
-  C'est une commande spÃ©cifique aux 
-  @Link "UseODBCDatabase" "bases de donnÃ©es ODBC".
+  C'est une commande spécifique aux 
+  @Link "UseODBCDatabase" "bases de données ODBC".
   @LineBreak  
-  Les @Link "UseSQLiteDatabase" "bases de donnÃ©es SQLite" 
+  Les @Link "UseSQLiteDatabase" "bases de données SQLite" 
   ne supportent pas cette commande.
 
 @SeeAlso
@@ -338,29 +338,29 @@ Les valeur du type peuvent Ãªtre:
 @Function Resultat$ = DatabaseError()
 
 @Description
-  Renvoie la derniÃ¨re erreur survenue. 
+  Renvoie la dernière erreur survenue. 
 
 @NoParameters
 
 @ReturnValue
-   Renvoie la derniÃ¨re erreur survenue 
-   lors de l'exÃ©cution d'une commande 
-   sur la base de donnÃ©es. 
+   Renvoie la dernière erreur survenue 
+   lors de l'exécution d'une commande 
+   sur la base de données. 
   
 @Remarks
-  C'est particuliÃ¨rement utile avec les 
+  C'est particulièrement utile avec les 
   commandes suivantes: @@OpenDatabase, 
   @@DatabaseQuery et @@DatabaseUpdate.
 
 @Example  
 @Code
-  ; D'abord, il faudra se connecter Ã  une base de donnÃ©es qui contient une table 'employee'
+  ; D'abord, il faudra se connecter à une base de données qui contient une table 'employee'
   ;
-  If DatabaseQuery(#BaseDeDonnees, "SELECT * FROM employee") ; RÃ©cupÃ¨re tous les enregistrements de la table 'employee'
+  If DatabaseQuery(#BaseDeDonnees, "SELECT * FROM employee") ; Récupère tous les enregistrements de la table 'employee'
     ; ...
     FinishDatabaseQuery(#BaseDeDonnees)
   Else
-    MessageRequester("Erreur", "Impossible d'exÃ©cuter la requÃªte: "+DatabaseError())
+    MessageRequester("Erreur", "Impossible d'exécuter la requête: "+DatabaseError())
   EndIf
 @EndCode
 
@@ -375,20 +375,20 @@ Les valeur du type peuvent Ãªtre:
 
 @Description
   Renvoie l'identifiant unique d'une 
-  base de donnÃ©es  dans le systÃ¨me 
+  base de données  dans le système 
   d'exploitation. 
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
   
 @ReturnValue
   Renvoie l'identifiant de la connexion 
-  Ã  la base de donnÃ©es.
+  à la base de données.
   
 @Remarks
   Cette fonction est utile quand une 
-  autre bibliothÃ¨que nÃ©cessite la 
-  rÃ©fÃ©rence de la #BaseDeDonnees.
+  autre bibliothèque nécessite la 
+  référence de la #BaseDeDonnees.
 
 @SeeAlso
   @@OpenDatabase()
@@ -400,87 +400,87 @@ Les valeur du type peuvent Ãªtre:
 @Function Resultat = DatabaseQuery(#BaseDeDonnees, Requete$ [, Options])
 
 @Description
-  ExÃ©cute une requÃªte SQL qui ne modifie 
-  pas la base de donnÃ©e (de type 'SELECT' 
+  Exécute une requête SQL qui ne modifie 
+  pas la base de donnée (de type 'SELECT' 
   par exemple).
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @Parameter "Requete$"
-  La requÃªte SQL Ã  exÃ©cuter.
+  La requête SQL à exécuter.
   
 @OptionalParameter "Options"
-  Peut Ãªtre une des valeurs suivantes:
+  Peut être une des valeurs suivantes:
 @FixedFont
-  @#PB_Database_StaticCursor : ExÃ©cute la requÃªte pour accÃ©der au rÃ©sultat d'une maniÃ¨re sÃ©quentielle. 
-                              Il n'est pas possible de revenir en arriÃ¨re avec @@PreviousDatabaseRow ou @@FirstDatabaseRow 
-                              sur certains pilotes, mais c'est le moyen le plus rapide pour obtenir les donnÃ©es (par dÃ©faut).
-  @#PB_Database_DynamicCursor: ExÃ©cute la requÃªte pour accÃ©der au rÃ©sultat d'une maniÃ¨re alÃ©atoire 
+  @#PB_Database_StaticCursor : Exécute la requête pour accéder au résultat d'une manière séquentielle. 
+                              Il n'est pas possible de revenir en arrière avec @@PreviousDatabaseRow ou @@FirstDatabaseRow 
+                              sur certains pilotes, mais c'est le moyen le plus rapide pour obtenir les données (par défaut).
+  @#PB_Database_DynamicCursor: Exécute la requête pour accéder au résultat d'une manière aléatoire 
                               en utilisant @@PreviousDatabaseRow ou @@FirstDatabaseRow.
-                              Cela peut Ãªtre plus lent, voire non pris en charge sur certains pilotes.
+                              Cela peut être plus lent, voire non pris en charge sur certains pilotes.
 @EndFixedFont  
 
 @ReturnValue
   Renvoie une valeur non nulle si la 
-  requÃªte a rÃ©ussi, zÃ©ro sinon (en raison 
-  d'une erreur SQL ou une requÃªte mal 
-  formatÃ©e).
+  requête a réussi, zéro sinon (en raison 
+  d'une erreur SQL ou une requête mal 
+  formatée).
 
 @Remarks 
-  Pour modifier une base de donnÃ©es, 
+  Pour modifier une base de données, 
   utiliser @@DatabaseUpdate.
 @LineBreak
 @LineBreak   
-  Si une requÃªte n'a pas abouti, la 
+  Si une requête n'a pas abouti, la 
   description exacte de l'erreur peut 
-  Ãªtre rÃ©cupÃ©rÃ©e grÃ¢ce Ã  @@DatabaseError.
+  être récupérée grâce à @@DatabaseError.
 @LineBreak
 @LineBreak  
-  Si une requÃªte a abouti alors 
-  @@NextDatabaseRow peut Ãªtre utilisÃ© pour 
-  lister les enregistrements renvoyÃ©s.
+  Si une requête a abouti alors 
+  @@NextDatabaseRow peut être utilisé pour 
+  lister les enregistrements renvoyés.
   Cette commande affecte toujours 
-  @@NextDatabaseRow mÃªme si aucun 
-  enregistrement n'est renvoyÃ© par la 
-  requÃªte. Il est conseillÃ© d'utiliser 
-  @@DatabaseUpdate quand une requÃªte ne 
+  @@NextDatabaseRow même si aucun 
+  enregistrement n'est renvoyé par la 
+  requête. Il est conseillé d'utiliser 
+  @@DatabaseUpdate quand une requête ne 
   renvoie jamais d'enregistrement.
 @LineBreak
 @LineBreak  
   Pour obtenir le nombre de colonnes 
-  (champs) renvoyÃ© par la requÃªte, utiliser 
+  (champs) renvoyé par la requête, utiliser 
   @@DatabaseColumns.@LineBreak  
-  Pour exÃ©cuter une requÃªte qui ne renvoie 
-  pas tous les enregistrements (donnÃ©es), 
+  Pour exécuter une requête qui ne renvoie 
+  pas tous les enregistrements (données), 
   utiliser @@DatabaseUpdate au lieu de 
   @@DatabaseQuery().
 @LineBreak
 @LineBreak 
-  Une fois que les rÃ©sultats de la requÃªte 
-  ne sont plus nÃ©cessaires, 
-  @@FinishDatabaseQuery doit Ãªtre appelÃ©e 
-  pour libÃ©rer toutes les ressources de la 
-  requÃªte.
+  Une fois que les résultats de la requête 
+  ne sont plus nécessaires, 
+  @@FinishDatabaseQuery doit être appelée 
+  pour libérer toutes les ressources de la 
+  requête.
 @LineBreak
 @LineBreak 
-  La requÃªte peut contenir des espaces 
-  rÃ©servÃ©s pour les variables de liaison. 
-  Ces variables doivent Ãªtre dÃ©finies avant 
+  La requête peut contenir des espaces 
+  réservés pour les variables de liaison. 
+  Ces variables doivent être définies avant 
   d'appeler @@SetDatabaseString, 
-  @@SetDatabaseLong etc. AprÃ¨s l'exÃ©cution 
-  de la requÃªte, les variables liÃ©es sont 
-  effacÃ©es et doivent Ãªtre dÃ©finies Ã  nouveau 
+  @@SetDatabaseLong etc. Après l'exécution 
+  de la requête, les variables liées sont 
+  effacées et doivent être définies à nouveau 
   pour de futurs appels. La syntaxe de 
-  spÃ©cification des variables liÃ©es Ã  SQL 
-  dÃ©pend de la base de donnÃ©es. 
-  Voir le deuxiÃ¨me exemple ci-dessous.
+  spécification des variables liées à SQL 
+  dépend de la base de données. 
+  Voir le deuxième exemple ci-dessous.
 
 @Example  
 @Code
-  ; D'abord, il faudra se connecter Ã  une base de donnÃ©es qui contient une table 'employee'
+  ; D'abord, il faudra se connecter à une base de données qui contient une table 'employee'
   ;
-  If DatabaseQuery(#BaseDeDonnees, "SELECT * FROM employee") ; RecupÃ¨re tous les enregistrements de la table 'employee'
+  If DatabaseQuery(#BaseDeDonnees, "SELECT * FROM employee") ; Recupère tous les enregistrements de la table 'employee'
   
     While NextDatabaseRow(#BaseDeDonnees) ; Enumeration des enregistrements
       Debug GetDatabaseString(#BaseDeDonnees, 0) ; Affichage du contenu du premier champ
@@ -490,9 +490,9 @@ Les valeur du type peuvent Ãªtre:
   EndIf
 @EndCode
 
-@Example Variables liÃ©es avec SQLite, MySQL et ODBC
+@Example Variables liées avec SQLite, MySQL et ODBC
 @Code
-  ; SQLite, MySQL et ODBC partagent la mÃªme syntaxe pour les variables de liaison, indiquÃ©es par le caractÃ¨re "?" 
+  ; SQLite, MySQL et ODBC partagent la même syntaxe pour les variables de liaison, indiquées par le caractère "?" 
   ;
   SetDatabaseString(#Database, 0, "test")  
   If DatabaseQuery(#Database, "SELECT * FROM employee WHERE id=?")    
@@ -503,7 +503,7 @@ Les valeur du type peuvent Ãªtre:
 
 @Example PostgreSQL
 @Code
-  ; PostgreSQL utilise une autre syntaxe dans la dÃ©claration: $1, $2 ..  pour indiquer le paramÃ¨tre indÃ©fini
+  ; PostgreSQL utilise une autre syntaxe dans la déclaration: $1, $2 ..  pour indiquer le paramètre indéfini
   ;
   SetDatabaseString(#Database, 0, "test")  
   If DatabaseQuery(#Database, "SELECT * FROM employee WHERE id=$1")    
@@ -525,62 +525,62 @@ Les valeur du type peuvent Ãªtre:
 @Function Resultat = DatabaseUpdate(#BaseDeDonnees, Requete$)
 
 @Description
-  ExÃ©cute une requÃªte SQL de modification 
-  de la base de donnÃ©es. Elle ne renvoie 
+  Exécute une requête SQL de modification 
+  de la base de données. Elle ne renvoie 
   aucun enregistrement.
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @Parameter "Requete$"
-  La requÃªte Ã  exÃ©cuter.
+  La requête à exécuter.
 
 @ReturnValue
   Renvoie une valeur non nulle si la 
-  requÃªte a rÃ©ussi, zÃ©ro sinon (en raison 
-  d'une erreur SQL ou une requÃªte mal 
-  formatÃ©e).
+  requête a réussi, zéro sinon (en raison 
+  d'une erreur SQL ou une requête mal 
+  formatée).
 
 @Remarks
-  Cette fonction est similaire Ã  
+  Cette fonction est similaire à 
   @@DatabaseQuery mais sans affecter la 
   fonction @@NextDatabaseRow, il est donc 
   possible d'utiliser cette commande tout 
   en conservant les enregistrements 
   obtenus par @@DatabaseQuery. Par contre, 
   il n'est pas possible d'effectuer des 
-  sÃ©lections ('SELECT' en SQL) ou d'autres 
-  types de requÃªtes qui renvoient des 
+  sélections ('SELECT' en SQL) ou d'autres 
+  types de requêtes qui renvoient des 
   enregistrements, pour cela, utiliser 
   @@DatabaseQuery.@LineBreak  
-  Cette fonction est utile pour mettre Ã  
+  Cette fonction est utile pour mettre à 
   jour des enregistrements dans la base 
-  de donnÃ©es. @LineBreak  
+  de données. @LineBreak  
   En cas d'erreur, le texte d'erreur peut 
-  Ãªtre rÃ©cupÃ©rÃ© par @@DatabaseError.
+  être récupéré par @@DatabaseError.
 @LineBreak
 @LineBreak 
-  La requÃªte peut contenir des espaces 
-  rÃ©servÃ©s pour les variables de liaison. 
-  Ces variables doivent Ãªtre dÃ©finies avant 
+  La requête peut contenir des espaces 
+  réservés pour les variables de liaison. 
+  Ces variables doivent être définies avant 
   d'appeler @@SetDatabaseString, 
-  @@SetDatabaseLong etc. AprÃ¨s l'exÃ©cution 
-  de la requÃªte, les variables liÃ©es sont 
-  effacÃ©es et doivent Ãªtre dÃ©finies Ã  nouveau 
+  @@SetDatabaseLong etc. Après l'exécution 
+  de la requête, les variables liées sont 
+  effacées et doivent être définies à nouveau 
   pour de futurs appels. La syntaxe de 
-  spÃ©cification des variables liÃ©es Ã  SQL 
-  dÃ©pend de la base de donnÃ©es. 
-  Voir le deuxiÃ¨me exemple ci-dessous.
+  spécification des variables liées à SQL 
+  dépend de la base de données. 
+  Voir le deuxième exemple ci-dessous.
   
 @Example
 @Code
-  ; D'abord, il faudra se connecter Ã  une base de donnÃ©es qui contient une table 'employee'
+  ; D'abord, il faudra se connecter à une base de données qui contient une table 'employee'
   ;
-  If DatabaseQuery(#BaseDeDonnees, "SELECT * FROM employee") ; RecupÃ¨re tous les enregistrements de la table 'employee'
+  If DatabaseQuery(#BaseDeDonnees, "SELECT * FROM employee") ; Recupère tous les enregistrements de la table 'employee'
   
-    While NextDatabaseRow(#BaseDeDonnees) ; EnumÃ©ration des enregistrements
+    While NextDatabaseRow(#BaseDeDonnees) ; Enumération des enregistrements
     
-      ; Mise Ã  jour du champ 'checked'  pour chaque enregistrement, en assumant  que le champ 'id'
+      ; Mise à jour du champ 'checked'  pour chaque enregistrement, en assumant  que le champ 'id'
       ; est le premier de la table 'employee'
       ;
       DatabaseUpdate("UPDATE employee SET checked=1 WHERE id="+GetDatabaseString(#BaseDeDonnees, 0))
@@ -590,9 +590,9 @@ Les valeur du type peuvent Ãªtre:
   EndIf
 @EndCode
 
-@Example Variables liÃ©es avec SQLite, MySQL et ODBC
+@Example Variables liées avec SQLite, MySQL et ODBC
 @Code
-  ; SQLite, MySQL et ODBC partagent la mÃªme syntaxe pour les variables de liaison, indiquÃ©es par le caractÃ¨re "?" 
+  ; SQLite, MySQL et ODBC partagent la même syntaxe pour les variables de liaison, indiquées par le caractère "?" 
   ;
   SetDatabaseString(#Database, 0, "test")  
   If DatabaseQuery(#Database, "SELECT * FROM employee WHERE id=?")    
@@ -603,7 +603,7 @@ Les valeur du type peuvent Ãªtre:
 
 @Example PostgreSQL
 @Code
-  ; PostgreSQL utilise une autre syntaxe dans la dÃ©claration: $1, $2 ..  pour indiquer le paramÃ¨tre indÃ©fini
+  ; PostgreSQL utilise une autre syntaxe dans la déclaration: $1, $2 ..  pour indiquer le paramètre indéfini
   ;
   SetDatabaseString(#Database, 0, "test")  
   If DatabaseQuery(#Database, "SELECT * FROM employee WHERE id=$1")    
@@ -625,23 +625,23 @@ Les valeur du type peuvent Ãªtre:
 @Function Resultat = ExamineDatabaseDrivers()
 
 @Description
-  Examine les pilotes de bases de donnÃ©es 
-  disponibles dans le systÃ¨me. 
+  Examine les pilotes de bases de données 
+  disponibles dans le système. 
 
 @NoParameters
 
 @ReturnValue
-  Si ODBC n'est pas installÃ© ou qu'aucun 
+  Si ODBC n'est pas installé ou qu'aucun 
   pilote n'est disponible, la valeur 
-  retournÃ©e est 0, sinon 
-  @@NextDatabaseDriver peut Ãªtre
-  utilisÃ© pour lister tous les pilotes.
+  retournée est 0, sinon 
+  @@NextDatabaseDriver peut être
+  utilisé pour lister tous les pilotes.
 
 @Remarks
-  C'est une commande spÃ©cifique aux 
-  @Link "UseODBCDatabase" "bases de donnÃ©es ODBC".  
+  C'est une commande spécifique aux 
+  @Link "UseODBCDatabase" "bases de données ODBC".  
   @LineBreak
-  Les @Link "UseSQLiteDatabase" "bases de donnÃ©es SQLite" 
+  Les @Link "UseSQLiteDatabase" "bases de données SQLite" 
   ne supportent pas cette commande.
 
 @SeeAlso
@@ -656,26 +656,26 @@ Les valeur du type peuvent Ãªtre:
 @Function FinishDatabaseQuery(#BaseDeDonnees)
 
 @Description
-  Termine la requÃªte SQL en cours et 
-  libÃ¨re les ressources associÃ©es. 
+  Termine la requête SQL en cours et 
+  libère les ressources associées. 
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @NoReturnValue
 
 @Remarks
-  Les requÃªtes comme @@FirstDatabaseRow 
+  Les requêtes comme @@FirstDatabaseRow 
   ou @@NextDatabaseRow ne peuvent plus 
-  Ãªtre utilisÃ©es.
+  être utilisées.
 
 @Example  
 @Code
-  ; D'abord, il faudra se connecter Ã  une base de donnÃ©es qui contient une table 'employee'
+  ; D'abord, il faudra se connecter à une base de données qui contient une table 'employee'
   ;
-  If DatabaseQuery(#BaseDeDonnees, "SELECT * FROM employee") ; RecupÃ¨re tous les enregistrements de la table 'employee'
+  If DatabaseQuery(#BaseDeDonnees, "SELECT * FROM employee") ; Recupère tous les enregistrements de la table 'employee'
   
-    While NextDatabaseRow(#BaseDeDonnees) ; EnumÃ©ration des enregistrements
+    While NextDatabaseRow(#BaseDeDonnees) ; Enumération des enregistrements
       Debug GetDatabaseString(#BaseDeDonnees, 0) ; Affiche le contenu du premier champ      
     Wend
     
@@ -693,32 +693,37 @@ Les valeur du type peuvent Ãªtre:
 @Function Resultat = FirstDatabaseRow(#BaseDeDonnees)
 
 @Description
-  RÃ©cupÃ¨re les informations relatives au 
+  Récupère les informations relatives au 
   premier enregistrement d'une base de 
-  donnÃ©es. 
+  données. 
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @ReturnValue
-  Si le rÃ©sultat est zÃ©ro alors aucun 
+  Si le résultat est zéro alors aucun 
   enregistrement n'est disponible. 
 
 @Remarks
-  Attention, l'option @#PB_Database_DynamicCursor doit Ãªtre doit Ãªtre spÃ©cifiÃ©e lors de l'appel Ã  la 
+  Attention, l'option @#PB_Database_DynamicCursor doit être doit être spécifiée lors de l'appel à la 
   fonction @@DatabaseQuery pour que FirstDatabaseRow() puisse fonctionner.
 @LineBreak
 @LineBreak
-  Pour accÃ©der aux informations Ã  
-  l'intÃ©rieur de l'enregistrement on peut 
+  Pour accéder aux informations à 
+  l'intérieur de l'enregistrement on peut 
   utiliser @@GetDatabaseLong, 
   @@GetDatabaseFloat et 
   @@GetDatabaseString.
 
 @SeeAlso
   @@NextDatabaseRow, 
-  @@PreviousDatabaseRow, 
-  @@GetDatabaseLong
+  @@PreviousDatabaseRow,  
+  @@GetDatabaseBlob,
+  @@GetDatabaseDouble,
+  @@GetDatabaseFloat,
+  @@GetDatabaseLong,
+  @@GetDatabaseQuad,
+  @@GetDatabaseString
 
 @SupportedOS
 
@@ -728,14 +733,14 @@ Les valeur du type peuvent Ãªtre:
 
 @Description
   Renvoie le contenu d'un champ sous 
-  forme de pointeur mÃ©moire vers un blob. 
+  forme de pointeur mémoire vers un blob. 
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @Parameter "Colonne"
-  La colonne Ã  utiliser.@LineBreak
-  L'index commence Ã  0.
+  La colonne à utiliser.@LineBreak
+  L'index commence à 0.
 @LineBreak
 @LineBreak
   @@DatabaseColumnIndex est disponible 
@@ -749,23 +754,23 @@ Les valeur du type peuvent Ãªtre:
 
 @ReturnValue
   Renvoie une valeur non nulle en cas de 
-  succÃ¨s, zÃ©ro sinon alors le blob ne 
-  peut pas Ãªtre rÃ©cupÃ©rÃ© ou son contenu 
+  succès, zéro sinon alors le blob ne 
+  peut pas être récupéré ou son contenu 
   est vide.
 
 @Remarks    
   @@DatabaseColumnType permet de 
-  dÃ©terminer le type  d'une colonne et
+  déterminer le type  d'une colonne et
   @@DatabaseColumnSize permet de 
-  dÃ©terminer la taille du blob.
+  déterminer la taille du blob.
 @LineBreak
 @LineBreak
-  Note: Cette commande peut Ãªtre appelÃ©e 
+  Note: Cette commande peut être appelée 
   seulement une fois par colonne (il faut 
-  stocker le rÃ©sultat dans une variable 
-  s'il doit Ãªtre utilisÃ© plusieurs fois, 
-  car un nouvel appel sur la mÃªme colonne 
-  renverrait une valeur erronÃ©e). C'est 
+  stocker le résultat dans une variable 
+  s'il doit être utilisé plusieurs fois, 
+  car un nouvel appel sur la même colonne 
+  renverrait une valeur erronée). C'est 
   une limitation de la technologie ODBC.
 
 @SeeAlso
@@ -783,39 +788,39 @@ Les valeur du type peuvent Ãªtre:
 
 @Description
   Renvoie le contenu d'un champ sous la forme 
-  d'un nombre Ã  virgule en double prÃ©cision 
+  d'un nombre à virgule en double précision 
   (@ReferenceLink "variables" "Double"). 
 
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
   
 @Parameter "Colonne"
-  La colonne Ã  utiliser.    
+  La colonne à utiliser.    
 @LineBreak
 @LineBreak
   @@DatabaseColumnIndex est disponible pour 
   obtenir l'index d'une colonne.
  
 @ReturnValue  
-  Renvoie une valeur numÃ©rique Ã  virgule 
-  flottante et en double prÃ©cision.
+  Renvoie une valeur numérique à virgule 
+  flottante et en double précision.
 
 @Remarks 
-  Cette commande n'est valide qu'aprÃ¨s un 
-  succÃ¨s de @@FirstDatabaseRow, 
+  Cette commande n'est valide qu'après un 
+  succès de @@FirstDatabaseRow, 
   @@PreviousDatabaseRow ou @@NextDatabaseRow.
 @LineBreak
 @LineBreak  
-  Pour connaÃ®tre le type d'un champ il faut 
+  Pour connaître le type d'un champ il faut 
   utiliser @@DatabaseColumnType.
 @LineBreak
 @LineBreak
-  Note: Cette commande peut Ãªtre appelÃ©e 
+  Note: Cette commande peut être appelée 
   seulement une fois par colonne (il faut 
-  stocker le rÃ©sultat dans une variable s'il 
-  doit Ãªtre utilisÃ© plusieurs fois, car un 
-  nouvel appel sur la mÃªme colonne renverrait
-  une valeur erronÃ©e). C'est une limitation de 
+  stocker le résultat dans une variable s'il 
+  doit être utilisé plusieurs fois, car un 
+  nouvel appel sur la même colonne renverrait
+  une valeur erronée). C'est une limitation de 
   la technologie ODBC.
   
 @SeeAlso
@@ -833,39 +838,39 @@ Les valeur du type peuvent Ãªtre:
 
 @Description
   Renvoie le contenu d'un champ sous la forme 
-  d'un nombre Ã  virgule en simple prÃ©cision 
+  d'un nombre à virgule en simple précision 
   (@ReferenceLink "variables" "Float"). 
 
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
   
 @Parameter "Colonne"
-  La colonne Ã  utiliser.    
+  La colonne à utiliser.    
 @LineBreak
 @LineBreak
   @@DatabaseColumnIndex est disponible pour 
   obtenir l'index d'une colonne.
  
 @ReturnValue  
-  Renvoie une valeur numÃ©rique Ã  virgule 
-  flottante et en simple prÃ©cision.
+  Renvoie une valeur numérique à virgule 
+  flottante et en simple précision.
 
 @Remarks 
-  Cette commande n'est valide qu'aprÃ¨s un 
-  succÃ¨s de @@FirstDatabaseRow, 
+  Cette commande n'est valide qu'après un 
+  succès de @@FirstDatabaseRow, 
   @@PreviousDatabaseRow ou @@NextDatabaseRow.
 @LineBreak
 @LineBreak  
-  Pour connaÃ®tre le type d'un champ il faut 
+  Pour connaître le type d'un champ il faut 
   utiliser @@DatabaseColumnType.
 @LineBreak
 @LineBreak
-  Note: Cette commande peut Ãªtre appelÃ©e 
+  Note: Cette commande peut être appelée 
   seulement une fois par colonne (il faut 
-  stocker le rÃ©sultat dans une variable s'il 
-  doit Ãªtre utilisÃ© plusieurs fois, car un 
-  nouvel appel sur la mÃªme colonne renverrait
-  une valeur erronÃ©e). C'est une limitation 
+  stocker le résultat dans une variable s'il 
+  doit être utilisé plusieurs fois, car un 
+  nouvel appel sur la même colonne renverrait
+  une valeur erronée). C'est une limitation 
   de la technologie ODBC.
   
 @SeeAlso
@@ -883,38 +888,38 @@ Les valeur du type peuvent Ãªtre:
 
 @Description
   Renvoie le contenu d'un champ au format 
-  numÃ©rique @ReferenceLink "variables" "Long". 
+  numérique @ReferenceLink "variables" "Long". 
 
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
   
 @Parameter "Colonne"
-  La colonne Ã  utiliser.    
+  La colonne à utiliser.    
 @LineBreak
 @LineBreak
   @@DatabaseColumnIndex est disponible pour 
   obtenir l'index d'une colonne.
  
 @ReturnValue  
-  Renvoie une valeur numÃ©rique entiÃ¨re 
+  Renvoie une valeur numérique entière 
   (sur 4 octets).
 
 @Remarks 
-  Cette commande n'est valide qu'aprÃ¨s un 
-  succÃ¨s de @@FirstDatabaseRow, 
+  Cette commande n'est valide qu'après un 
+  succès de @@FirstDatabaseRow, 
   @@PreviousDatabaseRow ou @@NextDatabaseRow.
 @LineBreak
 @LineBreak  
-  Pour connaÃ®tre le type d'un champ il faut 
+  Pour connaître le type d'un champ il faut 
   utiliser @@DatabaseColumnType.
 @LineBreak
 @LineBreak
-  Note: Cette commande peut Ãªtre appelÃ©e 
+  Note: Cette commande peut être appelée 
   seulement une fois par colonne (il faut 
-  stocker le rÃ©sultat dans une variable s'il 
-  doit Ãªtre utilisÃ© plusieurs fois, car un 
-  nouvel appel sur la mÃªme colonne renverrait
-  une valeur erronÃ©e). C'est une limitation 
+  stocker le résultat dans une variable s'il 
+  doit être utilisé plusieurs fois, car un 
+  nouvel appel sur la même colonne renverrait
+  une valeur erronée). C'est une limitation 
   de la technologie ODBC.
   
 @SeeAlso
@@ -932,38 +937,38 @@ Les valeur du type peuvent Ãªtre:
 
 @Description
   Renvoie le contenu d'un champ au format 
-  numÃ©rique @ReferenceLink "variables" "quad". 
+  numérique @ReferenceLink "variables" "quad". 
 
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
   
 @Parameter "Colonne"
-  La colonne Ã  utiliser.    
+  La colonne à utiliser.    
 @LineBreak
 @LineBreak
   @@DatabaseColumnIndex est disponible pour 
   obtenir l'index d'une colonne.
  
 @ReturnValue  
-  Renvoie une valeur numÃ©rique entiÃ¨re (sur 
+  Renvoie une valeur numérique entière (sur 
   8 octets).
 
 @Remarks  
-  Cette commande n'est valide qu'aprÃ¨s un 
-  succÃ¨s de @@FirstDatabaseRow, 
+  Cette commande n'est valide qu'après un 
+  succès de @@FirstDatabaseRow, 
   @@PreviousDatabaseRow ou @@NextDatabaseRow.
 @LineBreak
 @LineBreak
-  Pour connaÃ®tre le type d'un champ il faut 
+  Pour connaître le type d'un champ il faut 
   utiliser @@DatabaseColumnType.
 @LineBreak
 @LineBreak
-  Note: Cette commande peut Ãªtre appelÃ©e 
+  Note: Cette commande peut être appelée 
   seulement une fois par colonne (il faut 
-  stocker le rÃ©sultat dans une variable s'il 
-  doit Ãªtre utilisÃ© plusieurs fois, car un 
-  nouvel appel sur la mÃªme colonne renverrait
-  une valeur erronÃ©e). C'est une 
+  stocker le résultat dans une variable s'il 
+  doit être utilisé plusieurs fois, car un 
+  nouvel appel sur la même colonne renverrait
+  une valeur erronée). C'est une 
   limitation de la technologie ODBC.
   
 @SeeAlso
@@ -981,37 +986,37 @@ Les valeur du type peuvent Ãªtre:
 
 @Description
   Renvoie le contenu d'un champ au format 
-  chaÃ®ne de caractÃ¨res. 
+  chaîne de caractères. 
 
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
   
 @Parameter "Colonne"
-  La colonne Ã  utiliser.    
+  La colonne à utiliser.    
 @LineBreak
 @LineBreak
   @@DatabaseColumnIndex est disponible 
   pour obtenir l'index d'une colonne.
  
 @ReturnValue  
-  Renvoie une chaÃ®ne de caractÃ¨res.
+  Renvoie une chaîne de caractères.
 
 @Remarks  
-  Cette commande n'est valide qu'aprÃ¨s un 
-  succÃ¨s de @@FirstDatabaseRow, 
+  Cette commande n'est valide qu'après un 
+  succès de @@FirstDatabaseRow, 
   @@PreviousDatabaseRow ou @@NextDatabaseRow.
 @LineBreak
 @LineBreak
-  Pour connaÃ®tre le type d'un champ il faut 
+  Pour connaître le type d'un champ il faut 
   utiliser @@DatabaseColumnType.
 @LineBreak
 @LineBreak
-  Note: Cette commande peut Ãªtre appelÃ©e 
+  Note: Cette commande peut être appelée 
   seulement une fois par colonne (il faut 
-  stocker le rÃ©sultat dans une variable s'il 
-  doit Ãªtre utilisÃ© plusieurs fois, car un 
-  nouvel appel sur la mÃªme colonne renverrait
-  une valeur erronÃ©e). C'est une limitation 
+  stocker le résultat dans une variable s'il 
+  doit être utilisé plusieurs fois, car un 
+  nouvel appel sur la même colonne renverrait
+  une valeur erronée). C'est une limitation 
   de la technologie ODBC.
   
 @SeeAlso
@@ -1028,13 +1033,13 @@ Les valeur du type peuvent Ãªtre:
 @Function Resultat = CheckDatabaseNull(#BaseDeDonnees, Colonne)
 
 @Description
-  VÃ©rifie si le contenu d'un champ est vide. 
+  Vérifie si le contenu d'un champ est vide. 
 
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @Parameter "Colonne"
-  La colonne Ã  utiliser. 
+  La colonne à utiliser. 
 @LineBreak
 @LineBreak
   @@DatabaseColumnIndex est disponible pour 
@@ -1045,21 +1050,21 @@ Les valeur du type peuvent Ãªtre:
   @#False sinon.
 
 @Remarks  
-  Cette commande n'est valide qu'aprÃ¨s un 
-  succÃ¨s de @@FirstDatabaseRow, 
+  Cette commande n'est valide qu'après un 
+  succès de @@FirstDatabaseRow, 
   @@PreviousDatabaseRow ou @@NextDatabaseRow.
 @LineBreak
 @LineBreak
-  Pour connaÃ®tre le type d'un champ il faut 
+  Pour connaître le type d'un champ il faut 
   utiliser @@DatabaseColumnType.
 @LineBreak
 @LineBreak
-  Note: Cette commande peut Ãªtre appelÃ©e 
+  Note: Cette commande peut être appelée 
   seulement une fois par colonne (il faut 
-  stocker le rÃ©sultat dans une variable s'il 
-  doit Ãªtre utilisÃ© plusieurs fois, car un 
-  nouvel appel sur la mÃªme colonne renverrait
-  une valeur erronÃ©e). C'est une limitation 
+  stocker le résultat dans une variable s'il 
+  doit être utilisé plusieurs fois, car un 
+  nouvel appel sur la même colonne renverrait
+  une valeur erronée). C'est une limitation 
   de la technologie ODBC.
   
 @SeeAlso
@@ -1076,23 +1081,23 @@ Les valeur du type peuvent Ãªtre:
 @Function Resultat = IsDatabase(#BaseDeDonnees)
 
 @Description
-  Teste si une base de donnÃ©es est 
-  correctement initialisÃ©e. 
+  Teste si une base de données est 
+  correctement initialisée. 
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @ReturnValue
   Renvoie une valeur non nulle si l'objet 
-  est valide, zÃ©ro sinon. 
+  est valide, zéro sinon. 
 
 @Remarks  
-  Cette fonction a Ã©tÃ© crÃ©Ã©e pour pouvoir 
-  passer n'importe quelle valeur en paramÃ¨tre 
+  Cette fonction a été créée pour pouvoir 
+  passer n'importe quelle valeur en paramètre 
   sans qu'il ne puisse y avoir de plantage.
   @LineBreak 
-  C'est la fonction idÃ©ale pour vÃ©rifier 
-  qu'un objet est correctement initialisÃ©.
+  C'est la fonction idéale pour vérifier 
+  qu'un objet est correctement initialisé.
 
 @SeeAlso
   @@OpenDatabase, @@OpenDatabaseRequester
@@ -1105,24 +1110,24 @@ Les valeur du type peuvent Ãªtre:
 
 @Description
   Renvoie les informations sur le prochain 
-  pilote de base de donnÃ©es.
+  pilote de base de données.
 
 
 @NoParameters
 
 @ReturnValue
-  Si le rÃ©sultat est nul, il n'y a plus 
+  Si le résultat est nul, il n'y a plus 
   aucun pilote suivant disponible.
   
 @Remarks
-  Cette commande doit Ãªtre appelÃ©e aprÃ¨s 
+  Cette commande doit être appelée après 
   @@ExamineDatabaseDrivers.@LineBreak
   Pour obtenir les informations sur le 
   pilote, utiliser @@DatabaseDriverName et 
   @@DatabaseDriverDescription.
 @LineBreak
 @LineBreak
-  Les @Link "UseSQLiteDatabase" "bases de donnÃ©es SQLite" 
+  Les @Link "UseSQLiteDatabase" "bases de données SQLite" 
   ne supportent pas cette commande.  
 
 @SeeAlso
@@ -1137,18 +1142,18 @@ Les valeur du type peuvent Ãªtre:
 @Function Resultat = NextDatabaseRow(#BaseDeDonnees)
 
 @Description
-  Renvoie les informations relatives Ã  
+  Renvoie les informations relatives à 
   l'enregistrement suivant. 
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @ReturnValue
-  Si le rÃ©sultat est nul, il n'y a plus 
+  Si le résultat est nul, il n'y a plus 
   d'enregistrement suivant (fin de fichier). 
   
 @Remarks
-  Pour accÃ©der aux informations Ã  l'intÃ©rieur 
+  Pour accéder aux informations à l'intérieur 
   de l'enregistrement, utiliser 
   @@GetDatabaseLong, @@GetDatabaseFloat et 
   @@GetDatabaseString.
@@ -1168,18 +1173,18 @@ Les valeur du type peuvent Ãªtre:
 @Function Resultat = OpenDatabase(#BaseDeDonnees, NomBaseDeDonnes$, Utilisateur$, MotdePasse$ [, Plugin]) 
 
 @Description
-  Ouvrir une base de donnÃ©es. 
+  Ouvrir une base de données. 
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 @LineBreak
 @LineBreak
   @ReferenceLink "purebasic_objects" "#PB_Any" 
-  peut Ãªtre utiliser pour autogÃ©nÃ©rer ce 
-  numÃ©ro.
+  peut être utiliser pour autogénérer ce 
+  numéro.
   
 @Parameter "NomBaseDeDonnes$"
-  Le nom de la base de donnÃ©es Ã  ouvrir.
+  Le nom de la base de données à ouvrir.
 
 @Parameter "Utilisateur$"
   Le nom d'utilisateur de connexion.
@@ -1188,40 +1193,40 @@ Les valeur du type peuvent Ãªtre:
   Le mot de passe de connexion.
 @LineBreak
 @LineBreak
-  Le mot de passe peut Ãªtre une chaÃ®ne vide 
+  Le mot de passe peut être une chaîne vide 
   si aucun mot de passe n'est requis. 
 
 @OptionalParameter "Plugin"
 @FixedFont
-  @#PB_Database_ODBC      : La base de donnÃ©es utilisera ODBC (@@UseODBCDatabase doit avoir Ã©tÃ© appelÃ©).
-  @#PB_Database_SQLite    : La base de donnÃ©es utilisera SQLite (@@UseSQLiteDatabase doit avoir Ã©tÃ© appelÃ©).
-  @#PB_Database_PostgreSQL: La base de donnÃ©es utilisera PostgreSQL (@@UsePostgreSQLDatabase doit avoir Ã©tÃ© appelÃ©).
-  @#PB_Database_MySQL     : La base de donnÃ©es utilisera MySQL (@@UseMySQLDatabase doit avoir Ã©tÃ© appelÃ©).
+  @#PB_Database_ODBC      : La base de données utilisera ODBC (@@UseODBCDatabase doit avoir été appelé).
+  @#PB_Database_SQLite    : La base de données utilisera SQLite (@@UseSQLiteDatabase doit avoir été appelé).
+  @#PB_Database_PostgreSQL: La base de données utilisera PostgreSQL (@@UsePostgreSQLDatabase doit avoir été appelé).
+  @#PB_Database_MySQL     : La base de données utilisera MySQL (@@UseMySQLDatabase doit avoir été appelé).
 @EndFixedFont
-  Si 'Plugin' n'est pas spÃ©cifiÃ©, le premier plugin enregistrÃ© sera utilisÃ©.
+  Si 'Plugin' n'est pas spécifié, le premier plugin enregistré sera utilisé.
 
 @ReturnValue
   Renvoie une valeur non nulle en cas de 
-  connexion, zÃ©ro sinon.
-  Dans ce cas, la base n'a pas pu Ãªtre 
-  trouvÃ©e ou le compte utilisateur n'est pas 
+  connexion, zéro sinon.
+  Dans ce cas, la base n'a pas pu être 
+  trouvée ou le compte utilisateur n'est pas 
   valable et la description exacte de 
-  l'erreur peut Ãªtre rÃ©cupÃ©rÃ©e grÃ¢ce Ã  
+  l'erreur peut être récupérée grâce à 
   @@DatabaseError. 
 @LineBreak
 @LineBreak
-  Si @#PB_Any a Ã©tÃ© utilisÃ© pour le paramÃ¨tre 
-  #BaseDeDonnees,le nombre gÃ©nÃ©rÃ© est renvoyÃ©.
+  Si @#PB_Any a été utilisé pour le paramètre 
+  #BaseDeDonnees,le nombre généré est renvoyé.
 
 @Remarks
-  Pour dÃ©clarer une base de donnÃ©es ODBC, 
+  Pour déclarer une base de données ODBC, 
   lire le document d'aide de Windows. 
 @LineBreak
 @LineBreak
-  Si une autre base de donnÃ©es a dÃ©jÃ  Ã©tÃ© 
-  ouverte sous le mÃªme numÃ©ro, la base 
-  prÃ©cÃ©dement gÃ©rÃ©e par ce numÃ©ro est 
-  automatiquement fermÃ©e.  
+  Si une autre base de données a déjà été 
+  ouverte sous le même numéro, la base 
+  précédement gérée par ce numéro est 
+  automatiquement fermée.  
   
 @SeeAlso
   @@OpenDatabaseRequester, @@CloseDatabase,
@@ -1236,44 +1241,44 @@ Les valeur du type peuvent Ãªtre:
 
 @Description
   Ouvre la boite de dialogue standard 
-  Windows ODBC pour sÃ©lectionner une base de
-  donnÃ©es. 
+  Windows ODBC pour sélectionner une base de
+  données. 
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @OptionalParameter "Plugin"
 @FixedFont
-  @#PB_Database_ODBC      : La base de donnÃ©es utilisera ODBC (@@UseODBCDatabase doit avoir Ã©tÃ© appelÃ©).
+  @#PB_Database_ODBC      : La base de données utilisera ODBC (@@UseODBCDatabase doit avoir été appelé).
 
 @EndFixedFont
-  Si 'Plugin' n'est pas spÃ©cifiÃ©, le premier 
+  Si 'Plugin' n'est pas spécifié, le premier 
   plugin (ODBC, SQLite ou PostgreSQL) 
-  enregistrÃ© sera utilisÃ©.
+  enregistré sera utilisé.
 
 @ReturnValue  
   Renvoie une valeur non nulle en cas de 
-  connexion, zÃ©ro sinon.
-  Dans ce cas, la base n'a pas pu Ãªtre 
-  trouvÃ©e ou le compte utilisateur n'est pas 
+  connexion, zéro sinon.
+  Dans ce cas, la base n'a pas pu être 
+  trouvée ou le compte utilisateur n'est pas 
   valable et la description exacte de 
-  l'erreur peut Ãªtre rÃ©cupÃ©rÃ©e grÃ¢ce Ã  
+  l'erreur peut être récupérée grâce à 
   @@DatabaseError). 
 @LineBreak
 @LineBreak
-  Si @#PB_Any a Ã©tÃ© utilisÃ© pour le 
-  paramÃ¨tre #BaseDeDonnees, le nombre gÃ©nÃ©rÃ© 
-  est renvoyÃ©.
+  Si @#PB_Any a été utilisé pour le 
+  paramètre #BaseDeDonnees, le nombre généré 
+  est renvoyé.
 
 @Remarks
-  C'est une commande spÃ©cifique aux 
-  @Link "UseODBCDatabase" "bases de donnÃ©es ODBC".  
-  Les @Link "UseSQLiteDatabase" "bases de donnÃ©es SQLite" 
+  C'est une commande spécifique aux 
+  @Link "UseODBCDatabase" "bases de données ODBC".  
+  Les @Link "UseSQLiteDatabase" "bases de données SQLite" 
   ne supportent pas cette commande.
 @LineBreak
 @LineBreak
-  Note: cette commande n'est pas supportÃ©e 
-  sur Linux et MacOS X, elle renverra zÃ©ro.
+  Note: cette commande n'est pas supportée 
+  sur Linux et MacOS X, elle renverra zéro.
   
 @SeeAlso
 @@OpenDatabase, @@CloseDatabase,
@@ -1285,41 +1290,43 @@ Les valeur du type peuvent Ãªtre:
 @Function Resultat = PreviousDatabaseRow(#BaseDeDonnees)
 
 @Description
-  Renvoie les informations relatives Ã  
-  l'enregistrement prÃ©cÃ©dent. 
+  Renvoie les informations relatives à 
+  l'enregistrement précédent. 
    
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @ReturnValue
-  Si le rÃ©sultat est zÃ©ro alors il n'y a 
-  plus d'enregistrement prÃ©cÃ©dent disponible 
-  (dÃ©but de fichier). 
+  Si le résultat est zéro alors il n'y a 
+  plus d'enregistrement précédent disponible 
+  (début de fichier). 
 
 @Remarks
-  Attention, l'option @#PB_Database_DynamicCursor doit Ãªtre doit Ãªtre spÃ©cifiÃ©e lors de l'appel Ã  la 
-  fonction @@DatabaseQuery pour que FirstDatabaseRow() puisse fonctionner.
+  Attention, l'option @#PB_Database_DynamicCursor doit être doit être spécifiée lors de l'appel à la 
+  fonction @@DatabaseQuery pour que PreviousDatabaseRow() puisse fonctionner.
 @LineBreak
 @LineBreak
-  Si cette commande renvoie zÃ©ro mÃªme s'il y
+  Si cette commande renvoie zéro même s'il y
   a des enregistrements avant l'enregistrement 
   courant, alors cette commande n'est pas 
-  supportÃ©e par le driver ODBC. En effet, un 
-  driver ODBC n'est pas obligÃ© d'implÃ©menter 
-  cette commande (contrairement Ã  
-  @@NextDatabaseRow) pour Ãªtre conforme Ã  la 
+  supportée par le driver ODBC. En effet, un 
+  driver ODBC n'est pas obligé d'implémenter 
+  cette commande (contrairement à 
+  @@NextDatabaseRow) pour être conforme à la 
   norme ODBC. Bien entendu, si cette commande 
   fonctionne correctement avec un driver, elle
   fonctionnera correctement sur tous les 
   ordinateurs utilisant ce driver.
 @LineBreak
 @LineBreak
-  C'est une commande spÃ©cifique aux 
-  @Link "UseODBCDatabase" "bases de donnÃ©es ODBC".  
-  Les @Link "UseSQLiteDatabase" "bases de donnÃ©es SQLite" 
+  C'est une commande spécifique aux 
+  @Link "UseODBCDatabase" "bases de données ODBC".  
+  Les @Link "UseSQLiteDatabase" "bases de données SQLite" 
   ne supportent pas cette commande.
 
 @SeeAlso
+  @@NextDatabaseRow, 
+  @@FirstDatabaseRow,
   @@GetDatabaseBlob,
   @@GetDatabaseDouble,
   @@GetDatabaseFloat,
@@ -1334,20 +1341,20 @@ Les valeur du type peuvent Ãªtre:
 @Function SetDatabaseBlob(#BaseDeDonnees, Index, *Memoire, TailleMemoire)
 
 @Description
-  Indique le blob Ã  insÃ©rer lors de la 
+  Indique le blob à insérer lors de la 
   prochaine utilisation de @@DatabaseUpdate. 
   
 @Parameter "#BaseDeDonnees"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
 
 @Parameter "Index" 
-  Commence Ã  0 et indique sur lequel des 
-  paramÃ¨tres non-dÃ©finis, le blob doit Ãªtre 
-  associÃ©. @LineBreak
-  La syntaxe SQL pour spÃ©cifier un paramÃ¨tre 
-  indÃ©fini varie en fonction de la base de 
-  donnÃ©es. @LineBreak
-  Pour voir comment procÃ©der, consulter les 
+  Commence à 0 et indique sur lequel des 
+  paramètres non-définis, le blob doit être 
+  associé. @LineBreak
+  La syntaxe SQL pour spécifier un paramètre 
+  indéfini varie en fonction de la base de 
+  données. @LineBreak
+  Pour voir comment procéder, consulter les 
   exemples ci-dessous.
 
 @Parameter "*Memoire"
@@ -1361,9 +1368,9 @@ Les valeur du type peuvent Ãªtre:
 @Example SQLite, MySQL et ODBC
 
 @Code
-  ; SQLite, MySQL et ODBC partagent la mÃªme syntaxe pour insÃ©rer un blob. C'est indiquÃ© par le caractÃ¨re '?'
+  ; SQLite, MySQL et ODBC partagent la même syntaxe pour insérer un blob. C'est indiqué par le caractère '?'
   ;
-  ; La base de donnÃ©es doit Ãªtre connectÃ©e et avoir une table PHOTOS avec 3 colonnes (BLOB, VARCHAR(255), BLOB)
+  ; La base de données doit être connectée et avoir une table PHOTOS avec 3 colonnes (BLOB, VARCHAR(255), BLOB)
   ;
   SetDatabaseBlob(0, 0, ?Picture, PictureLength)
   SetDatabaseBlob(0, 1, ?SmallPicture, SmallPictureLength)
@@ -1374,17 +1381,17 @@ Les valeur du type peuvent Ãªtre:
 @Example PostgreSQL
 
 @Code
-  ; PostgreSQL utilise une autre syntaxe: $1, $2.. dans la requÃªte pour indiquer les paramÃ¨tres non-dÃ©finis
+  ; PostgreSQL utilise une autre syntaxe: $1, $2.. dans la requête pour indiquer les paramètres non-définis
   ;
-  ; La base de donnÃ©es doit Ãªtre connectÃ©e et avoir une table PHOTOS avec 3 colonnes (BYTEA, VARCHAR(255), BYTEA)
+  ; La base de données doit être connectée et avoir une table PHOTOS avec 3 colonnes (BYTEA, VARCHAR(255), BYTEA)
   ;
   SetDatabaseBlob(0, 0, ?Picture, PictureLength)
   SetDatabaseBlob(0, 1, ?SmallPicture, SmallPictureLength)
   DatabaseUpdate(0, "INSERT INTO PHOTOS (picture, name, small_picture) values ($1, 'my description', $2);")
 @EndCode
-  @Bold "Note:" PostgreSQL utilise le type 'BYTEA' pour stocker les blobs. La conversion nÃ©cessaire pour stocker du binaire
-  dans ce type de colonne rend souvent le blob trÃ¨s volumineux. Un bon moyen d'Ã©viter cela est de l'encoder prÃ©cÃ©demment
-  avec @@Base64Encoder avant de l'insÃ©rer dans la base de donnÃ©es.
+  @Bold "Note:" PostgreSQL utilise le type 'BYTEA' pour stocker les blobs. La conversion nécessaire pour stocker du binaire
+  dans ce type de colonne rend souvent le blob très volumineux. Un bon moyen d'éviter cela est de l'encoder précédemment
+  avec @@Base64Encoder avant de l'insérer dans la base de données.
 
 @SeeAlso
   @@DatabaseUpdate,
@@ -1397,46 +1404,46 @@ Les valeur du type peuvent Ãªtre:
 @Function Resultat = UseMySQLDatabase([NomBibliotheque$])
 
 @Description
-  Initialise lâ€™environnement de base de donnÃ©es MySQL et MariaDB pour une utilisation ultÃ©rieure. 
+  Initialise l’environnement de base de données MySQL et MariaDB pour une utilisation ultérieure. 
 
 @OptionalParameter "NomBibliotheque$"
-  Nom de fichier (et chemin si nÃ©cessaire) de la bibliothÃ¨que dynamique Ã  utiliser. 
-  Comme la plupart des distributions Linux sont livrÃ©es avec le paquet libmysql.so,
-  il peut Ãªtre configurÃ© avec un nom de fichier correct, de sorte que libmaria.so 
-  ne doit pas nÃ©cessairement Ãªtre associÃ© Ã  l'exÃ©cutable. Si ce paramÃ¨tre n'est pas 
-  spÃ©cifiÃ©, 'libmariadb.dll' (Windows), 'libmariadb.so' (Linux) ou 'libmariadb.dylib' 
-  (OSX) seront utilisÃ©s.
+  Nom de fichier (et chemin si nécessaire) de la bibliothèque dynamique à utiliser. 
+  Comme la plupart des distributions Linux sont livrées avec le paquet libmysql.so,
+  il peut être configuré avec un nom de fichier correct, de sorte que libmaria.so 
+  ne doit pas nécessairement être associé à l'exécutable. Si ce paramètre n'est pas 
+  spécifié, 'libmariadb.dll' (Windows), 'libmariadb.so' (Linux) ou 'libmariadb.dylib' 
+  (OSX) seront utilisés.
 
 @ReturnValue
-  Renvoie @#True si l'environnement MySQL est initialisÃ© avec succÃ¨s, @#False sinon.
+  Renvoie @#True si l'environnement MySQL est initialisé avec succès, @#False sinon.
 
 @Remarks
-  MySQL et MariaDB (un fork open source de MySQL) (fork: Logiciel issu dâ€™une scission 
-  dâ€™un projet initial unique, et qui partage avec lui une part de son code source) 
-  sont de puissants gestionnaires de bases de donnÃ©es basÃ©s sur serveur qui prennent 
-  en charge des bases de donnÃ©es trÃ¨s volumineuses et des accÃ¨s simultanÃ©s Ã©levÃ©s. 
-  PureBasic utilise la bibliothÃ¨que opensource MariaDB pour connecter des bases de 
-  donnÃ©es MySQL et MariaDB sans aucun problÃ¨me, ce qui peut Ãªtre utilisÃ© dans des 
-  applications commerciales sans licence supplÃ©mentaire. Lorsque vous envoyez votre 
+  MySQL et MariaDB (un fork open source de MySQL) (fork: Logiciel issu d’une scission 
+  d’un projet initial unique, et qui partage avec lui une part de son code source) 
+  sont de puissants gestionnaires de bases de données basés sur serveur qui prennent 
+  en charge des bases de données très volumineuses et des accès simultanés élevés. 
+  PureBasic utilise la bibliothèque opensource MariaDB pour connecter des bases de 
+  données MySQL et MariaDB sans aucun problème, ce qui peut être utilisé dans des 
+  applications commerciales sans licence supplémentaire. Lorsque vous envoyez votre 
   programme PureBasic, vous devrez ajouter 'libmariadb.dll' (Windows), 'libmariadb.so' 
-  (Linux) ou 'libmariadb.dylib' (OSX) trouvÃ© dans le rÃ©pertoire 'PureBasic/Compilers' 
+  (Linux) ou 'libmariadb.dylib' (OSX) trouvé dans le répertoire 'PureBasic/Compilers' 
   de votre installation ou de votre paquet Purebasic.
 @LineBreak
 @LineBreak
-  Il n'y a pas de pilote supplÃ©mentaire Ã  installer, tout est prÃªt pour connecter un 
-  serveur MySQL ou MariaDB. Pour plus d'informations Ã  propos de MariaDB: 
+  Il n'y a pas de pilote supplémentaire à installer, tout est prêt pour connecter un 
+  serveur MySQL ou MariaDB. Pour plus d'informations à propos de MariaDB: 
   @InternetLink "https://mariadb.org/" "https://mariadb.org/".
 @LineBreak
 @LineBreak
-  Une base de donnÃ©es MySQL ou MariaDB doit Ãªtre connectÃ©e Ã  l'aide de @@OpenDatabase 
-  avant d'utiliser toutes fonctions de base de donnÃ©es.
+  Une base de données MySQL ou MariaDB doit être connectée à l'aide de @@OpenDatabase 
+  avant d'utiliser toutes fonctions de base de données.
 @LineBreak   
-   Les paramÃ¨tres spÃ©cifiques Ã  MySQL doivent Ãªtre passÃ©s dans le paramÃ¨tre 'NomBaseDeDonnes$' 
+   Les paramètres spécifiques à MySQL doivent être passés dans le paramètre 'NomBaseDeDonnes$' 
    de @@OpenDatabase:
 @FixedFont
-  - host: Nom de l'hÃ´te ou adresse IP Ã  laquelle se connecter.
-  - port: NumÃ©ro de port auquel se connecter sur le serveur hÃ´te.
-  - dbname: Nom de la base de donnÃ©es. Le nom peut Ãªtre entourÃ© de guillemets simples (quotes) s'il contient des espaces : dbname='films et musiques'.
+  - host: Nom de l'hôte ou adresse IP à laquelle se connecter.
+  - port: Numéro de port auquel se connecter sur le serveur hôte.
+  - dbname: Nom de la base de données. Le nom peut être entouré de guillemets simples (quotes) s'il contient des espaces : dbname='films et musiques'.
 @EndFixedFont
   
 @Example
@@ -1446,9 +1453,9 @@ Les valeur du type peuvent Ãªtre:
   ; Vous devez avoir un serveur fonctionnant sur localhost
   ;
   If OpenDatabase(0, "host=localhost port=3306 dbname='test'", "utilisateur", "motdepasse")
-    Debug "ConnectÃ© Ã  MySQL"
+    Debug "Connecté à MySQL"
   Else
-    Debug "La connexion a Ã©chouÃ©: "+DatabaseError()
+    Debug "La connexion a échoué: "+DatabaseError()
   EndIf
 @EndCode
 
@@ -1463,51 +1470,51 @@ Les valeur du type peuvent Ãªtre:
 
 @Description
   Initialise l'environnement de base de 
-  donnÃ©es PostgreSQL pour un usage ultÃ©rieur. 
+  données PostgreSQL pour un usage ultérieur. 
 
 @OptionalParameter "NomBibliotheque$"
-  Nom de fichier (et chemin si nÃ©cessaire) de la bibliothÃ¨que dynamique Ã  utiliser. 
-  Il peut Ãªtre utile d'utiliser une version diffÃ©rente de la bibliothÃ¨que que celle 
-  fournie avec PureBasic. Si ce paramÃ¨tre n'est pas spÃ©cifiÃ©, la bibliothÃ¨que interne 
-  du client postgresql fournie avec PureBasic sera utilisÃ©e (aucune bibliothÃ¨que 
-  dynamique externe n'est nÃ©cessaire).
+  Nom de fichier (et chemin si nécessaire) de la bibliothèque dynamique à utiliser. 
+  Il peut être utile d'utiliser une version différente de la bibliothèque que celle 
+  fournie avec PureBasic. Si ce paramètre n'est pas spécifié, la bibliothèque interne 
+  du client postgresql fournie avec PureBasic sera utilisée (aucune bibliothèque 
+  dynamique externe n'est nécessaire).
 
 @ReturnValue
-  Renvoie @#True avec le paramÃ¨tre optionnel "NomBibliotheque$", si la bibliothÃ¨que 
-  dynamique a Ã©tÃ© correctement chargÃ©e, @#False dans le cas contraire. Sans le paramÃ¨tre 
+  Renvoie @#True avec le paramètre optionnel "NomBibliotheque$", si la bibliothèque 
+  dynamique a été correctement chargée, @#False dans le cas contraire. Sans le paramètre 
   optionnel, elle renvoie toujours @#True.
 
 @Remarks  
-  PostgreSQL est un serveur de base de donnÃ©es 
-  trÃ¨s puissant qui supporte les bases de 
-  donnÃ©es trÃ¨s grandes, et une gestion des
-  accÃ¨s concurrents avancÃ©e. Il est rÃ©ellement 
-  libre d'utilisation mÃªme dans un projet 
-  commercial, contrairement Ã  MySQL qui 
-  nÃ©cessite une licence pour l'utiliser dans un 
+  PostgreSQL est un serveur de base de données 
+  très puissant qui supporte les bases de 
+  données très grandes, et une gestion des
+  accès concurrents avancée. Il est réellement 
+  libre d'utilisation même dans un projet 
+  commercial, contrairement à MySQL qui 
+  nécessite une licence pour l'utiliser dans un 
   programme non-GPL.
-  Il n'y a pas de pilotes supplÃ©mentaires Ã  
-  installer, tout ce qui est nÃ©cessaire Ã  la 
-  connexion au serveur PostgreSQL est prÃ©sent. 
-  Pour plus d'informations Ã  propos de 
+  Il n'y a pas de pilotes supplémentaires à 
+  installer, tout ce qui est nécessaire à la 
+  connexion au serveur PostgreSQL est présent. 
+  Pour plus d'informations à propos de 
   PostgreSQL: 
   @InternetLink "http://www.postgresql.org" "http://www.postgresql.org".
 @LineBreak
 @LineBreak
-  Une connexion Ã  PostgreSQL doit Ãªtre Ã©tablie 
-  Ã  l'aide de la fonction @@OpenDatabase avant 
+  Une connexion à PostgreSQL doit être établie 
+  à l'aide de la fonction @@OpenDatabase avant 
   de pouvoir utiliser les autres fonctions 
-  relatives aux bases de donnÃ©es. Des 
-  commandes spÃ©cifiques Ã  PostgresSQL peuvent 
-  Ãªtre passÃ©es dans le paramÃ¨tre 
+  relatives aux bases de données. Des 
+  commandes spécifiques à PostgresSQL peuvent 
+  être passées dans le paramètre 
   'NomBaseDeDonnes$' de @@OpenDatabase:
 @FixedFont
-  - host: Nom d'ordinateur hÃ´te pour se connecter.
-  - hostaddr: Adresse IP de l'ordinateur hÃ´te pour se connecter.
-  - port: NumÃ©ro du port Ã  utiliser pour la connexion.
-  - dbname: Le nom de la base de donnÃ©es. Par dÃ©faut, le mÃªme nom que l'utilisateur.
-  - connect_timeout: Attente maximum pour la connexion, en seconde (nombre dÃ©cimal entier). ZÃ©ro ou non spÃ©cifiÃ© indique une attente infinie.
-                     Il n'est pas recommandÃ© d'utiliser une attente infÃ©rieure Ã  2 secondes.
+  - host: Nom d'ordinateur hôte pour se connecter.
+  - hostaddr: Adresse IP de l'ordinateur hôte pour se connecter.
+  - port: Numéro du port à utiliser pour la connexion.
+  - dbname: Le nom de la base de données. Par défaut, le même nom que l'utilisateur.
+  - connect_timeout: Attente maximum pour la connexion, en seconde (nombre décimal entier). Zéro ou non spécifié indique une attente infinie.
+                     Il n'est pas recommandé d'utiliser une attente inférieure à 2 secondes.
 @EndFixedFont
 
 @Example
@@ -1517,9 +1524,9 @@ Les valeur du type peuvent Ãªtre:
   ; Le serveur doit tourner sur la machine locale.
   ;
   If OpenDatabase(0, "host=localhost port=5432", "utilisateur", "motdepasse")
-    Debug "ConnectÃ© Ã  PostgreSQL"
+    Debug "Connecté à PostgreSQL"
   Else
-    Debug "La connexion a echouÃ©: "+DatabaseError()
+    Debug "La connexion a echoué: "+DatabaseError()
   EndIf
 @EndCode
 
@@ -1534,37 +1541,37 @@ Les valeur du type peuvent Ãªtre:
 @Function Resultat = UseSQLiteDatabase([NomBibliotheque$])
 
 @Description
-  Initialise l'environnement de base de donnÃ©es SQLite pour un usage ultÃ©rieur. 
+  Initialise l'environnement de base de données SQLite pour un usage ultérieur. 
 
 @OptionalParameter "NomBibliotheque$"
-  Nom de fichier (et chemin si nÃ©cessaire) de la bibliothÃ¨que dynamique Ã  utiliser.
+  Nom de fichier (et chemin si nécessaire) de la bibliothèque dynamique à utiliser.
 
 @ReturnValue
-   Lors de l'utilisation du paramÃ¨tre facultatif 'NomBibliotheque$', la fonction renverra @#True 
-   si la bibliothÃ¨que dynamique a Ã©tÃ© correctement chargÃ©e ou @#False dans le cas contraire. 
-   S'il n'est pas spÃ©cifiÃ©, elle renverra toujours @#True.
+   Lors de l'utilisation du paramètre facultatif 'NomBibliotheque$', la fonction renverra @#True 
+   si la bibliothèque dynamique a été correctement chargée ou @#False dans le cas contraire. 
+   S'il n'est pas spécifié, elle renverra toujours @#True.
 
 @Remarks
-  SQLite est un gestionnaire de base de donnÃ©es sans serveur, utilisant un fichier comme stockage. 
-  Il n'y a rien Ã  dÃ©ployer ou Ã  configurer, il est tout de suite opÃ©rationnel. SQLite est 
-  largement utilisÃ© dans l'industrie et est considÃ©rÃ© comme un des meilleurs gestionnaire
-  de base de donnÃ©es embarquÃ©. Pour plus d'informations: 
+  SQLite est un gestionnaire de base de données sans serveur, utilisant un fichier comme stockage. 
+  Il n'y a rien à déployer ou à configurer, il est tout de suite opérationnel. SQLite est 
+  largement utilisé dans l'industrie et est considéré comme un des meilleurs gestionnaire
+  de base de données embarqué. Pour plus d'informations: 
   @InternetLink "http://www.sqlite.org" "http://www.sqlite.org".
 @LineBreak
 @LineBreak
-  Pour crÃ©er une nouvelle base de donnÃ©es vide, il suffit de crÃ©er un fichier vide Ã  l'aide de @@CreateFile. 
-  Les commandes SQL sont maintenant disponibles pour crÃ©er les tables et insÃ©rer des enregistrements.
+  Pour créer une nouvelle base de données vide, il suffit de créer un fichier vide à l'aide de @@CreateFile. 
+  Les commandes SQL sont maintenant disponibles pour créer les tables et insérer des enregistrements.
 @LineBreak
 @LineBreak
-  La base SQLite doit Ãªtre ouverte avec @@OpenDatabase avant de pouvoir utiliser les commandes de
-  cette bibliothÃ¨que.
+  La base SQLite doit être ouverte avec @@OpenDatabase avant de pouvoir utiliser les commandes de
+  cette bibliothèque.
 @LineBreak
 @LineBreak
-  En utilisant "NomBibliotheque$", vous pourrez ainsi utiliser la derniÃ¨re version du 
-  fichier 'dll' (so, dylib) sans attendre une mise Ã  jour PB.
+  En utilisant "NomBibliotheque$", vous pourrez ainsi utiliser la dernière version du 
+  fichier 'dll' (so, dylib) sans attendre une mise à jour PB.
 @LineBreak
-  Sans ce fichier, c'est la bibliothÃ¨que statique qui sera utilisÃ©e comme d'habitude 
-  et l'exÃ©cutable sera plus gros. 
+  Sans ce fichier, c'est la bibliothèque statique qui sera utilisée comme d'habitude 
+  et l'exécutable sera plus gros. 
   
 @Example 
 @Code
@@ -1573,14 +1580,14 @@ Les valeur du type peuvent Ãªtre:
   Filename$ = OpenFileRequester("Choisissez le nom d'un fichier", "PureBasic.sqlite", "*.sqlite|*.sqlite", 0)
 
   If CreateFile(0, Filename$)
-    Debug "Fichier de base de donnÃ©es crÃ©Ã©"
+    Debug "Fichier de base de données créé"
     CloseFile(0)
   EndIf
   
   If OpenDatabase(0, Filename$, "", "")
-    Debug "ConnectÃ© Ã  PureBasic.sqlite"
+    Debug "Connecté à PureBasic.sqlite"
     If DatabaseUpdate(0, "CREATE TABLE info (test VARCHAR(255));")
-      Debug "Table crÃ©Ã©e"
+      Debug "Table créée"
     EndIf
   EndIf
 @EndCode
@@ -1597,29 +1604,29 @@ Les valeur du type peuvent Ãªtre:
 
 @Description
   Initialise l'environnement de base de 
-  donnÃ©es ODBC pour un usage ultÃ©rieur. 
+  données ODBC pour un usage ultérieur. 
 
 @NoParameters
 
 @ReturnValue  
-  Si le rÃ©sultat est 0, ODBC n'est pas 
+  Si le résultat est 0, ODBC n'est pas 
   disponible ou dans une version non
-  compatible (ODBC 3.0 ou supÃ©rieur est requis) 
+  compatible (ODBC 3.0 ou supérieur est requis) 
   et tous les appels de fonctions de base de 
-  donnÃ©es doivent Ãªtre inhibÃ©s.
+  données doivent être inhibés.
 
 @Remarks
-  Une fois l'environnement initialisÃ©, une 
-  base de donnÃ©es doit Ãªtre ouverte en utilisant 
+  Une fois l'environnement initialisé, une 
+  base de données doit être ouverte en utilisant 
   @@OpenDatabase avec un nom de base de 
-  donnÃ©es ODBC enregistrÃ© comme base de donnÃ©es 
+  données ODBC enregistré comme base de données 
   ou @@OpenDatabaseRequester avant d'utiliser 
   toutes les autres fonctions des bases de 
-  donnÃ©es.
+  données.
 @LineBreak
 @LineBreak
-  Il peut Ãªtre utile de lister les pilotes 
-  (drivers) disponibles sur la machine Ã  
+  Il peut être utile de lister les pilotes 
+  (drivers) disponibles sur la machine à 
   l'aide de la commande 
   @@ExamineDatabaseDrivers.
 
@@ -1628,7 +1635,7 @@ Les valeur du type peuvent Ãªtre:
   UseODBCDatabase()
 
   If OpenDatabase(0, "MySQL-ODBC", "utilisateur", "motdepasse")
-    Debug "ConnectÃ© Ã  MySQL"
+    Debug "Connecté à MySQL"
   Else
     Debug "Pas de Connexion : " + DatabaseError()
   EndIf
@@ -1645,45 +1652,45 @@ Les valeur du type peuvent Ãªtre:
 @Function SetDatabaseString(#BaseDeDonnees, IndexDeDeclaration, Valeur$)
 
 @Description
-  DÃ©finit une variable de liaison  
-  de type chaÃ®ne de caractÃ¨res pour 
-  le prochain appel Ã  @@DatabaseQuery 
-  ou Ã  @@DatabaseUpdate.
+  Définit une variable de liaison  
+  de type chaîne de caractères pour 
+  le prochain appel à @@DatabaseQuery 
+  ou à @@DatabaseUpdate.
 
 @Parameter "#Database"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
   
 @Parameter "IndexDeDeclaration"
   L'indice de la variable de liaison 
-  dans la dÃ©claration. 
+  dans la déclaration. 
 @LineBreak
 @LineBreak
-  La premiÃ¨re variable a l'index 0.
+  La première variable a l'index 0.
 
 @Parameter "Valeur$"
-  La valeur Ã  utiliser pour la variable 
+  La valeur à utiliser pour la variable 
   de liaison.
 
 @NoReturnValue
 
 @Remarks
-  Lier des variables permet la crÃ©ation plus facile 
-  de dÃ©clarations avec des donnÃ©es, car il n'y a 
-  pas besoin d'ajouter les donnÃ©es dans la chaÃ®ne. 
-  La dÃ©claration de type chaÃ®ne peut contenir les 
-  espaces rÃ©servÃ©s et les donnÃ©es sont liÃ©es avant 
-  l'exÃ©cution de la dÃ©claration. Cette mÃ©thode 
-  permet Ã©galement d'Ã©viter les vulnÃ©rabilitÃ©s 
-  dues Ã  une Ã©ventuelle injection de code SQL 
-  qui peut Ãªtre faite si les donnÃ©es (telles 
-  que des chaÃ®nes) sont directement insÃ©rÃ©es 
-  dans le texte de la dÃ©claration. Tant que la 
-  dÃ©claration ne contient que l'espace rÃ©servÃ©, 
+  Lier des variables permet la création plus facile 
+  de déclarations avec des données, car il n'y a 
+  pas besoin d'ajouter les données dans la chaîne. 
+  La déclaration de type chaîne peut contenir les 
+  espaces réservés et les données sont liées avant 
+  l'exécution de la déclaration. Cette méthode 
+  permet également d'éviter les vulnérabilités 
+  dues à une éventuelle injection de code SQL 
+  qui peut être faite si les données (telles 
+  que des chaînes) sont directement insérées 
+  dans le texte de la déclaration. Tant que la 
+  déclaration ne contient que l'espace réservé, 
   il n'y a pas de danger.
 @LineBreak
 @LineBreak
   Voir @@DatabaseQuery et @@DatabaseUpdate 
-  pour des exemples sur comment spÃ©cifier 
+  pour des exemples sur comment spécifier 
   les variables de liaison dans une 
   instruction SQL.
   
@@ -1700,45 +1707,45 @@ Les valeur du type peuvent Ãªtre:
 @Function SetDatabaseLong(#BaseDeDonnees, IndexDeDeclaration, Valeur)
 
 @Description
-  DÃ©finit une variable de liaison  
+  Définit une variable de liaison  
   de type Long pour le prochain 
-  appel Ã  @@DatabaseQuery ou Ã  
+  appel à @@DatabaseQuery ou à 
   @@DatabaseUpdate.
 
 @Parameter "#Database"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
   
 @Parameter "IndexDeDeclaration"
   L'indice de la variable de liaison 
-  dans la dÃ©claration. 
+  dans la déclaration. 
 @LineBreak
 @LineBreak
-  La premiÃ¨re variable a l'index 0.
+  La première variable a l'index 0.
 
 @Parameter "Valeur"
-  La valeur Ã  utiliser pour la variable 
+  La valeur à utiliser pour la variable 
   de liaison.
 
 @NoReturnValue
 
 @Remarks
-  Lier des variables permet la crÃ©ation plus facile 
-  de dÃ©clarations avec des donnÃ©es, car il n'y a 
-  pas besoin d'ajouter les donnÃ©es dans la chaÃ®ne. 
-  La dÃ©claration de type chaÃ®ne peut contenir les 
-  espaces rÃ©servÃ©s et les donnÃ©es sont liÃ©es avant 
-  l'exÃ©cution de la dÃ©claration. Cette mÃ©thode 
-  permet Ã©galement d'Ã©viter les vulnÃ©rabilitÃ©s 
-  dues Ã  une Ã©ventuelle injection de code SQL 
-  qui peut Ãªtre faite si les donnÃ©es (telles 
-  que des chaÃ®nes) sont directement insÃ©rÃ©es 
-  dans le texte de la dÃ©claration. Tant que la 
-  dÃ©claration ne contient que l'espace rÃ©servÃ©, 
+  Lier des variables permet la création plus facile 
+  de déclarations avec des données, car il n'y a 
+  pas besoin d'ajouter les données dans la chaîne. 
+  La déclaration de type chaîne peut contenir les 
+  espaces réservés et les données sont liées avant 
+  l'exécution de la déclaration. Cette méthode 
+  permet également d'éviter les vulnérabilités 
+  dues à une éventuelle injection de code SQL 
+  qui peut être faite si les données (telles 
+  que des chaînes) sont directement insérées 
+  dans le texte de la déclaration. Tant que la 
+  déclaration ne contient que l'espace réservé, 
   il n'y a pas de danger.
 @LineBreak
 @LineBreak
   Voir @@DatabaseQuery et @@DatabaseUpdate 
-  pour des exemples sur comment spÃ©cifier 
+  pour des exemples sur comment spécifier 
   les variables de liaison dans une 
   instruction SQL.
   
@@ -1755,45 +1762,45 @@ Les valeur du type peuvent Ãªtre:
 @Function SetDatabaseQuad(#BaseDeDonnees, IndexDeDeclaration, Valeur.q)
 
 @Description
-  DÃ©finit une variable de liaison  
+  Définit une variable de liaison  
   de type Quad pour le prochain 
-  appel Ã  @@DatabaseQuery ou Ã  
+  appel à @@DatabaseQuery ou à 
   @@DatabaseUpdate.
 
 @Parameter "#Database"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
   
 @Parameter "IndexDeDeclaration"
   L'indice de la variable de liaison 
-  dans la dÃ©claration. 
+  dans la déclaration. 
 @LineBreak
 @LineBreak
-  La premiÃ¨re variable a l'index 0.
+  La première variable a l'index 0.
 
 @Parameter "Valeur.q"
-  La valeur Ã  utiliser pour la variable 
+  La valeur à utiliser pour la variable 
   de liaison.
 
 @NoReturnValue
 
 @Remarks
-  Lier des variables permet la crÃ©ation plus facile 
-  de dÃ©clarations avec des donnÃ©es, car il n'y a 
-  pas besoin d'ajouter les donnÃ©es dans la chaÃ®ne. 
-  La dÃ©claration de type chaÃ®ne peut contenir les 
-  espaces rÃ©servÃ©s et les donnÃ©es sont liÃ©es avant 
-  l'exÃ©cution de la dÃ©claration. Cette mÃ©thode 
-  permet Ã©galement d'Ã©viter les vulnÃ©rabilitÃ©s 
-  dues Ã  une Ã©ventuelle injection de code SQL 
-  qui peut Ãªtre faite si les donnÃ©es (telles 
-  que des chaÃ®nes) sont directement insÃ©rÃ©es 
-  dans le texte de la dÃ©claration. Tant que la 
-  dÃ©claration ne contient que l'espace rÃ©servÃ©, 
+  Lier des variables permet la création plus facile 
+  de déclarations avec des données, car il n'y a 
+  pas besoin d'ajouter les données dans la chaîne. 
+  La déclaration de type chaîne peut contenir les 
+  espaces réservés et les données sont liées avant 
+  l'exécution de la déclaration. Cette méthode 
+  permet également d'éviter les vulnérabilités 
+  dues à une éventuelle injection de code SQL 
+  qui peut être faite si les données (telles 
+  que des chaînes) sont directement insérées 
+  dans le texte de la déclaration. Tant que la 
+  déclaration ne contient que l'espace réservé, 
   il n'y a pas de danger.
 @LineBreak
 @LineBreak
   Voir @@DatabaseQuery et @@DatabaseUpdate 
-  pour des exemples sur comment spÃ©cifier 
+  pour des exemples sur comment spécifier 
   les variables de liaison dans une 
   instruction SQL.
   
@@ -1810,45 +1817,45 @@ Les valeur du type peuvent Ãªtre:
 @Function SetDatabaseFloat(#BaseDeDonnees, IndexDeDeclaration, Valeur.f)
 
 @Description
-  DÃ©finit une variable de liaison  
+  Définit une variable de liaison  
   de type Float pour le prochain 
-  appel Ã  @@DatabaseQuery ou Ã  
+  appel à @@DatabaseQuery ou à 
   @@DatabaseUpdate.
 
 @Parameter "#Database"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
   
 @Parameter "IndexDeDeclaration"
   L'indice de la variable de liaison 
-  dans la dÃ©claration. 
+  dans la déclaration. 
 @LineBreak
 @LineBreak
-  La premiÃ¨re variable a l'index 0.
+  La première variable a l'index 0.
 
 @Parameter "Valeur.f"
-  La valeur Ã  utiliser pour la 
+  La valeur à utiliser pour la 
   variable de liaison.
 
 @NoReturnValue
 
 @Remarks
-  Lier des variables permet la crÃ©ation plus facile 
-  de dÃ©clarations avec des donnÃ©es, car il n'y a 
-  pas besoin d'ajouter les donnÃ©es dans la chaÃ®ne. 
-  La dÃ©claration de type chaÃ®ne peut contenir les 
-  espaces rÃ©servÃ©s et les donnÃ©es sont liÃ©es avant 
-  l'exÃ©cution de la dÃ©claration. Cette mÃ©thode 
-  permet Ã©galement d'Ã©viter les vulnÃ©rabilitÃ©s 
-  dues Ã  une Ã©ventuelle injection de code SQL 
-  qui peut Ãªtre faite si les donnÃ©es (telles 
-  que des chaÃ®nes) sont directement insÃ©rÃ©es 
-  dans le texte de la dÃ©claration. Tant que la 
-  dÃ©claration ne contient que l'espace rÃ©servÃ©, 
+  Lier des variables permet la création plus facile 
+  de déclarations avec des données, car il n'y a 
+  pas besoin d'ajouter les données dans la chaîne. 
+  La déclaration de type chaîne peut contenir les 
+  espaces réservés et les données sont liées avant 
+  l'exécution de la déclaration. Cette méthode 
+  permet également d'éviter les vulnérabilités 
+  dues à une éventuelle injection de code SQL 
+  qui peut être faite si les données (telles 
+  que des chaînes) sont directement insérées 
+  dans le texte de la déclaration. Tant que la 
+  déclaration ne contient que l'espace réservé, 
   il n'y a pas de danger.
 @LineBreak
 @LineBreak
   Voir @@DatabaseQuery et @@DatabaseUpdate 
-  pour des exemples sur comment spÃ©cifier 
+  pour des exemples sur comment spécifier 
   les variables de liaison dans une 
   instruction SQL.
   
@@ -1865,45 +1872,45 @@ Les valeur du type peuvent Ãªtre:
 @Function SetDatabaseDouble(#BaseDeDonnees, IndexDeDeclaration, Valeur.d)
 
 @Description
-  DÃ©finit une variable de liaison  
+  Définit une variable de liaison  
   de type Double pour le prochain 
-  appel Ã  @@DatabaseQuery ou Ã  
+  appel à @@DatabaseQuery ou à 
   @@DatabaseUpdate.
   
 @Parameter "#Database"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
   
 @Parameter "IndexDeDeclaration"
   L'indice de la variable de liaison 
-  dans la dÃ©claration. 
+  dans la déclaration. 
 @LineBreak
 @LineBreak
-  La premiÃ¨re variable a l'index 0.
+  La première variable a l'index 0.
 
 @Parameter "Valeur.d"
-  La valeur Ã  utiliser pour la variable 
+  La valeur à utiliser pour la variable 
   de liaison.
 
 @NoReturnValue
 
 @Remarks
-  Lier des variables permet la crÃ©ation plus facile 
-  de dÃ©clarations avec des donnÃ©es, car il n'y a 
-  pas besoin d'ajouter les donnÃ©es dans la chaÃ®ne. 
-  La dÃ©claration de type chaÃ®ne peut contenir les 
-  espaces rÃ©servÃ©s et les donnÃ©es sont liÃ©es avant 
-  l'exÃ©cution de la dÃ©claration. Cette mÃ©thode 
-  permet Ã©galement d'Ã©viter les vulnÃ©rabilitÃ©s 
-  dues Ã  une Ã©ventuelle injection de code SQL 
-  qui peut Ãªtre faite si les donnÃ©es (telles 
-  que des chaÃ®nes) sont directement insÃ©rÃ©es 
-  dans le texte de la dÃ©claration. Tant que la 
-  dÃ©claration ne contient que l'espace rÃ©servÃ©, 
+  Lier des variables permet la création plus facile 
+  de déclarations avec des données, car il n'y a 
+  pas besoin d'ajouter les données dans la chaîne. 
+  La déclaration de type chaîne peut contenir les 
+  espaces réservés et les données sont liées avant 
+  l'exécution de la déclaration. Cette méthode 
+  permet également d'éviter les vulnérabilités 
+  dues à une éventuelle injection de code SQL 
+  qui peut être faite si les données (telles 
+  que des chaînes) sont directement insérées 
+  dans le texte de la déclaration. Tant que la 
+  déclaration ne contient que l'espace réservé, 
   il n'y a pas de danger.
 @LineBreak
 @LineBreak
   Voir @@DatabaseQuery et @@DatabaseUpdate 
-  pour des exemples sur comment spÃ©cifier 
+  pour des exemples sur comment spécifier 
   les variables de liaison dans une 
   instruction SQL.
   
@@ -1920,26 +1927,26 @@ Les valeur du type peuvent Ãªtre:
 @Function SetDatabaseNull(#BaseDeDonnees, IndexDeDeclaration)
 
 @Description
-  DÃ©finit une variable de liaison Ã  
+  Définit une variable de liaison à 
   une valeur NULL pour le prochain 
-  appel Ã  @@DatabaseQuery ou Ã  
+  appel à @@DatabaseQuery ou à 
   @@DatabaseUpdate.
 
 @Parameter "#Database"
-  La base de donnÃ©es Ã  utiliser.
+  La base de données à utiliser.
   
 @Parameter "IndexDeDeclaration"
   L'indice de la variable de liaison 
-  dans la dÃ©claration. 
+  dans la déclaration. 
 @LineBreak
 @LineBreak
-  La premiÃ¨re variable a l'index 0.
+  La première variable a l'index 0.
 
 @NoReturnValue
 
 @Remarks
   Voir @@DatabaseQuery et @@DatabaseUpdate 
-  pour des exemples sur comment spÃ©cifier 
+  pour des exemples sur comment spécifier 
   les variables de liaison dans une 
   instruction SQL.
   

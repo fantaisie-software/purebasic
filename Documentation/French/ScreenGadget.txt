@@ -61,7 +61,7 @@ Peut être une des valeurs suivantes:
   @#PB_ScreenGadgetsOption_DefaultIconColor3 : Couleur3 des icones par défaut.
 @EndFixedFont
 
-@Parameter "Valeur"
+@Parameter "Valeur.f"
   La valeur à définir.
   
 @NoReturnValue
