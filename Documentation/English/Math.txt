@@ -291,8 +291,8 @@
 @LineBreak
  - If one of the parameters is a @ReferenceLink "variables" "float or double" value, or if the function is used
    in a float or double expression (like an operator), all the parameters are evaluated as doubles, a double
-   comparison is done and the result is a double. For example, with 'x = 7', 'r.d = Min(x / 2, 100)' gives 3.5,
-   like 'r.d = x / 2', while 'i = Min(x / 2, 100)' gives 3.
+   comparison is done and the result is a double. For example, with 'x = 7', 'r.d = Clamp(x / 2, 0, 100)' gives 3.5,
+   like 'r.d = x / 2', while 'i = Clamp(x / 2, 0, 100)' gives 3.
 @LineBreak
  - Else, if one of the parameters is a @ReferenceLink "variables" "quad" value, the result is a quad.
 @LineBreak
@@ -691,8 +691,8 @@
 @LineBreak
  - If one of the parameters is a @ReferenceLink "variables" "float or double" value, or if the function is used
    in a float or double expression (like an operator), all the parameters are evaluated as doubles, a double
-   comparison is done and the result is a double. For example, with 'x = 7', 'r.d = Min(x / 2, 100)' gives 3.5,
-   like 'r.d = x / 2', while 'i = Min(x / 2, 100)' gives 3.
+   comparison is done and the result is a double. For example, with 'x = 7', 'r.d = Max(x / 2, 1)' gives 3.5,
+   like 'r.d = x / 2', while 'i = Max(x / 2, 1)' gives 3.
 @LineBreak
  - Else, if one of the parameters is a @ReferenceLink "variables" "quad" value, the result is a quad.
 @LineBreak
