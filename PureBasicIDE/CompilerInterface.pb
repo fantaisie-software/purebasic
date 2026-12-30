@@ -1476,7 +1476,11 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
       ; now the message. It must be modal, as the source can't be changed while it is opened
       ; (https://www.purebasic.fr/english/viewtopic.php?t=63969)
       If DisplayErrorWindow
-        MessageRequester(#ProductName$, Line$, #FLAG_Error, WindowID(#WINDOW_Main))
+        If IsWindow(#WINDOW_MacroError) ; it has just been opened in front of the main window
+          MessageRequester(#ProductName$, Line$, #FLAG_Error, WindowID(#WINDOW_MacroError))
+        Else
+          MessageRequester(#ProductName$, Line$, #FLAG_Error, WindowID(#WINDOW_Main))
+        EndIf
       EndIf
       
       If IsWindow(#WINDOW_MacroError)
