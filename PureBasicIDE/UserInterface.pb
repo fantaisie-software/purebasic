@@ -2623,6 +2623,10 @@ Procedure EventLoopCallback()
       
       Word$ = LCase(GetCurrentWord())
       If Word$ = "includefile" Or Word$ = "xincludefile" Or Word$ = "includebinary"
+        CompilerIf #CompileMac
+          EndEditorMouseSelection(*ActiveSource\EditorGadget)
+        CompilerEndIf
+        
         OpenIncludeOnDoubleClick()
       Else
         ; On Mac, Ctrl+Click is a right-click, so it opens the context menu
@@ -2631,6 +2635,8 @@ Procedure EventLoopCallback()
         If ModifierKeyPressed(#PB_Shortcut_Command)
           CompilerIf #CompileWindows
             SendMessage_(GadgetID(*ActiveSource\EditorGadget), #WM_LBUTTONUP, 0, 0) ; simulate a mouseup to fix the ugly selection problem (https://www.purebasic.fr/english/viewtopic.php?f=4&t=50135)
+          CompilerElseIf #CompileMac
+            EndEditorMouseSelection(*ActiveSource\EditorGadget)
           CompilerEndIf
           
           JumpToProcedure()
