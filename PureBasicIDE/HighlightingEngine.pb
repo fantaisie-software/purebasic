@@ -661,6 +661,11 @@ CompilerIf Defined(PUREBASIC_IDE, #PB_Constant)
       If Response$ = "OUTPUT"+Chr(9)+"COMPLETE"
         Break
 
+      ElseIf Response$ = ""
+        If ProgramRunning(CompilerProgram) = 0
+          Break ; the compiler stopped before the end of the list: every read returns "" at once
+        EndIf
+
       ElseIf i < Count ; "Name_(parameters)", our names don't have the '_'
         Bracket = FindString(Response$, "(")
         If Bracket
@@ -715,6 +720,11 @@ Procedure InitSyntaxHighlighting()
           If Response$ = "OUTPUT"+Chr(9)+"COMPLETE"
             Break
 
+          ElseIf Response$ = ""
+            If ProgramRunning(CompilerProgram) = 0
+              Break ; the compiler stopped before the end of the list: every read returns "" at once
+            EndIf
+
           ElseIf CurrentFunction < NbBasicFunctions
             space = FindString(Response$, " ", 1)
 
@@ -730,10 +740,14 @@ Procedure InitSyntaxHighlighting()
           EndIf
         ForEver
 
+        NbBasicFunctions = CurrentFunction ; can be lower than announced if the compiler stopped
+
         ; Note: The compiler does not always sort this in the same order than the
         ; PB compare functions so our hashing stops working
         ; So we add a sort step here to be sure
-        SortStructuredArray(BasicFunctions(), #PB_Sort_Ascending|#PB_Sort_NoCase, OffsetOf(FunctionEntry\Name$), #PB_String, 0, NbBasicFunctions-1)
+        If NbBasicFunctions > 0
+          SortStructuredArray(BasicFunctions(), #PB_Sort_Ascending|#PB_Sort_NoCase, OffsetOf(FunctionEntry\Name$), #PB_String, 0, NbBasicFunctions-1)
+        EndIf
                 
         ; Do the conversion to ascii now, as our pointer field is wrong else!
         For i = 0 To NbBasicFunctions-1

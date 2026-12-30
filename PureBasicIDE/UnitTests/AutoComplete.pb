@@ -235,3 +235,61 @@ ProcedureUnit AutoComplete_ResidentMacrosCompilerStopped()
   CompilerProgram = OldProgram
   ClearList(ResidentMacros())
 EndProcedureUnit
+
+; Starts a "compiler" which waits for NbCommands commands, announces 5 functions, sends only one and stops,
+; without 'OUTPUT<tab>COMPLETE'
+Procedure RunStoppedCompiler(NbCommands, Function$)
+  Protected i, Script$
+  Protected Flags = #PB_Program_Open | #PB_Program_Hide | #PB_Program_Read | #PB_Program_Write | #PB_Program_UTF8
+  
+  CompilerIf #CompileWindows
+    For i = 1 To NbCommands
+      Script$ + "set /p x=&"
+    Next i
+    ProcedureReturn RunProgram("cmd.exe", "/c " + Script$ + "echo 5&echo " + Function$, "", Flags)
+  CompilerElse
+    For i = 1 To NbCommands
+      Script$ + "read x; "
+    Next i
+    ProcedureReturn RunProgram("/bin/sh", ~"-c \"" + Script$ + "echo 5; echo '" + Function$ + ~"'\"", "", Flags)
+  CompilerEndIf
+EndProcedure
+
+; The IDE was blocked when the compiler stopped while sending the list
+; (https://github.com/fantaisie-software/purebasic/pull/647)
+ProcedureUnit AutoComplete_ImportedFunctionsCompilerStopped()
+  Protected OldProgram = CompilerProgram, Count
+  Protected Dim Functions.FunctionEntry(0)
+  
+  CompilerProgram = RunStoppedCompiler(1, "ZzImport_(arg1)")
+  Assert(CompilerProgram, "the program can't be started")
+  
+  Count = ReadImportedFunctions(Functions())
+  Assert(Count = 1, "functions read: " + Str(Count))
+  AssertString(Functions(0)\Name$, "ZzImport")
+  AssertString(Functions(0)\Proto$, "(arg1)")
+  
+  CloseProgram(CompilerProgram)
+  CompilerProgram = OldProgram
+EndProcedureUnit
+
+; Same for the list of the PB functions
+ProcedureUnit AutoComplete_FunctionsCompilerStopped()
+  Protected OldProgram = CompilerProgram, OldReady = CompilerReady
+  
+  CompilerProgram = RunStoppedCompiler(2, "ZzFunction (arg1)") ; MACROLIST and FUNCTIONLIST
+  Assert(CompilerProgram, "the program can't be started")
+  
+  CompilerReady = 1
+  InitSyntaxHighlighting()
+  CompilerReady = OldReady
+  Assert(NbBasicFunctions = 1, "functions read: " + Str(NbBasicFunctions))
+  AssertString(BasicFunctions(0)\Name$, "ZzFunction")
+  AssertString(BasicFunctions(0)\Proto$, "(arg1)")
+  Assert(IsBasicFunction("ZZFUNCTION") = 0, "the function must be known")
+  
+  CloseProgram(CompilerProgram)
+  CompilerProgram = OldProgram
+  RadixFree(BasicFunctionsTree)
+  InitSyntaxHighlighting() ; no function again, for the other tests
+EndProcedureUnit
