@@ -552,7 +552,9 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
       EndIf
       
       If ShowIndentGuides
-        SendEditorMessage(#SCI_SETINDENTATIONGUIDES, #SC_IV_LOOKBOTH)
+        ; On an empty line, only show the guides of the next line: #SC_IV_LOOKBOTH also uses the previous line,
+        ; which can be aligned far to the right (https://www.purebasic.fr/english/viewtopic.php?t=89287)
+        SendEditorMessage(#SCI_SETINDENTATIONGUIDES, #SC_IV_LOOKFORWARD)
       Else
         SendEditorMessage(#SCI_SETINDENTATIONGUIDES, #SC_IV_NONE)
       EndIf
