@@ -1987,12 +1987,14 @@ Procedure FD_Open(file.s,update = 0)
         FormWindows()\FormToolbars()\id = Trim(Mid(line,start,startnext-start))
         start = startnext + 1
         
-        start = FindString(line,"(",start) + 1 ; searching for ImageID(
-        startnext = FindString(line,")",start)
-        If startnext
-          imageid.s = Trim(Mid(line,start,startnext-start))
-          start = startnext + 2
+        startnext = OpenReadNextParam(line,start)
+        imageid.s = Trim(Mid(line,start,startnext-start))
+        If LCase(Left(imageid,8)) = "imageid("
+          imageid = Trim(Mid(imageid,9,FindString(imageid,")") - 9))
+        Else
+          imageid = "" ; 0: no image
         EndIf
+        start = startnext + 1
         
         startnext = OpenReadNextParam(line,start)
         

@@ -1148,7 +1148,12 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
                 Next
               EndIf
               
-              line.s = "  ToolBarImageButton("+FormWindows()\FormToolbars()\id+",ImageID("+img_id+")"
+              line.s = "  ToolBarImageButton("+FormWindows()\FormToolbars()\id
+              If img_id <> ""
+                line + ",ImageID("+img_id+")"
+              Else
+                line + ",0" ; no image chosen yet
+              EndIf
               
               If FormWindows()\FormToolbars()\toggle
                 line + ", #PB_ToolBar_Toggle"

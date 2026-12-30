@@ -106,3 +106,38 @@ ProcedureUnit FormBars_UserConstants()
   Assert(FindString(New$, "CreateToolbar(#FormToolBar_Main, "), "toolbar")
   Assert(CountString(LCase(New$), "  #main_toolbar") = 1, "the constant of the gadget is only declared once")
 EndProcedureUnit
+
+; A toolbar button without image was written as 'ImageID()', which doesn't compile
+; https://github.com/fantaisie-software/purebasic/pull/632
+ProcedureUnit FormBars_ButtonWithoutImage()
+  Protected Code$, New$
+  
+  Code$ = "; Form Designer for PureBasic - 6.60" + #LF$ +
+          "Global Window_0" + #LF$ +
+          "Enumeration FormMenu" + #LF$ +
+          "  #Toolbar_0" + #LF$ +
+          "  #Toolbar_1" + #LF$ +
+          "  #Toolbar_2" + #LF$ +
+          "EndEnumeration" + #LF$ +
+          "Enumeration FormImage" + #LF$ +
+          "  #Img_Window_0_0" + #LF$ +
+          "EndEnumeration" + #LF$ +
+          "LoadImage(#Img_Window_0_0," + #DQUOTE$ + "Open.bmp" + #DQUOTE$ + ")" + #LF$ +
+          "Procedure OpenWindow_0(x = 0, y = 0, width = 600, height = 400)" + #LF$ +
+          "  Window_0 = OpenWindow(#PB_Any, x, y, width, height, " + #DQUOTE$ + #DQUOTE$ + ")" + #LF$ +
+          "  CreateToolbar(0, WindowID(Window_0))" + #LF$ +
+          "  ToolBarImageButton(#Toolbar_0,ImageID())" + #LF$ + ; written by the older versions
+          "  ToolBarImageButton(#Toolbar_1,ImageID(), #PB_ToolBar_Toggle)" + #LF$ +
+          "  ToolBarImageButton(#Toolbar_2,ImageID(#Img_Window_0_0), #PB_ToolBar_Toggle)" + #LF$ +
+          "EndProcedure" + #LF$
+  
+  InitFormDesigner()
+  New$ = RegenerateForm(Code$, "NoImage.pbf")
+  
+  Assert(FindString(New$, "ToolBarImageButton(#Toolbar_0,0)"), "no image")
+  Assert(FindString(New$, "ToolBarImageButton(#Toolbar_1,0, #PB_ToolBar_Toggle)"), "no image, toggle")
+  Assert(FindString(New$, "ToolBarImageButton(#Toolbar_2,ImageID(#Img_Window_0_0), #PB_ToolBar_Toggle)"), "image, toggle")
+  
+  ; the new code is read back the same way
+  AssertString(RegenerateForm(New$, "NoImage.pbf"), New$)
+EndProcedureUnit
