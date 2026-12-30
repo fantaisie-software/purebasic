@@ -126,6 +126,29 @@ Procedure ShowPreferenceColorSet(Set)
 EndProcedure
 
 
+; When the accessibility mode is turned off in the prefs window: replaces the colors of the 'Accessibility' scheme by the
+; colors of the user if they are known, or the default ones (https://www.purebasic.fr/english/viewtopic.php?t=82641)
+Procedure RemoveAccessibilityColors()
+  Protected i, Changed = #False
+  
+  StorePreferenceColorSet()
+  For i = #COLORSET_Light To #COLORSET_Dark
+    If IsAccessibilityColorSet(@PreferenceColorSets(i))
+      If IsAccessibilityColorSet(@ColorSets(i))
+        DefaultColorSet(@PreferenceColorSets(i), i)
+      Else
+        PreferenceColorSets(i) = ColorSets(i)
+      EndIf
+      Changed = #True
+    EndIf
+  Next i
+  
+  If Changed
+    ShowPreferenceColorSet(PreferenceColorSet)
+  EndIf
+EndProcedure
+
+
 ; When the preferences are stored in the PureBasic folder (/PORTABLE, /LOCAL), the files inside this folder
 ; are saved relative to it, so the whole folder can be moved (like an USB stick with another drive letter)
 ;
@@ -3188,7 +3211,7 @@ Procedure OpenPreferencesWindow()
   SetGadgetState(#GADGET_Preferences_ShowMainToolbar, ShowMainToolbar)
   
   If EnableAccessibility
-    DisableGadget(#GADGET_Preferences_EnableMenuIcons, #True) ; forced off in accessibility mode
+    DisableGadget(#GADGET_Preferences_EnableMenuIcons, #True) ; no effect in accessibility mode
   EndIf
   
   ;- --> Toolbar
@@ -4779,12 +4802,12 @@ Procedure PreferencesWindowEvents(EventID)
         PostEvent(#PB_Event_Gadget, #WINDOW_Preferences, #GADGET_Preferences_Tree, #PB_EventType_Change)
         
       Case #GADGET_Preferences_EnableAccessibility
-        ; disable the menu icons setting (force it to off) if this is enabled
+        ; the menu icons setting has no effect if this is enabled (see UseMenuIcons()), but keep its value for later
         If GetGadgetState(#GADGET_Preferences_EnableAccessibility)
-          SetGadgetState(#GADGET_Preferences_EnableMenuIcons, 0)
           DisableGadget(#GADGET_Preferences_EnableMenuIcons, #True)
         Else
           DisableGadget(#GADGET_Preferences_EnableMenuIcons, #False)
+          RemoveAccessibilityColors()
         EndIf
         
       Case #GADGET_Preferences_EnableHistory

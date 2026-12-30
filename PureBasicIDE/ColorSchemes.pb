@@ -348,6 +348,28 @@ Procedure SelectColorSet(Set)
   ToolsPanelBackColor  = ColorSets(Set)\ToolsPanelBackColor
 EndProcedure
 
+; Returns #True if the colors are the ones of the 'Accessibility' scheme
+Procedure IsAccessibilityColorSet(*ColorSet.ColorSet)
+  Protected i, Result = #False
+  
+  ForEach ColorScheme()
+    If ColorScheme()\IsAccessibility
+      Result = #True
+      For i = 0 To #COLOR_Last
+        If i <> #COLOR_Selection And i <> #COLOR_SelectionFront ; can be the system colors
+          If ColorScheme()\ColorValue[i] <> *ColorSet\Value[i]
+            Result = #False
+            Break
+          EndIf
+        EndIf
+      Next i
+      Break
+    EndIf
+  Next
+  
+  ProcedureReturn Result
+EndProcedure
+
 ; Fills *ColorSet with the default colors of a set: the IDE default scheme, or the built-in dark one
 Procedure DefaultColorSet(*ColorSet.ColorSet, Set)
   Protected i, *ColorScheme.ColorSchemeStruct = #Null

@@ -726,7 +726,7 @@ Procedure OpenOptionWindow(ForceProjectOptions, *InitialTarget.CompileTarget = 0
         
         ; Create the popupmenu
         ;
-        If EnableMenuIcons
+        If UseMenuIcons()
           *Popup = CreatePopupImageMenu(#POPUPMENU_Options)
         Else
           *Popup = CreatePopupMenu(#POPUPMENU_Options)
@@ -1553,7 +1553,7 @@ Procedure UpdateOptionWindow()
     
     ; Re-create the popup menu with new images/text
     ;
-    If EnableMenuIcons
+    If UseMenuIcons()
       *Popup = CreatePopupImageMenu(#POPUPMENU_Options)
     Else
       *Popup = CreatePopupMenu(#POPUPMENU_Options)

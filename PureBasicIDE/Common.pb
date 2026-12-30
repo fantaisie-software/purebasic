@@ -2767,6 +2767,12 @@ Global *MainMenu, *MainToolbar, *MainStatusBar, *ActiveSource.SourceFile, Compil
 Global ExplorerMode, ExplorerPattern, ExplorerPatternStrings$, ExplorerSavePath, ExplorerShowHidden, ExplorerSplitter
 Global FilesHistorySize, DisplayedRecentFiles, DisplayedRecentProjects, CompilerReady, CompilerBusy
 Global EnableLineNumbers, EnableMarkers, EnableAccessibility
+
+; The accessibility mode hides the menu icons, without changing the 'EnableMenuIcons' setting
+Macro UseMenuIcons()
+  Bool(EnableMenuIcons And EnableAccessibility = 0)
+EndMacro
+
 Global AddTools_CompiledFile$, AddTools_PatternStrings$, AddTools_File$
 Global AddTools_RunFileViewer, AddHelpFiles_Count, AddTools_ExecutableName$
 Global AddTools_WaitingTools ; number of tools the IDE is currently waiting for (no file monitor check meanwhile)

@@ -585,7 +585,7 @@ Procedure Template_CreateFunction(*Entry.ToolsPanelEntry)
   ;SplitterGadget(#GADGET_Template_Splitter, 0, 0, 0, 0, #GADGET_Template_Tree, #GADGET_Template_Comment, #PB_Splitter_SecondFixed)
   Templae_FirstResize = 1 ; to set the splitter pos after! the resize
   
-  If EnableMenuIcons
+  If UseMenuIcons()
     *Popup = CreatePopupImageMenu(#POPUPMENU_Template)
   Else
     *Popup = CreatePopupMenu(#POPUPMENU_Template)
