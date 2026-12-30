@@ -49,6 +49,7 @@ Global *VariableViewer.VariableViewerData
 Global *VariableViewerOptionMap.PTR = ?VariableViewer_OptionMap
 
 Global NewList VariableViewerItems.s()
+Global NewMap VariableViewerPrivateItems.s() ; displayed name -> name without the module prefix, for the items only known inside a module
 
 Procedure.s VariableViewer_OptionName(index)
   Protected i, Result$
@@ -60,7 +61,7 @@ Procedure.s VariableViewer_OptionName(index)
   ProcedureReturn Result$
 EndProcedure
 
-Procedure VariableViewer_AddFromTree(*Node.RadixNode, ModuleName$)
+Procedure VariableViewer_AddFromTree(*Node.RadixNode, ModuleName$, IsPrivate)
   Protected *Item.SourceItem
   Static NewList *SourceItems()
   
@@ -70,11 +71,35 @@ Procedure VariableViewer_AddFromTree(*Node.RadixNode, ModuleName$)
     *Item.SourceItem = *SourceItems()
     AddElement(VariableViewerItems())
     VariableViewerItems() = ModulePrefix(*Item\Name$, ModuleName$)
+    If IsPrivate
+      VariableViewerPrivateItems(UCase(VariableViewerItems())) = *Item\Name$
+    EndIf
   Next *SourceItems()
 EndProcedure
 
+; Add the items of the main code, and of the declaration and the implementation ("IMPL::") of the modules
+; (https://www.purebasic.fr/english/viewtopic.php?t=77432)
+Procedure VariableViewer_AddFromParser(*Parser.ParserData)
+  Protected Type = *VariableViewer\Type
+  
+  ForEach *Parser\Modules()
+    VariableViewer_AddFromTree(*Parser\Modules()\Indexed[Type], *Parser\Modules()\Name$, Bool(Left(MapKey(*Parser\Modules()), 6) = "IMPL::"))
+  Next *Parser\Modules()
+EndProcedure
+
+; Text to insert in the source for the selected item. A private item of a module can only be used inside it, without prefix
+Procedure.s VariableViewer_SelectedItem(*Entry.VariableViewerData)
+  Protected Name$ = GetGadgetItemText(*Entry\List, GetGadgetState(*Entry\List), 0)
+  
+  If FindMapElement(VariableViewerPrivateItems(), UCase(Name$))
+    ProcedureReturn VariableViewerPrivateItems()
+  EndIf
+  
+  ProcedureReturn Name$
+EndProcedure
+
 Procedure UpdateVariableViewer()
-  Protected Type, Filter$, OldCount, index, *Last, i
+  Protected Filter$, OldCount, index, *Last, i
   
   If *VariableViewer\IsEnabled And *ActiveSource
     If *ActiveSource = *ProjectInfo Or *ActiveSource\IsCode = 0
@@ -84,32 +109,24 @@ Procedure UpdateVariableViewer()
       
       ;StartGadgetFlickerFix(*VariableViewer\List)
       
-      Type = *VariableViewer\Type
       ClearList(VariableViewerItems())
+      ClearMap(VariableViewerPrivateItems())
       
       ; Generate the sorted index for the active source
       ; does nothing if the data is already indexed
       SortParserData(@*ActiveSource\Parser, *ActiveSource)
       
       ; add ActiveSource items
-      ForEach *ActiveSource\Parser\Modules()
-        If Left(MapKey(*ActiveSource\Parser\Modules()), 6) <> "IMPL::"
-          VariableViewer_AddFromTree(*ActiveSource\Parser\Modules()\Indexed[Type], *ActiveSource\Parser\Modules()\Name$)
-        EndIf
-      Next *ActiveSource\Parser\Modules()
+      VariableViewer_AddFromParser(@*ActiveSource\Parser)
       
       ; Add items from project sources
       If *VariableViewer\ShowProject And *ActiveSource\ProjectFile
         ForEach ProjectFiles()
-          ForEach ProjectFiles()\Parser\Modules()
-            If Left(MapKey(ProjectFiles()\Parser\Modules()), 6) <> "IMPL::"
-              If ProjectFiles()\Source = 0
-                VariableViewer_AddFromTree(ProjectFiles()\Parser\Modules()\Indexed[Type], ProjectFiles()\Parser\Modules()\Name$)
-              ElseIf ProjectFiles()\Source And ProjectFiles()\Source <> *ActiveSource
-                VariableViewer_AddFromTree(ProjectFiles()\Source\Parser\Modules()\Indexed[Type], ProjectFiles()\Parser\Modules()\Name$)
-              EndIf
-            EndIf
-          Next ProjectFiles()\Parser\Modules()
+          If ProjectFiles()\Source = 0
+            VariableViewer_AddFromParser(@ProjectFiles()\Parser)
+          ElseIf ProjectFiles()\Source <> *ActiveSource
+            VariableViewer_AddFromParser(@ProjectFiles()\Source\Parser)
+          EndIf
         Next ProjectFiles()
       EndIf
       
@@ -117,11 +134,7 @@ Procedure UpdateVariableViewer()
       If *VariableViewer\ShowAllFiles
         ForEach FileList()
           If @FileList() <> *ProjectInfo And @FileList() <> *ActiveSource And (*VariableViewer\ShowProject = 0 Or FileList()\ProjectFile = 0)
-            ForEach FileList()\Parser\Modules()
-              If Left(MapKey(FileList()\Parser\Modules()), 6) <> "IMPL::"
-                VariableViewer_AddFromTree(FileList()\Parser\Modules()\Indexed[Type], FileList()\Parser\Modules()\Name$)
-              EndIf
-            Next FileList()\Parser\Modules()
+            VariableViewer_AddFromParser(@FileList()\Parser)
           EndIf
         Next FileList()
         ChangeCurrentElement(FileList(), *ActiveSource) ; important!
@@ -232,10 +245,10 @@ Procedure VariableViewer_EventHandler(*Entry.VariableViewerData, EventGadgetID)
   If EventGadgetID = *Entry\List
     If EventType() = #PB_EventType_LeftDoubleClick And GetGadgetState(*Entry\List) <> -1
       If *ActiveSource <> *ProjectInfo
-        InsertCodeString(GetGadgetItemText(*Entry\List, GetGadgetState(*Entry\List), 0))
+        InsertCodeString(VariableViewer_SelectedItem(*Entry))
       EndIf
     ElseIf EventType() = #PB_EventType_DragStart And GetGadgetState(*Entry\List) <> -1
-      DragText(GetGadgetItemText(*Entry\List, GetGadgetState(*Entry\List), 0), #PB_Drag_Copy)
+      DragText(VariableViewer_SelectedItem(*Entry), #PB_Drag_Copy)
     EndIf
     
   ElseIf EventGadgetID = *Entry\Combo
