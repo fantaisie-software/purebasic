@@ -117,7 +117,8 @@ Procedure CreateIDEToolBar()
         If MenuID <> -1
           
           If Left(Toolbar(i)\Name$, 8) = "External"
-            Toolbar(i)\Image = LoadImage(#PB_Any, Right(Toolbar(i)\Name$, Len(Toolbar(i)\Name$)-9))
+            ; A relative path starts from the PureBasic directory, not from the current one (https://www.purebasic.fr/english/viewtopic.php?t=90001)
+            Toolbar(i)\Image = LoadImage(#PB_Any, ResolveRelativePath(PureBasicPath$, Right(Toolbar(i)\Name$, Len(Toolbar(i)\Name$)-9)))
             If Toolbar(i)\Image
               ToolBarImageButton(MenuID, ImageID(Toolbar(i)\Image), Flag)
               Found = 1
