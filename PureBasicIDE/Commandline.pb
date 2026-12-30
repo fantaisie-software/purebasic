@@ -308,6 +308,17 @@ Procedure ParseCommandline()
   
   ; need the current directory to resolve names
   CurrentDirectory$ = GetCurrentDirectory()
+  
+  CompilerIf #CompileMac
+    ; An .app always starts with its own bundle as current directory. When it's started from a shell, $PWD has the
+    ; directory the relative filenames refer to (it's "/" or not set when started from the Finder).
+    ;
+    Directory$ = GetEnvironmentVariable("PWD")
+    If Directory$ <> "" And Directory$ <> "/" And FileSize(Directory$) = -2
+      CurrentDirectory$ = Directory$
+    EndIf
+  CompilerEndIf
+  
   If Right(CurrentDirectory$, 1) <> #Separator
     CurrentDirectory$ + #Separator
   EndIf

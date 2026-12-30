@@ -73,3 +73,19 @@ ProcedureUnit FileSystem_Directories()
   
   DeleteDirectory(Base$, "", #PB_FileSystem_Recursive | #PB_FileSystem_Force)
 EndProcedureUnit
+
+; https://www.purebasic.fr/english/viewtopic.php?t=83921
+ProcedureUnit FileSystem_IsEqualFileAccents()
+  Protected Composed$   = "/home/" + Chr($E9) + "/x.pb"        ; e with an acute accent as a single character
+  Protected Decomposed$ = "/home/e" + Chr($301) + "/x.pb"      ; e followed by the combining accent
+  
+  Assert(IsEqualFile(Composed$, Composed$))
+  Assert(IsEqualFile("/home/e/x.pb", Composed$) = #False)
+  
+  CompilerIf #CompileMac
+    Assert(IsEqualFile(Composed$, Decomposed$))
+    Assert(IsEqualFile("/home/E" + Chr($301) + "/x.pb", Composed$), "case insensitive")
+  CompilerElse
+    Assert(IsEqualFile(Composed$, Decomposed$) = #False)
+  CompilerEndIf
+EndProcedureUnit
