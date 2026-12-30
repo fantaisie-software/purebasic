@@ -167,6 +167,7 @@ ProcedureUnit AutoComplete_ResidentMacros()
   AddElement(ResidentMacros()) : ResidentMacros() = "ZzMacro(a, b)"
   AddElement(ResidentMacros()) : ResidentMacros() = "ZzEmpty()"
   AddElement(ResidentMacros()) : ResidentMacros() = "ZzSimple"
+  Protected OldAddBrackets = AutoCompleteAddBrackets
   AutoCompleteAddBrackets = #True
   
   Result$ = AutoCompleteAt("zz^")
@@ -178,4 +179,5 @@ ProcedureUnit AutoComplete_ResidentMacros()
   Assert(FindString(Result$, "ZzSimple") = 0, "only the started word: " + Result$)
   
   ClearList(ResidentMacros())
+  AutoCompleteAddBrackets = OldAddBrackets ; the tests run in any order
 EndProcedureUnit
