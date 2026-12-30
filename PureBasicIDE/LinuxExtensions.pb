@@ -43,6 +43,8 @@ CompilerIf #CompileLinux
       gdk_x11_surface_get_xid_(*Surface) As "gdk_x11_surface_get_xid"
       
       ; The GTK3 event signals ("key-press-event"...) emulated by the GtkBase library, with the GTK3 event structures
+      gtk_accessible_update_property_(*Accessible, Property.l, Value.p-utf8, EndMark.l) As "gtk_accessible_update_property"
+      
       PB_Gtk4_SignalConnect(*Instance, Signal.p-utf8, *Handler, *Data, Flags)
     EndImport
     
@@ -57,6 +59,7 @@ CompilerIf #CompileLinux
   CompilerElseIf #CompileLinuxGtk
     ImportC ""
       gtk_widget_get_window_(window) As "gtk_widget_get_window" ; Gtk 2.14 or newer
+      atk_object_set_name_(*Object, *Name) As "atk_object_set_name"
     EndImport
     
     #IDE_GDK_KEY_PRESS     = #GDK_KEY_PRESS
@@ -258,6 +261,33 @@ CompilerIf #CompileLinux
       CompilerEndIf
     EndProcedure
   CompilerEndIf
+  
+  
+  ; Gives a name to a gadget without a visible label, for the screen readers
+  ; (https://www.purebasic.fr/english/viewtopic.php?t=86374)
+  ;
+  Procedure SetGadgetAccessibleName(Gadget, Name$)
+    CompilerIf #CompileLinuxQt
+      QtScript("gadget(" + Gadget + ").accessibleName = '" + ReplaceString(ReplaceString(Name$, "\", "\\"), "'", "\'") + "'")
+      
+    CompilerElseIf #CompileLinuxGtk4
+      gtk_accessible_update_property_(GadgetID(Gadget), 4, Name$, -1) ; GTK_ACCESSIBLE_PROPERTY_LABEL
+      
+    CompilerElse
+      Protected *Name = UTF8(Name$), *Entry
+      
+      atk_object_set_name_(gtk_widget_get_accessible_(GadgetID(Gadget)), *Name)
+      
+      If GadgetType(Gadget) = #PB_GadgetType_ExplorerCombo ; the focus is in its entry
+        *Entry = gtk_bin_get_child_(GadgetID(Gadget))
+        If *Entry
+          atk_object_set_name_(gtk_widget_get_accessible_(*Entry), *Name)
+        EndIf
+      EndIf
+      
+      FreeMemory(*Name)
+    CompilerEndIf
+  EndProcedure
   
   
   Procedure ShowWindowMaximized(Window)

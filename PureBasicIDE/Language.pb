@@ -714,6 +714,9 @@ DataSection
   Data$ "FileLoad",         "Load file when opening the project"
   Data$ "FilePanel",        "Show file in the Project panel"
   Data$ "FileWarn",         "Display a warning if file changed"
+  Data$ "ExplorerCombo",    "Directory"
+  Data$ "Explorer",         "Files of the directory"
+  Data$ "ExplorerPattern",  "Displayed files"
   
   Data$ "Filename",         "Filename"
   Data$ "FileListSort",     "Sort on Filename"
@@ -1407,6 +1410,8 @@ DataSection
   Data$ "CustomConstants",  "Custom constants"
   
   Data$ "TargetList",       "Compile targets"
+  Data$ "TargetCPU",        "CPU"
+  Data$ "ConstantLine",     "Constant to add or set (#NAME=value)"
   Data$ "AddTarget",        "Add new target"
   Data$ "CopyTarget",       "Copy target"
   Data$ "RenameTarget",     "Rename target"
@@ -1582,6 +1587,10 @@ DataSection
   Data$ "VersionField15",   "File OS"
   Data$ "VersionField16",   "File Type"
   Data$ "VersionField17",   "Language"
+  Data$ "CustomFieldName",  "Name of the custom field %number%"
+  Data$ "CustomFieldValue", "Value of the custom field %number%"
+  Data$ "ResourceList",     "Resource scripts"
+  Data$ "ResourceFile",     "Resource script to add"
   
   Data$ "RequiredFields",   "Fields marked with a * are required."
   
