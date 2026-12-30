@@ -30,6 +30,20 @@ Global NewList StructureHistory.StructureHistory()
 Global StructureViewerMode, IsRootDisplay, CurrentDisplayChar
 
 
+; The compiler escapes the string constants it lists (only the new lines and the backslashes). The new lines
+; are kept escaped, so they are visible, but a backslash is displayed as is
+; (https://www.purebasic.fr/english/viewtopic.php?t=81961)
+Procedure.s ConstantDisplayValue(Type$, Value$)
+  CompilerIf Not #SpiderBasic ; sbcompiler doesn't escape the backslashes
+    If Type$ = "2" ; string
+      Value$ = ReplaceString(Value$, "\\", "\")
+    EndIf
+  CompilerEndIf
+  
+  ProcedureReturn Value$
+EndProcedure
+
+
 Procedure LoadConstantList()
   Protected NbConstants$, Response$, i, index, separator, k, c
   
@@ -48,10 +62,10 @@ Procedure LoadConstantList()
       Break
     Else
       ; The same handling for all type (float/string/long)
-      ; We don't unescape the strings, as it is only for display in the structure viewer and it's better to see '\n' then a blank char
+      ; The new lines aren't unescaped, as it is only for display in the structure viewer and it's better to see '\n' then a blank char
       ;
       AddElement(TempList())
-      TempList() = "#" + StringField(Response$, 2, #TAB$) + "=" + StringField(Response$, 3, #TAB$)
+      TempList() = "#" + StringField(Response$, 2, #TAB$) + "=" + ConstantDisplayValue(StringField(Response$, 1, #TAB$), StringField(Response$, 3, #TAB$))
     EndIf
   ForEver
   
