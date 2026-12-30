@@ -374,10 +374,16 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
   EndIf
   
   
+  ; The procedures already written in the test code, as a procedure can be used by several objects
+  ; (https://www.purebasic.fr/english/viewtopic.php?t=62277)
+  NewMap TestProcedures()
+  
   ForEach FormWindows()\FormGadgets()
     ; only declare callbacks for scintilla if user press run so that form can still be tested.
     If FormWindows()\FormGadgets()\type = #Form_Type_Scintilla And testcode
-      If FormWindows()\FormGadgets()\caption <> "" And FormWindows()\FormGadgets()\caption <> "0"
+      If FormWindows()\FormGadgets()\caption <> "" And FormWindows()\FormGadgets()\caption <> "0" And FindMapElement(TestProcedures(), LCase(FormWindows()\FormGadgets()\caption)) = 0
+        AddMapElement(TestProcedures(), LCase(FormWindows()\FormGadgets()\caption))
+        
         content +"ProcedureDLL "+Left(FormWindows()\FormGadgets()\caption,Len(FormWindows()\FormGadgets()\caption)-1)+"Gadget, *scinotify.SCNotification)" + #Endline
         content +"  " + #Endline
         content +"EndProcedure" + #Endline
@@ -1381,20 +1387,22 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
     ;
     ; Menus
     ForEach MenuVars()
-      If MenuVars()\b <> ""
+      If MenuVars()\b <> "" And FindMapElement(TestProcedures(), LCase(MenuVars()\b)) = 0
+        AddMapElement(TestProcedures(), LCase(MenuVars()\b))
         content + "Procedure " + MenuVars()\b + "(Event) : EndProcedure" + #Endline
       EndIf
     Next
     
     ; Gadgets
     ForEach FormWindows()\FormGadgets()
-      If FormWindows()\FormGadgets()\event_proc
+      If FormWindows()\FormGadgets()\event_proc And FindMapElement(TestProcedures(), LCase(FormWindows()\FormGadgets()\event_proc)) = 0
+        AddMapElement(TestProcedures(), LCase(FormWindows()\FormGadgets()\event_proc))
         content + "Procedure " + FormWindows()\FormGadgets()\event_proc + "(EventType) : EndProcedure" + #Endline
       EndIf
     Next
     
     ; Window
-    If FormWindows()\event_proc
+    If FormWindows()\event_proc And FindMapElement(TestProcedures(), LCase(FormWindows()\event_proc)) = 0
       content +"Procedure " + FormWindows()\event_proc + "(Event, Window) : EndProcedure" + #Endline
     EndIf
     
