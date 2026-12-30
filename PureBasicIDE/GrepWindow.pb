@@ -511,7 +511,7 @@ Procedure GrepWindowEvents(EventID)
           ElseIf *ActiveSource And *ActiveSource\FileName$ <> ""
             Directory$ = GetPathPart(*ActiveSource\FileName$)
           Else
-            Directory$ = GetCurrentDirectory()
+            Directory$ = CurrentDirectory$
           EndIf
           SetGadgetText(#GADGET_Grep_Directory, Directory$)
           
