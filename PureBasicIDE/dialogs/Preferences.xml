@@ -1005,20 +1005,10 @@
                 <item lang="Preferences:ToolsPanelRight" />
                 <item lang="Preferences:ToolsPanelLeft" />
               </combobox>
-              
-              <!-- put it here for OSX, as the rest is hidden later (so it does not look too ugly) -->
-              <compiler if="#CompileMac">
-                <checkbox id="#GADGET_Preferences_AutoHidePanel"            lang="Preferences:AutoHidePanel" />
-              </compiler>
 
               <gridbox columns="4" colexpand="item:1">
                 <checkbox id="#GADGET_Preferences_UseToolsPanelFont" lang="Preferences:CustomFont" text=": "/>
                 <button id="#GADGET_Preferences_SelectToolsPanelFont" lang="Preferences:SelectFont" colspan="3" />
-                
-                <!-- put it here for Linux, as the rest is hidden later (so it does not look too ugly) -->
-                <compiler if="#CompileLinux">
-                  <checkbox colspan="4" id="#GADGET_Preferences_AutoHidePanel" lang="Preferences:AutoHidePanel" />
-                </compiler>
                 
                 <empty colspan="4" height="5"/>
                 
@@ -1035,10 +1025,7 @@
 
               <vbox>
                 <checkbox id="#GADGET_Preferences_NoIndependentToolsColors" lang="Preferences:NoIndependandColors" />           
-                <!-- normal location for Windows -->
-                <compiler if="#CompileWindows">                
-                  <checkbox id="#GADGET_Preferences_AutoHidePanel"            lang="Preferences:AutoHidePanel" />
-                </compiler>
+                <checkbox id="#GADGET_Preferences_AutoHidePanel"            lang="Preferences:AutoHidePanel" />
                 <hbox expand="no">
                   <text   id="#GADGET_Preferences_ToolsPanelDelayText" lang="Preferences:AutoHideDelay" text=": " />
                   <string id="#GADGET_Preferences_ToolsPanelDelay" width="60" />

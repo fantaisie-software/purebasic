@@ -890,7 +890,7 @@ Procedure CreateGUI()
   ResizeMainWindow()
   
   ; For the toolpanel auto-hide stuff
-  AddWindowTimer(#WINDOW_Main, #TIMER_ToolPanelAutoHide, 500)
+  AddWindowTimer(#WINDOW_Main, #TIMER_ToolPanelAutoHide, 100)
   
   BindEvent(#PB_Event_SizeWindow, @RealtimeSizeWindowEventHandler(), #PB_All, #PB_All, #PB_All)
   

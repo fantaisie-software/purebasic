@@ -711,7 +711,10 @@ Procedure ToolsPanel_CheckAutoHide()
       If ToolsPanelVisible And Offset > PanelWidth + 40
         If ToolsPanelHideTime = 0 ; first time the panel was left
           ToolsPanelHideTime.q = ElapsedMilliseconds() + ToolsPanelHideDelay
-        ElseIf ToolsPanelHideTime < ElapsedMilliseconds() ; the hide timeout has passed
+        EndIf
+        
+        ; checked right away, so a delay of 0 hides the panel immediately (https://www.purebasic.fr/english/viewtopic.php?t=60053)
+        If ToolsPanelHideTime <= ElapsedMilliseconds() ; the hide timeout has passed
           ToolsPanel_Hide()
           ToolsPanelHideTime = 0
         EndIf
