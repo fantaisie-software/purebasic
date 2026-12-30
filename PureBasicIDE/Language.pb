@@ -659,7 +659,7 @@ DataSection
   Data$ "Modified",         "The file '%filename%' has been modified.%newline%Do you want to save the changes?"
   Data$ "ModifiedNew",      "This new file has not been saved yet. Do you want to save it now?"
   Data$ "ReloadModified",   "This file has been modified.%newline%Should the changes be discarded by reloading it?"
-  Data$ "DeletedOnDisk",    "The file '%filename%' has been deleted from the disk.%newline%Do you want to save it now?"
+  Data$ "DeletedOnDisk2",   "The file '%filename%' has been deleted from the disk.%newline%Do you want to save it again?%newline%%newline%Yes: save the file%newline%No: close it%newline%Cancel: keep it open"
   Data$ "ModifiedOnDisk1",  "The file '%filename%' has been modified on disk.%newline%Do you want to reload it to reflect these changes?"
   Data$ "ModifiedOnDisk2",  "The file '%filename%' has been modified on disk.%newline%Do you want to discard your current changes and reload it from disk?"
   Data$ "ViewDiff",         "View Differences"
@@ -809,7 +809,6 @@ DataSection
   Data$ "IntervalNever",    "Never"
   Data$ "VersionsAll",      "All releases (including beta releases)"
   Data$ "VersionsFinal",    "Final releases"
-  Data$ "VersionsLTS",      "Long term support releases"
   
   Data$ "Editor",           "Editor"
   Data$ "AutoSave",         "Auto-save before compiling"
@@ -2348,7 +2347,6 @@ DataSection
   Data$ "VisitWebSite",     "Visit the download site"
   Data$ "ChangeSetting",    "Change settings"
   Data$ "NoUpdates",        "No new release versions available.%newline%(Versions check filtering can be changed in preferences)."
-  Data$ "NoUpdatesLTS",     "No new LTS versions available.%newline%(Versions check filtering can be changed in preferences)."
   Data$ "NoUpdatesBeta",    "No new versions available (including beta).%newline%(Versions check filtering can be changed in preferences)."
   Data$ "Error",            "Could not retrieve information about new updates"
   

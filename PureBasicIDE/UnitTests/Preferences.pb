@@ -197,3 +197,35 @@ ProcedureUnit Preferences_ThemeChangedDeferred()
     ResetTestPreferences()
   EndIf
 EndProcedureUnit
+
+; Delay before the Tools Panel is hidden: saved and loaded back on every OS, 0 included (https://www.purebasic.fr/english/viewtopic.php?t=60053)
+ProcedureUnit Preferences_ToolsPanelHideDelay()
+  ResetTestPreferences()
+  Assert(ToolsPanelHideDelay > 0, "default: not hidden as soon as the mouse leaves the panel")
+
+  ToolsPanelHideDelay = 1234
+  SavePreferences()
+  ToolsPanelHideDelay = 1
+  LoadPreferences()
+  Assert(ToolsPanelHideDelay = 1234)
+
+  ToolsPanelHideDelay = 0
+  SavePreferences()
+  ToolsPanelHideDelay = 1
+  LoadPreferences()
+  Assert(ToolsPanelHideDelay = 0, "chosen by the user")
+
+  ; Older versions always saved 0 on Linux and macOS, where it couldn't be changed
+  CompilerIf #CompileWindows = 0
+    If CreatePreferences(PreferencesFile$)
+      PreferenceGroup("ToolsPanel")
+      WritePreferenceLong("AutoHide", 1)
+      WritePreferenceLong("HideDelay", 0)
+      ClosePreferences()
+    EndIf
+    LoadPreferences()
+    Assert(ToolsPanelHideDelay > 0, "0 saved by an older version")
+  CompilerEndIf
+
+  ResetTestPreferences()
+EndProcedureUnit

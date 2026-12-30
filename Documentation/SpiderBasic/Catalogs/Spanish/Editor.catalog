@@ -185,7 +185,6 @@ SaveConfigError = No se pudo guardar las opciones del compilador
 Modified        = El archivo '%filename%'%newline%Fue modificado. Desea guardar los cambios?
 ModifiedNew     = Este archivo nuevo no se ha guardado aun. Desea guardarlo ahora?
 ReloadModified  = Este archivo ha sido modificado.%newline%Quiere descargar los cambios por recargar el archivo?
-DeletedOnDisk   = El archivo '%filename%' ha sido borrado del disco.%newline%¿Desea guardarlo ahora?
 ModifiedOnDisk1 = El archivo '%filename%' ha sido modificado en el disco.%newline%¿Quieres volver a cargarlo para reflejar estos cambios?
 ModifiedOnDisk2 = El archivo '%filename%' ha sido modificado en el disco.%newline%¿Quieres descartar los cambios actuales y volver a cargarlo desde el disco?
 ViewDiff        = Ver las diferencias

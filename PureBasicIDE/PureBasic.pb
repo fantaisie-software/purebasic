@@ -388,6 +388,12 @@ Repeat
     SystemThemeChanged()
   EndIf
   
+  ; Only here, as it can close a source: DispatchEvent() is also called by FlushEvents(), while a source is in use
+  If FileMonitorPending And QuitIDE = 0
+    FileMonitorPending = #False
+    FileMonitorEvent()
+  EndIf
+  
   ; On Linux x64 and Cocoa, opening the files from the RunOnce message filter causes the IDE to lock up
   ; So check for new files in this list (a ListSize() is a really fast check, so this is ok)
   ;

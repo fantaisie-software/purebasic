@@ -127,6 +127,9 @@ Procedure DisplayMacroError(MacroErrorLine, List MacroLines.s())
               *Cursor + #CharSize
             EndIf
             
+          ElseIf *Cursor\c = ':' And PeekC(*Cursor + #CharSize) = ':' ; module separator (https://www.purebasic.fr/english/viewtopic.php?t=88918)
+            *Cursor + 2 * #CharSize
+            
           ElseIf *Cursor\c = ':' ; the macro parser cuts all space after a :, so we add one for readability
             *Cursor - @Lines(index) ; the string address changes here!
             Lines(index) = Left(Lines(index), *Cursor / #CharSize + 1)+" "+Right(Lines(index), Len(Lines(index)) - *Cursor / #CharSize - 1)
@@ -211,7 +214,12 @@ Procedure DisplayMacroError(MacroErrorLine, List MacroLines.s())
       EndIf
     Next i
     
-    *Buffer = Ascii(Buffer$) ; Needs to be freed with FreeMemory() !
+    ; The buffer must be in the same encoding as the source (https://www.purebasic.fr/english/viewtopic.php?t=90041)
+    If *ActiveSource\Parser\Encoding <> 0
+      *Buffer = UTF8(Buffer$) ; Needs to be freed with FreeMemory() !
+    Else
+      *Buffer = Ascii(Buffer$) ; Needs to be freed with FreeMemory() !
+    EndIf
     If *Buffer
       SetCodeViewer(#GADGET_MacroError_Scintilla, *Buffer, *ActiveSource\Parser\Encoding)
       FreeMemory(*Buffer)
