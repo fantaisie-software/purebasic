@@ -15,6 +15,21 @@ Global Dim ToolbarMenuID.l(#NB_ToolbarMenuItems)
 Global Dim ToolbarMenuName$(#NB_ToolbarMenuItems)
 Global Dim ToolbarMenuIcon(#NB_ToolbarMenuItems)
 
+CompilerIf #CompileMac
+  Structure NativeToolbarItem
+    MenuID.l ; -1 if it isn't displayed (removed tool...)
+    Name$
+    Action$
+  EndStructure
+  
+  Global NewList NativeToolbar.NativeToolbarItem() ; the buttons of the settings when the toolbar was created
+  Global NativeToolbarOrder$                       ; see ReadNativeToolbar()
+  
+  #NativeToolbarDefault$ = "NSToolbarFlexibleSpaceItem" + #LF$ + "NSToolbarSpaceItem" + #LF$
+  
+  Declare InitNativeToolbar()
+CompilerEndIf
+
 Procedure InitToolbar()
   Protected i
   
@@ -81,6 +96,10 @@ Procedure CreateIDEToolBar()
     
     NbSpaceButtons = 0
     
+    CompilerIf #CompileMac
+      ClearList(NativeToolbar())
+    CompilerEndIf
+    
     For i = 1 To ToolbarItemCount
       
       If Toolbar(i)\Name$ = "Separator"
@@ -121,6 +140,13 @@ Procedure CreateIDEToolBar()
           Flag = 1 ;#PB_Toolbar_Toggle
         EndIf
         
+        CompilerIf #CompileMac
+          AddElement(NativeToolbar())
+          NativeToolbar()\MenuID  = MenuID
+          NativeToolbar()\Name$   = Toolbar(i)\Name$
+          NativeToolbar()\Action$ = Toolbar(i)\Action$
+        CompilerEndIf
+        
         If MenuID <> -1
           
           If Left(Toolbar(i)\Name$, 8) = "External"
@@ -130,6 +156,9 @@ Procedure CreateIDEToolBar()
               Found = 1
             Else
               MessageRequester(#ProductName$,Language("Misc","ToolbarError")+":"+#NewLine+Right(Toolbar(i)\Name$, Len(Toolbar(i)\Name$)-9), #FLAG_Error)
+              CompilerIf #CompileMac
+                NativeToolbar()\MenuID = -1
+              CompilerEndIf
               Found = 0
             EndIf
             
@@ -148,6 +177,7 @@ Procedure CreateIDEToolBar()
             
             If Found = 0
               ToolBarImageButton(MenuID, ImageID(#IMAGE_ToolBar_Missing), Flag)
+              Found = 1 ; without an icon, the tooltip is the only way to know what it does (https://www.purebasic.fr/english/viewtopic.php?t=82280)
             EndIf
             
           EndIf
@@ -173,6 +203,10 @@ Procedure CreateIDEToolBar()
     
     LiveReload_UpdateButtons()
     UpdateToolbarView()
+    
+    CompilerIf #CompileMac
+      InitNativeToolbar()
+    CompilerEndIf
   EndIf
   
   ProcedureReturn *MainToolbar
@@ -193,6 +227,124 @@ Procedure FreeIDEToolbar()
   EndIf
   
 EndProcedure
+
+CompilerIf #CompileMac
+  
+  ; Returns the identifiers of the displayed items, in their current order
+  ;
+  Procedure.s NativeToolbarOrder()
+    Protected Items, String, i, Order$
+    
+    Items = CocoaMessage(0, ToolBarID(#TOOLBAR), "items")
+    For i = 0 To CocoaMessage(0, Items, "count") - 1
+      String = CocoaMessage(0, CocoaMessage(0, Items, "objectAtIndex:", i), "itemIdentifier")
+      Order$ + PeekS(CocoaMessage(0, String, "UTF8String"), -1, #PB_UTF8) + #LF$
+    Next i
+    
+    ProcedureReturn Order$
+  EndProcedure
+  
+  
+  Procedure InitNativeToolbar()
+    Protected Items, Item, i, Text
+    
+    ; The text of the items is displayed by the customization palette, and by the toolbar if the user asks for it
+    Items = CocoaMessage(0, ToolBarID(#TOOLBAR), "items")
+    For i = 0 To CocoaMessage(0, Items, "count") - 1
+      Item = CocoaMessage(0, Items, "objectAtIndex:", i)
+      Text = CocoaMessage(0, Item, "toolTip")
+      If Text
+        CocoaMessage(0, Item, "setLabel:", Text)
+        CocoaMessage(0, Item, "setPaletteLabel:", Text)
+      EndIf
+    Next i
+    
+    NativeToolbarOrder$ = NativeToolbarOrder()
+  EndProcedure
+  
+  
+  ; The user can move, add or remove the items of a macOS toolbar with the mouse: put these changes in the IDE settings,
+  ; or they are lost when it quits (https://www.purebasic.fr/english/viewtopic.php?t=82280)
+  ;
+  Procedure ReadNativeToolbar()
+    Protected Order$, NewOrder$, Identifier$, i, MenuID, NbButtons
+    Protected NewList NewItems.ToolbarItem()
+    
+    If IsToolBar(#TOOLBAR) = 0
+      ProcedureReturn
+    EndIf
+    
+    Order$ = NativeToolbarOrder()
+    If Order$ = NativeToolbarOrder$
+      ProcedureReturn
+    EndIf
+    
+    ; macOS adds these ones itself after our items (toolbarDefaultItemIdentifiers: in the ToolBar library)
+    NewOrder$ = Order$
+    If Right(Order$, Len(#NativeToolbarDefault$)) = #NativeToolbarDefault$
+      Order$ = Left(Order$, Len(Order$) - Len(#NativeToolbarDefault$))
+    EndIf
+    
+    For i = 1 To CountString(Order$, #LF$)
+      Identifier$ = StringField(Order$, i, #LF$)
+      MenuID = Val(Identifier$) ; "<button> <toolbar address>" for a button
+      
+      If Left(Identifier$, 9) = "Separator" Or Identifier$ = "NSToolbarSeparatorItem" ; see ToolBarSeparator()
+        AddElement(NewItems())
+        NewItems()\Name$ = "Separator"
+        
+      ElseIf Left(Identifier$, 9) = "NSToolbar" Or (MenuID > #MENU_FirstUnused And MenuID <= #MENU_FirstUnused + #MAX_ToolbarButtons) ; space from the palette or from the settings
+        AddElement(NewItems())
+        NewItems()\Name$ = "Space"
+        
+      Else
+        ForEach NativeToolbar()
+          If NativeToolbar()\MenuID = MenuID
+            AddElement(NewItems())
+            NewItems()\Name$   = NativeToolbar()\Name$
+            NewItems()\Action$ = NativeToolbar()\Action$
+            NbButtons + 1
+            Break
+          EndIf
+        Next NativeToolbar()
+      EndIf
+    Next i
+    
+    ; Without any button, it's the default set of the palette, which only has separators and spaces
+    If NbButtons = 0
+      ProcedureReturn
+    EndIf
+    
+    ; Keep the ones which couldn't be displayed
+    ForEach NativeToolbar()
+      If NativeToolbar()\MenuID = -1
+        AddElement(NewItems())
+        NewItems()\Name$   = NativeToolbar()\Name$
+        NewItems()\Action$ = NativeToolbar()\Action$
+      EndIf
+    Next NativeToolbar()
+    
+    ; The displayed items have their own copy of the images
+    For i = 1 To ToolbarItemCount
+      If IsImage(Toolbar(i)\Image)
+        FreeImage(Toolbar(i)\Image)
+      EndIf
+      Toolbar(i)\Image = 0
+    Next i
+    
+    ToolbarItemCount = 0
+    ForEach NewItems()
+      If ToolbarItemCount < #MAX_ToolbarButtons
+        ToolbarItemCount + 1
+        Toolbar(ToolbarItemCount)\Name$   = NewItems()\Name$
+        Toolbar(ToolbarItemCount)\Action$ = NewItems()\Action$
+      EndIf
+    Next NewItems()
+    
+    NativeToolbarOrder$ = NewOrder$
+  EndProcedure
+  
+CompilerEndIf
 
 ; Convert the pre-4.40 naming scheme for the menu icons
 ; to the new Theme compatible names

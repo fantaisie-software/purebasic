@@ -1287,6 +1287,10 @@ Procedure SavePreferences()
   Protected ItemName$, DebugOutFontStyle$
   Protected NewList AllPanelTools.i()
   
+  CompilerIf #CompileMac
+    ReadNativeToolbar()
+  CompilerEndIf
+  
   If CreatePreferences(PreferencesFile$)
     PreferenceComment(" PureBasic IDE Preference File")
     PreferenceComment("")
@@ -3193,6 +3197,10 @@ Procedure OpenPreferencesWindow()
   
   ;- --> Toolbar
   ;
+  CompilerIf #CompileMac
+    ReadNativeToolbar()
+  CompilerEndIf
+  
   PreferenceToolbarCount = ToolbarItemCount
   For i = 1 To ToolbarItemCount
     PreferenceToolbar(i)\Name$ = Toolbar(i)\Name$

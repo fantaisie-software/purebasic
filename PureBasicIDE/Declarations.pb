@@ -736,6 +736,9 @@ Declare.s ConvertToolbarIconName(OldName$) ; convert old (pre 4.40) internal ico
                                            ;Declare ApplyMenuIcons()             ; add the buildin icons to the ide menu (called on windows only)
 Declare ToolbarMenuImage(MenuItem)         ; get the ImageID of a toolbar image for the menu
 Declare CreateIDEToolBar()                 ; create the main toolbar
+CompilerIf #CompileMac
+  Declare ReadNativeToolbar()              ; get the changes made with the mouse in the native toolbar
+CompilerEndIf
 Declare FreeIDEToolbar()                   ; free the main toolbar and all loaded images (call this before changing the toolbar settings)
 Declare UpdatePrefsToolbarItem(FirstCall=#False); update the list of items in the toolbar prefs
 Declare UpdatePrefsToolbarList()                ; enable/disable the correct gadgets for the toolbar item prefs
