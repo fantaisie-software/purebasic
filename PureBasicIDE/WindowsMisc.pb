@@ -121,7 +121,6 @@ CompilerIf #CompileWindows
     EndIf
     
     TempPath$        = GetTemporaryDirectory()
-    TempSourceFile$  = TempPath$ + "PB_EditorOutput.pb" ; %TEMP% belongs to the user
     
     If PreferencesFile$ = "" ; Only change if not set by commandline
       PreferencesFile$ = PureBasicConfigPath() + #PreferenceFileName$

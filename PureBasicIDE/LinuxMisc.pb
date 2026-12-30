@@ -98,10 +98,6 @@ CompilerIf #CompileLinux
     
     TempPath$         = "/tmp/"
     
-    ; /tmp is shared by all the users, and the file of another one can't be overwritten, even by root: use one file per
-    ; user (https://www.purebasic.fr/english/viewtopic.php?t=87617)
-    TempSourceFile$   = TempPath$ + "PB_EditorOutput-" + Str(getuid_()) + ".pb"
-    
     If PreferencesFile$ = "" ; Only change if not set by commandline
       PreferencesFile$  = PureBasicConfigPath() + #PreferenceFileName$
     EndIf

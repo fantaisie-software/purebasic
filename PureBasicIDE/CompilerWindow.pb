@@ -495,7 +495,7 @@ Procedure.s BuildProjectTarget(*Target.CompileTarget, Mode, CreateExe, CheckSynt
     CompilerEndIf
     
     ; for the addtools, we need a temporary file, so they can modify it...
-    If CopyFile(*Target\FileName$, TempSourceFile$)
+    If CopyFile(*Target\FileName$, NewTempSourceFile())
       CompilerIf #CompileWindows
         ; If the source file was readonly, so will be the temp file, so remove that!
         SetFileAttributes(TempSourceFile$, GetFileAttributes(TempSourceFile$) & ~#PB_FileSystem_ReadOnly)
@@ -903,7 +903,7 @@ Procedure CompileRun(CheckSyntax)
           Success = #False
           
           ; for the addtools, we need a temporary file, so they can modify it...
-          If CopyFile(CompileSource\FileName$, TempSourceFile$)
+          If CopyFile(CompileSource\FileName$, NewTempSourceFile())
             CompilerIf #CompileWindows
               ; If the source file was readonly, so will be the temp file, so remove that!
               SetFileAttributes(TempSourceFile$, GetFileAttributes(TempSourceFile$) & ~#PB_FileSystem_ReadOnly)
@@ -1113,7 +1113,7 @@ Procedure CompileRun(CheckSyntax)
       
       ; the source must be saved to the temp path
       ;
-      If SaveTempFile(TempSourceFile$)
+      If SaveTempFile(NewTempSourceFile())
         
         
         AddTools_CompiledFile$ = TempSourceFile$ ; save for AddTools
@@ -1257,7 +1257,7 @@ Procedure CreateExecutable()
       
       ; the source must be saved to the temp path
       ;
-      If SaveTempFile(TempSourceFile$) = 0
+      If SaveTempFile(NewTempSourceFile()) = 0
         MessageRequester(#ProductName$, Language("Compiler","SaveTempError")+#NewLine+TempSourceFile$, #FLAG_ERROR)
         *ActiveSource = *InitialActiveSource ; Restore the active source as the CreateExecutable has been aborted
         ProcedureReturn
