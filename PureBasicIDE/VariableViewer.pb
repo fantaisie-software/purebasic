@@ -49,7 +49,9 @@ Global *VariableViewer.VariableViewerData
 Global *VariableViewerOptionMap.PTR = ?VariableViewer_OptionMap
 
 Global NewList VariableViewerItems.s()
-Global NewMap VariableViewerPrivateItems.s() ; displayed name -> name without the module prefix, for the items only known inside a module
+
+; Text to insert in the source for the items of the modules (key: displayed name in uppercase)
+Global NewMap VariableViewerModuleItems.s()
 
 Procedure.s VariableViewer_OptionName(index)
   Protected i, Result$
@@ -62,7 +64,7 @@ Procedure.s VariableViewer_OptionName(index)
 EndProcedure
 
 Procedure VariableViewer_AddFromTree(*Node.RadixNode, ModuleName$, IsPrivate)
-  Protected *Item.SourceItem
+  Protected *Item.SourceItem, Key$
   Static NewList *SourceItems()
   
   RadixEnumerateAll(*Node, *SourceItems())
@@ -71,8 +73,17 @@ Procedure VariableViewer_AddFromTree(*Node.RadixNode, ModuleName$, IsPrivate)
     *Item.SourceItem = *SourceItems()
     AddElement(VariableViewerItems())
     VariableViewerItems() = ModulePrefix(*Item\Name$, ModuleName$)
-    If IsPrivate
-      VariableViewerPrivateItems(UCase(VariableViewerItems())) = *Item\Name$
+    
+    If ModuleName$
+      Key$ = UCase(VariableViewerItems())
+      
+      ; An item of the declaration is also in the implementation if it is used there: it's a public one,
+      ; whatever the order of the modules and files
+      If IsPrivate = 0
+        VariableViewerModuleItems(Key$) = VariableViewerItems()
+      ElseIf FindMapElement(VariableViewerModuleItems(), Key$) = 0
+        VariableViewerModuleItems(Key$) = *Item\Name$
+      EndIf
     EndIf
   Next *SourceItems()
 EndProcedure
@@ -91,8 +102,8 @@ EndProcedure
 Procedure.s VariableViewer_SelectedItem(*Entry.VariableViewerData)
   Protected Name$ = GetGadgetItemText(*Entry\List, GetGadgetState(*Entry\List), 0)
   
-  If FindMapElement(VariableViewerPrivateItems(), UCase(Name$))
-    ProcedureReturn VariableViewerPrivateItems()
+  If FindMapElement(VariableViewerModuleItems(), UCase(Name$))
+    ProcedureReturn VariableViewerModuleItems()
   EndIf
   
   ProcedureReturn Name$
@@ -110,7 +121,7 @@ Procedure UpdateVariableViewer()
       ;StartGadgetFlickerFix(*VariableViewer\List)
       
       ClearList(VariableViewerItems())
-      ClearMap(VariableViewerPrivateItems())
+      ClearMap(VariableViewerModuleItems())
       
       ; Generate the sorted index for the active source
       ; does nothing if the data is already indexed
