@@ -50,12 +50,12 @@ EndProcedure
 
 Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
   Protected firstwindow, gadgetvar.s, imgvar.s, windowvar.s, gadgetenum.s, imgenum.s, windowenum.s
-  Protected menuenum.s, cust_gadget_init.s, toolbarcount, statusbarcount, fontcount, codegenresize
+  Protected menuenum.s, cust_gadget_init.s, menuid.s, toolbarid.s, statusbarid.s, fontcount, codegenresize
   Protected found, searchduplicate, MajorVersion, MinorVersion, content.s, num, i, gifdecoder.b
   Protected jpgdecoder.b, pngdecoder.b, tgadecoder.b, tiffdecoder.b, img.s, image_id.s, flags.s
   Protected procedurestring.s, winid.s, codepaddingy.s, codepaddingheight.s, line.s, itemstring.s
   Protected variable.s, linevars.s, tempvalue, value, contentsize.s, img_id.s, gadget1, gadget2
-  Protected var1.s, var2.s, tooltip.s, winx.s, winy.s, addemptyline, menucount, level, finishlevel
+  Protected var1.s, var2.s, tooltip.s, winx.s, winy.s, addemptyline, level, finishlevel
   Protected thislevel, next_item, var.s, inline
   
   If Not contentonly
@@ -79,8 +79,6 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
   windowenum.s = "" : gadgetenum.s = "" : imgenum.s = ""
   menuenum.s = ""
   cust_gadget_init.s = ""
-  toolbarcount = 0
-  statusbarcount = 0
   fontcount = 0
   codegenresize = 0
   
@@ -239,6 +237,31 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
   If menuenum <> ""
     content + "Enumeration FormMenu" + #Endline
     content + menuenum
+    content + "EndEnumeration" + #Endline
+    content + "" + #Endline
+  EndIf
+  
+  ; The menu, toolbar and status bar of each window get their own number, as the enumerations
+  ; continue from a form to the next one (https://www.purebasic.fr/english/viewtopic.php?t=56967)
+  menuid = "#" + FormWindows()\variable + "_Menu"
+  toolbarid = "#" + FormWindows()\variable + "_ToolBar"
+  statusbarid = "#" + FormWindows()\variable + "_StatusBar"
+  
+  If ListSize(FormWindows()\FormMenus())
+    content + "Enumeration FormMenuBar" + #Endline
+    content + "  " + menuid + #Endline
+    content + "EndEnumeration" + #Endline
+    content + "" + #Endline
+  EndIf
+  If ListSize(FormWindows()\FormToolbars())
+    content + "Enumeration FormToolBar" + #Endline
+    content + "  " + toolbarid + #Endline
+    content + "EndEnumeration" + #Endline
+    content + "" + #Endline
+  EndIf
+  If ListSize(FormWindows()\FormStatusbars())
+    content + "Enumeration FormStatusBar" + #Endline
+    content + "  " + statusbarid + #Endline
     content + "EndEnumeration" + #Endline
     content + "" + #Endline
   EndIf
@@ -475,12 +498,12 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
               If codepaddingy <> ""
                 codepaddingy + " + "
               EndIf
-              codepaddingy + "ToolBarHeight("+Str(toolbarcount - 1)+")"
-              codepaddingheight + " - ToolBarHeight("+Str(toolbarcount - 1)+")"
+              codepaddingy + "ToolBarHeight(" + toolbarid + ")"
+              codepaddingheight + " - ToolBarHeight(" + toolbarid + ")"
             EndIf
           EndIf
           If ListSize(FormWindows()\FormStatusbars())
-            codepaddingheight + " - StatusBarHeight("+Str(statusbarcount - 1)+")"
+            codepaddingheight + " - StatusBarHeight(" + statusbarid + ")"
           EndIf
           If codepaddingy <> ""
             codepaddingy + " + "
@@ -1107,8 +1130,7 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
         EndIf
         
         If ListSize(FormWindows()\FormToolbars())
-          content + "  CreateToolbar("+Str(toolbarcount)+", WindowID("+variable+"))" + #Endline
-          toolbarcount + 1
+          content + "  CreateToolbar(" + toolbarid + ", WindowID("+variable+"))" + #Endline
           
           ForEach FormWindows()\FormToolbars()
             If FormWindows()\FormToolbars()\separator
@@ -1135,7 +1157,7 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
               content + line + #Endline
               
               If FormWindows()\FormToolbars()\tooltip <> ""
-                content + "  ToolBarToolTip("+Str(toolbarcount - 1)+", "+FormWindows()\FormToolbars()\id+", "+Chr(34)+FormWindows()\FormToolbars()\tooltip+Chr(34) + ")" + #Endline
+                content + "  ToolBarToolTip(" + toolbarid + ", "+FormWindows()\FormToolbars()\id+", "+Chr(34)+FormWindows()\FormToolbars()\tooltip+Chr(34) + ")" + #Endline
               EndIf
               
               
@@ -1144,7 +1166,7 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
         EndIf
         
         If ListSize(FormWindows()\FormStatusbars())
-          content + "  CreateStatusBar("+Str(statusbarcount)+", WindowID("+variable+"))" + #Endline
+          content + "  CreateStatusBar(" + statusbarid + ", WindowID("+variable+"))" + #Endline
           
           ForEach FormWindows()\FormStatusbars()
             If FormWindows()\FormStatusbars()\width = -1
@@ -1180,7 +1202,7 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
             EndIf
             
             If FormWindows()\FormStatusbars()\text <> ""
-              content + "  StatusBarText("+Str(statusbarcount)+", "+Str(ListIndex(FormWindows()\FormStatusbars()))+", "+Chr(34)+FormWindows()\FormStatusbars()\text+Chr(34)+flags+")" + #Endline
+              content + "  StatusBarText(" + statusbarid + ", "+Str(ListIndex(FormWindows()\FormStatusbars()))+", "+Chr(34)+FormWindows()\FormStatusbars()\text+Chr(34)+flags+")" + #Endline
             ElseIf FormWindows()\FormStatusbars()\img
               ChangeCurrentElement(FormWindows()\FormImg(),FormWindows()\FormStatusbars()\img)
               ForEach Img()
@@ -1190,12 +1212,11 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
                 EndIf
               Next
               
-              content + "  StatusBarImage("+Str(statusbarcount)+", "+Str(ListIndex(FormWindows()\FormStatusbars()))+", ImageID("+img_id+")"+flags+")" + #Endline
+              content + "  StatusBarImage(" + statusbarid + ", "+Str(ListIndex(FormWindows()\FormStatusbars()))+", ImageID("+img_id+")"+flags+")" + #Endline
             ElseIf FormWindows()\FormStatusbars()\progressbar > 0
-              content + "  StatusBarProgress("+Str(statusbarcount)+", "+Str(ListIndex(FormWindows()\FormStatusbars()))+", 0"+flags+")" + #Endline
+              content + "  StatusBarProgress(" + statusbarid + ", "+Str(ListIndex(FormWindows()\FormStatusbars()))+", 0"+flags+")" + #Endline
             EndIf
           Next
-          statusbarcount + 1
         EndIf
         
         If ListSize(FormWindows()\FormMenus())
@@ -1208,12 +1229,11 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
           Next
           
           If found
-            content + "  CreateImageMenu("+Str(menucount)+", WindowID("+variable+"))" + #Endline
+            content + "  CreateImageMenu(" + menuid + ", WindowID("+variable+"))" + #Endline
           Else
-            content + "  CreateMenu("+Str(menucount)+", WindowID("+variable+"))" + #Endline
+            content + "  CreateMenu(" + menuid + ", WindowID("+variable+"))" + #Endline
           EndIf
           
-          menucount + 1
           level = 1
           ForEach FormWindows()\FormMenus()
             If FormWindows()\FormMenus()\separator
