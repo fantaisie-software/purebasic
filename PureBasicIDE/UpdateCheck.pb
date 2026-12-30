@@ -126,7 +126,7 @@ Procedure UpdateWindowEvents(EventID)
 EndProcedure
 
 Procedure ReadVersionFile(FileName$, List Releases.Release())
-  Protected Result, *AllVersions, *Version, Category, Beta$
+  Protected Result, *AllVersions, *Version, Category, Beta$, LastNumber, LastBeta
   
   ClearList(Releases())
   Result = #False
@@ -178,6 +178,18 @@ Procedure ReadVersionFile(FileName$, List Releases.Release())
   
   ; sort to have the highest release first
   SortStructuredList(Releases(), #PB_Sort_Descending, OffsetOf(Release\SortKey), #PB_Long)
+  
+  ; versions.xml can have the same version in several categories ("bugfix" and "release"):
+  ; only keep the first one, which has the highest category
+  LastNumber = -1
+  ForEach Releases()
+    If Releases()\Number = LastNumber And Releases()\Beta = LastBeta
+      DeleteElement(Releases())
+    Else
+      LastNumber = Releases()\Number
+      LastBeta   = Releases()\Beta
+    EndIf
+  Next Releases()
   
   ProcedureReturn Result
 EndProcedure

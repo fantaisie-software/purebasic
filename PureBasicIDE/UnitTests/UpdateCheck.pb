@@ -44,6 +44,23 @@ ProcedureUnit UpdateCheck_ReleaseCategory()
   AssertString(ReleasesText(Releases()), "5.10:510:" + Str(#CATEGORY_Final) + ":0", ReleasesText(Releases()))
 EndProcedureUnit
 
+; The website repeats the same version in several categories: it must be listed only once
+; (https://github.com/fantaisie-software/purebasic/pull/622)
+ProcedureUnit UpdateCheck_SameVersion()
+  Protected NewList Releases.Release()
+  Protected File$ = WriteTestSource(~"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+                                    ~"<versions xmlns=\"" + #UpdateCheckNamespace$ + ~"\">\n" +
+                                    ~"  <version category=\"bugfix\" number=\"6.50\" name=\"6.50 bugfix\" />\n" +
+                                    ~"  <version category=\"beta\" number=\"6.60\" beta=\"1\" name=\"6.60b1\" />\n" +
+                                    ~"  <version category=\"beta\" number=\"6.60\" beta=\"2\" name=\"6.60b2\" />\n" +
+                                    ~"  <version category=\"release\" number=\"6.50\" name=\"6.50\" />\n" +
+                                    ~"  <version category=\"release\" number=\"6.50\" lts=\"\" name=\"6.50 LTS\" />\n" +
+                                    ~"</versions>", "same.xml")
+  
+  Assert(ReadVersionFile(File$, Releases()))
+  AssertString(ReleasesText(Releases()), "6.60b2:660:" + Str(#CATEGORY_Beta) + ":2|6.60b1:660:" + Str(#CATEGORY_Beta) + ":1|6.50:650:" + Str(#CATEGORY_Final) + ":0", ReleasesText(Releases()))
+EndProcedureUnit
+
 ; The removed "Long term support releases" choice is read as the final releases
 ProcedureUnit UpdateCheck_RemovedPreference()
   If CreatePreferences(PreferencesFile$)
