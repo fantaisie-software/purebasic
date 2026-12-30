@@ -85,3 +85,60 @@ Procedure.s WriteTestSource(Code$, Name$ = "Test.pb")
   EndIf
   ProcedureReturn File$
 EndProcedure
+
+Global TestSourceWindow
+
+; Open Code$ as the active source, in an editor in an invisible window, with the cursor on the first '^' of
+; Code$ (which is removed). Close it with CloseTestSource()
+Procedure OpenTestSource(Code$)
+  Protected Position = FindString(Code$, "^") - 1, *Text
+  
+  Code$ = RemoveString(Code$, "^", #PB_String_CaseSensitive, 1, 1)
+  
+  TestSourceWindow = OpenWindow(#PB_Any, 0, 0, 400, 200, "", #PB_Window_Invisible)
+  CreateStatusBar(#STATUSBAR, WindowID(TestSourceWindow))
+  AddStatusBarField(100)
+  AddStatusBarField(100)
+  
+  AddElement(FileList())
+  FileList()\IsCode = #True
+  FileList()\EditorGadget = ScintillaGadget(#PB_Any, 0, 0, 400, 150, 0)
+  FileList()\Parser\Encoding = 1
+  *ActiveSource = @FileList()
+  
+  ScintillaSendMessage(*ActiveSource\EditorGadget, #SCI_SETCODEPAGE, #SC_CP_UTF8)
+  *Text = UTF8(Code$)
+  ScintillaSendMessage(*ActiveSource\EditorGadget, #SCI_SETTEXT, 0, *Text)
+  FreeMemory(*Text)
+  If Position >= 0
+    ScintillaSendMessage(*ActiveSource\EditorGadget, #SCI_GOTOPOS, Position)
+  EndIf
+  
+  FullSourceScan(*ActiveSource)
+  SortParserData(@*ActiveSource\Parser, *ActiveSource)
+  GetCursorPosition()
+EndProcedure
+
+Procedure CloseTestSource()
+  ChangeCurrentElement(FileList(), *ActiveSource)
+  FreeSourceItemArray(@*ActiveSource\Parser)
+  DeleteElement(FileList())
+  *ActiveSource = 0
+  FreeStatusBar(#STATUSBAR)
+  CloseWindow(TestSourceWindow)
+EndProcedure
+
+; The tests run without the compiler, so there is no list of the PB functions: define one
+Procedure SetTestPBFunction(Name$, Proto$ = "()")
+  Dim BasicFunctions.FunctionEntry(1)
+  BasicFunctions(0)\Name$  = Name$
+  BasicFunctions(0)\Proto$ = Proto$
+  PokeS(@BasicFunctions(0)\AsciiBuffer[0], Name$, 255, #PB_Ascii)
+  BasicFunctions(0)\Ascii  = @BasicFunctions(0)\AsciiBuffer[0]
+  NbBasicFunctions = 1
+  
+  RadixFree(BasicFunctionsTree)
+  RadixInsert(BasicFunctionsTree, Name$, 1) ; index+1
+  ClearMap(BasicFunctionMap())
+  BasicFunctionMap(UCase(Name$)) = 1
+EndProcedure

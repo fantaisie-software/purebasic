@@ -148,6 +148,7 @@ CompilerSelect #PB_Compiler_OS
     #CompileLinuxGtk  = 0
     #CompileLinuxGtk2 = 0
     #CompileLinuxGtk3 = 0
+    #CompileLinuxGtk4 = 0
     #CompileLinuxQt   = 0
     
     #OS_PureBasic = "Windows"
@@ -215,16 +216,26 @@ CompilerSelect #PB_Compiler_OS
       #CompileLinuxGtk  = 1
       #CompileLinuxGtk2 = 1
       #CompileLinuxGtk3 = 0
+      #CompileLinuxGtk4 = 0
+      #CompileLinuxQt   = 0
+    CompilerElseIf Subsystem("Gtk4")
+      ; GTK4 is built on the GTK3 code (like the libraries): #CompileLinuxGtk3 is set as well
+      #CompileLinuxGtk  = 1
+      #CompileLinuxGtk2 = 0
+      #CompileLinuxGtk3 = 1
+      #CompileLinuxGtk4 = 1
       #CompileLinuxQt   = 0
     CompilerElseIf Subsystem("Qt")
       #CompileLinuxGtk  = 0
       #CompileLinuxGtk2 = 0
       #CompileLinuxGtk3 = 0
+      #CompileLinuxGtk4 = 0
       #CompileLinuxQt   = 1
     CompilerElse
       #CompileLinuxGtk  = 1
       #CompileLinuxGtk2 = 0
       #CompileLinuxGtk3 = 1
+      #CompileLinuxGtk4 = 0
       #CompileLinuxQt   = 0
     CompilerEndIf
     
@@ -281,6 +292,7 @@ CompilerSelect #PB_Compiler_OS
     #CompileLinuxGtk  = 0
     #CompileLinuxGtk2 = 0
     #CompileLinuxGtk3 = 0
+    #CompileLinuxGtk4 = 0
     #CompileLinuxQt   = 0
     
     #CompileMac       = 1

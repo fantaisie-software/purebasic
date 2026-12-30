@@ -81,6 +81,10 @@ Procedure ActivateTool(Name$, PanelOnly = #False)
   
   Opened = 0
   
+  If *HiddenPanelTool And *HiddenPanelTool\ToolID$ = Name$
+    ProcedureReturn ; it's in the tools panel, but there is nothing to show for now
+  EndIf
+  
   If ToolsPanelMode
     ; try the tools in the panel first
     ;
@@ -204,7 +208,8 @@ EndProcedure
 ;
 CompilerIf #CompileWindows
   Procedure ToolsPanel_CreateFake_Windows()
-    Protected style, FontID, *ToolData.ToolsPanelEntry, Text$, panelitem.TC_ITEM
+    Protected style, *ToolData.ToolsPanelEntry, Text$, panelitem.TC_ITEM
+    Static Font ; loaded once, as the panel is created again when a project is opened or closed
     
     #TCS_VERTICAL = $80
     #TCS_RIGHT = $2
@@ -233,8 +238,10 @@ CompilerIf #CompileWindows
         ; system default font looks ugly.
         ; all this will not be done on XP anyway (were there is another default font)
         ;
-        FontID = FontID(LoadFont(#PB_Any, "MS Sans Serif", 10, #PB_Font_HighQuality))
-        SendMessage_(FakeToolsPanelID, #WM_SETFONT, FontID, 0)
+        If Font = 0
+          Font = LoadFont(#PB_Any, "MS Sans Serif", 10, #PB_Font_HighQuality)
+        EndIf
+        SendMessage_(FakeToolsPanelID, #WM_SETFONT, FontID(Font), 0)
         
         ForEach UsedPanelTools()
           *ToolData.ToolsPanelEntry = UsedPanelTools()
@@ -266,9 +273,11 @@ CompilerEndIf
 ;
 CompilerIf #CompileLinuxGtk
   
-  ImportC ""
-    gtk_label_set_angle_(*Label.GtkWidget, angle.d) As "gtk_label_set_angle" ; Gtk 2.6+
-  EndImport
+  CompilerIf #CompileLinuxGtk4 = 0
+    ImportC ""
+      gtk_label_set_angle_(*Label.GtkWidget, angle.d) As "gtk_label_set_angle" ; Gtk 2.6+
+    EndImport
+  CompilerEndIf
   
   Procedure ToolsPanel_CreateFake_Linux(IsUpdate)
     Protected *ToolData.ToolsPanelEntry, *LabelContainer.GtkWidget, *Children, *Label.GtkWidget
@@ -291,7 +300,9 @@ CompilerIf #CompileLinuxGtk
       
       ; set the needed orientation for the tab label
       ; Note that the actual label is now inside a container (because of image support)
+      ; GTK4 has no rotated labels anymore (a CSS transform doesn't change the layout size): the text stays horizontal
       ;
+      CompilerIf #CompileLinuxGtk4 = 0
       *LabelContainer.GtkWidget = gtk_notebook_get_tab_label_(GadgetID(#GADGET_ToolsPanelFake), gtk_notebook_get_nth_page_(GadgetID(#GADGET_ToolsPanelFake), ListIndex(UsedPanelTools())))
       *Children = gtk_container_get_children_(*LabelContainer)
       *Label.GtkWidget = g_list_nth_data_(*Children, 1) ; label is the second child (image slot is always present)
@@ -302,6 +313,7 @@ CompilerIf #CompileLinuxGtk
       Else
         gtk_label_set_angle_(*Label, 90)
       EndIf
+      CompilerEndIf
     Next UsedPanelTools()
     
     CloseGadgetList()
@@ -330,13 +342,9 @@ CompilerIf #CompileLinuxGtk
 CompilerEndIf
 
 
-Procedure ToolsPanel_Create(IsUpdate)
-  Protected *ToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface
-  
-  UseGadgetList(WindowID(#WINDOW_Main))
-  
-  ; create the gadget that represents the "hidden" panel
-  ;
+; create the gadget that represents the "hidden" panel
+;
+Procedure ToolsPanel_CreateFake(IsUpdate)
   CompilerSelect #PB_Compiler_OS
     CompilerCase #PB_OS_Windows: ToolsPanel_CreateFake_Windows()
     CompilerCase #PB_OS_Linux
@@ -349,6 +357,36 @@ Procedure ToolsPanel_Create(IsUpdate)
   CompilerEndSelect
   
   HideGadget(#GADGET_ToolsPanelFake, 1)
+EndProcedure
+
+CompilerIf #CompileLinuxGtk
+  ; The vertical tabs of the hidden panel can need more width than the horizontal tab height (GTK3),
+  ; else they are pushed outside of the window and their labels can't be seen.
+  ; The panel must be displayed (GTK4 gives no size for a hidden widget). Also called when its tabs
+  ; have changed (project tab), as the startup value may come from a panel without tabs.
+  ;
+  Procedure ToolsPanel_UpdateHiddenWidth()
+    Protected FakePanelSize.GtkRequisition
+    
+    If GadgetType(#GADGET_ToolsPanelFake) = #PB_GadgetType_Panel
+      CompilerIf #CompileLinuxGtk4
+        gtk_widget_get_preferred_size_(GadgetID(#GADGET_ToolsPanelFake), @FakePanelSize, #Null)
+      CompilerElse
+        gtk_widget_size_request_(GadgetID(#GADGET_ToolsPanelFake), @FakePanelSize)
+      CompilerEndIf
+      ToolsPanelHiddenWidth = Max(ToolsPanelHiddenWidth, FakePanelSize\width)
+    EndIf
+    ToolsPanelHiddenWidthPending = #False
+  EndProcedure
+CompilerEndIf
+
+
+Procedure ToolsPanel_Create(IsUpdate)
+  Protected *ToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface
+  
+  UseGadgetList(WindowID(#WINDOW_Main))
+  
+  ToolsPanel_CreateFake(IsUpdate)
   
   If ToolsPanelMode
     
@@ -389,6 +427,152 @@ Procedure ToolsPanel_Create(IsUpdate)
     
   EndIf
   
+  If *HiddenPanelTool And HiddenPanelToolIndex = 0
+    *HiddenPanelToolNext = CurrentTool ; it would be the displayed tool
+  EndIf
+  
+EndProcedure
+
+; The project tool is only displayed while a project is open. When there is none, it's removed from UsedPanelTools(), as
+; this list has the same items as the panel. The preferences use ToolsPanel_GetAllTools(), so it stays in them.
+
+Procedure ToolsPanel_HideProjectTool()
+  Protected *ToolData.ToolsPanelEntry
+  
+  *HiddenPanelTool = 0
+  
+  If IsProject = 0
+    ForEach UsedPanelTools()
+      *ToolData = UsedPanelTools()
+      If *ToolData\ToolID$ = "ProjectPanel"
+        *HiddenPanelTool     = *ToolData
+        HiddenPanelToolIndex = ListIndex(UsedPanelTools())
+        *HiddenPanelToolNext = -1 ; it wasn't displayed
+        DeleteElement(UsedPanelTools())
+        Break
+      EndIf
+    Next UsedPanelTools()
+  EndIf
+EndProcedure
+
+; Adds the hidden project tool to the list, at its place (the new element is the current one)
+;
+Procedure ToolsPanel_InsertHiddenTool(List Tools.i())
+  If SelectElement(Tools(), HiddenPanelToolIndex)
+    InsertElement(Tools())
+  Else
+    LastElement(Tools())
+    AddElement(Tools())
+  EndIf
+  Tools() = *HiddenPanelTool
+EndProcedure
+
+Procedure ToolsPanel_GetAllTools(List Tools.i())
+  CopyList(UsedPanelTools(), Tools())
+  
+  If *HiddenPanelTool
+    ToolsPanel_InsertHiddenTool(Tools())
+  EndIf
+EndProcedure
+
+; Displays the tool selected in UsedPanelTools()
+;
+Procedure ToolsPanel_SelectTool()
+  RememberToolWidth() ; width of the tool we leave (CurrentTool is still the old one)
+  CurrentTool = UsedPanelTools()
+  SetGadgetState(#GADGET_ToolsPanel, ListIndex(UsedPanelTools()))
+  If ApplyToolWidth() = #False ; else the tool is resized by the splitter event
+    CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))
+  EndIf
+EndProcedure
+
+; A project has been opened or closed (does nothing if the project tool is already in the right state). Only this tool is
+; created or destroyed, as ToolsPanel_Update() would destroy the WebView, so the running program of the SpiderBasic IDE.
+;
+Procedure ToolsPanel_UpdateProjectTool()
+  Protected *ToolData.ToolsPanelEntry, Tool.ToolsPanelInterface, *Displayed, OldGadgetList, IsDisplayed
+  
+  If IsGadget(#GADGET_ToolsPanel) = 0 Or Bool(IsProject) = Bool(*HiddenPanelTool = 0)
+    ProcedureReturn
+  EndIf
+  
+  *Displayed = CurrentTool
+  
+  If IsProject
+    *ToolData = *HiddenPanelTool
+    Tool      = *HiddenPanelTool
+    ToolsPanel_InsertHiddenTool(UsedPanelTools())
+    *HiddenPanelTool = 0
+    
+    ; display it if it was when it has been hidden, and another tool has not been selected since
+    IsDisplayed = Bool(*Displayed = *HiddenPanelToolNext)
+    
+    OldGadgetList = UseGadgetList(WindowID(#WINDOW_Main))
+    OpenGadgetList(#GADGET_ToolsPanel)
+    AddGadgetItem(#GADGET_ToolsPanel, ListIndex(UsedPanelTools()), Language("ToolsPanel", *ToolData\PanelTitle$))
+    Tool\CreateFunction()
+    CloseGadgetList()
+    UseGadgetList(OldGadgetList)
+    
+    If ToolsPanelMode = 0 ; it's the only tool: the panel wasn't displayed
+      ToolsPanelMode = 1
+      HideGadget(#GADGET_ToolsPanel, 0)
+      If ToolsPanelAutoHide = 0
+        ToolsPanel_Show()
+      EndIf
+    EndIf
+    
+    If IsDisplayed
+      *Displayed = *ToolData
+    EndIf
+    
+  Else
+    ToolsPanel_HideProjectTool()
+    If *HiddenPanelTool = 0 ; it's not in the tools panel
+      ProcedureReturn
+    EndIf
+    
+    If *Displayed = *HiddenPanelTool
+      RememberToolWidth()
+      CurrentTool = 0
+      *Displayed  = 0
+      If SelectElement(UsedPanelTools(), HiddenPanelToolIndex) Or LastElement(UsedPanelTools())
+        *Displayed = UsedPanelTools()
+      EndIf
+      *HiddenPanelToolNext = *Displayed
+    EndIf
+    
+    Tool = *HiddenPanelTool
+    Tool\DestroyFunction()
+    RemoveGadgetItem(#GADGET_ToolsPanel, HiddenPanelToolIndex)
+    
+    If ListSize(UsedPanelTools()) = 0
+      ToolsPanelMode = 0
+      ToolsPanel_Hide()
+    EndIf
+  EndIf
+  
+  ; Always needed, as RemoveGadgetItem() selects the first item on Windows
+  ForEach UsedPanelTools()
+    If UsedPanelTools() = *Displayed
+      ToolsPanel_SelectTool()
+      Break
+    EndIf
+  Next UsedPanelTools()
+  
+  ; The panel displayed while the tools panel is hidden has the same items
+  OldGadgetList = UseGadgetList(WindowID(#WINDOW_Main))
+  ToolsPanel_CreateFake(#True)
+  UseGadgetList(OldGadgetList)
+  ToolsPanelHiddenWidthPending = #True
+  If ToolsPanelMode And ToolsPanelVisible = 0
+    ToolsPanel_Hide() ; selects the displayed tool in it
+    HideGadget(#GADGET_ToolsPanelFake, 0)
+    CompilerIf #CompileLinuxGtk
+      ToolsPanel_UpdateHiddenWidth()
+    CompilerEndIf
+  EndIf
+  ResizeMainWindow()
 EndProcedure
 
 Procedure ToolsPanel_Update()
@@ -412,12 +596,6 @@ Procedure ToolsPanel_Update()
   
   If IsGadget(#GADGET_ToolsPanel)
     ClearGadgetItems(#GADGET_ToolsPanel) ; no more freegadget
-  EndIf
-  
-  If ListSize(NewUsedPanelTools()) > 0
-    ToolsPanelMode = 1
-  Else
-    ToolsPanelMode = 0
   EndIf
   
   ; Close any tools in external tool windows to avoid any conflicts
@@ -448,6 +626,14 @@ Procedure ToolsPanel_Update()
     AddElement(UsedPanelTools())
     UsedPanelTools() = NewUsedPanelTools()
   Next NewUsedPanelTools()
+  
+  ToolsPanel_HideProjectTool()
+  
+  If ListSize(UsedPanelTools()) > 0
+    ToolsPanelMode = 1
+  Else
+    ToolsPanelMode = 0
+  EndIf
   
   ; now re-create the whole thing
   ;
@@ -513,15 +699,6 @@ Procedure ToolsPanel_CheckAutoHide()
     
     If MouseX <> -1 And WindowMouseY(#WINDOW_Main) <> -1 ; do nothing if mouse is outside of the window
       
-      ; Convert cursor X position from physical to logical pixels to ensure that scale is
-      ; consistent with editor and tool-panel widths.
-      ; This must be done only after it's determined to be in-frame; unscaling prior will
-      ; result in failure at high scale factors (where -1 becomes 0).
-      ;
-      CompilerIf #CompileWindows
-        MouseX = DesktopUnscaledX(MouseX)
-      CompilerEndIf
-
       If ToolsPanelSide = 0 ; right side
         Offset = EditorWindowWidth - MouseX
       Else
@@ -586,6 +763,11 @@ Procedure ToolsPanel_Hide()
     
     ToolsPanelVisible = 0
     HideGadget(#GADGET_ToolsPanelFake, 0)
+    CompilerIf #CompileLinuxGtk
+      If ToolsPanelHiddenWidthPending
+        ToolsPanel_UpdateHiddenWidth()
+      EndIf
+    CompilerEndIf
     ResizeMainWindow()
     CompilerIf #CompileWindows
       ; Restore painting to have updated visuals reflected.

@@ -19,7 +19,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), "BodyPick - [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, "BodyPick - [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 InitScreenGadgets()
 
@@ -98,15 +98,14 @@ While WindowEvent():Wend
     BodyPick(Camera, MouseButton(#PB_MouseButton_Left), MouseX(), MouseY(), 1)
   EndIf
   
-  If ExamineKeyboard()
-    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed
-        
-    MoveCamera  (Camera, KeyX, 0, KeyY)
-    RotateCamera(Camera,  MouseY, MouseX, 0, #PB_Relative)
-    
-  EndIf
+  ExamineKeyboard()
+  
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed
+      
+  MoveCamera  (Camera, KeyX, 0, KeyY)
+  RotateCamera(Camera,  MouseY, MouseX, 0, #PB_Relative)
+  
   
   RenderWorld()
   RenderScreenGadgets()

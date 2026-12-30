@@ -4,252 +4,30 @@
 ;  See LICENSE and LICENSE-FANTAISIE in the project root for license information.
 ; --------------------------------------------------------------------------------------------
 
-Structure WebViewBaseParameter
-  command.i
-EndStructure
-
-Structure WebViewInitParameter Extends WebViewBaseParameter
-  filename.s
-  sourcePath.s
-  List includes.s()
-EndStructure
-
-Structure WebViewErrorParameter Extends WebViewBaseParameter
-  lineId.i
-  text.s
-EndStructure
-
-Structure WebViewWarningParameter Extends WebViewBaseParameter
-  lineId.i
-  text.s
-EndStructure
-
-Structure WebViewDebugParameter Extends WebViewBaseParameter
-  text.s
-EndStructure
-
-
-Structure WebViewControlDebugOutputParameter Extends WebViewBaseParameter
-  value.i
-  filename.s
-EndStructure
-
-Structure WebViewMessage
-  JsonParameters$
-  TimeStamp.i
-EndStructure
-
-
-
-; Settings here are also in Global variables because they are needed elsewhere
-
-Procedure WebView_ProcessMessage(JsonParameters$, TimeStamp)
-  Protected ParameterJSON, BaseParameter.WebViewBaseParameter, InitParameter.WebViewInitParameter
-  Protected IncludeLength, *Output, ErrorParameter.WebViewErrorParameter
-  Protected WarningParameter.WebViewWarningParameter, DebugParameter.WebViewDebugParameter
-  Protected ControlDebugOutputParameter.WebViewControlDebugOutputParameter
-  
-  Debug JsonParameters$
-  
-  ; The callback always returns an array of parameters. In our case, we always have only one parameter, with a specific object
-  ;
-  ParseJSON(0, JsonParameters$)
-    
-  ; Get the first element of the parameter array
-  ParameterJSON = GetJSONElement(JSONValue(0), 0)
-  
-  ; Get the base parameter, common to all commands
-  ExtractJSONStructure(ParameterJSON, @BaseParameter.WebViewBaseParameter, WebViewBaseParameter)
-  
-  Debug BaseParameter\command
-  
-  ; Update the debugger structure
-  *WebViewDebugger\Command\Command = BaseParameter\command
-  *WebViewDebugger\Command\TimeStamp = TimeStamp
-    
-  Select BaseParameter\command
-      
-    Case #COMMAND_Init ; Init
-      
-      ; Map the JSON to a PB structure
-      ;
-      ExtractJSONStructure(ParameterJSON, @InitParameter.WebViewInitParameter, WebViewInitParameter)
-      Debug "****** Init"
-      
-      Debug "filename: "+ InitParameter\filename
-      Debug "sourcePath: "+ InitParameter\sourcePath
-      Debug "ListSize " + ListSize(InitParameter\Includes())
-      ForEach InitParameter\Includes()
-        Debug InitParameter\Includes()
-      Next
-      
-      ; Map to the internal IDE debugger structure format, so we can reuse most of the code for the debugger
-      ; It's a bit complex as it was though for native PureBasic executable 
-      ;
-      *WebViewDebugger\FileName$ = InitParameter\filename
-      *WebViewDebugger\NbIncludedFiles = ListSize(InitParameter\includes())
-      
-      ; Calc the needed size. The buffer contains the source path, the main filename and all included files as UTF-8
-      IncludeLength = Len(InitParameter\sourcePath) + 1
-      IncludeLength + Len(InitParameter\filename) + 1
-      
-      ForEach InitParameter\Includes()
-       IncludeLength + Len(InitParameter\Includes()) + 1 ; Include the null terminated char
-      Next
-        
-      *WebViewDebugger\IncludedFiles = ReAllocateMemory(*WebViewDebugger\IncludedFiles, IncludeLength * 4) ; At most the UTF-8 encoding take 4 bytes per char
-      
-      *Output = *WebViewDebugger\IncludedFiles
-      
-      ; Write the source path as UTF-8 in the buffer
-      *Output + PokeS(*Output, InitParameter\sourcePath, -1, #PB_UTF8) + 1
-      
-      ; Write the main filename as UTF-8 in the buffer
-      *Output + PokeS(*Output, InitParameter\filename, -1, #PB_UTF8) + 1
-      
-      ; Write the includes as UTF-8 in the buffer
-      ForEach InitParameter\Includes()
-        *Output + PokeS(*Output, InitParameter\Includes(), -1, #PB_UTF8) + 1
-      Next
-      
-      ; Close any previous window before launching a new one
-      ;
-      If IsWindow(*WebViewDebugger\Windows[#DEBUGGER_WINDOW_Debug])
-        CloseWindow(*WebViewDebugger\Windows[#DEBUGGER_WINDOW_Debug])
-      EndIf
-      
-      ; The output window is always created
-      CreateDebugWindow(*WebViewDebugger)
-      
-    Case #COMMAND_Error
-      
-      ; Map the JSON To a PB Structure
-      ;
-      ExtractJSONStructure(ParameterJSON, @ErrorParameter.WebViewErrorParameter, WebViewErrorParameter)
-      Debug "****** Error"
-      
-      ; Map to the internal IDE debugger structure format, so we can reuse most of the code for the debugger
-      ;
-      *WebViewDebugger\Command\Value1 = ErrorParameter\lineId
-      *WebViewDebugger\CommandData = UTF8(ErrorParameter\text)
-      DebuggerCallback(*WebViewDebugger)
-      
-    Case #COMMAND_Warning
-      
-      ; Map the JSON To a PB Structure
-      ;
-      ExtractJSONStructure(ParameterJSON, @WarningParameter.WebViewWarningParameter, WebViewWarningParameter)
-      Debug "****** Warning"
-      
-      ; Map to the internal IDE debugger structure format, so we can reuse most of the code for the debugger
-      ;
-      *WebViewDebugger\Command\Value1 = WarningParameter\lineId
-      *WebViewDebugger\CommandData = UTF8(WarningParameter\text)
-      DebuggerCallback(*WebViewDebugger)
-      
-            
-    Case #COMMAND_Debug
-      
-      ; Map the JSON To a PB Structure
-      ;
-      ExtractJSONStructure(ParameterJSON, @DebugParameter.WebViewDebugParameter, WebViewDebugParameter)
-      Debug "****** Debug"
-      Debug DebugParameter\text
-      
-      *WebViewDebugger\IsDebugMessage = #True
-      *WebViewDebugger\DebugMessage$ = DebugParameter\text
-      UpdateDebugOutputWindow(*WebViewDebugger)
-      
-      ; show the debug window if needed.
-      ; Activating a window processes some events, so the WebView callback can be called again here. The queue in
-      ; WebView_Callback() keeps the messages in order: https://forums.spiderbasic.com/viewtopic.php?t=2675
-      ;
-      If *WebViewDebugger\OutputFirstVisible
-        OpenDebugWindow(*WebViewDebugger, #True)
-      EndIf
-      
-    Case #COMMAND_ControlDebugOutput
-      
-      ; Map the JSON To a PB Structure
-      ;
-      ExtractJSONStructure(ParameterJSON, @ControlDebugOutputParameter.WebViewControlDebugOutputParameter, WebViewControlDebugOutputParameter)
-      Debug "****** ControlDebugOutput"
-      Debug ControlDebugOutputParameter\value
-      
-      *WebViewDebugger\Command\Value1 = ControlDebugOutputParameter\value
-      
-      ; Use a dynamic allocated memory for 'CommandData' as it is freed below
-      *WebViewDebugger\CommandData = AllocateMemory((Len(ControlDebugOutputParameter\filename)+1)*SizeOf(Character))
-      PokeS(*WebViewDebugger\CommandData, ControlDebugOutputParameter\filename)
-      
-      *WebViewDebugger\Command\DataSize = Len(ControlDebugOutputParameter\filename)
-      
-      DebugOutput_DebuggerEvent(*WebViewDebugger)
-     
-  EndSelect
-  
-  ; There is no 'Communication' object, so Debugger_ProcessIncomingCommands() doesn't free it
-  ;
-  If *WebViewDebugger\CommandData
-    FreeMemory(*WebViewDebugger\CommandData)
-    *WebViewDebugger\CommandData = 0
-  EndIf
-  
-EndProcedure
-
-
-; Processing a message can process events (CloseWindow(), activating a window, a requester...), which
-; calls this callback again before the previous message is done. On Linux, a 'Debug' received while
-; #COMMAND_Init was closing the previous debug window was added to its destroyed gadget and crashed the IDE.
-; So the messages are queued, and processed one after the other, in order.
-;
-Procedure WebView_Callback(JsonParameters$)
-  Static NewList Messages.WebViewMessage()
-  Static IsProcessing
-  Protected Message.WebViewMessage
-  
-  LastElement(Messages())
-  AddElement(Messages())
-  Messages()\JsonParameters$ = JsonParameters$
-  Messages()\TimeStamp       = Date() ; when the message arrived, as it can wait in the queue
-  
-  If IsProcessing = #False
-    IsProcessing = #True
-    
-    While FirstElement(Messages())
-      Message = Messages()
-      DeleteElement(Messages())
-      WebView_ProcessMessage(Message\JsonParameters$, Message\TimeStamp)
-    Wend
-    
-    IsProcessing = #False
-  EndIf
-  
-  ProcedureReturn UTF8("")
-EndProcedure
-
-
-
 Procedure WebView_CreateFunction(*Entry.ToolsPanelEntry)
   
   StringGadget(#GADGET_WebView_Url, 4, 4, 0, 25, "", #PB_String_ReadOnly)
+  ButtonImageGadget(#GADGET_WebView_LiveReload, 0, 4, 25, 25, ImageID(#IMAGE_WebView_LiveReload), #PB_Button_Toggle)
+  GadgetToolTip(#GADGET_WebView_LiveReload, RemoveString(Language("MenuItem", "LiveReload"), "&"))
   ButtonImageGadget(#GADGET_WebView_OpenBrowser, 0, 4, 25, 25, ImageID(#IMAGE_WebView_OpenBrowser))
   
   WebViewGadget(#GADGET_WebView_WebView, 0, 33, 0, 0, #PB_WebView_Debug)
-  BindWebViewCallback(#GADGET_WebView_WebView, "spiderDebug", @WebView_Callback())
   
   WebViewOpen = #True
+  LiveReload_UpdateButtons()
 EndProcedure
 
 Procedure WebView_DestroyFunction(*Entry.ToolsPanelEntry)
   
   WebViewOpen = #False
+  WebProgramID = 0 ; its program is gone with it
 EndProcedure
 
 
 Procedure WebView_ResizeHandler(*Entry.ToolsPanelEntry, PanelWidth, PanelHeight)
   
-  ResizeGadget(#GADGET_WebView_Url        , #PB_Ignore   , #PB_Ignore, PanelWidth-35, #PB_Ignore)
+  ResizeGadget(#GADGET_WebView_Url        , #PB_Ignore   , #PB_Ignore, PanelWidth-63, #PB_Ignore)
+  ResizeGadget(#GADGET_WebView_LiveReload , PanelWidth-55, #PB_Ignore, #PB_Ignore   , #PB_Ignore)
   ResizeGadget(#GADGET_WebView_OpenBrowser, PanelWidth-27, #PB_Ignore, #PB_Ignore   , #PB_Ignore)
   ResizeGadget(#GADGET_WebView_WebView, #PB_Ignore, #PB_Ignore, PanelWidth, PanelHeight-GadgetY(#GADGET_WebView_WebView))
   
@@ -258,8 +36,11 @@ EndProcedure
 Procedure WebView_EventHandler(*Entry.ToolsPanelEntry, EventGadgetID)
   
   Select EventGadgetID
+    Case #GADGET_WebView_LiveReload
+      LiveReload_Toggle()
+      
     Case #GADGET_WebView_OpenBrowser
-      OpenSpiderWebBrowser(GetGadgetText(#GADGET_WebView_Url))
+      OpenSpiderWebBrowser(RemoveString(GetGadgetText(#GADGET_WebView_Url), "&webview=1")) ; see Compiler_Run()
   EndSelect
 
 EndProcedure
@@ -288,43 +69,133 @@ EndProcedure
 Procedure WebView_PreferenceChanged(*Entry.ToolsPanelEntry, IsConfigOpen)
 EndProcedure
 
-Procedure SetWebViewUrl(Url$)
+Procedure SetWebViewUrl(Url$, Activate = #True)
+  If WebViewOpen = #False ; the program runs in a browser
+    ProcedureReturn
+  EndIf
+  
   SetGadgetText(#GADGET_WebView_Url, Url$)
   SetGadgetText(#GADGET_WebView_WebView, Url$)
   
-  ActivateTool("WebView")
-  SetActiveGadget(#GADGET_WebView_WebView)
+  If Activate
+    ActivateTool("WebView")
+    SetActiveGadget(#GADGET_WebView_WebView)
+  EndIf
+EndProcedure
+
+
+; Only one program runs at a time in the WebView: a new one replaces it (see Compiler_Run()), and it's stopped when the
+; user changes to a source which isn't part of it. A program running in a browser (the WebView isn't open) isn't stopped:
+; it isn't displayed in the IDE, and it can be the one of a phone.
+
+Procedure WebProgram_Started(*Target.CompileTarget)
+  If WebViewOpen
+    WebProgramID = *Target\ID
+  Else
+    WebProgramID = 0
+  EndIf
+EndProcedure
+
+
+; A new run replaces the program (Compiler_Run()): a pending tab change doesn't stop it anymore
+;
+Procedure WebProgram_Replaced()
+  WebProgramID = 0
+  RemoveWindowTimer(#WINDOW_Main, #TIMER_WebProgram)
+EndProcedure
+
+
+; IsKill: with the Kill command. Else the debug output of a program which has ended by itself stays.
+;
+Procedure WebProgram_Stop(IsKill)
+  If *WebViewDebugger And IsDebuggerValid(*WebViewDebugger)
+    If IsKill Or *WebViewDebugger\CanDestroy = 0
+      Debugger_Kill(*WebViewDebugger)
+      *WebViewDebugger = 0
+    EndIf ; else it has ended by itself: its windows stay, and the next run closes them (Compiler_Run())
+  Else
+    *WebViewDebugger = 0
+  EndIf
+  WebProgramID = 0
+  LiveReload_ProgramKilled() ; no more reload until the next Compile/Run
+  SetWebViewUrl("", #False)  ; Set a blank URL to empty the webview and actually stop the JS program, without displaying it
+EndProcedure
+
+
+; Is the active source part of the running program ? Its main source, its project's options or one of its included files
+; (the debugger shows them when the program stops, and 'Run on Save' is used while editing them). For a project, only the
+; files of the running target: the other files of the project can be the ones of another target.
+;
+Procedure WebProgram_IsActiveSource()
+  Protected *Target.CompileTarget = FindTargetFromID(WebProgramID), *Program.LiveReloadProgram
+  
+  If *Target = 0 ; its source or its project has been closed
+    ProcedureReturn #False
+  EndIf
+  
+  If *Target\IsProject
+    If *ActiveSource = *ProjectInfo
+      ProcedureReturn #True
+    EndIf
+  ElseIf *ActiveSource = *ProjectInfo
+    ProcedureReturn #False
+  ElseIf *ActiveSource = *Target
+    ProcedureReturn #True
+  EndIf
+  
+  If *ActiveSource\FileName$ = "" ; a new source, not saved: it can't be included
+    ProcedureReturn #False
+  EndIf
+  
+  ; Its sources, from the last Compile/Run of the target (see LiveReload_ProgramStarted())
+  *Program = FindMapElement(LiveReloadPrograms(), Str(WebProgramID))
+  If *Program = 0
+    ; Not compiled by Compile/Run (only Run): its included files are unknown, only its main file is part of it
+    ProcedureReturn Bool(*Target\RunSourceFileName$ <> "" And IsEqualFile(*Target\RunSourceFileName$, *ActiveSource\FileName$))
+  EndIf
+  
+  ForEach *Program\Files$()
+    If IsEqualFile(*Program\Files$(), *ActiveSource\FileName$)
+      ProcedureReturn #True
+    EndIf
+  Next *Program\Files$()
+  
+  ProcedureReturn #False
+EndProcedure
+
+
+; The active source has changed. The program is stopped by a timer and not here: it closes the debugger windows, which can
+; process events, and the source can be changed only for a moment (compilation of a project, save requester...).
+;
+Procedure WebProgram_SourceChanged()
+  If WebProgramID
+    AddWindowTimer(#WINDOW_Main, #TIMER_WebProgram, 10)
+  EndIf
+EndProcedure
+
+
+Procedure WebProgram_Timer()
+  If CompilerBusy Or LiveReloading
+    ProcedureReturn ; later
+  EndIf
+  
+  RemoveWindowTimer(#WINDOW_Main, #TIMER_WebProgram)
+  
+  If WebProgramID And WebViewOpen And WebProgram_IsActiveSource() = #False
+    ; A program stopped by the debugger (breakpoint, error, step) isn't killed: the user can look at another source
+    ; meanwhile. It's stopped by the next tab change once it runs again (or by the next run).
+    If *WebViewDebugger And IsDebuggerValid(*WebViewDebugger) And *WebViewDebugger\CanDestroy = 0
+      If *WebViewDebugger\ProgramState <> 0 And *WebViewDebugger\ProgramState <> -1 And *WebViewDebugger\ProgramState <> -2
+        ProcedureReturn
+      EndIf
+    EndIf
+    WebProgram_Stop(#False)
+  EndIf
 EndProcedure
 
 
 Procedure OpenSpiderWebBrowser(Url$)
-  
-  If Url$ = ""
-    ProcedureReturn
-  EndIf
-  
-  CompilerIf #CompileWindows
-    If OptionWebBrowser$
-      RunProgram(OptionWebBrowser$, Url$, "")
-    Else
-      RunProgram(Url$) ; Will launch the default browser
-    EndIf
-    
-  CompilerElseIf #CompileLinux
-    If OptionWebBrowser$
-      RunProgram(OptionWebBrowser$, Url$, "")
-    Else
-      RunProgram("xdg-open", Url$, "") ; Will launch the default browser
-    EndIf
-    
-  CompilerElseIf #CompileMac
-    If OptionWebBrowser$
-      RunProgram("open", "-a " + OptionWebBrowser$ + " " + Url$, "")
-    Else
-      RunProgram("open", Url$, "") ; Will launch the default browser
-    EndIf
-  CompilerEndIf
-  
+  OpenUrlInBrowser(OptionWebBrowser$, Url$)
 EndProcedure
 
 

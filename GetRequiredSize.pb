@@ -17,7 +17,7 @@
 ;
 
 ; Also in Common.pb, repeated here for the standalone debugger
-CompilerIf Defined(Max, #PB_Procedure) = 0
+CompilerIf Defined(Max, #PB_Procedure) = 0 And #PB_Compiler_Version < 660 ; a command since 6.60
   Procedure Max(a, b)
     If a > b
       ProcedureReturn a
@@ -67,6 +67,12 @@ CompilerIf #CompileLinuxQt
   EndImport
 CompilerEndIf
 
+CompilerIf #CompileLinuxGtk4
+  ImportC ""
+    GetRequiredSize_PreferredSize(*Widget, *Minimum, *Natural) As "gtk_widget_get_preferred_size" ; GTK4 (no gtk_widget_size_request())
+  EndImport
+CompilerEndIf
+
 ; Calculate the top offset for a Frame3DGadget
 Procedure Frame3DTopOffset(Gadget)
   Protected Text$, DC, oldFont
@@ -86,7 +92,11 @@ Procedure Frame3DTopOffset(Gadget)
   CompilerIf #CompileLinuxGtk
     Protected Size.GtkRequisition
     
-    gtk_widget_size_request_(gtk_frame_get_label_widget_(GadgetID(Gadget)), @Size.GtkRequisition)
+    CompilerIf #CompileLinuxGtk4
+      GetRequiredSize_PreferredSize(gtk_frame_get_label_widget_(GadgetID(Gadget)), @Size.GtkRequisition, #Null)
+    CompilerElse
+      gtk_widget_size_request_(gtk_frame_get_label_widget_(GadgetID(Gadget)), @Size.GtkRequisition)
+    CompilerEndIf
     ProcedureReturn Size\Height
   CompilerEndIf
   

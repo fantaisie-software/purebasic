@@ -18,7 +18,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " RayPick - [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " RayPick - [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 InitScreenGadgets()
 
@@ -93,12 +93,11 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.5
   EndIf
   
-  If ExamineKeyboard()
-    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
-    
-  EndIf
+  ExamineKeyboard()
+  
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
+  
   
   ; From node 0 toward node 1, up to 100 units away
   Entity = RayPick(NodeX(0), NodeY(0), NodeZ(0), NodeX(0) + (NodeX(1)-NodeX(0)) * 100, NodeY(0), NodeZ(0) + (NodeZ(1)-NodeZ(0)) * 100)

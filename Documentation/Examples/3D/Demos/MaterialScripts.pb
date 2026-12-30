@@ -88,14 +88,6 @@ Procedure calcmatrot(*v.f3, *u.f3)
   *v\z=lo_p\z * x + lo_q\z * y + lo_r\z * z
 EndProcedure
 
-Procedure.f Max(v1.f,v2.f)
-  If v1>v2:ProcedureReturn v1:Else:ProcedureReturn v2:EndIf
-EndProcedure
-
-Procedure.f Min(v1.f,v2.f)
-  If v1<v2:ProcedureReturn v1:Else:ProcedureReturn v2:EndIf
-EndProcedure
-
 Procedure.f limite(V.f, i.f, s.f)
   If V < i :v=i:EndIf
   If V > s :v=s:EndIf
@@ -493,7 +485,7 @@ InitEngine3D(#PB_Engine3D_DebugLog):InitSprite():InitKeyboard():InitMouse()
 ExamineDesktops()
 ex=DesktopWidth (0)*0.8
 ey=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(ex),DesktopUnscaledY(ey), "Demo Shader", #PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, ex,ey, "Demo Shader", #PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, ex, ey, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Scripts/MaterialScriptsGeneric", #PB_3DArchive_FileSystem )
@@ -528,7 +520,7 @@ For i=0 To #n
 Next
 
 ; ================================================== Water RTT
-CreateCamera(1,0,0,100,100):CreateRenderTexture(10,CameraID(1),ex,ey)
+CreateCamera(1,0,0,100,100):CreateRenderTexture(10,CameraID(1),ScreenWidth(),ScreenHeight())
 texturenormal(11,128,128,0,3,2,8,"0,0/0.5,1/1,0")
 GetScriptMaterial(10,"water_rtt")
 MaterialTextureAliases(10,TextureID(11),TextureID(10),0,0)

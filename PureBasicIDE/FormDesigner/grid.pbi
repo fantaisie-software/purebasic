@@ -69,6 +69,14 @@ Enumeration
   #Grid_Color_Background
   #Grid_Color_CellFirstSelected
   #Grid_Color_CellSelected
+  #Grid_Color_CheckboxBackground
+  #Grid_Color_ButtonBackground    ; combobox and spin buttons
+  #Grid_Color_ButtonHighlight
+  #Grid_Color_ButtonBorder
+  #Grid_Color_ButtonArrow
+  #Grid_Color_ListBackground      ; combobox list
+  #Grid_Color_ListText
+  #Grid_Color_ListSelected
   
   #Grid_Attribute_SelectedColumn
   #Grid_Attribute_SelectedRow
@@ -93,26 +101,52 @@ CompilerSelect #PB_Compiler_OS
 CompilerEndSelect
 
 ;- Helping functions
+
+; WindowMouseX/Y() in the units of the grid canvas (see FD_DesktopMouseX()), -1 when outside of the window
+Procedure.i grid_WindowMouseX(windownr.i)
+  Protected Result.i = WindowMouseX(windownr)
+  
+  CompilerIf #CompileWindows
+    If Result >= 0
+      Result = DesktopScaledX(Result)
+    EndIf
+  CompilerEndIf
+  
+  ProcedureReturn Result
+EndProcedure
+
+Procedure.i grid_WindowMouseY(windownr.i)
+  Protected Result.i = WindowMouseY(windownr)
+  
+  CompilerIf #CompileWindows
+    If Result >= 0
+      Result = DesktopScaledY(Result)
+    EndIf
+  CompilerEndIf
+  
+  ProcedureReturn Result
+EndProcedure
+
 Global grids_gs_windowmousedx.i, grids_gs_windowmousedy.i
 Procedure.i grid_NewWindowMouseX(windownr.i)
   Protected wmx.i, dmx.i
   
-  wmx = WindowMouseX(windownr)
-  dmx = DesktopMouseX()
+  wmx = grid_WindowMouseX(windownr)
+  dmx = FD_DesktopMouseX()
   If wmx >= 0
     grids_gs_windowmousedx = dmx-wmx
   EndIf
-  ProcedureReturn DesktopMouseX()-grids_gs_windowmousedx
+  ProcedureReturn FD_DesktopMouseX()-grids_gs_windowmousedx
 EndProcedure
 Procedure.i grid_NewWindowMouseY(windownr.i)
   Protected wmy.i, dmy.i
   
-  wmy = WindowMouseY(windownr)
-  dmy = DesktopMouseY()
+  wmy = grid_WindowMouseY(windownr)
+  dmy = FD_DesktopMouseY()
   If wmy >= 0
     grids_gs_windowmousedy = dmy-wmy
   EndIf
-  ProcedureReturn DesktopMouseY()-grids_gs_windowmousedy
+  ProcedureReturn FD_DesktopMouseY()-grids_gs_windowmousedy
 EndProcedure
 
 Procedure grid_Max(val1,val2)
@@ -226,6 +260,14 @@ Structure Grid_Struct
   color_background.i
   color_cellfirstsel.i
   color_cellsel.i
+  color_checkbox.i
+  color_button.i
+  color_button_highlight.i
+  color_button_border.i
+  color_button_arrow.i
+  color_list.i
+  color_list_text.i
+  color_list_sel.i
   
   ; Gadgets handles
   *canvas
@@ -557,7 +599,7 @@ EndProcedure
 
 ; Small arrow of the combobox and spin cells, centered in the button drawn by grid_DrawCombo(),
 ; whose outline spans x2 - grid_ComboButtonWidth() - 1 to x2 - 3
-Procedure grid_DrawComboArrow(x2, y, down)
+Procedure grid_DrawComboArrow(x2, y, down, Color)
   Protected i, rows, cx, bx1, bx2
   
   rows = grid_Scaled(5)
@@ -566,9 +608,9 @@ Procedure grid_DrawComboArrow(x2, y, down)
   cx = bx1 + (bx2 - bx1) / 2
   For i = 0 To rows - 1
     If down
-      Line(cx - (rows - 1 - i), y + i, (rows - 1 - i) * 2 + 1, 1, RGB(40,40,40))
+      Line(cx - (rows - 1 - i), y + i, (rows - 1 - i) * 2 + 1, 1, Color)
     Else
-      Line(cx - i, y + i, i * 2 + 1, 1, RGB(40,40,40))
+      Line(cx - i, y + i, i * 2 + 1, 1, Color)
     EndIf
   Next
 EndProcedure
@@ -578,17 +620,19 @@ Procedure grid_DrawCheckbox(*grid.Grid_Struct)
   
   size = grid_Scaled(16)
   border = grid_Scaled(1)
+  If *grid\checkboximgno : FreeImage(*grid\checkboximgno) : EndIf
+  If *grid\checkboximgyes : FreeImage(*grid\checkboximgyes) : EndIf
   *grid\checkboximgno = CreateImage(#PB_Any,size,size)
   *grid\checkboximgyes = CreateImage(#PB_Any,size,size)
   
   StartDrawing(ImageOutput(*grid\checkboximgno))
   Box(0,0,size,size,RGB(128,128,128))
-  Box(border,border,size-border*2,size-border*2,RGB(255,255,255))
+  Box(border,border,size-border*2,size-border*2,*grid\color_checkbox)
   StopDrawing()
   
   StartDrawing(ImageOutput(*grid\checkboximgyes))
   Box(0,0,size,size,RGB(128,128,128))
-  Box(border,border,size-border*2,size-border*2,RGB(255,255,255))
+  Box(border,border,size-border*2,size-border*2,*grid\color_checkbox)
   
   ; check mark, 3 pixels thick at 100%
   For t = 0 To grid_Scaled(3) - 1
@@ -618,6 +662,14 @@ Procedure GridGadget(x, y, width, height, hwnd, maxcols = 20000, maxrows = 10000
   AddWindowTimer(*grid\hwnd, 145876, 500)
   AddWindowTimer(*grid\hwnd, 145875, 50)
   
+  *grid\color_checkbox = RGB(255,255,255)
+  *grid\color_button = RGB(235,235,235)
+  *grid\color_button_highlight = RGB(250,250,250)
+  *grid\color_button_border = RGB(111,111,111)
+  *grid\color_button_arrow = RGB(40,40,40)
+  *grid\color_list = RGB(255,255,255)
+  *grid\color_list_text = RGB(0,0,0)
+  *grid\color_list_sel = RGB(192, 218, 255)
   grid_DrawCheckbox(*grid)
   
   ; sets colors:
@@ -1121,6 +1173,23 @@ Procedure grid_SetGadgetColor(*grid.Grid_Struct,ColorType,Color)
       *grid\color_linedark = Color
     Case #Grid_Color_Background
       *grid\color_background = Color
+    Case #Grid_Color_CheckboxBackground
+      *grid\color_checkbox = Color
+      grid_DrawCheckbox(*grid)
+    Case #Grid_Color_ButtonBackground
+      *grid\color_button = Color
+    Case #Grid_Color_ButtonHighlight
+      *grid\color_button_highlight = Color
+    Case #Grid_Color_ButtonBorder
+      *grid\color_button_border = Color
+    Case #Grid_Color_ButtonArrow
+      *grid\color_button_arrow = Color
+    Case #Grid_Color_ListBackground
+      *grid\color_list = Color
+    Case #Grid_Color_ListText
+      *grid\color_list_text = Color
+    Case #Grid_Color_ListSelected
+      *grid\color_list_sel = Color
   EndSelect
   
   *grid\redraw = #True
@@ -3432,7 +3501,7 @@ Procedure grid_DoHoverEvent(*grid.Grid_Struct,x, y)
   EndIf
 EndProcedure
 
-Procedure grid_DrawCombo(drawing_x, drawing_x2, drawing_y,drawing_y2, *grid)
+Procedure grid_DrawCombo(drawing_x, drawing_x2, drawing_y,drawing_y2, *grid.Grid_Struct)
   Protected x1, x2, y1, y2
   
   x1 = drawing_x2 - grid_ComboButtonWidth() - 1
@@ -3441,21 +3510,21 @@ Procedure grid_DrawCombo(drawing_x, drawing_x2, drawing_y,drawing_y2, *grid)
   y2 = drawing_y2 - 1
   
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  Box(x1 + 1, y1 + 1, x2 - x1 - 2, (y2 - y1) -2,RGB(235,235,235))
+  Box(x1 + 1, y1 + 1, x2 - x1 - 2, (y2 - y1) -2,*grid\color_button)
   DrawingMode(#PB_2DDrawing_Outlined)
-  RoundBox(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2, grid_Scaled(3), grid_Scaled(3), RGB(250,250,250))
-  RoundBox(x1, y1, x2 - x1, y2 - y1, grid_Scaled(3), grid_Scaled(3), RGB(111,111,111))
+  RoundBox(x1 + 1, y1 + 1, x2 - x1 - 2, y2 - y1 - 2, grid_Scaled(3), grid_Scaled(3), *grid\color_button_highlight)
+  RoundBox(x1, y1, x2 - x1, y2 - y1, grid_Scaled(3), grid_Scaled(3), *grid\color_button_border)
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
-  grid_DrawComboArrow(drawing_x2, drawing_y + (drawing_y2 - drawing_y - grid_Scaled(5)) / 2, #True)
+  grid_DrawComboArrow(drawing_x2, drawing_y + (drawing_y2 - drawing_y - grid_Scaled(5)) / 2, #True, *grid\color_button_arrow)
 EndProcedure
 
-Procedure grid_DrawSpin(drawing_x, drawing_x2, drawing_y,drawing_y2, *grid)
+Procedure grid_DrawSpin(drawing_x, drawing_x2, drawing_y,drawing_y2, *grid.Grid_Struct)
   Protected boxheight
   
   DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
   boxheight = (drawing_y2 - drawing_y) / 2
-  grid_DrawComboArrow(drawing_x2, drawing_y + (boxheight - grid_Scaled(5)) / 2, #False)
-  grid_DrawComboArrow(drawing_x2, drawing_y + boxheight + (boxheight - grid_Scaled(5)) / 2, #True)
+  grid_DrawComboArrow(drawing_x2, drawing_y + (boxheight - grid_Scaled(5)) / 2, #False, *grid\color_button_arrow)
+  grid_DrawComboArrow(drawing_x2, drawing_y + boxheight + (boxheight - grid_Scaled(5)) / 2, #True, *grid\color_button_arrow)
 EndProcedure
 
 
@@ -3478,7 +3547,7 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
     Define h = OutputHeight()
     
     If redraw_grid
-      Box(0,0,w,h,RGB(255,255,255))
+      Box(0,0,w,h,*grid\color_background)
     EndIf
     
     ; Calculate Row Caption Width
@@ -4280,7 +4349,7 @@ Procedure grid_DoRedraw(*grid.Grid_Struct,redraw_grid.b = #True)
         
         ; Draw Cursor
         If *grid\timer_edit2
-          Line(xcursor, 0,1,height,RGB(0,0,0))
+          Line(xcursor, 0,1,height,*grid\dfontcolor)
         EndIf
       EndIf
       StopDrawing()
@@ -4322,8 +4391,8 @@ Procedure grid_RedrawComboList(*grid.Grid_Struct)
     ChangeCurrentElement(*grid\combolists(),*grid\ac_currentcombo)
     num = ListSize(*grid\combolists()\values())
     
-    mx = WindowMouseX(*grid\ac_window)
-    my = WindowMouseY(*grid\ac_window)
+    mx = grid_WindowMouseX(*grid\ac_window)
+    my = grid_WindowMouseY(*grid\ac_window)
     
     If ListSize(*grid\combolists()\values()) * *grid\ac_itemheight > GadgetHeight(*grid\ac_list) ; add scrollbars
       If *grid\ac_scrollv = 0
@@ -4348,18 +4417,18 @@ Procedure grid_RedrawComboList(*grid.Grid_Struct)
     DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
     DrawingFont(FontID(*grid\ac_font))
     
-    Box(0,0,OutputWidth(),OutputHeight(),RGB(255,255,255))
+    Box(0,0,OutputWidth(),OutputHeight(),*grid\color_list)
     
     If ListSize(*grid\combolists()\values()) > 0
       SelectElement(*grid\combolists()\values(),scrollv)
       
       Repeat
         If my >= y And my < (y + *grid\ac_itemheight) And my > -1
-          Box(padding,y,OutputWidth()-padding*2,  *grid\ac_itemheight,RGB(192, 218, 255))
+          Box(padding,y,OutputWidth()-padding*2,  *grid\ac_itemheight,*grid\color_list_sel)
         EndIf
         
         
-        DrawText(1+padding,y + *grid\ac_fontsize/0.82 - *grid\ac_fontsize,*grid\combolists()\values()\value,RGB(0,0,0))
+        DrawText(1+padding,y + *grid\ac_fontsize/0.82 - *grid\ac_fontsize,*grid\combolists()\values()\value,*grid\color_list_text)
         
         y + *grid\ac_itemheight
       Until NextElement(*grid\combolists()\values()) = 0
@@ -5827,7 +5896,7 @@ Procedure grid_ACListEvent()
     If gadget = grid_grids()\ac_list
       Select EventType()
         Case #PB_EventType_LeftClick
-          pos = Int(WindowMouseY(grid_grids()\ac_window) / grid_grids()\ac_itemheight)
+          pos = Int(grid_WindowMouseY(grid_grids()\ac_window) / grid_grids()\ac_itemheight)
           
           If grid_grids()\ac_scrollv
             pos + GetGadgetState(grid_grids()\ac_scrollv)
@@ -5890,12 +5959,12 @@ Procedure grid_CanvasEvent()
       mousey = grid_NewWindowMouseY(grid_grids()\hwnd) - grid_grids()\y - grid_deltagadgetposy
       
       ; alter the mouse position in case the parent of the grid gadget is not the window, so that the mouse position is relative to the gadget
-      If GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseX) > -1 And WindowMouseX(grid_grids()\hwnd) > -1
-        grid_deltagadgetposx = WindowMouseX(grid_grids()\hwnd) - GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseX) - grid_grids()\x
+      If GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseX) > -1 And grid_WindowMouseX(grid_grids()\hwnd) > -1
+        grid_deltagadgetposx = grid_WindowMouseX(grid_grids()\hwnd) - GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseX) - grid_grids()\x
       EndIf
       
-      If GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseY) > -1 And WindowMouseY(grid_grids()\hwnd) > -1
-        grid_deltagadgetposy = WindowMouseY(grid_grids()\hwnd) - GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseY) - grid_grids()\y
+      If GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseY) > -1 And grid_WindowMouseY(grid_grids()\hwnd) > -1
+        grid_deltagadgetposy = grid_WindowMouseY(grid_grids()\hwnd) - GetGadgetAttribute(grid_grids()\canvas,#PB_Canvas_MouseY) - grid_grids()\y
       EndIf
       
       Select EventType()

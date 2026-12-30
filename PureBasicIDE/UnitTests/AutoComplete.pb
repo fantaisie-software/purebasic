@@ -1,0 +1,159 @@
+﻿; --------------------------------------------------------------------------------------------
+;  Copyright (c) Fantaisie Software. All rights reserved.
+;  Dual licensed under the GPL and Fantaisie Software licenses.
+;  See LICENSE and LICENSE-FANTAISIE in the project root for license information.
+; --------------------------------------------------------------------------------------------
+
+; Tests of the AutoComplete list (AutoComplete.pb)
+
+PureUnitOptions(MainCode, ThreadOnly)
+XIncludeFile "TestEnvironment.pbi"
+
+; Return the AutoComplete list at the '^' of Code$, sorted, as "|Entry|Entry|", without opening the window
+Procedure.s AutoCompleteAt(Code$)
+  Protected Line$, Column, StartIndex, EndIndex, WordStart$, ModulePrefix$, Result$ = "|"
+  
+  OpenTestSource(Code$)
+  
+  ; like OpenAutoCompleteWindow()
+  Line$  = GetCurrentLine()
+  Column = *ActiveSource\CurrentColumnChars-1
+  If GetWordBoundary(@Line$, Len(Line$), Column, @StartIndex, @EndIndex, 1)
+    WordStart$ = Mid(Line$, StartIndex+1, Column-StartIndex)
+    Column = StartIndex
+  EndIf
+  ModulePrefix$ = GetModulePrefix(@Line$, Len(Line$), Column)
+  AutoComplete_IsModule = Bool(ModulePrefix$ <> "")
+  
+  AutoComplete_Clear()
+  AutoComplete_FillNormal(WordStart$, ModulePrefix$, "", 0)
+  
+  If WordStart$ = ""
+    RadixEnumerateAll(AutoCompleteTree, *AutoCompleteDisplay())
+  Else
+    RadixEnumeratePrefix(AutoCompleteTree, WordStart$, *AutoCompleteDisplay())
+  EndIf
+  ForEach *AutoCompleteDisplay()
+    Result$ + PeekS(*AutoCompleteDisplay()) + "|"
+  Next *AutoCompleteDisplay()
+  
+  CloseTestSource()
+  ProcedureReturn Result$
+EndProcedure
+
+; A global scope and a module, with Line$ in a procedure of the module
+Procedure.s MainModuleCode(Line$)
+  ProcedureReturn "#MyConstant = 1" + #LF$ +
+                  "Structure MyPoint : x.l : EndStructure" + #LF$ +
+                  "Global MyGlobal.l" + #LF$ +
+                  "Procedure MyProcedure(a) : EndProcedure" + #LF$ +
+                  "DeclareModule Geo" + #LF$ +
+                  "  Declare MyPublic()" + #LF$ +
+                  "EndDeclareModule" + #LF$ +
+                  "Module Geo" + #LF$ +
+                  "  Global MyPrivate.l" + #LF$ +
+                  "  Procedure MyPublic()" + #LF$ +
+                  "    " + Line$ + #LF$ +
+                  "  EndProcedure" + #LF$ +
+                  "EndModule"
+EndProcedure
+
+;- Main:: (the global scope, since PB 6.60)
+
+ProcedureUnit AutoComplete_MainPrefix()
+  Protected Result$
+  
+  Result$ = AutoCompleteAt(MainModuleCode("Debug Main::^"))
+  Assert(FindString(Result$, "|MyProcedure|"), "a procedure: " + Result$)
+  Assert(FindString(Result$, "|MyGlobal|"), "a variable: " + Result$)
+  Assert(FindString(Result$, "|#MyConstant|"), "a constant: " + Result$)
+  Assert(FindString(Result$, "MyPrivate") = 0 And FindString(Result$, "MyPublic") = 0, "nothing of the module: " + Result$)
+  Assert(FindString(Result$, "Geo") = 0, "no module name: " + Result$)
+  
+  Result$ = AutoCompleteAt(MainModuleCode("Debug main::MyP^"))
+  Assert(FindString(Result$, "|MyProcedure|"), "case insensitive: " + Result$)
+  Assert(FindString(Result$, "MyGlobal") = 0, "only the started word: " + Result$)
+EndProcedureUnit
+
+; Main:: also gives access to the functions and constants of PB, unlike the other modules
+ProcedureUnit AutoComplete_MainPrefixPBItems()
+  Protected Result$
+  
+  RadixFree(ConstantTree)
+  Dim ConstantList.s(1)
+  ConstantList(0) = "#MyPBConstant"
+  RadixInsert(ConstantTree, ConstantList(0), 1)
+  SetTestPBFunction("MyPBFunction")
+  
+  Result$ = AutoCompleteAt(MainModuleCode("Debug Main::My^"))
+  Assert(FindString(Result$, "|MyPBFunction|"), "a PB function: " + Result$)
+  Result$ = AutoCompleteAt(MainModuleCode("Debug Main::#My^"))
+  Assert(FindString(Result$, "|#MyPBConstant|"), "a PB constant: " + Result$)
+  Result$ = AutoCompleteAt(MainModuleCode("Debug Main::^"))
+  Assert(FindString(Result$, "MyPB") = 0, "only the items of the source without a started word: " + Result$)
+  Result$ = AutoCompleteAt(MainModuleCode("Debug Geo::My^"))
+  AssertString(Result$, "|MyPublic|", "only the public items of another module")
+  Result$ = AutoCompleteAt(MainModuleCode("Debug Main::EndPr^"))
+  AssertString(Result$, "|", "no keywords")
+EndProcedureUnit
+
+ProcedureUnit AutoComplete_MainName()
+  Protected Result$, OldAddBrackets = AutoCompleteAddBrackets
+  
+  AutoCompleteAddBrackets = #False
+  Result$ = AutoCompleteAt(MainModuleCode("Debug Ma^"))
+  Assert(FindString(Result$, "|Main|"), "inside a module: " + Result$)
+  AutoCompleteAddBrackets = #True
+  Result$ = AutoCompleteAt(MainModuleCode("Debug Ma^"))
+  Assert(FindString(Result$, "|Main::|"), "with the operator: " + Result$)
+  AutoCompleteAddBrackets = OldAddBrackets
+  
+  Result$ = AutoCompleteAt(MainModuleCode("") + #LF$ + "Debug Ma^")
+  Assert(FindString(Result$, "Main") = 0, "not in the global scope: " + Result$)
+EndProcedureUnit
+
+CompilerIf #CompileLinux
+  UndefineMacro AutoComplete_WordUpdate ; it only posts an event for the main loop, call the procedure directly
+CompilerEndIf
+
+; Type Text$ at the cursor and update the open list, return its content like AutoCompleteAt()
+Procedure.s AutoCompleteType(Text$)
+  Protected *Text = UTF8(Text$), Result$ = "|", i
+  
+  ScintillaSendMessage(*ActiveSource\EditorGadget, #SCI_REPLACESEL, 0, *Text)
+  FreeMemory(*Text)
+  AutoComplete_WordUpdate()
+  
+  For i = 0 To CountGadgetItems(#GADGET_AutoComplete_List) - 1
+    Result$ + GetGadgetItemText(#GADGET_AutoComplete_List, i) + "|"
+  Next i
+  ProcedureReturn Result$
+EndProcedure
+
+; The list opened right after Main:: has no PB items: they must be added when a word is started
+ProcedureUnit AutoComplete_MainPrefixTyping()
+  Protected Result$, i
+  
+  SetTestPBFunction("MyPBFunction")
+  AutoCompleteAt(MainModuleCode("Debug Main::^")) ; fills the list
+  
+  OpenWindow(#WINDOW_AutoComplete, 0, 0, 200, 200, "", #PB_Window_Invisible)
+  ListViewGadget(#GADGET_AutoComplete_List, 0, 0, 200, 200)
+  OpenTestSource(MainModuleCode("Debug Main::^"))
+  AutoComplete_CurrentModule$ = "Main"
+  
+  Result$ = AutoCompleteType("")
+  Assert(FindString(Result$, "|MyProcedure|") And FindString(Result$, "MyPB") = 0, "right after Main::, only the source: " + Result$)
+  Result$ = AutoCompleteType("M")
+  Assert(FindString(Result$, "|MyProcedure|") And FindString(Result$, "|MyPBFunction|"), "a word is started: " + Result$)
+  Result$ = AutoCompleteType("yPB")
+  AssertString(Result$, "|MyPBFunction|", "only the PB function matches")
+  For i = 1 To Len("MyPB")
+    ScintillaSendMessage(*ActiveSource\EditorGadget, #SCI_DELETEBACK)
+  Next i
+  Result$ = AutoCompleteType("")
+  Assert(FindString(Result$, "|MyProcedure|") And FindString(Result$, "MyPB") = 0, "the word is removed: " + Result$)
+  
+  CloseTestSource()
+  CloseWindow(#WINDOW_AutoComplete)
+EndProcedureUnit

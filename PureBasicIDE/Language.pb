@@ -488,6 +488,7 @@ DataSection
   Data$ "SyntaxCheck",      "&Syntax check"
   Data$ "DebuggerCompile",  "Compile with Debugger"
   Data$ "NoDebuggerCompile","Compile without Debugger"
+  Data$ "LiveReload",       "Run on Sa&ve"
   Data$ "RestartCompiler",  "Re&start Compiler"
   Data$ "CompilerOptions",  "Compiler &Options..."
   CompilerIf #SpiderBasic
@@ -797,7 +798,6 @@ DataSection
   Data$ "Email",            "Email"
   Data$ "EnableMenuIcons",  "Display Icons in the Menu"
   Data$ "DisplayFullPath",  "Display full Source Path in TitleBar"
-  Data$ "DisplayDarkMode",  "Enable Dark Mode appearance"
   Data$ "NoSplashScreen",   "Disable Splash Screen"
   
   Data$ "Updates",          "Updates"
@@ -915,6 +915,12 @@ DataSection
   Data$ "FoldEndWords",     "Folding end Keywords"
   
   Data$ "Themes",           "Themes"
+  Data$ "Theme",            "Theme"
+  Data$ "ThemeSystem",      "System"
+  Data$ "ThemeLight",       "Light"
+  Data$ "ThemeDark",        "Dark"
+  Data$ "ColorSetLight",    "These colors are used with the light theme (see General / Themes)."
+  Data$ "ColorSetDark",     "These colors are used with the dark theme (see General / Themes)."
   Data$ "Toolbar",          "Toolbar"
   Data$ "ToolbarLayout",    "Toolbar Layout"
   Data$ "Icon",             "Icon"
@@ -1327,8 +1333,7 @@ DataSection
   Data$ "Optimizer",      "Optimize generated code"
   
   CompilerIf #SpiderBasic
-    Data$ "WindowTheme",     "Theme for windows"
-    Data$ "GadgetTheme",     "Theme for gadgets"
+    Data$ "Theme",           "Theme"
     Data$ "WebServerAddress",   "Web server address"
     Data$ "ExportHtmlMissingError", "A valid HTML output filename has to be specified in 'Compiler Options/Export'"
     Data$ "ExportSuccess",   "Export successful (%target%)."
@@ -1484,6 +1489,7 @@ DataSection
     Data$ "JavaScriptFilename",   "JavaScript filename"
     Data$ "JavaScriptPath",       "SpiderBasic libraries path"
     Data$ "CopyJavaScriptLibrary","Copy SpiderBasic libraries"
+    Data$ "Installable",          "Installable app (PWA, works offline)"
     Data$ "PostProcessing",       "Post processing"
     Data$ "Script",               "Commandline"
     Data$ "ScriptParameter",      "Arguments"

@@ -284,12 +284,6 @@ Procedure CreateDebugWindow(*Debugger.DebuggerData)
     *Debugger\OutputStatusbar = CreateStatusBar(#PB_Any, WindowID(Window))
     AddStatusBarField(#PB_Ignore)
     
-    CompilerIf #SpiderBasic
-      ; We don't support this yet
-      DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Debug_Entry], #True)
-      DisableGadget(*Debugger\Gadgets[#DEBUGGER_GADGET_Debug_Display], #True)
-    CompilerEndIf
-    
     If DebugOutFontID <> #PB_Default
       SetGadgetFont(*Debugger\Gadgets[#DEBUGGER_GADGET_Debug_List], DebugOutFontID)
     EndIf

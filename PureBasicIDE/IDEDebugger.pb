@@ -920,6 +920,10 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
       If *Debugger\IsPurifier: Text$ + ", Purifier": EndIf
       Text$ + ")"
       
+      CompilerIf #SpiderBasic
+        Text$ = Language("Debugger","ExecutableType") + ": JavaScript"
+      CompilerEndIf
+      
       Debugger_AddLog(*Debugger, Text$, *Debugger\Command\TimeStamp)
       
       
@@ -963,9 +967,8 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
       If DebuggerKillOnError
         Debugger_Ended(*Debugger)
         
-        CompilerIf Not #SpiderBasic
-          Debugger_ForceDestroy(*Debugger)
-        CompilerEndIf
+        ; SpiderBasic: the page waits after its error (ReportError() in debug.js), the Kill of HttpDebug_Close() stops it
+        Debugger_ForceDestroy(*Debugger)
       EndIf
       
       SetDebuggerMenuStates()
@@ -1200,8 +1203,8 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
               SystemParametersInfo_(#SPI_GETWORKAREA, 0, @wr.RECT, 0)
               WorkAreaWidth  = wr\right - wr\left
               WorkAreaHeight = wr\bottom - wr\top
-              ToolTipMouseX  = DesktopMouseX()
-              ToolTipMouseY  = DesktopMouseY()
+              ToolTipMouseX  = DesktopMouseX(#PB_Desktop_RealPixels) ; like the work area and Scintilla
+              ToolTipMouseY  = DesktopMouseY(#PB_Desktop_RealPixels)
             CompilerElse
               ; Don't use an invisible maximized window to get the work area: GTK never maximizes a window which isn't shown,
               ; so it stays 30x30 and the computed MaxLenLine was negative, turning every structure field into " ..."
@@ -1222,12 +1225,8 @@ Procedure DebuggerCallback(*Debugger.DebuggerData)
                 WorkAreaHeight = DesktopY(0) + DesktopHeight(0)
               EndIf
 
-              ; The desktop and mouse coordinates are real pixels on Linux (the IDE is DPI aware), but Scintilla measures
-              ; its text in GTK (logical) units: convert them, or the tooltip can be twice too large with a desktop scale.
-              WorkAreaWidth  = DesktopToWindowX(WorkAreaWidth)
-              WorkAreaHeight = DesktopToWindowY(WorkAreaHeight)
-              ToolTipMouseX  = DesktopToWindowX(DesktopMouseX())
-              ToolTipMouseY  = DesktopToWindowY(DesktopMouseY())
+              ToolTipMouseX  = DesktopMouseX()
+              ToolTipMouseY  = DesktopMouseY()
             CompilerEndIf
 
             ; ToolTip width enlarged according to the available space between the mouse position and the right desktop border, rather than 100 hard-coded chars
@@ -1526,13 +1525,15 @@ EndProcedure
 ; kill kills the executable and removes all open windows
 ; (thus effectively "cleaning" up all that belongs to it)
 ; the debugger structure is then removed too.
+; Quiet: no "killed" message in the log and status bar (a SpiderBasic program replaced by a new run)
 ;
-Procedure Debugger_Kill(*Debugger.DebuggerData = 0)
+Procedure Debugger_Kill(*Debugger.DebuggerData = 0, Quiet = #False)
   If *Debugger = 0 ; get the activesource debugger if none is supplied
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
   EndIf
   If *Debugger
     
+    ; SpiderBasic: the page gets its Kill when the communication closes (HttpDebug_Close())
     Debugger_SaveWatchlist(*Debugger)
     
     ; remove any old current line mark
@@ -1550,8 +1551,10 @@ Procedure Debugger_Kill(*Debugger.DebuggerData = 0)
     Next FileList()
     ChangeCurrentElement(FileList(), *ActiveSource)
     
-    Debugger_AddLog(*Debugger, Language("Debugger","ExeKilled"), Date())
-    ChangeStatus(Language("Debugger","ExeKilled"), 3000)
+    If Quiet = #False
+      Debugger_AddLog(*Debugger, Language("Debugger","ExeKilled"), Date())
+      ChangeStatus(Language("Debugger","ExeKilled"), 3000)
+    EndIf
     
     Debugger_ForceDestroy(*Debugger) ; force removing of the debugger/exe
     
@@ -1843,7 +1846,12 @@ Procedure Debugger_ProcessShortcuts(EventWindowID, EventID)
               
             Case #MENU_Debugger_Kill
               CompilerIf #SpiderBasic
-                SetWebViewUrl("") ; Like #MENU_Kill: stops the JS program. The debugger has to stay, as the WebView callback uses it
+                ; Like #MENU_Kill: the page gets the Kill, and the WebView is emptied if it shows this program
+                If @RunningDebuggers() = *WebViewDebugger
+                  WebProgram_Stop(#True) ; the running program
+                Else
+                  Debugger_Kill(@RunningDebuggers())
+                EndIf
               CompilerElse
                 Debugger_Kill(@RunningDebuggers())
               CompilerEndIf

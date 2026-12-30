@@ -22,7 +22,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " EntityBoundingBox -  [PageUp]   [PageDown]  [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " EntityBoundingBox -  [PageUp]   [PageDown]  [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
@@ -64,18 +64,17 @@ Repeat
   EndIf
   
   
-  If ExamineKeyboard()
-    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*1
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*1    
-    
-    If KeyboardPushed(#PB_Key_PageUp) And Speed < 2.0
-      Speed + 0.05
-    ElseIf KeyboardPushed(#PB_Key_PageDown) And Speed > 0.1
-      Speed - 0.05
-    EndIf
-    
+  ExamineKeyboard()
+  
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*1
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*1    
+  
+  If KeyboardPushed(#PB_Key_PageUp) And Speed < 2.0
+    Speed + 0.05
+  ElseIf KeyboardPushed(#PB_Key_PageDown) And Speed > 0.1
+    Speed - 0.05
   EndIf
+  
   
   AddEntityAnimationTime(1, "Walk", TimeSinceLastFrame * Speed)
   

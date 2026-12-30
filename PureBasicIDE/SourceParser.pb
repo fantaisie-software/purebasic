@@ -3303,6 +3303,12 @@ EndProcedure
 Procedure.s ResolveStructureType(*Parser.ParserData, *Item.SourceItem, Line, Type$)
   Protected Full$, Current
   
+  ; Types of the global scope are always returned without prefix
+  ;
+  If IsMainModulePrefix(StringField(Type$, 1, "::")) And FindString(Type$, "::")
+    ProcedureReturn StringField(Type$, 2, "::")
+  EndIf
+  
   ; If type already has a module prefix or is totally unknown there is nothing todo
   ;
   If Type$ = "" Or  FindString(Type$, "::")
@@ -3515,8 +3521,9 @@ Procedure.s ResolveItemType(*InputItem.SourceItem, InputLine, *OutType.INTEGER)
   
   ; Check local scope, if we are inside a procedure
   ; If declared local, assume it is part of the current module too
+  ; With a module prefix (or Main::), it's never a local item
   ;
-  If FindProcedureStart(*Parser, @Line, @*Item)
+  If *InputItem\ModulePrefix$ = "" And FindProcedureStart(*Parser, @Line, @*Item)
     
     While *Item
       If *Item\ModulePrefix$ = "" ; only look at items not from other modules here
@@ -3600,7 +3607,7 @@ Procedure.s ResolveItemType(*InputItem.SourceItem, InputLine, *OutType.INTEGER)
   ; Determine the module names to look at
   If *InputItem\ModulePrefix$ <> ""
     AddElement(OpenModules())
-    OpenModules() = *InputItem\ModulePrefix$
+    OpenModules() = ModuleFromPrefix(*InputItem\ModulePrefix$)
   ElseIf InsideModule
     AddElement(OpenModules())
     OpenModules() = *ModuleStart\Name$

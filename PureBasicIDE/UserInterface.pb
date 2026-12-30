@@ -220,6 +220,12 @@ Procedure CreateIDEMenu()
     ShortcutMenuItem(#MENU_DebuggerCompile, Language("MenuItem","DebuggerCompile"))
     ShortcutMenuItem(#MENU_NoDebuggerCompile, Language("MenuItem","NoDebuggerCompile"))
     
+    CompilerIf #SpiderBasic
+      MenuBar()
+      ShortcutMenuItem(#MENU_LiveReload, Language("MenuItem","LiveReload"))
+      SetMenuItemState(#MENU, #MENU_LiveReload, OptionLiveReload)
+    CompilerEndIf
+    
     MenuBar()
     ShortcutMenuItem(#MENU_RestartCompiler , Language("MenuItem","RestartCompiler"))
     
@@ -244,23 +250,20 @@ Procedure CreateIDEMenu()
     *DebuggerMenuItem = ShortcutMenuItem(#MENU_Debugger   , Language("MenuItem","Debugger"))
     MenuBar()
     
-    CompilerIf Not #SpiderBasic
-      ShortcutMenuItem(#MENU_Stop, Language("MenuItem", "Stop"))
-      ShortcutMenuItem(#MENU_Run, Language("MenuItem", "Run"))
-    CompilerEndIf
-      ShortcutMenuItem(#MENU_Kill, Language("MenuItem", "Kill"))
-    CompilerIf Not #SpiderBasic
-      MenuBar()
-      ShortcutMenuItem(#MENU_Step, Language("MenuItem", "Step"))
-      ShortcutMenuItem(#MENU_StepX, Language("MenuItem", "StepX"))
-      ShortcutMenuItem(#MENU_StepOver, Language("MenuItem", "StepOver"))
-      ShortcutMenuItem(#MENU_StepOut, Language("MenuItem", "StepOut"))
-      MenuBar()
-      ShortcutMenuItem(#MENU_BreakPoint, Language("MenuItem", "BreakPoint"))
-      ShortcutMenuItem(#MENU_BreakClear, Language("MenuItem", "BreakClear"))
-      ShortcutMenuItem(#MENU_DataBreakPoints, Language("MenuItem", "DataBreakPoints"))
-      MenuBar()
-    CompilerEndIf
+    ShortcutMenuItem(#MENU_Stop, Language("MenuItem", "Stop"))
+    ShortcutMenuItem(#MENU_Run, Language("MenuItem", "Run"))
+    ShortcutMenuItem(#MENU_Kill, Language("MenuItem", "Kill"))
+    MenuBar()
+    ShortcutMenuItem(#MENU_Step, Language("MenuItem", "Step"))
+    ShortcutMenuItem(#MENU_StepX, Language("MenuItem", "StepX"))
+    ShortcutMenuItem(#MENU_StepOver, Language("MenuItem", "StepOver"))
+    ShortcutMenuItem(#MENU_StepOut, Language("MenuItem", "StepOut"))
+    MenuBar()
+    ShortcutMenuItem(#MENU_BreakPoint, Language("MenuItem", "BreakPoint"))
+    ShortcutMenuItem(#MENU_BreakClear, Language("MenuItem", "BreakClear"))
+
+    ShortcutMenuItem(#MENU_DataBreakPoints, Language("MenuItem", "DataBreakPoints"))
+    MenuBar()
     
     If AlwaysHideLog = 0
       OpenSubMenu(Language("MenuItem","ErrorLog"))
@@ -286,13 +289,14 @@ Procedure CreateIDEMenu()
     MenuBar()
     ShortcutMenuItem(#MENU_DebugOutput, Language("MenuItem", "DebugOutput"))
     
+    ShortcutMenuItem(#MENU_Watchlist, Language("MenuItem", "WatchList"))
+    ShortcutMenuItem(#MENU_VariableList, Language("MenuItem", "VariableList"))
+    ShortcutMenuItem(#MENU_Profiler, Language("MenuItem", "Profiler"))
+    ShortcutMenuItem(#MENU_History, Language("MenuItem", "History"))
+    ShortcutMenuItem(#MENU_Memory, Language("MenuItem", "Memory"))
+    ShortcutMenuItem(#MENU_LibraryViewer, Language("MenuItem","LibraryViewer"))
+
     CompilerIf Not #SpiderBasic
-      ShortcutMenuItem(#MENU_Watchlist, Language("MenuItem", "WatchList"))
-      ShortcutMenuItem(#MENU_VariableList, Language("MenuItem", "VariableList"))
-      ShortcutMenuItem(#MENU_Profiler, Language("MenuItem", "Profiler"))
-      ShortcutMenuItem(#MENU_History, Language("MenuItem", "History"))
-      ShortcutMenuItem(#MENU_Memory, Language("MenuItem", "Memory"))
-      ShortcutMenuItem(#MENU_LibraryViewer, Language("MenuItem","LibraryViewer"))
       ShortcutMenuItem(#MENU_DebugAsm, Language("MenuItem", "DebugAsm"))
       ShortcutMenuItem(#MENU_Purifier, Language("MenuItem", "Purifier"))
       ;     MenuBar()
@@ -635,6 +639,62 @@ CompilerIf #CompileMacCocoa
   
 CompilerEndIf
 
+; Colors of the TabBarGadget which follow the light or dark theme (Windows and Linux, see UpdateAppearance() for macOS)
+Procedure SetTabBarThemeColors()
+  
+  CompilerIf #CompileWindows
+    ; GetSysColor_() always gives the light colors: use the ones of the dark theme of the Window library
+    If ActiveColorSet = #COLORSET_Dark
+      TabBarGadgetInclude\TabBarColor = $FF<<24 | RGB(32, 32, 32)
+      TabBarGadgetInclude\BorderColor = $FF<<24 | RGB(85, 85, 85)
+      TabBarGadgetInclude\FaceColor   = $FF<<24 | RGB(32, 32, 32)
+      TabBarGadgetInclude\TextColor   = $FF<<24 | RGB(235, 235, 235)
+    Else
+      TabBarGadgetInclude\TabBarColor = $FF<<24 | GetSysColor_(#COLOR_BTNFACE) ; TabBarGadget defaults
+      TabBarGadgetInclude\BorderColor = $FF<<24 | GetSysColor_(#COLOR_3DSHADOW)
+      TabBarGadgetInclude\FaceColor   = $FF<<24 | GetSysColor_(#COLOR_BTNFACE)
+      TabBarGadgetInclude\TextColor   = $FF<<24 | GetSysColor_(#COLOR_BTNTEXT)
+    EndIf
+  CompilerEndIf
+  
+  CompilerIf #CompileLinuxGtk
+    Protected *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
+    TabBarGadgetInclude\TabBarColor = RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
+
+    ;Added to get nicer tabbar on darkmode: Erlend 'Preacher' Rovik
+    TabBarGadgetInclude\BorderColor = $FF<<24 | RGB(*Style\dark[#GTK_STATE_NORMAL]\red >> 8, *Style\dark[#GTK_STATE_NORMAL]\green >> 8, *Style\dark[#GTK_STATE_NORMAL]\blue >> 8)
+    TabBarGadgetInclude\FaceColor = $FF<<24 | RGB(*Style\mid[#GTK_STATE_NORMAL]\red >> 8 +30, *Style\mid[#GTK_STATE_NORMAL]\green >> 8+30, *Style\mid[#GTK_STATE_NORMAL]\blue >> 8+30)
+    TabBarGadgetInclude\TextColor = $FF<<24 | RGB(*Style\fg[#GTK_STATE_NORMAL]\red >> 8, *Style\fg[#GTK_STATE_NORMAL]\green >> 8, *Style\fg[#GTK_STATE_NORMAL]\blue >> 8)
+  CompilerEndIf
+  
+  CompilerIf #CompileLinuxQt
+    TabBarGadgetInclude\TabBarColor = QT_WindowBackgroundColor(WindowID(#WINDOW_Main))
+  CompilerEndIf
+  
+EndProcedure
+
+; After a theme change: new TabBarGadget colors, and the tab colors which use them (RefreshSourceTitle())
+Procedure UpdateTabBarThemeColors()
+  
+  CompilerIf #CompileMac
+    If OSVersion() >= #PB_OS_MacOSX_10_14
+      UpdateAppearance()
+    EndIf
+  CompilerElse
+    SetTabBarThemeColors()
+  CompilerEndIf
+  
+  If IsGadget(#GADGET_FilesPanel)
+    PushListPosition(FileList())
+    ForEach FileList()
+      RefreshSourceTitle(@FileList())
+    Next FileList()
+    PopListPosition(FileList())
+    UpdateTabBarGadget(#GADGET_FilesPanel)
+  EndIf
+  
+EndProcedure
+
 Procedure CustomizeTabBarGadget()
   Protected CGColor, NbComponents, *Components, c, r, g, b
   
@@ -646,25 +706,10 @@ Procedure CustomizeTabBarGadget()
   
   ; determine colors and font in an OS-specific way
   ;
-  CompilerIf #CompileWindows
-    ; Windows defaults of the TabBarGadget are ok
-  CompilerEndIf
+  SetTabBarThemeColors()
   
-  CompilerIf #CompileLinuxGtk
-    *Style.GtkStyle = gtk_widget_get_style_(WindowID(#WINDOW_Main))
-    TabBarGadgetInclude\TabBarColor = RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
-
-    ;Added to get nicer tabbar on darkmode: Erlend 'Preacher' Rovik
-    TabBarGadgetInclude\BorderColor = $FF<<24 | RGB(*Style\dark[#GTK_STATE_NORMAL]\red >> 8, *Style\dark[#GTK_STATE_NORMAL]\green >> 8, *Style\dark[#GTK_STATE_NORMAL]\blue >> 8)
-    TabBarGadgetInclude\FaceColor = $FF<<24 | RGB(*Style\mid[#GTK_STATE_NORMAL]\red >> 8 +30, *Style\mid[#GTK_STATE_NORMAL]\green >> 8+30, *Style\mid[#GTK_STATE_NORMAL]\blue >> 8+30)
-    TabBarGadgetInclude\TextColor = $FF<<24 | RGB(*Style\fg[#GTK_STATE_NORMAL]\red >> 8, *Style\fg[#GTK_STATE_NORMAL]\green >> 8, *Style\fg[#GTK_STATE_NORMAL]\blue >> 8)
-    
+  CompilerIf #CompileLinux
     ; some adjustments to the generally larger fonts on Linux
-    TabBarGadgetInclude\CloseButtonSize = DesktopScaledX(15)
-  CompilerEndIf
-  
-  CompilerIf #CompileLinuxQt
-    TabBarGadgetInclude\TabBarColor = QT_WindowBackgroundColor(WindowID(#WINDOW_Main))
     TabBarGadgetInclude\CloseButtonSize = DesktopScaledX(15)
   CompilerEndIf
   
@@ -973,6 +1018,7 @@ Procedure UpdateMenuStates()
     EndIf
     
     DisableMenuAndToolbarItem(#MENU_BuildAllTargets, 1-IsProject)
+    DisableMenuAndToolbarItem(#MENU_ProjectPanel, Bool(*HiddenPanelTool))
     
     ForEach ProjectTargets()
       Index = ListIndex(ProjectTargets())
@@ -1391,6 +1437,11 @@ Procedure MainMenuEvent(MenuItemID)
         CompileRun(#False)
       EndIf
       
+    CompilerIf #SpiderBasic
+      Case #MENU_LiveReload
+        LiveReload_Toggle()
+    CompilerEndIf
+      
     Case #MENU_Debugger
       *Target.CompileTarget = GetActiveCompileTarget()
       If *Target
@@ -1673,7 +1724,7 @@ Procedure MainMenuEvent(MenuItemID)
       
     Case #MENU_Kill
       CompilerIf #SpiderBasic
-        SetWebViewUrl("") ; Set a blank URL to empty the webview and actually stop the JS program
+        WebProgram_Stop(#True)
       CompilerElse
         Debugger_Kill()
       CompilerEndIf
@@ -2120,6 +2171,14 @@ Procedure MainWindowEvents(EventID)
       Case #TIMER_UpdateCheck
         UpdateCheckTimer()
         
+      Case #TIMER_LiveReload
+        LiveReload_Timer()
+        
+        CompilerIf #SpiderBasic
+        Case #TIMER_WebProgram
+          WebProgram_Timer()
+        CompilerEndIf
+        
       Case #TIMER_ToolPanelAutoHide
         ToolsPanel_CheckAutoHide()
         
@@ -2284,9 +2343,8 @@ Procedure MainWindowEvents(EventID)
         EndSelect
         
       Case #GADGET_ToolsPanel ; set new current ToolsPanel tool and resize it
-        If ToolsPanelMode And GetGadgetState(#GADGET_ToolsPanel) >= 0
+        If ToolsPanelMode And GetGadgetState(#GADGET_ToolsPanel) >= 0 And SelectElement(UsedPanelTools(), GetGadgetState(#GADGET_ToolsPanel))
           RememberToolWidth() ; width of the tool we leave (CurrentTool is still the old one)
-          SelectElement(UsedPanelTools(), GetGadgetState(#GADGET_ToolsPanel))
           CurrentTool = UsedPanelTools()
           If ApplyToolWidth() = #False ; else the tool is resized by the splitter event
             CurrentTool\ResizeHandler(GetPanelWidth(#GADGET_ToolsPanel), GetPanelHeight(#GADGET_ToolsPanel))
@@ -2522,12 +2580,8 @@ EndProcedure
 ;
 Procedure UpdateMainWindow()
   
-  CompilerIf #CompileMac
-    If OSVersion() >= #PB_OS_MacOSX_10_14
-      ; Update DarkMode
-      UpdateAppearance()
-    EndIf
-  CompilerEndIf
+  ; The theme may have changed
+  UpdateTabBarThemeColors()
   
   ToolsPanel_Update()
   
@@ -2604,6 +2658,14 @@ Procedure DispatchEvent(EventID)
   
   If EventID = 0
     ProcedureReturn 0
+  EndIf
+  
+  ; The system switched between the light and the dark mode (not linked to a window). The colors are changed from
+  ; the main loop: DispatchEvent() is also called by FlushEvents(), before the GUI exists (splash screen) or while
+  ; a tool of the Tools Panel, which SystemThemeChanged() re-creates, is running
+  If EventID = #PB_Event_ThemeChanged
+    SystemThemeChangePending = #True
+    ProcedureReturn EventID
   EndIf
   
   ; Handle the RunOnce message here as it is posted to the queue
@@ -2826,22 +2888,33 @@ Procedure DispatchEvent(EventID)
 EndProcedure
 
 ; remove all events from the queue.
+; MaxTime: time limit in milliseconds (-1: none). While compiling, the queue can be never empty: an animated program in the
+; WebView of the SpiderBasic IDE sends events without pause.
 ;
-Procedure FlushEvents()
+Procedure FlushEventsFor(MaxTime)
+  Protected EndTime.q = ElapsedMilliseconds() + MaxTime
+  
+  LiveReload_BeginEvents() ; a live compilation can have changed *ActiveSource
   
   CompilerIf #PB_Compiler_Debugger
     ; When debugging the IDE with a new tab then drag and drop a project, it crashes with: [ERROR] WindowEvent() can Not be called from a 'binded' event callback.
     If InDragDropCallback = #False
-      While DispatchEvent(WindowEvent()) ; returns the eventid
+      While (MaxTime < 0 Or ElapsedMilliseconds() < EndTime) And DispatchEvent(WindowEvent()) ; time first: each dispatched event gets its EventLoopCallback()
         EventLoopCallback()
       Wend
     EndIf
   CompilerElse
-    While DispatchEvent(WindowEvent()) ; returns the eventid
+    While (MaxTime < 0 Or ElapsedMilliseconds() < EndTime) And DispatchEvent(WindowEvent()) ; time first: each dispatched event gets its EventLoopCallback()
       EventLoopCallback()
     Wend
   CompilerEndIf        
   
+  LiveReload_EndEvents()
+  
+EndProcedure
+
+Procedure FlushEvents()
+  FlushEventsFor(-1)
 EndProcedure
 
 

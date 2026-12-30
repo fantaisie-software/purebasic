@@ -384,7 +384,11 @@ Procedure History_FlushEvents()
         Hidden = #False
         
         CompilerIf #CompileLinuxGtk
-          gtk_window_set_position_(WindowID(#WINDOW_EditHistoryShutdown), #GTK_WIN_POS_CENTER_ALWAYS)
+          CompilerIf #CompileLinuxGtk4
+            GtkCenterWindow(#WINDOW_EditHistoryShutdown)
+          CompilerElse
+            gtk_window_set_position_(WindowID(#WINDOW_EditHistoryShutdown), #GTK_WIN_POS_CENTER_ALWAYS)
+          CompilerEndIf
         CompilerEndIf
         
         CompilerIf #CompileMacCocoa

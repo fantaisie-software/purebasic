@@ -1,0 +1,199 @@
+﻿; --------------------------------------------------------------------------------------------
+;  Copyright (c) Fantaisie Software. All rights reserved.
+;  Dual licensed under the GPL and Fantaisie Software licenses.
+;  See LICENSE and LICENSE-FANTAISIE in the project root for license information.
+; --------------------------------------------------------------------------------------------
+
+; Tests of the preferences: the light/dark theme and its color sets (Preferences.pb, ColorSchemes.pb)
+
+PureUnitOptions(MainCode, ThreadOnly)
+XIncludeFile "TestEnvironment.pbi"
+
+; The built-in default scheme of a set
+Procedure FindDefaultColorScheme(Set)
+  ForEach ColorScheme()
+    If (Set = #COLORSET_Dark And ColorScheme()\IsDarkDefault) Or (Set = #COLORSET_Light And ColorScheme()\IsIDEDefault)
+      ProcedureReturn @ColorScheme()
+    EndIf
+  Next
+  ProcedureReturn #Null
+EndProcedure
+
+; Back to the default settings (the tests run in a random order)
+Procedure ResetTestPreferences()
+  DeleteFile(PreferencesFile$)
+  LoadPreferences()
+EndProcedure
+
+ProcedureUnit Preferences_ThemeDefaults()
+  Protected *Dark.ColorSchemeStruct, *Light.ColorSchemeStruct
+
+  ResetTestPreferences()
+  Assert(IDETheme = #PB_Theme_System, "the IDE follows the system by default")
+  Assert(ActiveColorSet = ThemeColorSet(#PB_Theme_System))
+
+  *Dark = FindDefaultColorScheme(#COLORSET_Dark)
+  *Light = FindDefaultColorScheme(#COLORSET_Light)
+  Assert(*Dark <> #Null, "the built-in dark scheme is in the scheme list")
+  Assert(*Light <> #Null)
+  If *Dark And *Light
+    AssertString(*Dark\Name$, #DarkColorSchemeName$)
+    Assert(ColorSets(#COLORSET_Dark)\Value[#COLOR_GlobalBackground] = *Dark\ColorValue[#COLOR_GlobalBackground], "dark set: dark scheme")
+    Assert(ColorSets(#COLORSET_Dark)\Value[#COLOR_NormalText] = *Dark\ColorValue[#COLOR_NormalText])
+    Assert(ColorSets(#COLORSET_Dark)\ToolsPanelBackColor = *Dark\ColorValue[#COLOR_ToolsPanelBackColor])
+    Assert(ColorSets(#COLORSET_Light)\Value[#COLOR_GlobalBackground] = *Light\ColorValue[#COLOR_GlobalBackground], "light set: IDE default scheme")
+    Assert(ColorSets(#COLORSET_Light)\Value[#COLOR_GlobalBackground] <> ColorSets(#COLORSET_Dark)\Value[#COLOR_GlobalBackground])
+  EndIf
+EndProcedureUnit
+
+ProcedureUnit Preferences_ThemeColorSet()
+  Assert(ThemeColorSet(#PB_Theme_Light) = #COLORSET_Light)
+  Assert(ThemeColorSet(#PB_Theme_Dark) = #COLORSET_Dark)
+  Assert(ThemeColorSet(#PB_Theme_System) = Bool(IsDarkMode()) * #COLORSET_Dark, "System: the mode of the system")
+EndProcedureUnit
+
+; The colors in use (Colors() and the Tools Panel colors) are the ones of the selected set
+ProcedureUnit Preferences_SelectColorSet()
+  ResetTestPreferences()
+
+  SelectColorSet(#COLORSET_Dark)
+  Assert(ActiveColorSet = #COLORSET_Dark)
+  Assert(Colors(#COLOR_GlobalBackground)\UserValue = ColorSets(#COLORSET_Dark)\Value[#COLOR_GlobalBackground])
+  Assert(ToolsPanelBackColor = ColorSets(#COLORSET_Dark)\ToolsPanelBackColor)
+
+  SelectColorSet(#COLORSET_Light)
+  Assert(ActiveColorSet = #COLORSET_Light)
+  Assert(Colors(#COLOR_GlobalBackground)\UserValue = ColorSets(#COLORSET_Light)\Value[#COLOR_GlobalBackground])
+  Assert(ToolsPanelBackColor = ColorSets(#COLORSET_Light)\ToolsPanelBackColor)
+EndProcedureUnit
+
+; Both sets and the theme are saved, and loaded back
+ProcedureUnit Preferences_ThemeSaveLoad()
+  ResetTestPreferences()
+
+  IDETheme = #PB_Theme_Dark
+  ColorSets(#COLORSET_Dark)\Value[#COLOR_GlobalBackground] = $123456
+  ColorSets(#COLORSET_Dark)\Enabled[#COLOR_CurrentLine]    = 0
+  ColorSets(#COLORSET_Dark)\ToolsPanelFrontColor           = $654321
+  ColorSets(#COLORSET_Light)\Value[#COLOR_GlobalBackground] = $ABCDEF
+  ColorSets(#COLORSET_Light)\ToolsPanelBackColor            = $FEDCBA
+  SelectColorSet(#COLORSET_Dark) ; the active set must not change what is saved for the light theme
+  SavePreferences()
+
+  ColorSets(#COLORSET_Dark)\Value[#COLOR_GlobalBackground]  = 0
+  ColorSets(#COLORSET_Light)\Value[#COLOR_GlobalBackground] = 0
+  LoadPreferences()
+
+  Assert(IDETheme = #PB_Theme_Dark)
+  Assert(ActiveColorSet = #COLORSET_Dark)
+  Assert(ColorSets(#COLORSET_Dark)\Value[#COLOR_GlobalBackground] = $123456)
+  Assert(ColorSets(#COLORSET_Dark)\Enabled[#COLOR_CurrentLine] = 0, "disabled color of the dark set")
+  Assert(ColorSets(#COLORSET_Dark)\Enabled[#COLOR_LineNumber] = 1)
+  Assert(ColorSets(#COLORSET_Dark)\ToolsPanelFrontColor = $654321)
+  Assert(ColorSets(#COLORSET_Light)\Value[#COLOR_GlobalBackground] = $ABCDEF)
+  Assert(ColorSets(#COLORSET_Light)\ToolsPanelBackColor = $FEDCBA)
+  Assert(Colors(#COLOR_GlobalBackground)\UserValue = $123456, "the dark colors are used")
+  Assert(Colors(#COLOR_GlobalBackground)\DisplayValue = $123456)
+  Assert(ToolsPanelFrontColor = $654321)
+
+  ; Light theme
+  IDETheme = #PB_Theme_Light
+  SavePreferences()
+  LoadPreferences()
+  Assert(IDETheme = #PB_Theme_Light)
+  Assert(ActiveColorSet = #COLORSET_Light)
+  Assert(Colors(#COLOR_GlobalBackground)\UserValue = $ABCDEF)
+  Assert(ToolsPanelBackColor = $FEDCBA)
+
+  ResetTestPreferences()
+EndProcedureUnit
+
+; macOS had a 'Enable Dark Mode appearance' option: when it was disabled, the theme is Light
+ProcedureUnit Preferences_ThemeOldDarkModeOption()
+  If CreatePreferences(PreferencesFile$)
+    PreferenceGroup("Global")
+    WritePreferenceLong("DisplayDarkMode", 0)
+    ClosePreferences()
+  EndIf
+  LoadPreferences()
+  CompilerIf #CompileMac
+    Assert(IDETheme = #PB_Theme_Light)
+  CompilerElse
+    Assert(IDETheme = #PB_Theme_System, "the option only existed on macOS")
+  CompilerEndIf
+
+  If CreatePreferences(PreferencesFile$)
+    PreferenceGroup("Global")
+    WritePreferenceLong("Theme", 7)
+    ClosePreferences()
+  EndIf
+  LoadPreferences()
+  Assert(IDETheme = #PB_Theme_System, "invalid value")
+
+  ResetTestPreferences()
+EndProcedureUnit
+
+; Preferences of a version without themes (no 'DarkColors' group): the user's own colors are kept for the dark
+; theme too, the default colors give the built-in dark scheme
+ProcedureUnit Preferences_ThemeUpgradeOwnColors()
+  Protected *Dark.ColorSchemeStruct = FindDefaultColorScheme(#COLORSET_Dark)
+
+  ; Default colors, saved by an old version
+  ResetTestPreferences()
+  SavePreferences()
+  If OpenPreferences(PreferencesFile$)
+    RemovePreferenceGroup("DarkColors")
+    ClosePreferences()
+  EndIf
+  LoadPreferences()
+  Assert(*Dark <> #Null)
+  If *Dark
+    Assert(ColorSets(#COLORSET_Dark)\Value[#COLOR_GlobalBackground] = *Dark\ColorValue[#COLOR_GlobalBackground], "default colors: built-in dark scheme")
+    Assert(ColorSets(#COLORSET_Dark)\ToolsPanelBackColor = *Dark\ColorValue[#COLOR_ToolsPanelBackColor])
+  EndIf
+
+  ; Own colors, saved by an old version
+  ResetTestPreferences()
+  ColorSets(#COLORSET_Light)\Value[#COLOR_GlobalBackground] = $102030
+  ColorSets(#COLORSET_Light)\Value[#COLOR_NormalText]       = $F0E0D0
+  ColorSets(#COLORSET_Light)\Enabled[#COLOR_CurrentLine]    = 0
+  ColorSets(#COLORSET_Light)\ToolsPanelBackColor            = $203040
+  SavePreferences()
+  If OpenPreferences(PreferencesFile$)
+    RemovePreferenceGroup("DarkColors")
+    ClosePreferences()
+  EndIf
+  LoadPreferences()
+  Assert(ColorSets(#COLORSET_Dark)\Value[#COLOR_GlobalBackground] = $102030, "own colors: kept for the dark theme")
+  Assert(ColorSets(#COLORSET_Dark)\Value[#COLOR_NormalText] = $F0E0D0)
+  Assert(ColorSets(#COLORSET_Dark)\Enabled[#COLOR_CurrentLine] = 0)
+  Assert(ColorSets(#COLORSET_Dark)\ToolsPanelBackColor = $203040)
+  Assert(ColorSets(#COLORSET_Light)\Value[#COLOR_GlobalBackground] = $102030)
+
+  ; Once saved with the 'DarkColors' group, the sets are independent
+  ColorSets(#COLORSET_Dark)\Value[#COLOR_GlobalBackground] = $000001
+  SavePreferences()
+  LoadPreferences()
+  Assert(ColorSets(#COLORSET_Dark)\Value[#COLOR_GlobalBackground] = $000001)
+  Assert(ColorSets(#COLORSET_Light)\Value[#COLOR_GlobalBackground] = $102030)
+
+  ResetTestPreferences()
+EndProcedureUnit
+
+; A system theme change is only applied from the main loop (SystemThemeChanged() re-creates the Tools Panel, and
+; DispatchEvent() is also called from FlushEvents(), before the GUI exists or inside a tool)
+ProcedureUnit Preferences_ThemeChangedDeferred()
+  SystemThemeChangePending = #False
+  Assert(DispatchEvent(#PB_Event_ThemeChanged) = #PB_Event_ThemeChanged)
+  Assert(SystemThemeChangePending, "only flagged")
+  SystemThemeChangePending = #False
+
+  ; No main window: nothing to do (and no crash)
+  If IsWindow(#WINDOW_Main) = 0
+    ResetTestPreferences()
+    ActiveColorSet = 1 - ThemeColorSet(#PB_Theme_System)
+    SystemThemeChanged()
+    Assert(ActiveColorSet = 1 - ThemeColorSet(#PB_Theme_System), "not applied without the main window")
+    ResetTestPreferences()
+  EndIf
+EndProcedureUnit

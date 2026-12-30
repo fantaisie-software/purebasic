@@ -59,6 +59,7 @@ RunExe            = resultset_next.png
 SyntaxCheck       = cog_tick.png
 DebuggerCompile   = bug_add.png
 NoDebuggerCompile = bug_delete.png
+LiveReload        = lightning.png
 RestartCompiler   = arrow_refresh.png
 CompilerOptions   = cog_edit.png
 CreateEXE         = cog.png
@@ -118,6 +119,7 @@ Up                = arrow_up.png
 
 [WebView]
 OpenBrowser       = world.png
+LiveReload        = lightning.png
 
 [FileViewer]
 Open              = folder_page.png

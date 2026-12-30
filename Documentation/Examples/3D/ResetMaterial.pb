@@ -24,7 +24,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " ResetMaterial -  [F5]  [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " ResetMaterial -  [F5]  [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Models"  , #PB_3DArchive_FileSystem)
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
@@ -61,13 +61,12 @@ CreateLight(0, RGB(255, 255, 255), 0, 500, 0)
 Repeat
   While WindowEvent():Wend
   
-  If ExamineKeyboard()
-    If KeyboardReleased(#PB_Key_F5)
-      CreateMaterialScript("nskingr.jpg") ; Change texture
-      ReloadMaterial("TestReset", "ResetMaterial.material", #True)
-      GetScriptMaterial(0, "TestReset")
-      ResetMaterial(#PB_Engine3D_Entity)
-    EndIf
+  ExamineKeyboard()
+  If KeyboardReleased(#PB_Key_F5)
+    CreateMaterialScript("nskingr.jpg") ; Change texture
+    ReloadMaterial("TestReset", "ResetMaterial.material", #True)
+    GetScriptMaterial(0, "TestReset")
+    ResetMaterial(#PB_Engine3D_Entity)
   EndIf
   
   RenderWorld()

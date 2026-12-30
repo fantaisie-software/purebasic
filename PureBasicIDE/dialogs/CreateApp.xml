@@ -42,6 +42,8 @@
                 
                 <checkbox id="#GADGET_WebApp_CopyJavaScriptLibrary" lang="WebApp:CopyJavaScriptLibrary" colspan="2" />
 
+                <checkbox id="#GADGET_WebApp_Installable" lang="WebApp:Installable" colspan="2" />
+
                 <checkbox id="#GADGET_WebApp_EnableDebugger" lang="App:EnableDebugger" colspan="2" />
 
               </gridbox>`

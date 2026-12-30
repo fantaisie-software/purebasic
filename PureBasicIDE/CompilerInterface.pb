@@ -61,10 +61,6 @@ EndProcedure
 Global Compiler_SubSystem$ = ""
 Global CompilerStartup
 
-CompilerIf #SpiderBasic
-  Global NewList OpenedWebServers()
-CompilerEndIf
-
 CompilerIf #CompileWindows
   #COMPILER_VERSION    = " /VERSION"
   #COMPILER_STANDBY    = " /STANDBY"
@@ -441,8 +437,10 @@ Procedure WaitForCompilerReady(NoReadyCall = 0)
     
     While AvailableProgramOutput(CompilerProgram) = 0 And ElapsedMilliseconds() < Timeout
       If CommandlineBuild = 0
+        LiveReload_BeginEvents()
         EventLoopCallback()
         DispatchEvent(WaitWindowEvent(50))
+        LiveReload_EndEvents()
       Else
         Delay(50)
       EndIf
@@ -545,10 +543,7 @@ Procedure CompilerCleanup()
   CompilerEndIf
   
   CompilerIf #SpiderBasic
-    ; Be sure to kill all started servers
-    ForEach OpenedWebServers()
-      KillProgram(OpenedWebServers())
-    Next
+    WebServer::StopAll()
   CompilerEndIf
   
   If ExamineDirectory(0, TempPath$, "*")
@@ -887,10 +882,14 @@ Procedure Compiler_SetCompiler(*Target.CompileTarget)
   If *Compiler <> *CurrentCompiler Or CompilerProgram = 0 Or *Target\SubSystem$ <> Compiler_SubSystem$
     Compiler_SubSystem$  = *Target\SubSystem$
     
-    If CommandlineBuild = 0
-      FlushEvents() ; process all waiting messages
+    If CommandlineBuild = 0 And LiveReload_IsCompilerWindowHidden() = #False ; live reload: no event before the window is shown
+      FlushEventsFor(100) ; process the waiting messages
     EndIf
     
+    
+    If LiveReload_IsCompilerWindowHidden()
+      LiveReload_ShowCompilerWindow()
+    EndIf
     
     ; a compiler restart is required
     RestartCompiler(*Compiler, #True) ; set #true to not call CompilerReady(), as it re-highlights all code!
@@ -959,25 +958,36 @@ EndProcedure
 Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
   Protected WarningCount, Message$, Timeout.q, Response$, Purcents, Log$, Line$, Lines, Include$
   Protected File$, Line, ErrorLine, IncludeLine, IncludeName$, MacroLine, LinesCount, IsMacroError
-  Protected ErrorFile$, InfoIndex, LogLine$, pos, Part$, Type$, NbLines, LastLine$
+  Protected ErrorFile$, InfoIndex, LogLine$, pos, Part$, Type$, NbLines, LastLine$, LastFlush.q
   Protected NewList MacroLines.s()
   
   CompilationAborted = #False ; clear the flag
   WarningCount       = 0
+  ClearList(CompiledIncludes$())
   
   ; handle any PROGRESS messages
   ;
   Repeat
-    If CommandlineBuild = 0
-      FlushEvents() ; flush at least once the events even if data is waiting
+    ; flush at least once the events even if data is waiting (not for each message, as it can take all its time)
+    If CommandlineBuild = 0 And LiveReload_IsCompilerWindowHidden() = #False And ElapsedMilliseconds() - LastFlush > 50
+      FlushEventsFor(10)
+      LastFlush = ElapsedMilliseconds()
     EndIf
     
     ; wait for data to be ready
-    While ProgramRunning(CompilerProgram) And AvailableProgramOutput(CompilerProgram) = 0
-      If CommandlineBuild = 0
-        While DispatchEvent(WaitWindowEvent(10))
+    ; Only one event at a time: an animated program in the WebView sends events without pause, so waiting for the queue to be
+    ; empty can last forever (neither the answer of the compiler nor the Abort button was then seen)
+    ;
+    While ProgramRunning(CompilerProgram) And AvailableProgramOutput(CompilerProgram) = 0 And CompilationAborted = #False
+      If LiveReload_IsCompilerWindowHidden()
+        Delay(2)
+        LiveReload_CheckCompileTime()
+      ElseIf CommandlineBuild = 0
+        LiveReload_BeginEvents()
+        If DispatchEvent(WaitWindowEvent(10))
           EventLoopCallback()
-        Wend
+        EndIf
+        LiveReload_EndEvents()
       Else
         Delay(50)
       EndIf
@@ -1026,7 +1036,7 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
       DisableMenuAndToolbarItem(#MENU_CompileRun, 1)
       DisableMenuAndToolbarItem(#MENU_SyntaxCheck, 1)
       
-      FlushEvents() ; ensure a proper display
+      FlushEventsFor(100) ; ensure a proper display
       
       ; do this only if the compiler did not crash!
       ;
@@ -1038,7 +1048,7 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
         Timeout.q = ElapsedMilliseconds() + 2000
         
         While Timeout.q > ElapsedMilliseconds()
-          FlushEvents()
+          FlushEventsFor(100)
           If WaitProgram(CompilerProgram, 10)
             Break
           EndIf
@@ -1172,6 +1182,9 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
           
         Case "INCLUDES"
           Include$ = StringField(Response$, 3, Chr(9))
+          AddElement(CompiledIncludes$())
+          CompiledIncludes$() = ResolveRelativePath(GetPathPart(*Target\FileName$), Include$)
+          
           If *Target\FileName$ <> ""
             Include$ = CreateRelativePath(GetPathPart(*Target\FileName$), Include$)
           EndIf
@@ -1292,7 +1305,9 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
         Debugger_AddLog_BySource(*ActiveSource, LanguagePattern("Compiler","WarningTotals", "%warnings%", Str(WarningCount)), Date())
         
         ; display the warning window now
-        DisplayCompilerWarnings()
+        If LiveReloading = #False
+          DisplayCompilerWarnings()
+        EndIf
       EndIf
     EndIf
     
@@ -1347,7 +1362,7 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
     CompilerIf #SpiderBasic
       ; Don't hide the CompilerWindow if an error occurs during the cordova creation so we can look at the logs
       ;
-      If CommandlineBuild = 0 And ErrorLine <> -1
+      If CommandlineBuild = 0 And (ErrorLine <> -1 Or IncludeName$ <> "" Or LiveReloading) ; the line is -1 for an error in an included file too
         HideCompilerWindow()
       Else
         CompilerBusy = 0 ; Clear the compiler busy flag, so we can close the manually the CompilerWindow
@@ -1426,6 +1441,9 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
       BuildLogEntry(LogLine$, InfoIndex)
       
       ; Macro errors are not displayed in this mode
+      
+    ElseIf LiveReloading
+      LiveReload_Error(ErrorFile$, ErrorLine, Line$)
       
     Else
       ; Normal compile mode
@@ -1528,8 +1546,12 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
         Message$ + "..." + #NewLine + LastLine$ ; Add the last line if it has been truncated, as it can be useful
       EndIf
       
-      MessageRequester(#ProductName$ + " - "+Type$, Message$, #FLAG_ERROR)
-      ActivateMainWindow()
+      If LiveReloading
+        LiveReload_Error("", -1, Type$ + #NewLine + Message$)
+      Else
+        MessageRequester(#ProductName$ + " - "+Type$, Message$, #FLAG_ERROR)
+        ActivateMainWindow()
+      EndIf
     EndIf
     
   EndIf
@@ -1557,6 +1579,9 @@ Procedure.s Compiler_BuildCommandFlags(*Target.CompileTarget, CheckSyntax, Creat
         If CreateExe
           If *Target\WebAppEnableDebugger
             Command$ + Chr(9) + "DEBUGGER"
+          EndIf
+          If *Target\WebAppInstallable
+            Command$ + Chr(9) + "PWA"
           EndIf
         Else
           If (*Target\Debugger | ForceDebugger) & ~ForceNoDebugger ; Handle the special 'Compile with Debugger' and 'Compile without debugger' menus
@@ -1763,15 +1788,6 @@ CompilerIf #SpiderBasic
     ProcedureReturn Result
   EndProcedure
   
-  Procedure.s StringToUTF8String(String$)
-    Protected *UTF8, UTF8$
-    
-    *UTF8 = UTF8(String$)
-    UTF8$ = PeekS(*UTF8, #PB_All, #PB_Ascii)
-    FreeMemory(*UTF8)
-    
-    ProcedureReturn UTF8$
-  EndProcedure
 CompilerEndIf
 
 CompilerIf #CompileMac
@@ -1816,8 +1832,9 @@ Define DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger, set in L
 
 Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
   Protected Executable$, Directory$, NewPath$, PreviousPath$, RootPath$, WebServerAddress$
-  Protected MongooseAddress$, ServerName$, IP, Port$, Error, MongooseProgram, MongooseStarted, Line$
-  Protected Url$, LocalDebuggerMode, DebuggerExe$, DebuggerParams$, ProcessID
+  Protected ServerName$, IP, Error, FastDev$, WebServerAttempt
+  Protected Url$, Page$, DebugUrl$, PageState, LocalDebuggerMode, DebuggerExe$, DebuggerParams$
+  Protected Started ; returned: #True if the program has been started
   
   CompilerIf #CompileLinux
     Shared DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger (shared from LinuxMisc.pb)
@@ -1903,96 +1920,78 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
   Debug "----"
   
   CompilerIf #SpiderBasic
-    Static NewMap WebLaunchedServers.s()
+    Static NewMap WebLaunchedServers.s() ; address, by directory
+    Static NewMap WebServers.i()         ; server, by directory
     Static WebServerPortIndex = 0
-    
+
     RootPath$ = GetPathPart(Executable$)
-    If Right(RootPath$, 1) = "\" ; And Mid(RootPath$, 2, 1) <> ":"; mongoose doesn't like path terminated with "\", except for root drive (E:\)
-      RootPath$ = Left(RootPath$, Len(RootPath$)-1)
-    EndIf
-    
+
     If WebLaunchedServers(RootPath$) = "" Or (*Target\WebServerAddress$ And WebLaunchedServers(RootPath$) <> *Target\WebServerAddress$) ; Not yet launched or the server port has been changed in the target
-      
+
+      ; Check than no server use this adress already (ie: 2 different sources  with the same *Target\WebServerAddress$
       If *Target\WebServerAddress$
-        WebServerAddress$ = *Target\WebServerAddress$
-        MongooseAddress$ = WebServerAddress$
-        
-        ; We need to resolve the hostname, as sbmongoose only access real IP address, not hostname
-        ;
-        If FindString(WebServerAddress$, ":")
+        ForEach WebLaunchedServers()
+          If WebLaunchedServers() = *Target\WebServerAddress$
+            MessageRequester("Error", "Invalid server address ("+ *Target\WebServerAddress$ + "). This adress is already in use in another spiderbasic source.", #FLAG_Error)
+            Error = #True
+          EndIf
+        Next
+
+        If CountString(*Target\WebServerAddress$, ":") <> 1
+          MessageRequester("Error", "Invalid server address ("+ *Target\WebServerAddress$ + "). It should be specified as 'address:port'", #FLAG_Error)
+          Error = #True
+        EndIf
+      EndIf
+
+      If Error = #False
+        ; The address has changed
+        If WebServers(RootPath$)
+          WebServer::Stop(WebServers(RootPath$))
+          WebServers(RootPath$) = 0
+          WebLaunchedServers(RootPath$) = ""
+        EndIf
+
+        WebServer::AddFolder("/spiderbasic/", PureBasicPath$)
+
+        ; To use the libraries of the source tree, when the compiler is built with FASTDEV: the path of the tree
+        FastDev$ = GetEnvironmentVariable("PB_FASTDEV")
+        If FastDev$
+          WebServer::AddFolder("/spiderbasic_build/", FastDev$ + "/Build")
+          WebServer::AddFolder("/spiderbasic_javascript/", FastDev$)
+        EndIf
+
+        If *Target\WebServerAddress$
+          WebServerAddress$ = *Target\WebServerAddress$
           ServerName$ = StringField(WebServerAddress$, 1, ":")
-          
+
+          ; We need to resolve the hostname, as the server needs a real IP address
+          ;
           If Val(ServerName$) = 0 ; Checks if it start with a number <> 0. A name will returns 0
             IP = GetIPByHost(ServerName$) ; works with IP as well
             If IP
-              MongooseAddress$ = IPString(IP)
-              Port$ = StringField(WebServerAddress$, 2, ":")
-              If Port$
-                MongooseAddress$ + ":" + Port$
-              EndIf
+              ServerName$ = IPString(IP)
             EndIf
           EndIf
-        Else
-          MessageRequester("Error", "Invalid server address ("+ WebServerAddress$ + "). It should be specified as 'address:port'", #FLAG_Error)
-          Error = #True
-        EndIf
-        
-      Else
-        WebServerAddress$ = "127.0.0.1:" + Str(OptionWebServerPort + WebServerPortIndex)
-        MongooseAddress$ = WebServerAddress$
-      EndIf
-      
-      ; Check than no server use this adress already (ie: 2 different sources  with the same *Target\WebServerAddress$
-      ForEach WebLaunchedServers()
-        If WebLaunchedServers() = WebServerAddress$
-          MessageRequester("Error", "Invalid server address ("+ WebServerAddress$ + "). This adress is already in use in another spiderbasic source.", #FLAG_Error)
-          Error = #True
-        EndIf
-      Next
-      
-      If Error = #False
-        CompilerIf #CompileWindows
-          ; Note: sbmongoose support UNICODE path on Windows, but it needs to be put on the commandline as UTF8
-          ;
-          RootPath$ = StringToUTF8String(RootPath$)
-          PureBasicPath$ = StringToUTF8String(PureBasicPath$)
-        CompilerEndIf
-        
-        Debug "Mongoose address: " + MongooseAddress$
-        Debug "Mongoose document_root: " + RootPath$
-        Debug "Mongoose spiderbasic_root: " + PureBasicPath$
-        
-        ; sbmongoose quits by itself when this process doesn't exist anymore (IDE crashed or killed)
-        CompilerIf #CompileWindows
-          ProcessID = GetCurrentProcessId_()
-        CompilerElse
-          ProcessID = getpid_()
-        CompilerEndIf
-        
-        MongooseProgram = RunProgram(PureBasicPath$ + "compilers/sbmongoose", " -listening_ports " + MongooseAddress$ +
-                                                                              " -document_root "+#DQUOTE$+RootPath$+#DQUOTE$ +
-                                                                              " -spiderbasic_root "+#DQUOTE$+ReplaceString(PureBasicPath$, "\", "/")+#DQUOTE$ +
-                                                                              " -parent_pid " + Str(ProcessID), "", #PB_Program_Open | #PB_Program_Hide | #PB_Program_Read | #PB_Program_Ascii)
-        ; Ensures mongoose is properly started
-        MongooseStarted = #False        
-        If ProgramRunning(MongooseProgram)
-          Line$ = ReadProgramString(MongooseProgram) ; Blocking call
-          If Left(Line$, 33) = "Mongoose web server v.4.2 started"
-            MongooseStarted = #True
-          EndIf
-        EndIf
-        
-        If MongooseStarted
-          AddElement(OpenedWebServers())
-          OpenedWebServers() = MongooseProgram
-          
-          ; Increase the port index for the next program
-          WebServerPortIndex+1
 
+          WebServers(RootPath$) = WebServer::Start(ServerName$, Val(StringField(WebServerAddress$, 2, ":")), RootPath$)
+        Else
+          ; If the port is already used by another program, try the next ones
+          For WebServerAttempt = 1 To 20
+            WebServerAddress$ = "127.0.0.1:" + Str(OptionWebServerPort + WebServerPortIndex)
+            WebServers(RootPath$) = WebServer::Start("127.0.0.1", OptionWebServerPort + WebServerPortIndex, RootPath$)
+            WebServerPortIndex + 1
+
+            If WebServers(RootPath$)
+              Break
+            EndIf
+          Next
+        EndIf
+
+        If WebServers(RootPath$)
           WebLaunchedServers(RootPath$) = WebServerAddress$
         Else
-          CloseProgram(MongooseProgram)
-          MessageRequester("Error", "Can't start mongoose on address "+WebServerAddress$+" (may be the port '"+Str(OptionWebServerPort + WebServerPortIndex)+"' is in use)", #FLAG_Error)
+          MessageRequester("Error", "Can't start the web server on address "+WebServerAddress$+" (may be the port is in use)", #FLAG_Error)
+          Error = #True
         EndIf
       EndIf
     EndIf
@@ -2000,7 +1999,9 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
     
     If Error = #False
       
-      Url$ = "http://"+WebLaunchedServers(RootPath$)+"/" + GetFilePart(Executable$) + "?t=" + Date()
+      Page$ = "/" + GetFilePart(Executable$)
+      Url$ = Page$ + "?t=" + Date()
+      DebugUrl$ = Url$
       
       ; Clear all the remaining 'red' error lines before launching a new app
       ;
@@ -2009,21 +2010,86 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
       Next FileList()
       ChangeCurrentElement(FileList(), *ActiveSource)
     
-      If WebViewOpen
-        
-        ; Setup the debugger. We can only have one in SpiderBasic
-        If *WebViewDebugger = 0
-          AddElement(RunningDebuggers()) ; Use the RunningDebuggers() list, so every window debugger events will be handled automatically
-          *WebViewDebugger = @RunningDebuggers()
+      ; Only one program runs at a time in SpiderBasic: the new one replaces the previous one (quietly: the user didn't
+      ; kill it, and the new run logs its start). Its debugger windows close, the new debugger opens its own.
+      WebProgram_Replaced() ; closing the windows can process events: a pending tab change mustn't stop it too
+      If *WebViewDebugger And IsDebuggerValid(*WebViewDebugger)
+        If *WebViewDebugger\CanDestroy
+          Debugger_ForceDestroy(*WebViewDebugger) ; ended, only its windows remain
+        Else
+          Debugger_Kill(*WebViewDebugger, #True)
         EndIf
+      EndIf
+      *WebViewDebugger = 0
+
+      ; Setup the debugger: the page connects to it with the 'spiderdebug' parameter of its URL (see Communication_Http.pb)
+      If *Target\RunDebuggerMode
+        *WebViewDebugger = Debugger_ExecuteWebProgram()
+
+        If *WebViewDebugger = 0
+          MessageRequester(#ProductName$, Language("Debugger","ExecuteError"), #FLAG_Error)
+        Else
+          ; link the debugger with the source (only if no mainfile was used!)
+          If *Target\IsProject
+            *WebViewDebugger\SourceID        = 0
+            *WebViewDebugger\TriggerTargetID = *Target\ID
+            ProjectDebuggerID                = *WebViewDebugger\ID
+
+          ElseIf *Target\RunMainFileUsed = 0
+            *WebViewDebugger\SourceID        = *ActiveSource\ID
+            *WebViewDebugger\TriggerTargetID = *ActiveSource\ID
+            *ActiveSource\DebuggerID         = *WebViewDebugger\ID
+          Else
+            *WebViewDebugger\SourceID        = 0
+            *WebViewDebugger\TriggerTargetID = *ActiveSource\ID
+            *ActiveSource\DebuggerID         = 0
+          EndIf
+
+          *WebViewDebugger\FileName$ = *Target\RunSourceFileName$
+          DebugUrl$ = Url$ + "&spiderdebug=" + *WebViewDebugger\Communication\GetInfo()
+
+          ChangeStatus(Language("Debugger","Waiting"), -1)
+          *WebViewDebugger\KeepFocus = LiveReloading
+          Debugger_AddLog(*WebViewDebugger, Language("Debugger","Waiting"), Date())
+          SetDebuggerMenuStates()
+
+          If IsDebuggerTimer = 0 ; Was no debugger before, activate the timer to check incoming commands
+            AddWindowTimer(#WINDOW_Main, #TIMER_DebuggerProcessing, 20) ; check every 20 ms
+            IsDebuggerTimer = 1
+          EndIf
+        EndIf
+      EndIf
+
+      Started = #True
+      LiveReload_ProgramStarted(*Target, IsFirstRun)
+      WebProgram_Started(*Target)
+      
+      ; Live reload: the browsers (of a phone...) showing the previous program reload. The WebView doesn't do it itself.
+      ;
+      If OptionLiveReload = 0
+        WebServer::SetPage(WebServers(RootPath$), "", "", "", #False)
+      ElseIf WebViewOpen
+        WebServer::SetPage(WebServers(RootPath$), Page$, Url$, "", #False)
+      Else
+        PageState = WebServer::SetPage(WebServers(RootPath$), Page$, Url$, DebugUrl$, LiveReloading)
+      EndIf
+      
+      DebugUrl$ = "http://" + WebLaunchedServers(RootPath$) + DebugUrl$
+      
+      If WebViewOpen
         
         ; Run the app in the built-in webview
         ;
-        SetWebViewUrl(Url$)
+        SetWebViewUrl(DebugUrl$ + "&webview=1", Bool(LiveReloading = #False))
+        
+      ElseIf OptionLiveReload And (PageState = WebServer::#Page_Reloads Or (LiveReloading And PageState = WebServer::#Page_None))
+        
+        ; The browser already has the page. After a save, if it's not waiting for the new one, the user has closed it or
+        ; it's still stopped by the debugger: it will reload when it asks. Keep this test in sync with SetPage().
         
       Else
         
-        OpenSpiderWebBrowser(Url$)
+        OpenSpiderWebBrowser(DebugUrl$)
         
       EndIf
       
@@ -2031,6 +2097,7 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
     
   CompilerElse
     Protected *OldDebugger.DebuggerData
+    Started = #True
     ; now execute the executable with the selected debugger (if any)
     If *Target\RunDebuggerMode
       
@@ -2232,6 +2299,7 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
     SetEnvironmentVariable("DYLD_LIBRARY_PATH", PreviousPath$)
   CompilerEndIf
   
+  ProcedureReturn Started
 EndProcedure
 
 ; Generate a proper temporary filename for the target
@@ -2289,7 +2357,7 @@ EndProcedure
 
 Procedure Compiler_CompileRun(SourceFileName$, *Source.SourceFile, CheckSyntax)
   Protected ResourceFile$
-  Protected TargetFileName$
+  Protected TargetFileName$, PreviousExecutable$
   
   ; Load the correct compiler + unicode mode and subsystem
   ;
@@ -2306,7 +2374,13 @@ Procedure Compiler_CompileRun(SourceFileName$, *Source.SourceFile, CheckSyntax)
   ; Ckean the *ActiveSource here for the MainFile option!
   ; This is for non-project only, so this is ok
   ;
-  If *ActiveSource\RunExecutable$
+  If CheckSyntax = #False
+    LiveReload_CompileStarted(*ActiveSource) ; after the autosave of CompileRun()
+  EndIf
+  
+  If LiveReloading
+    PreviousExecutable$ = *ActiveSource\RunExecutable$ ; after the compilation: if it fails, the program still runs
+  ElseIf *ActiveSource\RunExecutable$
     CompilerIf #SpiderBasic
       DeleteFile(*ActiveSource\RunExecutable$) ; An html file on all plateforms
     CompilerElse
@@ -2371,8 +2445,7 @@ Procedure Compiler_CompileRun(SourceFileName$, *Source.SourceFile, CheckSyntax)
     *Source\AppFormat = #AppFormatWeb ; Reset the app format to Web to avoid app creation if we use compile/run after creating an app
     
     CompilerWriteStringValue("APPNAME", *Source\WebAppName$)
-    CompilerWriteStringValue("WINDOWTHEME", *Source\WindowTheme$)
-    CompilerWriteStringValue("GADGETTHEME", *Source\GadgetTheme$)
+    CompilerWriteStringValue("THEME", *Source\Theme$)
     
     If *Source\WebAppIcon$
       CompilerWriteStringValue("ICON", ResolveRelativePath(GetPathPart(*Source\FileName$), *Source\WebAppIcon$))
@@ -2408,7 +2481,9 @@ Procedure Compiler_CompileRun(SourceFileName$, *Source.SourceFile, CheckSyntax)
     AddTools_Execute(#TRIGGER_AfterCompile, *ActiveSource)
     
     If CheckSyntax = #False
-      Compiler_Run(*ActiveSource, #True) ; run the file
+      If Compiler_Run(*ActiveSource, #True) And PreviousExecutable$ ; run the file. If it didn't run, the previous one is still shown
+        DeleteFile(PreviousExecutable$)
+      EndIf
     Else
       Debugger_AddLog_BySource(*ActiveSource, "[COMPILER] Syntax check finished ("+Str(*ActiveSource\LastCompiledLines)+" lines)", Date())
     EndIf
@@ -2468,7 +2543,8 @@ Procedure Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.Compile
             CompilerWrite("JAVASCRIPTLIBRARYPATH"+Chr(9)+"spiderbasic") ; default is spiderbasic/
           EndIf
           
-          If *Target\CopyJavaScriptLibrary
+          ; An installable app needs the libraries to work without network (the compiler copies them anyway)
+          If *Target\CopyJavaScriptLibrary Or *Target\WebAppInstallable
             If *Target\JavaScriptPath$
               CompilerWrite("COPYJAVASCRIPTLIBRARYPATH"+Chr(9)+*Target\JavaScriptPath$)
             Else
@@ -2537,8 +2613,7 @@ Procedure Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.Compile
       EndIf
     EndIf
     
-    CompilerWriteStringValue("WINDOWTHEME", *Target\WindowTheme$)
-    CompilerWriteStringValue("GADGETTHEME", *Target\GadgetTheme$)
+    CompilerWriteStringValue("THEME", *Target\Theme$)
     
     CompilerWriteStringValue("APPNAME", AppName$)
     CompilerWriteStringValue("ICON", Icon$)

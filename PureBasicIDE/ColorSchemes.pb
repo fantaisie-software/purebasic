@@ -16,11 +16,15 @@ Structure ColorSchemeStruct
   ColorValue.l[#COLOR_Last_IncludingToolsPanel + 1]
   
   IsIDEDefault.i
+  IsDarkDefault.i ; the default colors of the dark theme
   IsAccessibility.i
 EndStructure
 
 ; Global list of built-in / found schemes
 Global NewList ColorScheme.ColorSchemeStruct()
+
+; Name of the built-in scheme with the default colors of the dark theme (see DefaultColorSchemes)
+#DarkColorSchemeName$ = #ProductName$ + " Dark"
 
 ; Color values with special meanings
 #ColorSchemeValue_UseSysColor = -1
@@ -28,7 +32,7 @@ Global NewList ColorScheme.ColorSchemeStruct()
 
 
 
-; Returns #True if the specified color scheme matches the user's current color settings, otherwise #False
+; Returns #True if the specified color scheme matches the colors shown in the Preferences window, otherwise #False
 Procedure ColorSchemeMatchesCurrentSettings(*ColorScheme.ColorSchemeStruct)
   Protected i
   Protected Result = #True
@@ -36,7 +40,7 @@ Procedure ColorSchemeMatchesCurrentSettings(*ColorScheme.ColorSchemeStruct)
   For i = 0 To #COLOR_Last
     If i <> #COLOR_Selection And i <> #COLOR_SelectionFront ; selection colors may follow OS, so skip them for scheme match check
       If *ColorScheme\ColorValue[i] >= 0
-        If *ColorScheme\ColorValue[i] <> Colors(i)\UserValue
+        If *ColorScheme\ColorValue[i] <> Colors(i)\PrefsValue
           Result = #False
           Break
         EndIf
@@ -47,7 +51,7 @@ Procedure ColorSchemeMatchesCurrentSettings(*ColorScheme.ColorSchemeStruct)
   ProcedureReturn Result
 EndProcedure
 
-; Returns *ColorScheme which matches the user's current settings, otherwise #Null if no match
+; Returns *ColorScheme which matches the colors shown in the Preferences window, otherwise #Null if no match
 Procedure FindCurrentColorScheme()
   Protected *ColorScheme.ColorSchemeStruct = #Null
   
@@ -275,6 +279,8 @@ Procedure InitColorSchemes()
     ReadColorSchemeFromDataSection(@ColorScheme())
     If ListIndex(ColorScheme()) = 0
       ColorScheme()\IsIDEDefault = #True
+    ElseIf Name$ = #DarkColorSchemeName$
+      ColorScheme()\IsDarkDefault = #True
     EndIf
     Read.s Name$
   Wend
@@ -317,4 +323,56 @@ Procedure InitColorSchemes()
     EndIf
   Next
   
+EndProcedure
+
+
+; Returns the color set of a theme (#PB_Theme_xxx): with #PB_Theme_System, the one of the system mode
+Procedure ThemeColorSet(Theme)
+  If Theme = #PB_Theme_Dark Or (Theme = #PB_Theme_System And IsDarkMode())
+    ProcedureReturn #COLORSET_Dark
+  EndIf
+  ProcedureReturn #COLORSET_Light
+EndProcedure
+
+; Puts the colors of ColorSets(Set) in Colors() and ToolsPanelFront/BackColor, the colors used by the IDE
+; Note: Colors()\DisplayValue must be updated after this (CalculateHighlightingColors())
+Procedure SelectColorSet(Set)
+  Protected i
+  
+  ActiveColorSet = Set
+  For i = 0 To #COLOR_Last
+    Colors(i)\UserValue = ColorSets(Set)\Value[i]
+    Colors(i)\Enabled   = ColorSets(Set)\Enabled[i]
+  Next i
+  ToolsPanelFrontColor = ColorSets(Set)\ToolsPanelFrontColor
+  ToolsPanelBackColor  = ColorSets(Set)\ToolsPanelBackColor
+EndProcedure
+
+; Fills *ColorSet with the default colors of a set: the IDE default scheme, or the built-in dark one
+Procedure DefaultColorSet(*ColorSet.ColorSet, Set)
+  Protected i, *ColorScheme.ColorSchemeStruct = #Null
+  
+  ForEach ColorScheme()
+    If (Set = #COLORSET_Dark And ColorScheme()\IsDarkDefault) Or (Set = #COLORSET_Light And ColorScheme()\IsIDEDefault)
+      *ColorScheme = @ColorScheme()
+      Break
+    EndIf
+  Next
+  
+  If *ColorScheme
+    For i = 0 To #COLOR_Last
+      *ColorSet\Value[i]   = *ColorScheme\ColorValue[i]
+      *ColorSet\Enabled[i] = 1
+    Next i
+    *ColorSet\ToolsPanelFrontColor = *ColorScheme\ColorValue[#COLOR_ToolsPanelFrontColor]
+    *ColorSet\ToolsPanelBackColor  = *ColorScheme\ColorValue[#COLOR_ToolsPanelBackColor]
+    
+    CompilerIf #CompileWindows
+      ; The IDE default scheme uses the system selection colors (screen readers rely on them, see LoadPreferences())
+      If Set = #COLORSET_Light
+        *ColorSet\Value[#COLOR_Selection]      = GetSysColor_(#COLOR_HIGHLIGHT)
+        *ColorSet\Value[#COLOR_SelectionFront] = GetSysColor_(#COLOR_HIGHLIGHTTEXT)
+      EndIf
+    CompilerEndIf
+  EndIf
 EndProcedure

@@ -12,6 +12,33 @@ Declare HueToRGB(h.f)
 Declare HSVToRGB(h.f, s.f, v.f)
 Declare HSLToRGB(h.f, s.f, l.f)
 
+; Colors of the drawn backgrounds and texts on Windows and macOS, which follow the light or dark theme
+; (Linux uses the GTK style colors)
+;
+Procedure ColorPicker_BackColor()
+  If ActiveColorSet = #COLORSET_Dark
+    ProcedureReturn RGB(32, 32, 32)
+  Else
+    ProcedureReturn $FFFFFF
+  EndIf
+EndProcedure
+
+Procedure ColorPicker_AlternateBackColor() ; odd rows of the color name list
+  If ActiveColorSet = #COLORSET_Dark
+    ProcedureReturn RGB(50, 50, 50)
+  Else
+    ProcedureReturn $E0E0E0
+  EndIf
+EndProcedure
+
+Procedure ColorPicker_TextColor()
+  If ActiveColorSet = #COLORSET_Dark
+    ProcedureReturn RGB(235, 235, 235)
+  Else
+    ProcedureReturn $000000
+  EndIf
+EndProcedure
+
 Prototype ColorPicker_Mode_Setup(*Entry, CanvasX, CanvasY, CanvasWidth, CanvasHeight)
 Prototype ColorPicker_Mode_Event(*Entry, Gadget, Type)
 
@@ -613,7 +640,7 @@ Procedure ColorPicker_Wheel_Update(*Entry.ColorPickerData, DrawAll)
       Radius = w / 2 - 10
       
       CompilerIf #CompileLinuxGtk
-        *Style.GtkStyle = gtk_widget_get_style_(WindowID(#WINDOW_Main))
+        *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
         linbackcolor= RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
       CompilerEndIf
       
@@ -622,7 +649,7 @@ Procedure ColorPicker_Wheel_Update(*Entry.ColorPickerData, DrawAll)
       CompilerIf #CompileLinux
         Circle(Center, Center, *Entry\TriangleRadius, linbackcolor)
       CompilerElse
-        Circle(Center, Center, *Entry\TriangleRadius, $FFFFFF)
+        Circle(Center, Center, *Entry\TriangleRadius, ColorPicker_BackColor())
       CompilerEndIf
       DrawingMode(#PB_2DDrawing_Outlined)
       Circle(Center, Center, *Entry\TriangleRadius, $000000)
@@ -695,11 +722,11 @@ Procedure ColorPicker_Wheel_Setup(*Entry.ColorPickerData, CanvasX, CanvasY, Canv
     w = OutputWidth()
     h = OutputHeight()
     CompilerIf #CompileLinuxGtk
-      *Style.GtkStyle = gtk_widget_get_style_(WindowID(#WINDOW_Main))
+      *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
       linbackcolor= RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
       Box(0, 0, w, h, linbackcolor)
     CompilerElse
-      Box(0, 0, w, h, $FFFFFF)  
+      Box(0, 0, w, h, ColorPicker_BackColor())  
     CompilerEndIf
     Center = w / 2
     Radius = w / 2 - 10
@@ -815,11 +842,11 @@ Procedure ColorPicker_Palette_Update(*Entry.ColorPickerData)
     
     ; if a palette has less items than can be displayed, it is important to remove old content
     CompilerIf #CompileLinuxGtk
-      *Style.GtkStyle = gtk_widget_get_style_(WindowID(#WINDOW_Main))
+      *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
       linbackcolor= RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
       Box(0, 0, w, h, linbackcolor)
     CompilerElse
-      Box(0, 0, w, h, $FFFFFF)
+      Box(0, 0, w, h, ColorPicker_BackColor())
     CompilerEndIf    
     DrawingMode(#PB_2DDrawing_Outlined)
     Box(0, 0, w, h, $000000)
@@ -998,13 +1025,13 @@ Procedure ColorPicker_Name_Update(*Entry.ColorPickerData)
     w = OutputWidth()
     h = OutputHeight()
     CompilerIf #CompileLinuxGtk
-      *Style.GtkStyle = gtk_widget_get_style_(WindowID(#WINDOW_Main))
+      *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
       linbackcolor= RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
       linbackcolordark= RGB(*Style\dark[#GTK_STATE_NORMAL]\red >> 8, *Style\dark[#GTK_STATE_NORMAL]\green >> 8, *Style\dark[#GTK_STATE_NORMAL]\blue >> 8)
       linfgcolor= RGB(*Style\fg[#GTK_STATE_NORMAL]\red >> 8, *Style\fg[#GTK_STATE_NORMAL]\green >> 8, *Style\fg[#GTK_STATE_NORMAL]\blue >> 8)
       Box(0, 0, w, h, linbackcolor)
     CompilerElse
-      Box(0, 0, w, h, $FFFFFF)
+      Box(0, 0, w, h, ColorPicker_BackColor())
     CompilerEndIf
 
     DrawingMode(#PB_2DDrawing_Transparent | #PB_2DDrawing_NativeText)
@@ -1018,13 +1045,13 @@ Procedure ColorPicker_Name_Update(*Entry.ColorPickerData)
         CompilerIf #CompileLinux
           Box(1, y, w-2, *Entry\RowHeight, linbackcolordark)
         CompilerElse
-          Box(1, y, w-2, *Entry\RowHeight, $E0E0E0)
+          Box(1, y, w-2, *Entry\RowHeight, ColorPicker_AlternateBackColor())
         CompilerEndIf
       Else
         CompilerIf #CompileLinux
           Box(1, y, w-2, *Entry\RowHeight, linbackcolor)
         CompilerElse
-          Box(1, y, w-2, *Entry\RowHeight, $FFFFFF)
+          Box(1, y, w-2, *Entry\RowHeight, ColorPicker_BackColor())
         CompilerEndIf
       EndIf
       
@@ -1032,7 +1059,7 @@ Procedure ColorPicker_Name_Update(*Entry.ColorPickerData)
         CompilerIf #CompileLinux
           DrawText(5, y+4, FilteredPalette\Entry(*Entry\First + row)\Name$, linfgcolor)
         CompilerElse
-          DrawText(5, y+4, FilteredPalette\Entry(*Entry\First + row)\Name$, $000000)
+          DrawText(5, y+4, FilteredPalette\Entry(*Entry\First + row)\Name$, ColorPicker_TextColor())
         CompilerEndIf
     Next row
     
@@ -1271,11 +1298,11 @@ Procedure ColorPicker_UpdateHistory(*Entry.ColorPickerData)
     w = OutputWidth()
     h = OutputHeight()
     CompilerIf #CompileLinuxGtk
-      *Style.GtkStyle = gtk_widget_get_style_(WindowID(#WINDOW_Main))
+      *Style.GtkStyle = GetGtkStyle(WindowID(#WINDOW_Main))
       linbackcolor= RGB(*Style\bg[#GTK_STATE_NORMAL]\red >> 8, *Style\bg[#GTK_STATE_NORMAL]\green >> 8, *Style\bg[#GTK_STATE_NORMAL]\blue >> 8)
       Box(0, 0, w, h, linbackcolor)
     CompilerElse
-      Box(0, 0, w, h, $FFFFFF)
+      Box(0, 0, w, h, ColorPicker_BackColor())
     CompilerEndIf    
     cols = (w-DesktopScaledX(5)) / DesktopScaledX(23)
     If cols < 1: cols = 1: EndIf

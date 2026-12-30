@@ -54,6 +54,7 @@ Compile           = CompileAndRun.png
 RunExe            = 
 DebuggerCompile   = 
 NoDebuggerCompile = 
+LiveReload        = Refresh.png
 RestartCompiler   = 
 CompilerOptions   = CompilerOptions.png
 CreateEXE         = CompileToExe.png
@@ -109,6 +110,10 @@ Edit              = TemplateEdit.png
 Remove            = TemplateRemove.png
 RemoveDirectory   = TemplateRemoveDir.png
 Up                = TemplateUp.png
+
+
+[WebView]
+LiveReload        = Refresh.png
 
 
 [FileViewer]

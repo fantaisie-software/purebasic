@@ -7,6 +7,10 @@
 
 Global *CurrentAppTarget.CompileTarget, CurrentAppTab, CurrentAppIsProject
 
+; The 'Copy SpiderBasic libraries' choice of the user: the checkbox is checked (and disabled) while 'Installable app' is,
+; as the export then always copies them, but the setting itself doesn't change
+Global CurrentAppCopyJavaScriptLibrary
+
 
 Procedure UpdateCreateAppWindow()
   Protected IsDisabled, IsDebugger
@@ -14,6 +18,15 @@ Procedure UpdateCreateAppWindow()
   IsDisabled = Bool(Not GetGadgetState(#GADGET_WebApp_EnableResourceDirectory))
   DisableGadget(#GADGET_WebApp_ResourceDirectory, IsDisabled)
   DisableGadget(#GADGET_WebApp_SelectResourceDirectory, IsDisabled)
+  
+  ; An installable app needs the libraries to work without network
+  If GetGadgetState(#GADGET_WebApp_Installable)
+    SetGadgetState(#GADGET_WebApp_CopyJavaScriptLibrary, 1)
+    DisableGadget(#GADGET_WebApp_CopyJavaScriptLibrary, #True)
+  Else
+    SetGadgetState(#GADGET_WebApp_CopyJavaScriptLibrary, CurrentAppCopyJavaScriptLibrary)
+    DisableGadget(#GADGET_WebApp_CopyJavaScriptLibrary, #False)
+  EndIf
   
   IsDisabled = Bool(Not GetGadgetState(#GADGET_iOSApp_EnableResourceDirectory))
   DisableGadget(#GADGET_iOSApp_ResourceDirectory, IsDisabled)
@@ -84,11 +97,13 @@ Procedure OpenCreateAppWindow(*Target.CompileTarget, IsProject)
       SetGadgetText(#GADGET_WebApp_JavaScriptFilename     , *Target\JavaScriptFilename$)
       SetGadgetText(#GADGET_WebApp_JavaScriptPath         , *Target\JavaScriptPath$)
       SetGadgetState(#GADGET_WebApp_CopyJavaScriptLibrary , *Target\CopyJavaScriptLibrary)
+      CurrentAppCopyJavaScriptLibrary = *Target\CopyJavaScriptLibrary
       SetGadgetText(#GADGET_WebApp_ExportCommandLine      , *Target\ExportCommandLine$)
       SetGadgetText(#GADGET_WebApp_ExportArguments        , *Target\ExportArguments$)
       SetGadgetState(#GADGET_WebApp_EnableResourceDirectory, *Target\EnableResourceDirectory)
       SetGadgetText(#GADGET_WebApp_ResourceDirectory      , *Target\ResourceDirectory$)
       SetGadgetState(#GADGET_WebApp_EnableDebugger        , *Target\WebAppEnableDebugger)
+      SetGadgetState(#GADGET_WebApp_Installable           , *Target\WebAppInstallable)
       
       
       SetGadgetText(#GADGET_iOSApp_Name           , *Target\iOSAppName$)
@@ -146,12 +161,13 @@ Procedure AppWindowChanged()
   If *CurrentAppTarget\HtmlFilename$          <> GetGadgetText(#GADGET_WebApp_HtmlFilename) : Changed = #True : EndIf
   If *CurrentAppTarget\JavaScriptFilename$    <> GetGadgetText(#GADGET_WebApp_JavaScriptFilename) : Changed = #True : EndIf
   If *CurrentAppTarget\JavaScriptPath$        <> GetGadgetText(#GADGET_WebApp_JavaScriptPath) : Changed = #True : EndIf
-  If *CurrentAppTarget\CopyJavaScriptLibrary  <> GetGadgetState(#GADGET_WebApp_CopyJavaScriptLibrary) : Changed = #True : EndIf
+  If *CurrentAppTarget\CopyJavaScriptLibrary  <> CurrentAppCopyJavaScriptLibrary : Changed = #True : EndIf
   If *CurrentAppTarget\ExportCommandLine$     <> GetGadgetText(#GADGET_WebApp_ExportCommandLine) : Changed = #True : EndIf
   If *CurrentAppTarget\ExportArguments$       <> GetGadgetText(#GADGET_WebApp_ExportArguments) : Changed = #True : EndIf
   If *CurrentAppTarget\EnableResourceDirectory<> GetGadgetState(#GADGET_WebApp_EnableResourceDirectory) : Changed = #True : EndIf
   If *CurrentAppTarget\ResourceDirectory$     <> GetGadgetText(#GADGET_WebApp_ResourceDirectory) : Changed = #True : EndIf
   If *CurrentAppTarget\WebAppEnableDebugger   <> GetGadgetState(#GADGET_WebApp_EnableDebugger) : Changed = #True : EndIf
+  If *CurrentAppTarget\WebAppInstallable      <> GetGadgetState(#GADGET_WebApp_Installable) : Changed = #True : EndIf
   
   If *CurrentAppTarget\iOSAppName$         <> GetGadgetText(#GADGET_iOSApp_Name) : Changed = #True : EndIf
   If *CurrentAppTarget\iOSAppIcon$         <> GetGadgetText(#GADGET_iOSApp_Icon) : Changed = #True : EndIf
@@ -231,12 +247,13 @@ Procedure UpdateCreateAppSettings()
   *CurrentAppTarget\HtmlFilename$          = GetGadgetText(#GADGET_WebApp_HtmlFilename)
   *CurrentAppTarget\JavaScriptFilename$    = GetGadgetText(#GADGET_WebApp_JavaScriptFilename)
   *CurrentAppTarget\JavaScriptPath$        = GetGadgetText(#GADGET_WebApp_JavaScriptPath)
-  *CurrentAppTarget\CopyJavaScriptLibrary  = GetGadgetState(#GADGET_WebApp_CopyJavaScriptLibrary)
+  *CurrentAppTarget\CopyJavaScriptLibrary  = CurrentAppCopyJavaScriptLibrary
   *CurrentAppTarget\ExportCommandLine$     = GetGadgetText(#GADGET_WebApp_ExportCommandLine)
   *CurrentAppTarget\ExportArguments$       = GetGadgetText(#GADGET_WebApp_ExportArguments)
   *CurrentAppTarget\EnableResourceDirectory= GetGadgetState(#GADGET_WebApp_EnableResourceDirectory)
   *CurrentAppTarget\ResourceDirectory$     = GetGadgetText(#GADGET_WebApp_ResourceDirectory)
   *CurrentAppTarget\WebAppEnableDebugger   = GetGadgetState(#GADGET_WebApp_EnableDebugger)
+  *CurrentAppTarget\WebAppInstallable      = GetGadgetState(#GADGET_WebApp_Installable)
   
   *CurrentAppTarget\iOSAppName$         = GetGadgetText(#GADGET_iOSApp_Name)
   *CurrentAppTarget\iOSAppIcon$         = GetGadgetText(#GADGET_iOSApp_Icon)
@@ -361,7 +378,10 @@ Procedure CreateAppWindowEvents(EventID)
           
         Case #GADGET_WebApp_SelectResourceDirectory
           RelativePathRequester(#GADGET_WebApp_ResourceDirectory, Language("App", "SelectResourceDirectory"))
-          
+
+        Case #GADGET_WebApp_CopyJavaScriptLibrary
+          CurrentAppCopyJavaScriptLibrary = GetGadgetState(#GADGET_WebApp_CopyJavaScriptLibrary)
+
           ; iOS
           ;
         Case #GADGET_iOSApp_SelectIcon
@@ -399,6 +419,7 @@ Procedure CreateAppWindowEvents(EventID)
           RelativePathRequester(#GADGET_AndroidApp_ResourceDirectory, Language("App", "SelectResourceDirectory"))
           
         Case #GADGET_WebApp_EnableResourceDirectory,
+             #GADGET_WebApp_Installable,
              #GADGET_AndroidApp_EnableResourceDirectory,
              #GADGET_iOSApp_EnableResourceDirectory,
              #GADGET_AndroidApp_EnableDebugger

@@ -19,7 +19,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), "Compositor - [F1]Radial Blur - [F2] Bloom - [F3] Glass - [F4] Embossed - [F5] Sharpen Edges - [F6] Posterize - [F7] Laplace - [F8] Tiling     - [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, "Compositor - [F1]Radial Blur - [F2] Bloom - [F3] Glass - [F4] Embossed - [F5] Sharpen Edges - [F6] Posterize - [F7] Laplace - [F8] Tiling - [F9] SoftBloom - [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
@@ -62,6 +62,7 @@ Repeat
   If KeyboardReleased(#PB_Key_F6):CreateCompositorEffect(0,0,"Posterize"):EndIf
   If KeyboardReleased(#PB_Key_F7):CreateCompositorEffect(0,0,"Laplace"):EndIf
   If KeyboardReleased(#PB_Key_F8):CreateCompositorEffect(0,0,"Tiling"):EndIf
+  If KeyboardReleased(#PB_Key_F9):CreateCompositorEffect(0,0,"SoftBloom"):EndIf
   
   RotateCamera(0, MouseY, MouseX, 0, #PB_Relative)
   MoveCamera  (0, KeyX, 0, KeyY)

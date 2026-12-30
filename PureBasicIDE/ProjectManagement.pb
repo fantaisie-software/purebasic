@@ -1176,8 +1176,8 @@ Procedure LoadProject(Filename$)
                     CompilerIf #SpiderBasic
                       ProjectTargets()\Optimizer    | Xml_Boolean(GetXMLAttribute(*Entry, "optimizejs")) ; backward compatibility (now named "optimizer")
                       ProjectTargets()\WebServerAddress$ = Xml_SingleLine(GetXMLAttribute(*Entry, "webserveraddress"))
-                      ProjectTargets()\WindowTheme$  = Xml_SingleLine(GetXMLAttribute(*Entry, "windowtheme"))
-                      ProjectTargets()\GadgetTheme$  = Xml_SingleLine(GetXMLAttribute(*Entry, "gadgettheme"))
+                      ; With the window and gadget themes of 6.50 and before
+                      ProjectTargets()\Theme$        = ConvertOldSpiderTheme(Xml_SingleLine(GetXMLAttribute(*Entry, "theme")), Xml_SingleLine(GetXMLAttribute(*Entry, "windowtheme")), Xml_SingleLine(GetXMLAttribute(*Entry, "gadgettheme")))
                     CompilerEndIf
                     
                     CompilerIf #SpiderBasic
@@ -1193,6 +1193,7 @@ Procedure LoadProject(Filename$)
                       ProjectTargets()\EnableResourceDirectory = Xml_Boolean   (GetXMLAttribute(*Entry, "enableresourcedirectory"))
                       ProjectTargets()\ResourceDirectory$     = Xml_SingleLine(GetXMLAttribute(*Entry, "resourcedirectory"))
                       ProjectTargets()\WebAppEnableDebugger   = Xml_Boolean   (GetXMLAttribute(*Entry, "webappenabledebugger"))
+                      ProjectTargets()\WebAppInstallable      = Xml_Boolean   (GetXMLAttribute(*Entry, "webappinstallable"))
                       
                       ProjectTargets()\iOSAppName$         = Xml_SingleLine(GetXMLAttribute(*Entry, "iosappname"))
                       ProjectTargets()\iOSAppIcon$         = Xml_SingleLine(GetXMLAttribute(*Entry, "iosappicon"))
@@ -1660,8 +1661,7 @@ Procedure SaveProject(ShowErrors)
       
       CompilerIf #SpiderBasic
         SetXMLAttribute(*Options, "webserveraddress", ProjectTargets()\WebServerAddress$)
-        SetXMLAttribute(*Options, "windowtheme"  , ProjectTargets()\WindowTheme$)
-        SetXMLAttribute(*Options, "gadgettheme"  , ProjectTargets()\GadgetTheme$)
+        SetXMLAttribute(*Options, "theme"        , ProjectTargets()\Theme$)
         
         ; Add a new "export" section
         ;
@@ -1677,6 +1677,7 @@ Procedure SaveProject(ShowErrors)
         SetXMLAttribute(*Export, "enableresourcedirectory"  , Str(ProjectTargets()\EnableResourceDirectory))
         SetXMLAttribute(*Export, "resourcedirectory"  , ProjectTargets()\ResourceDirectory$)  ; Node won't be created if the value is empty
         SetXMLAttribute(*Export, "webappenabledebugger", Str(ProjectTargets()\WebAppEnableDebugger))
+        SetXMLAttribute(*Export, "webappinstallable"   , Str(ProjectTargets()\WebAppInstallable))
         
         SetXMLAttribute(*Export, "iosappname"         , ProjectTargets()\iOSAppName$)
         SetXMLAttribute(*Export, "iosappicon"         , ProjectTargets()\iOSAppIcon$)

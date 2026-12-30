@@ -21,7 +21,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), "AttachEntityObject -  [Space]   [Return]   [PageUp]   [PageDown]  [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, "AttachEntityObject -  [Space]   [Return]   [PageUp]   [PageDown]  [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 
@@ -86,47 +86,46 @@ Repeat
   EndIf
   
   RobotMove = #False
-  If ExamineKeyboard()
-    
-    If KeyboardReleased(#PB_Key_Space)
-      DetachEntityObject(Entity, EntityID(RedSphere))
-    EndIf
-    
-    If KeyboardReleased(#PB_Key_Return)
-      AttachEntityObject(Entity, "Joint18", EntityID(RedSphere), 10, -8, -5,  0, 0, 0)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Left)
-      MoveEntity(Entity, -1 * Speed, 0, 0)
-      RotateEntity(Entity, 0, 180, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Right)
-      MoveEntity(Entity, 1 * Speed, 0, 0)
-      RotateEntity(Entity, 0, 0, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Up)
-      MoveEntity(Entity, 0, 0, -1 * Speed)
-      RotateEntity(Entity, 0, 90, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Down)
-      MoveEntity(Entity, 0, 0, 1 * Speed)
-      RotateEntity(Entity, 0, -90, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_PageUp) And Speed < 2.0
-      Speed + 0.05
-    ElseIf KeyboardPushed(#PB_Key_PageDown) And Speed > 0.1
-      Speed - 0.05
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardReleased(#PB_Key_Space)
+    DetachEntityObject(Entity, EntityID(RedSphere))
   EndIf
+  
+  If KeyboardReleased(#PB_Key_Return)
+    AttachEntityObject(Entity, "Joint18", EntityID(RedSphere), 10, -8, -5,  0, 0, 0)
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Left)
+    MoveEntity(Entity, -1 * Speed, 0, 0)
+    RotateEntity(Entity, 0, 180, 0)
+    RobotMove = #True
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Right)
+    MoveEntity(Entity, 1 * Speed, 0, 0)
+    RotateEntity(Entity, 0, 0, 0)
+    RobotMove = #True
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Up)
+    MoveEntity(Entity, 0, 0, -1 * Speed)
+    RotateEntity(Entity, 0, 90, 0)
+    RobotMove = #True
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Down)
+    MoveEntity(Entity, 0, 0, 1 * Speed)
+    RotateEntity(Entity, 0, -90, 0)
+    RobotMove = #True
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_PageUp) And Speed < 2.0
+    Speed + 0.05
+  ElseIf KeyboardPushed(#PB_Key_PageDown) And Speed > 0.1
+    Speed - 0.05
+  EndIf
+  
   
   If RobotMove
     If EntityAnimationStatus(Entity, "Walk") = #PB_EntityAnimation_Stopped ; Loop

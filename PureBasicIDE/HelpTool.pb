@@ -3489,7 +3489,7 @@ CompilerElse
   EndProcedure
 
   CompilerIf #CompileMac
-    Procedure HelpTool_IsDarkAppearance() ; the effective appearance of the application: follows the system, and DisplayDarkMode = 0 forces Aqua
+    Procedure HelpTool_IsDarkAppearance() ; the effective appearance of the application: follows the system, unless a theme is forced (WindowTheme(IDETheme))
       Protected Appearance, Name, *Utf8
 
       Appearance = CocoaMessage(0, CocoaMessage(0, 0, "NSApplication sharedApplication"), "effectiveAppearance")
@@ -3760,7 +3760,7 @@ CompilerElse
       HelpTool::ApplyColorsCallback = 0
     EndIf
     HelpTool::SetColors(HelpTool_ThemeColors(), UserLibColor)
-    CompilerIf #CompileMac ; only macOS has a system appearance here. Elsewhere the pages follow the IDE theme (SetColors()), and DisplayDarkMode isn't a Windows/Linux option
+    CompilerIf #CompileMac ; only macOS has a system appearance here. Elsewhere the pages follow the IDE colors (SetColors()), which are the ones of the light or dark theme
       HelpTool::EnableDarkMode(HelpTool_IsDarkAppearance())
     CompilerEndIf
     HelpTool::SetImages(#IMAGE_Help_Back, #IMAGE_Help_Forward, #IMAGE_Help_Home, #IMAGE_Help_Favorite, #IMAGE_Help_Edit, #IMAGE_Help_Index, #IMAGE_Help_Branch, #IMAGE_Help_Leaf, HelpTool_ImageBase64(#IMAGE_Help_LoadCode), HelpTool_ImageBase64(#IMAGE_Help_RunCode))

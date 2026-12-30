@@ -59,7 +59,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " MeshManualParameterics - [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " MeshManualParameterics - [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
@@ -112,27 +112,26 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardReleased(#PB_Key_F2)
-      MaterialShadingMode(0, #PB_Material_Wireframe)
-    ElseIf KeyboardReleased(#PB_Key_F3)
-      MaterialShadingMode(0, #PB_Material_Solid)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Right)
-      Epsilon2 + 0.01
-    ElseIf KeyboardPushed(#PB_Key_Left) And Epsilon2 > 0.01
-      Epsilon2 - 0.01
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Up)
-      Epsilon1 + 0.01
-    ElseIf KeyboardPushed(#PB_Key_Down) And Epsilon1 > 0.01
-      Epsilon1 - 0.01
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardReleased(#PB_Key_F2)
+    MaterialShadingMode(0, #PB_Material_Wireframe)
+  ElseIf KeyboardReleased(#PB_Key_F3)
+    MaterialShadingMode(0, #PB_Material_Solid)
   EndIf
+  
+  If KeyboardPushed(#PB_Key_Right)
+    Epsilon2 + 0.01
+  ElseIf KeyboardPushed(#PB_Key_Left) And Epsilon2 > 0.01
+    Epsilon2 - 0.01
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Up)
+    Epsilon1 + 0.01
+  ElseIf KeyboardPushed(#PB_Key_Down) And Epsilon1 > 0.01
+    Epsilon1 - 0.01
+  EndIf
+  
   
   UpdateSuperQuadratics()
   

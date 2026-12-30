@@ -21,7 +21,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), "AttachNodeObject -  [F5]   [Space]   [Return]  [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, "AttachNodeObject -  [F5]   [Space]   [Return]  [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data"                     , #PB_3DArchive_FileSystem)
@@ -113,58 +113,57 @@ Repeat
   EndIf
   
   RobotMove = #False
-  If ExamineKeyboard()
-    If KeyboardReleased(#PB_Key_F5)
-      FreeNode(1)
-      Debug EntityX(1)
-      Debug EntityY(1)
-      Debug EntityZ(1)
-      MoveEntity(1, 0, 0, 0, #PB_Absolute)
-    EndIf
-    If KeyboardReleased(#PB_Key_Space)
-      DetachNodeObject(1, EntityID(2))
-      DetachNodeObject(1, BillboardGroupID(0))
-      DetachNodeObject(1, LightID(1))
-      DetachNodeObject(1, ParticleEmitterID(Jet))
-      
-    EndIf
-    
-    If KeyboardReleased(#PB_Key_Return)
-      MoveEntity(2,  0, 18, 0, #PB_Absolute)
-      AttachNodeObject(1, EntityID(2))
-      MoveBillboardGroup(0, 0, 120, 0, #PB_Absolute)
-      AttachNodeObject(1, BillboardGroupID(0))
-      MoveLight(1, 0, 35, 70, #PB_Absolute)
-      AttachNodeObject(1, LightID(1))
-      MoveParticleEmitter(Jet,  -15, 12, -5, #PB_Absolute)
-      AttachNodeObject(1, ParticleEmitterID(Jet))
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Left)
-      MoveNode(1, -1, 0, 0)
-      RotateNode(1, 0, 180, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Right)
-      MoveNode(1, 1, 0, 0)
-      RotateNode(1, 0, 0, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Up)
-      MoveNode(1, 0, 0, -1)
-      RotateNode(1, 0, 90, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Down)
-      MoveNode(1, 0, 0, 1)
-      RotateNode(1, 0, -90, 0)
-      RobotMove = #True
-    EndIf
+  ExamineKeyboard()
+  If KeyboardReleased(#PB_Key_F5)
+    FreeNode(1)
+    Debug EntityX(1)
+    Debug EntityY(1)
+    Debug EntityZ(1)
+    MoveEntity(1, 0, 0, 0, #PB_Absolute)
+  EndIf
+  If KeyboardReleased(#PB_Key_Space)
+    DetachNodeObject(1, EntityID(2))
+    DetachNodeObject(1, BillboardGroupID(0))
+    DetachNodeObject(1, LightID(1))
+    DetachNodeObject(1, ParticleEmitterID(Jet))
     
   EndIf
+  
+  If KeyboardReleased(#PB_Key_Return)
+    MoveEntity(2,  0, 18, 0, #PB_Absolute)
+    AttachNodeObject(1, EntityID(2))
+    MoveBillboardGroup(0, 0, 120, 0, #PB_Absolute)
+    AttachNodeObject(1, BillboardGroupID(0))
+    MoveLight(1, 0, 35, 70, #PB_Absolute)
+    AttachNodeObject(1, LightID(1))
+    MoveParticleEmitter(Jet,  -15, 12, -5, #PB_Absolute)
+    AttachNodeObject(1, ParticleEmitterID(Jet))
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Left)
+    MoveNode(1, -1, 0, 0)
+    RotateNode(1, 0, 180, 0)
+    RobotMove = #True
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Right)
+    MoveNode(1, 1, 0, 0)
+    RotateNode(1, 0, 0, 0)
+    RobotMove = #True
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Up)
+    MoveNode(1, 0, 0, -1)
+    RotateNode(1, 0, 90, 0)
+    RobotMove = #True
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Down)
+    MoveNode(1, 0, 0, 1)
+    RotateNode(1, 0, -90, 0)
+    RobotMove = #True
+  EndIf
+  
   
   If RobotMove
     If EntityAnimationStatus(1, "Walk") = #PB_EntityAnimation_Stopped ; Loop

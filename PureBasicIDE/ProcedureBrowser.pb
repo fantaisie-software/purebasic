@@ -795,9 +795,36 @@ Procedure FindProcedureFromSorted(*Parser.ParserData, *Name, Type, ModuleName$)
   ProcedureReturn RadixLookupValue(*Parser\Modules(UCase(ModuleName$))\Indexed[Type], PeekS(*Name))
 EndProcedure
 
+; The source parser adds no item for the call of a PB function, but a module can have a procedure with this name
+; (since PB 6.60). If the call under the cursor uses it, fill *Item like the parser does for the other calls.
+;
+Procedure GetPBFunctionCall(*Item.SourceItem)
+  Protected Line$, StartIndex, EndIndex, Before$, After$, Line = *ActiveSource\CurrentLine-1
+  
+  Line$ = GetCurrentLine()
+  If GetWordBoundary(@Line$, Len(Line$), *ActiveSource\CurrentColumnChars-1, @StartIndex, @EndIndex, 0)
+    *Item\Name$ = Mid(Line$, StartIndex+1, EndIndex-StartIndex+1)
+    Before$ = RTrim(ReplaceString(Left(Line$, StartIndex), Chr(9), " "))
+    After$  = LTrim(ReplaceString(Mid(Line$, EndIndex+2), Chr(9), " "))
+    
+    ; a structure field or interface method can have the name of a PB function too
+    If IsBasicFunction(UCase(*Item\Name$)) = -1 Or Left(After$, 1) <> "(" Or Right(Before$, 1) = "\" Or IsInsideStructureBlock(Line)
+      ProcedureReturn #False
+    EndIf
+    
+    If FindPBFunctionOverride(Line$, *Item\Name$, Line, StartIndex)
+      *Item\Type = #ITEM_UnknownBraced
+      *Item\ModulePrefix$ = GetModulePrefix(@Line$, Len(Line$), StartIndex)
+      ProcedureReturn #True
+    EndIf
+  EndIf
+  
+  ProcedureReturn #False
+EndProcedure
+
 Procedure JumpToProcedure() ; return 1 if a jump was done
   Protected *StartItem.SourceItem, *ModuleStart.SourceItem, ModuleStartLine, Line
-  Protected *Found.SourceItem
+  Protected *Found.SourceItem, PBFunction.SourceItem
   
   If *ActiveSource\IsCode = 0
     ProcedureReturn 0
@@ -809,6 +836,9 @@ Procedure JumpToProcedure() ; return 1 if a jump was done
   
   ; get the current token
   *StartItem.SourceItem = LocateSourceItem(@*ActiveSource\Parser, *ActiveSource\CurrentLine-1, *ActiveSource\CurrentColumnBytes-1)
+  If *StartItem = 0 And GetPBFunctionCall(@PBFunction)
+    *StartItem = @PBFunction
+  EndIf
   If *StartItem = 0 Or *StartItem\Type <> #ITEM_UnknownBraced
     ; not a procedure
     ProcedureReturn 0
@@ -819,14 +849,23 @@ Procedure JumpToProcedure() ; return 1 if a jump was done
   ;   the searched procedure is declared and then look in the implementation for the actual procedure
   ;
   Protected NewList OpenModules.s(), NewList CandidateModules.s()
-  *ModuleStart.SourceItem = *StartItem
   ModuleStartLine = *ActiveSource\CurrentLine - 1
+  If *StartItem = @PBFunction
+    *ModuleStart.SourceItem = ClosestSourceItem(@*ActiveSource\Parser, @ModuleStartLine, *ActiveSource\CurrentColumnBytes-1)
+  Else
+    *ModuleStart.SourceItem = *StartItem
+  EndIf
   
-  If *StartItem\ModulePrefix$ <> ""
+  If IsMainModulePrefix(*StartItem\ModulePrefix$)
+    ; everything is visible in the main module, so directly make it a candidate
+    AddElement(CandidateModules())
+    CandidateModules() = ""
+    
+  ElseIf *StartItem\ModulePrefix$ <> ""
     AddElement(OpenModules())
     OpenModules() = *StartItem\ModulePrefix$
     
-  ElseIf FindModuleStart(@*ActiveSource\Parser, @ModuleStartLine, @*ModuleStart, OpenModules())
+  ElseIf *ModuleStart And FindModuleStart(@*ActiveSource\Parser, @ModuleStartLine, @*ModuleStart, OpenModules())
     ; we are inside this module, so directly make it a candidate for implementation search
     AddElement(CandidateModules())
     CandidateModules() = "IMPL::" + *ModuleStart\Name$
@@ -838,6 +877,11 @@ Procedure JumpToProcedure() ; return 1 if a jump was done
     
   EndIf
   
+  
+  ; A PB function is only replaced by the procedure of its own module, not with UseModule
+  If *StartItem = @PBFunction And *StartItem\ModulePrefix$ = ""
+    ClearList(OpenModules())
+  EndIf
   
   ; Now check the open modules if they have a public declare that we look for
   ; Here we look for #ITEM_Declare only!

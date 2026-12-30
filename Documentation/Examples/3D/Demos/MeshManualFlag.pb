@@ -30,7 +30,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), "test - [PageUp][PageDown] Sun height  [F12] Wireframe  [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, "test - [PageUp][PageDown] Sun height  [F12] Wireframe  [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
@@ -61,25 +61,24 @@ SkyBox("stevecube.jpg")
 Repeat
   While  WindowEvent():Wend
   
-  If ExamineKeyboard()
-    
-    If KeyboardPushed(#PB_Key_Left)
-      KeyX = -#CameraSpeed
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      KeyX = #CameraSpeed
-    Else
-      KeyX = 0
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Up)
-      KeyY = -#CameraSpeed
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      KeyY = #CameraSpeed
-    Else
-      KeyY = 0
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Left)
+    KeyX = -#CameraSpeed
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    KeyX = #CameraSpeed
+  Else
+    KeyX = 0
   EndIf
+  
+  If KeyboardPushed(#PB_Key_Up)
+    KeyY = -#CameraSpeed
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    KeyY = #CameraSpeed
+  Else
+    KeyY = 0
+  EndIf
+  
   
   If ExamineMouse()
     MouseX = -(MouseDeltaX()/10)

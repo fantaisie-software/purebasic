@@ -12,7 +12,9 @@
 ; webserver.
 ;
 
-If Not InitCGI() Or Not ReadCGI()
+InitCGI()
+
+If Not ReadCGI()
   End
 EndIf
 

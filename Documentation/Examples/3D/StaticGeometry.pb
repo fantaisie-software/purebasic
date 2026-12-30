@@ -19,7 +19,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " Static Geometry - [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " Static Geometry - [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
@@ -82,21 +82,20 @@ Repeat
     Pitch = -MouseDeltaY() * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardPushed(#PB_Key_Up)
-      MoveCamera(0,  0, 0, -2 * Boost)
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      MoveCamera(0,  0, 0,  2 * Boost)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Left)
-      MoveCamera(0, -2 * Boost, 0, 0)
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      MoveCamera(0,  2 * Boost, 0, 0)
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Up)
+    MoveCamera(0,  0, 0, -2 * Boost)
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    MoveCamera(0,  0, 0,  2 * Boost)
   EndIf
+  
+  If KeyboardPushed(#PB_Key_Left)
+    MoveCamera(0, -2 * Boost, 0, 0)
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    MoveCamera(0,  2 * Boost, 0, 0)
+  EndIf
+  
   
   ; Sun
   nx = 10000 * Cos(ElapsedMilliseconds() / 2500)

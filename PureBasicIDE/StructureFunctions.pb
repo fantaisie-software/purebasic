@@ -679,7 +679,7 @@ Procedure FindStructureInterface(Name$, Type, List Output.s(), Recursion)
   EndIf
   
   If FindString(Name$, "::")
-    ModuleName$ = StringField(Name$, 1, "::")
+    ModuleName$ = ModuleFromPrefix(StringField(Name$, 1, "::"))
     Name$ = StringField(Name$, 2, "::")
   Else
     ModuleName$ = ""
@@ -929,12 +929,12 @@ Procedure FindPrototype(Name$)
   
   ; split module prefix
   If FindString(Name$, "::")
-    ModulePrefix$ = StringField(Name$, 1, "::")
+    ModulePrefix$ = ModuleFromPrefix(StringField(Name$, 1, "::"))
     Name$ = StringField(Name$, 2, "::")
     
     ; search module declaration and implementation (in this order)
     *ProtoItem = FindPrototypeInModule(Name$, ModulePrefix$)
-    If *ProtoItem = 0
+    If *ProtoItem = 0 And ModulePrefix$ <> ""
       *ProtoItem = FindPrototypeInModule(Name$, "IMPL::" + ModulePrefix$)
     EndIf
     ProcedureReturn *ProtoItem

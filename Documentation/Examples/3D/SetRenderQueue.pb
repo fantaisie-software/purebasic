@@ -29,7 +29,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " SetRenderQueue - [F5] [F6] [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " SetRenderQueue - [F5] [F6] [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
@@ -51,14 +51,13 @@ MoveCamera(#Camera, 0, 40, 150, #PB_Absolute)
 Repeat
   While WindowEvent():Wend
   
-  If ExamineKeyboard()
-    If KeyboardReleased(#PB_Key_F5)
-      SetRenderQueue(EntityID(#Entity0), 1)
-      SetRenderQueue(EntityID(#Entity1), 0)
-    ElseIf KeyboardReleased(#PB_Key_F6)
-      SetRenderQueue(EntityID(#Entity0), 0)
-      SetRenderQueue(EntityID(#Entity1), 1)
-    EndIf
+  ExamineKeyboard()
+  If KeyboardReleased(#PB_Key_F5)
+    SetRenderQueue(EntityID(#Entity0), 1)
+    SetRenderQueue(EntityID(#Entity1), 0)
+  ElseIf KeyboardReleased(#PB_Key_F6)
+    SetRenderQueue(EntityID(#Entity0), 0)
+    SetRenderQueue(EntityID(#Entity1), 1)
   EndIf
   
   RenderWorld()

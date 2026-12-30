@@ -240,54 +240,40 @@ CompilerIf #CompileMacCocoa
     
     ; Appearance support
     
+    ; Updates the colors which follow the appearance (tab bar, Form Designer grid). The appearance itself is set by WindowTheme(IDETheme)
     Procedure UpdateAppearance()
-      Protected NSApp, NSAppearance, NSAppearanceAqua, NSEffectiveAppearance, NSAppearanceSave
-      Protected Update, OldFaceColor, Item, ItemCount
+      Protected NSApp, NSEffectiveAppearance, NSAppearanceSave
+      Protected OldFaceColor, Item, ItemCount
+      
+      If IsGadget(#GADGET_FilesPanel) = 0 ; WindowTheme() is called before the main window is opened
+        ProcedureReturn
+      EndIf
       
       NSApp = CocoaMessage(0, 0, "NSApplication sharedApplication")
-      NSAppearance = CocoaMessage(0, NSApp, "appearance")
       
-      If Not DisplayDarkMode And NSAppearance = 0
-        NSAppearanceAqua = CocoaMessage(0, 0, "NSAppearance appearanceNamed:$", @"NSAppearanceNameAqua")
-        CocoaMessage(0, NSApp, "setAppearance:", NSAppearanceAqua)
-        Update = #True
-      ElseIf DisplayDarkMode And NSAppearance <> 0
-        NSAppearanceAqua = #nil
-        CocoaMessage(0, NSApp, "setAppearance:", #nil)
-        Update = #True
-      EndIf
+      With TabBarGadgetInclude
+        OldFaceColor = \FaceColor & $FFFFFF
+        ; Save current appearance
+        NSAppearanceSave = CocoaMessage(0, 0, "NSAppearance currentAppearance")
+        NSEffectiveAppearance = CocoaMessage(0, NSApp, "effectiveAppearance")
+        CocoaMessage(0, 0, "NSAppearance setCurrentAppearance:", NSEffectiveAppearance)
+        \BorderColor = GetCocoaColor("systemGrayColor")
+        \TabBarColor = GetCocoaColor("windowBackgroundColor")
+        \TextColor   = GetCocoaColor("windowFrameTextColor")
+        \FaceColor   = GetCocoaColor("windowBackgroundColor")
+        ; Restore current appearance
+        CocoaMessage(0, 0, "NSAppearance setCurrentAppearance:", NSAppearanceSave)
+        ; Update tabbar item with default colors
+        ItemCount = CountTabBarGadgetItems(#GADGET_FilesPanel) - 1
+        For Item = 0 To ItemCount
+          If GetTabBarGadgetItemColor(#GADGET_FilesPanel, Item, #PB_Gadget_BackColor) = OldFaceColor
+            SetTabBarGadgetItemColor(#GADGET_FilesPanel, Item, #PB_Gadget_FrontColor, \TextColor)
+            SetTabBarGadgetItemColor(#GADGET_FilesPanel, Item, #PB_Gadget_BackColor, \FaceColor)
+          EndIf
+        Next
+      EndWith
       
-      If Update
-        With TabBarGadgetInclude
-          OldFaceColor = \FaceColor & $FFFFFF
-          ; Save current appearance
-          NSAppearanceSave = CocoaMessage(0, 0, "NSAppearance currentAppearance")
-          NSEffectiveAppearance = CocoaMessage(0, NSApp, "effectiveAppearance")
-          CocoaMessage(0, 0, "NSAppearance setCurrentAppearance:", NSEffectiveAppearance)
-          \BorderColor = GetCocoaColor("systemGrayColor")
-          \TabBarColor = GetCocoaColor("windowBackgroundColor")
-          \TextColor   = GetCocoaColor("windowFrameTextColor")
-          \FaceColor   = GetCocoaColor("windowBackgroundColor")
-          ; Restore current appearance
-          CocoaMessage(0, 0, "NSAppearance setCurrentAppearance:", NSAppearanceSave)
-          ; Update tabbar item with default colors
-          ItemCount = CountTabBarGadgetItems(#GADGET_FilesPanel) - 1
-          For Item = 0 To ItemCount
-            If GetTabBarGadgetItemColor(#GADGET_FilesPanel, Item, #PB_Gadget_BackColor) = OldFaceColor
-              SetTabBarGadgetItemColor(#GADGET_FilesPanel, Item, #PB_Gadget_FrontColor, \TextColor)
-              SetTabBarGadgetItemColor(#GADGET_FilesPanel, Item, #PB_Gadget_BackColor, \FaceColor)
-            EndIf
-          Next
-        EndWith
-        If DisplayDarkMode
-          ; Update FormDesigner GridGadget
-          grid_color_bg = GetCocoaColor("underPageBackgroundColor")
-          grid_color_text = GetCocoaColor("textColor")
-          grid_color_light = GetCocoaColor("windowBackgroundColor")
-          grid_color_mid = #Gray
-        EndIf
-      EndIf
-      
+      FD_SetGridThemeColors() ; Form Designer grid
     EndProcedure
     
     EnumerationBinary
@@ -296,39 +282,9 @@ CompilerIf #CompileMacCocoa
     EndEnumeration
     
     ProcedureC KVO_Appearance(obj, sel, keyPath, object, change, context)
-      Protected OldFaceColor, NSAppearanceSave, NSApp, NSEffectiveAppearance, ItemCount, Item
-      
       Select PeekS(CocoaMessage(0, keyPath, "UTF8String"), -1, #PB_UTF8)
         Case "effectiveAppearance"
-          If DisplayDarkMode
-            With TabBarGadgetInclude
-              OldFaceColor = \FaceColor & $FFFFFF
-              ; Save current appearance
-              NSAppearanceSave = CocoaMessage(0, 0, "NSAppearance currentAppearance")
-              NSEffectiveAppearance = CocoaMessage(0, NSApp, "effectiveAppearance")
-              CocoaMessage(0, 0, "NSAppearance setCurrentAppearance:", NSEffectiveAppearance)
-              \BorderColor = GetCocoaColor("systemGrayColor")
-              \TabBarColor = GetCocoaColor("windowBackgroundColor")
-              \TextColor   = GetCocoaColor("windowFrameTextColor")
-              \FaceColor   = GetCocoaColor("windowBackgroundColor")
-              ; Restore current appearance
-              CocoaMessage(0, 0, "NSAppearance setCurrentAppearance:", NSAppearanceSave)
-              ; Update tabbar item with default colors
-              ItemCount = CountTabBarGadgetItems(#GADGET_FilesPanel) - 1
-              For Item = 0 To ItemCount
-                If GetTabBarGadgetItemColor(#GADGET_FilesPanel, Item, #PB_Gadget_BackColor) = OldFaceColor
-                  SetTabBarGadgetItemColor(#GADGET_FilesPanel, Item, #PB_Gadget_FrontColor, \TextColor)
-                  SetTabBarGadgetItemColor(#GADGET_FilesPanel, Item, #PB_Gadget_BackColor, \FaceColor)
-                EndIf
-              Next
-            EndWith
-            ; Update FormDesigner GridGadget
-            grid_color_bg = GetCocoaColor("underPageBackgroundColor")
-            grid_color_text = GetCocoaColor("textColor")
-            grid_color_light = GetCocoaColor("windowBackgroundColor")
-            grid_color_mid = #Gray
-          EndIf
-          
+          UpdateAppearance()
       EndSelect
     EndProcedure
 

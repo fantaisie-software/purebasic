@@ -1,0 +1,213 @@
+// Materials of the "SoftBloom" compositor (see SoftBloom.compositor)
+
+vertex_program PureBasic/SoftBloom/VP glsl
+{
+    source SoftBloom_vp.glsl
+    default_params
+    {
+        param_named_auto worldViewProj worldviewproj_matrix
+    }
+}
+
+fragment_program PureBasic/SoftBloom/BrightFP glsl
+{
+    source SoftBloom_bright.glsl
+    default_params
+    {
+        param_named image int 0
+        param_named_auto texel inverse_texture_size 0
+        param_named Threshold float 0.6
+    }
+}
+
+fragment_program PureBasic/SoftBloom/DownsampleFP glsl
+{
+    source SoftBloom_down.glsl
+    default_params
+    {
+        param_named image int 0
+        param_named_auto texel inverse_texture_size 0
+    }
+}
+
+fragment_program PureBasic/SoftBloom/BlurHFP glsl
+{
+    source SoftBloom_blur.glsl
+    default_params
+    {
+        param_named image int 0
+        param_named_auto texel inverse_texture_size 0
+        param_named direction float2 1 0
+    }
+}
+
+fragment_program PureBasic/SoftBloom/BlurVFP glsl
+{
+    source SoftBloom_blur.glsl
+    default_params
+    {
+        param_named image int 0
+        param_named_auto texel inverse_texture_size 0
+        param_named direction float2 0 1
+    }
+}
+
+fragment_program PureBasic/SoftBloom/CombineFP glsl
+{
+    source SoftBloom_combine.glsl
+    default_params
+    {
+        param_named image int 0
+        param_named glow1 int 1
+        param_named glow2 int 2
+        param_named glow3 int 3
+        param_named glow4 int 4
+        param_named BlurWeight float 1.0
+        param_named OriginalImageWeight float 1.0
+    }
+}
+
+material PureBasic/SoftBloom/Bright
+{
+    technique
+    {
+        pass
+        {
+            cull_hardware none
+            depth_check off
+            polygon_mode_overrideable false
+
+            vertex_program_ref PureBasic/SoftBloom/VP
+            {
+            }
+            fragment_program_ref PureBasic/SoftBloom/BrightFP
+            {
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering linear linear none
+            }
+        }
+    }
+}
+
+material PureBasic/SoftBloom/Downsample
+{
+    technique
+    {
+        pass
+        {
+            cull_hardware none
+            depth_check off
+            polygon_mode_overrideable false
+
+            vertex_program_ref PureBasic/SoftBloom/VP
+            {
+            }
+            fragment_program_ref PureBasic/SoftBloom/DownsampleFP
+            {
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering linear linear none
+            }
+        }
+    }
+}
+
+material PureBasic/SoftBloom/BlurH
+{
+    technique
+    {
+        pass
+        {
+            cull_hardware none
+            depth_check off
+            polygon_mode_overrideable false
+
+            vertex_program_ref PureBasic/SoftBloom/VP
+            {
+            }
+            fragment_program_ref PureBasic/SoftBloom/BlurHFP
+            {
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering linear linear none
+            }
+        }
+    }
+}
+
+material PureBasic/SoftBloom/BlurV
+{
+    technique
+    {
+        pass
+        {
+            cull_hardware none
+            depth_check off
+            polygon_mode_overrideable false
+
+            vertex_program_ref PureBasic/SoftBloom/VP
+            {
+            }
+            fragment_program_ref PureBasic/SoftBloom/BlurVFP
+            {
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering linear linear none
+            }
+        }
+    }
+}
+
+material PureBasic/SoftBloom/Combine
+{
+    technique
+    {
+        pass
+        {
+            cull_hardware none
+            depth_check off
+            polygon_mode_overrideable false
+
+            vertex_program_ref PureBasic/SoftBloom/VP
+            {
+            }
+            fragment_program_ref PureBasic/SoftBloom/CombineFP
+            {
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering linear linear none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering linear linear none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering linear linear none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering linear linear none
+            }
+            texture_unit
+            {
+                tex_address_mode clamp
+                filtering linear linear none
+            }
+        }
+    }
+}

@@ -29,7 +29,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), "PinBall - [LeftShift/LeftControl]  [RightShift/RightControl] [Space]     [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, "PinBall - [LeftShift/LeftControl]  [RightShift/RightControl] [Space]     [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
@@ -107,26 +107,25 @@ Repeat
   While WindowEvent():Wend     
   ExamineMouse()
   
-  If ExamineKeyboard()
-    If KeyboardPushed(#PB_Key_LeftShift) Or KeyboardPushed(#PB_Key_LeftControl)
-      DisableEntityBody(FlipL, 0)
-      HingeJointMotorTarget(0, 18, 0.08)
-    Else
-      HingeJointMotorTarget(0, -18, 0.08)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_RightShift) Or KeyboardPushed(#PB_Key_RightControl)
-      DisableEntityBody(FlipR, 0)
-      HingeJointMotorTarget(1, -18, 0.08)
-    Else
-      HingeJointMotorTarget(1, 18, 0.08)
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Space)
-      ApplyEntityImpulse(Sphere, 0, 0, -3)
-    EndIf
-    
+  ExamineKeyboard()
+  If KeyboardPushed(#PB_Key_LeftShift) Or KeyboardPushed(#PB_Key_LeftControl)
+    DisableEntityBody(FlipL, 0)
+    HingeJointMotorTarget(0, 18, 0.08)
+  Else
+    HingeJointMotorTarget(0, -18, 0.08)
   EndIf
+  
+  If KeyboardPushed(#PB_Key_RightShift) Or KeyboardPushed(#PB_Key_RightControl)
+    DisableEntityBody(FlipR, 0)
+    HingeJointMotorTarget(1, -18, 0.08)
+  Else
+    HingeJointMotorTarget(1, 18, 0.08)
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Space)
+    ApplyEntityImpulse(Sphere, 0, 0, -3)
+  EndIf
+  
   
   If EntityZ(Sphere) > 50
     MoveEntity(Sphere, 21, 1.01, 20, #PB_Absolute)

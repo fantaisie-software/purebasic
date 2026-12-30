@@ -19,7 +19,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " ExamineWorldCollisions - [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " ExamineWorldCollisions - [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
     
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
@@ -73,17 +73,16 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardPushed(#PB_Key_Up)
-      Speed1 = 0.2
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      Speed1 = -0.2
-    Else
-      Speed1 * 0.9
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Up)
+    Speed1 = 0.2
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    Speed1 = -0.2
+  Else
+    Speed1 * 0.9
   EndIf
+  
   
   RotateEntity(Entity, 0, MouseX, 0, #PB_Relative)
   MoveEntity(Entity, 0, 0, Speed1, #PB_Local)

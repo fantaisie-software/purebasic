@@ -5,7 +5,7 @@
 ; --------------------------------------------------------------------------------------------
 
 CompilerIf #SpiderBasic
-  #NB_ToolbarMenuItems = 101-22 ; menu items specified in the datasection
+  #NB_ToolbarMenuItems = 101-1 ; menu items specified in the datasection
 CompilerElse
   #NB_ToolbarMenuItems = 101 ; menu items specified in the datasection
 CompilerEndIf
@@ -110,7 +110,7 @@ Procedure CreateIDEToolBar()
         
         If Toolbar(i)\Action$ = "Menu:VisualDesigner" And VisualDesigner$ = ""
           MenuID = -1
-        ElseIf Toolbar(i)\Action$ = "Menu:Debugger"
+        ElseIf Toolbar(i)\Action$ = "Menu:Debugger" Or Toolbar(i)\Action$ = "Menu:LiveReload"
           Flag = 1 ;#PB_Toolbar_Toggle
         EndIf
         
@@ -164,6 +164,7 @@ Procedure CreateIDEToolBar()
       DisableToolBarButton (#TOOLBAR, #MENU_SyntaxCheck, 1)
     EndIf
     
+    LiveReload_UpdateButtons()
     UpdateToolbarView()
   EndIf
   
@@ -538,6 +539,9 @@ DataSection
   Data.l #MENU_SyntaxCheck:         Data$ "Menu:SyntaxCheck"
   Data.l #MENU_DebuggerCompile:     Data$ "Menu:DebuggerCompile"
   Data.l #MENU_NoDebuggerCompile:   Data$ "Menu:NoDebuggerCompile"
+  CompilerIf #SpiderBasic
+    Data.l #MENU_LiveReload:          Data$ "Menu:LiveReload"
+  CompilerEndIf
   Data.l #MENU_RestartCompiler:     Data$ "Menu:RestartCompiler"
   Data.l #MENU_CompilerOption:      Data$ "Menu:CompilerOptions"
   CompilerIf Not #SpiderBasic
@@ -547,27 +551,27 @@ DataSection
   
   Data.l #MENU_Debugger:            Data$ "Menu:Debugger"
   Data.l #MENU_Kill:                Data$ "Menu:Kill"
+  Data.l #MENU_Stop:                Data$ "Menu:Stop"
+  Data.l #MENU_Run:                 Data$ "Menu:Run"
+  Data.l #MENU_Step:                Data$ "Menu:Step"
+  Data.l #MENU_StepX:               Data$ "Menu:StepX"
+  Data.l #MENU_StepOver:            Data$ "Menu:StepOver"
+  Data.l #MENU_StepOut:             Data$ "Menu:StepOut"
+  Data.l #MENU_BreakPoint:          Data$ "Menu:BreakPoint"
+  Data.l #MENU_BreakClear:          Data$ "Menu:BreakClear"
+  Data.l #MENU_DataBreakPoints:     Data$ "Menu:DataBreakPoints"
+  Data.l #MENU_ShowLog:             Data$ "Menu:ShowLog"
+  Data.l #MENU_ClearLog:            Data$ "Menu:ClearLog"
+  Data.l #MENU_CopyLog:             Data$ "Menu:CopyLog"
+  Data.l #MENU_ClearErrorMarks:     Data$ "Menu:ClearErrorMarks"
+  Data.l #MENU_DebugOutput:         Data$ "Menu:DebugOutput"
+  Data.l #MENU_Watchlist:           Data$ "Menu:WatchList"
+  Data.l #MENU_VariableList:        Data$ "Menu:VariableList"
+  Data.l #MENU_Profiler:            Data$ "Menu:Profiler"
+  Data.l #MENU_History:             Data$ "Menu:History"
+  Data.l #MENU_Memory:              Data$ "Menu:Memory"
+  Data.l #MENU_LibraryViewer:       Data$ "Menu:LibraryViewer"
   CompilerIf Not #SpiderBasic
-    Data.l #MENU_Stop:                Data$ "Menu:Stop"
-    Data.l #MENU_Run:                 Data$ "Menu:Run"
-    Data.l #MENU_Step:                Data$ "Menu:Step"
-    Data.l #MENU_StepX:               Data$ "Menu:StepX"
-    Data.l #MENU_StepOver:            Data$ "Menu:StepOver"
-    Data.l #MENU_StepOut:             Data$ "Menu:StepOut"
-    Data.l #MENU_BreakPoint:          Data$ "Menu:BreakPoint"
-    Data.l #MENU_BreakClear:          Data$ "Menu:BreakClear"
-    Data.l #MENU_DataBreakPoints:     Data$ "Menu:DataBreakPoints"
-    Data.l #MENU_ShowLog:             Data$ "Menu:ShowLog"
-    Data.l #MENU_ClearLog:            Data$ "Menu:ClearLog"
-    Data.l #MENU_CopyLog:             Data$ "Menu:CopyLog"
-    Data.l #MENU_ClearErrorMarks:     Data$ "Menu:ClearErrorMarks"
-    Data.l #MENU_DebugOutput:         Data$ "Menu:DebugOutput"
-    Data.l #MENU_Watchlist:           Data$ "Menu:WatchList"
-    Data.l #MENU_VariableList:        Data$ "Menu:VariableList"
-    Data.l #MENU_Profiler:            Data$ "Menu:Profiler"
-    Data.l #MENU_History:             Data$ "Menu:History"
-    Data.l #MENU_Memory:              Data$ "Menu:Memory"
-    Data.l #MENU_LibraryViewer:       Data$ "Menu:LibraryViewer"
     Data.l #MENU_DebugAsm:            Data$ "Menu:DebugAsm"
     Data.l #MENU_Purifier:            Data$ "Menu:Purifier"
   CompilerEndIf
@@ -615,7 +619,11 @@ DataSection
   ;
   ;- ToolbarPureBasic
   ToolbarPureBasic:
-  Data.l 23 ; item count
+  CompilerIf #SpiderBasic
+    Data.l 24 ; item count
+  CompilerElse
+    Data.l 23
+  CompilerEndIf
   Data$ "Menu:New",        "Menu:New"
   Data$ "Menu:Open",       "Menu:Open"
   Data$ "Menu:Save",       "Menu:Save"
@@ -631,6 +639,9 @@ DataSection
   Data$ "Separator",       ""
   Data$ "Menu:Compile",    "Menu:Compile"
   Data$ "Menu:CompilerOptions","Menu:CompilerOptions"
+  CompilerIf #SpiderBasic
+    Data$ "Menu:LiveReload", "Menu:LiveReload"
+  CompilerEndIf
   Data$ "Separator",       ""
   Data$ "Menu:Debugger",   "Menu:Debugger"
   

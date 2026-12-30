@@ -40,11 +40,16 @@ XIncludeFile "WindowsExtensions.pb"
 XIncludeFile "LinuxExtensions.pb"
 XIncludeFile "MacExtensions.pb"
 
+CompilerIf #SpiderBasic
+  XIncludeFile "WebServer.pb" ; before Communication_Http.pb
+CompilerEndIf
+
 ; debugger external files
 XIncludeFile #DEFAULT_DebuggerSource + "Misc.pb"
 XIncludeFile #DEFAULT_DebuggerSource + "VariableGadget.pb"
 XIncludeFile #DEFAULT_DebuggerSource + "Communication_PipeWindows.pb"
 XIncludeFile #DEFAULT_DebuggerSource + "Communication_PipeUnix.pb"
+XIncludeFile #DEFAULT_DebuggerSource + "Communication_Http.pb"
 XIncludeFile #DEFAULT_DebuggerSource + "Communication.pb"
 XIncludeFile #DEFAULT_DebuggerSource + "DebugOutput.pb"
 XIncludeFile #DEFAULT_DebuggerSource + "AsmDebug.pb"
@@ -104,6 +109,7 @@ XIncludeFile "FindWindow.pb"
 XIncludeFile "GrepWindow.pb"
 XIncludeFile "CompilerWindow.pb"
 XIncludeFile "CompilerWarnings.pb"
+XIncludeFile "LiveReload.pb"
 XIncludeFile "CompilerOptions.pb"
 XIncludeFile "AddHelpFiles.pb"
 XIncludeFile "ColorSchemes.pb"

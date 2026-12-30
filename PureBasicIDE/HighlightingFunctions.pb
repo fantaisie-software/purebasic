@@ -1125,9 +1125,122 @@ Procedure FindQuickHelpFromSorted(*Parser.ParserData, Word$, List ModuleNames.s(
   ProcedureReturn 0
 EndProcedure
 
+; Find the procedure or macro in the given modules of all the open and project sources
+;
+Procedure FindQuickHelpItem(Word$, List ModuleNames.s(), OtherSourcesOnly = #False)
+  Protected *Item.SourceItem
+  
+  ; check add ActiveSource items
+  If OtherSourcesOnly = #False
+    *Item = FindQuickHelpFromSorted(@*ActiveSource\Parser, Word$, ModuleNames())
+  EndIf
+  
+  ; check project sources
+  If *Item = 0 And *ActiveSource\ProjectFile
+    ForEach ProjectFiles()
+      If ProjectFiles()\Source = 0
+        *Item = FindQuickHelpFromSorted(@ProjectFiles()\Parser, Word$, ModuleNames())
+      ElseIf ProjectFiles()\Source And ProjectFiles()\Source <> *ActiveSource
+        *Item = FindQuickHelpFromSorted(@ProjectFiles()\Source\Parser, Word$, ModuleNames())
+      EndIf
+      
+      If *Item
+        Break
+      EndIf
+    Next ProjectFiles()
+  EndIf
+  
+  ; check other open sources
+  If *Item = 0
+    ForEach FileList()
+      If @FileList() <> *ProjectInfo And @FileList() <> *ActiveSource And FileList()\ProjectFile = 0
+        *Item = FindQuickHelpFromSorted(@FileList()\Parser, Word$, ModuleNames())
+        If *Item
+          Break
+        EndIf
+      EndIf
+    Next FileList()
+    ChangeCurrentElement(FileList(), *ActiveSource) ; important!
+  EndIf
+  
+  ProcedureReturn *Item
+EndProcedure
+
+; Check if the first definition of the procedure or macro in the given modules of the active source is after
+; the given position. The result is false if there is no definition in this source.
+;
+Procedure IsDefinedLater(Word$, List ModuleNames.s(), line, Position)
+  Protected *Module.SortedModule, *Item.SourceItem, Type, Result = #False
+  
+  ForEach ModuleNames()
+    *Module = *ActiveSource\Parser\Modules(UCase(ModuleNames()))
+    If *Module
+      For Type = 0 To #ITEM_LastSorted
+        If Type = #ITEM_Macro Or Type = #ITEM_Procedure Or Type = #ITEM_Declare
+          *Item = RadixLookupValue(*Module\Indexed[Type], Word$) ; always the first one in the source
+          If *Item
+            If *Item\SortedLine < line Or (*Item\SortedLine = line And *Item\Position <= Position)
+              ProcedureReturn #False
+            EndIf
+            Result = #True
+          EndIf
+        EndIf
+      Next Type
+    EndIf
+  Next ModuleNames()
+  
+  ProcedureReturn Result
+EndProcedure
+
+; A module can have a procedure or macro with the name of a PB function (since PB 6.60). Return its item if the
+; given call uses it: inside the module once it's declared, or with the module prefix. UseModule doesn't replace
+; a PB function.
+;
+Procedure FindPBFunctionOverride(Line$, Word$, line, Column)
+  Protected *ModuleStart.SourceItem, ModulePrefix$, ModuleStartLine, Position
+  Protected NewList UsedModules.s(), NewList ModuleNames.s()
+  
+  SortParserData(@*ActiveSource\Parser, *ActiveSource)
+  
+  ; The calls of PB functions have no source item, so get the prefix from the text
+  ModulePrefix$ = GetModulePrefix(@Line$, Len(Line$), Column)
+  If IsMainModulePrefix(ModulePrefix$)
+    ProcedureReturn 0
+    
+  ElseIf ModulePrefix$ <> ""
+    AddElement(ModuleNames())
+    ModuleNames() = ModulePrefix$
+    
+  Else
+    Position = CharsToBytes(Line$, 0, *ActiveSource\Parser\Encoding, Column)
+    ModuleStartLine = line
+    *ModuleStart = ClosestSourceItem(@*ActiveSource\Parser, @ModuleStartLine, Position)
+    If *ModuleStart = 0 Or FindModuleStart(@*ActiveSource\Parser, @ModuleStartLine, @*ModuleStart, UsedModules()) = #False
+      ProcedureReturn 0
+    EndIf
+    
+    AddElement(ModuleNames())
+    ModuleNames() = *ModuleStart\Name$
+    If *ModuleStart\Type = #ITEM_Module
+      AddElement(ModuleNames())
+      ModuleNames() = "IMPL::" + *ModuleStart\Name$
+    EndIf
+    
+    ; The PB function is used until the procedure is declared (the DeclareModule can be in another source)
+    If IsDefinedLater(Word$, ModuleNames(), line, Position)
+      ClearList(ModuleNames())
+      AddElement(ModuleNames())
+      ModuleNames() = *ModuleStart\Name$
+      ProcedureReturn FindQuickHelpItem(Word$, ModuleNames(), #True)
+    EndIf
+  EndIf
+  
+  ProcedureReturn FindQuickHelpItem(Word$, ModuleNames())
+EndProcedure
+
 Procedure.s GenerateQuickHelpFromWord(Line$, Word$, line, Column)
   Protected index, Text$, *Item.SourceItem, ModuleStartLine, *ModuleStart.SourceItem
-  Static LastWord$, LastText$, LastLine, *LastActiveSource ; position is the word start, not cursor
+  Static LastWord$, LastText$, LastLine, LastColumn, *LastActiveSource ; position is the word start, not cursor
   
   ; We do some caching here, as looking at all open sources
   ; is quite costly especially with many open files, and this function
@@ -1141,11 +1254,12 @@ Procedure.s GenerateQuickHelpFromWord(Line$, Word$, line, Column)
   ; as we can only use the cached value if the line did not get edited,
   ; even if the word is the same (see QuickHelpFromLine())
   ;
-  If *LastActiveSource = *ActiveSource And LastLine = line And Word$ = LastWord$
+  If *LastActiveSource = *ActiveSource And LastLine = line And LastColumn = Column And Word$ = LastWord$ ; the same word can have another module prefix in the same line
     ProcedureReturn LastText$
   Else
     *LastActiveSource = *ActiveSource
     LastLine          = line
+    LastColumn        = Column
     LastWord$         = Word$
   EndIf
   
@@ -1159,12 +1273,15 @@ Procedure.s GenerateQuickHelpFromWord(Line$, Word$, line, Column)
     EndIf
     
   ElseIf IsBasicFunction(UCase(Word$)) <> -1
-    index = IsBasicFunction(UCase(Word$))
-    Text$ = BasicFunctions(index)\Name$
-    If BasicFunctions(index)\Proto$
-      Text$ + BasicFunctions(index)\Proto$
-    Else
-      Text$ + "()"
+    *Item = FindPBFunctionOverride(Line$, Word$, line, Column)
+    If *Item = 0
+      index = IsBasicFunction(UCase(Word$))
+      Text$ = BasicFunctions(index)\Name$
+      If BasicFunctions(index)\Proto$
+        Text$ + BasicFunctions(index)\Proto$
+      Else
+        Text$ + "()"
+      EndIf
     EndIf
     
   ElseIf Left(Word$, 1) <> "#" ; ignore constants here
@@ -1173,15 +1290,13 @@ Procedure.s GenerateQuickHelpFromWord(Line$, Word$, line, Column)
     ; does nothing if the data is already indexed
     SortParserData(@*ActiveSource\Parser, *ActiveSource)
     
-    *Item.SourceItem = 0
-    
     ; find out if we are inside a module and find the open modules
     Protected NewList ModuleNames.s()
     ModuleStartLine = line
     *ModuleStart.SourceItem = ClosestSourceItem(@*ActiveSource\Parser, @ModuleStartLine, CharsToBytes(Line$, 0, *ActiveSource\Parser\Encoding, Column))
     If *ModuleStart And *ModuleStart\ModulePrefix$ <> ""
       AddElement(ModuleNames())
-      ModuleNames() = *ModuleStart\ModulePrefix$ ; only look at this one module
+      ModuleNames() = ModuleFromPrefix(*ModuleStart\ModulePrefix$) ; only look at this one module
     ElseIf *ModuleStart And FindModuleStart(@*ActiveSource\Parser, @ModuleStartLine, @*ModuleStart, ModuleNames())
       AddElement(ModuleNames())
       ModuleNames() = *ModuleStart\Name$
@@ -1194,57 +1309,28 @@ Procedure.s GenerateQuickHelpFromWord(Line$, Word$, line, Column)
       ModuleNames() = "" ; main module
     EndIf
     
-    ; check add ActiveSource items
-    *Item = FindQuickHelpFromSorted(@*ActiveSource\Parser, Word$, ModuleNames())
+    *Item = FindQuickHelpItem(Word$, ModuleNames())
     
-    ; check project sources
-    If *Item = 0 And *ActiveSource\ProjectFile
-      ForEach ProjectFiles()
-        If ProjectFiles()\Source = 0
-          *Item = FindQuickHelpFromSorted(@ProjectFiles()\Parser, Word$, ModuleNames())
-        ElseIf ProjectFiles()\Source And ProjectFiles()\Source <> *ActiveSource
-          *Item = FindQuickHelpFromSorted(@ProjectFiles()\Source\Parser, Word$, ModuleNames())
-        EndIf
-        
-        If *Item
-          Break
-        EndIf
-      Next ProjectFiles()
+  EndIf
+  
+  If *Item
+    If *Item\Type = #ITEM_Macro
+      Text$ = *Item\Name$ + *Item\Prototype$
+      
+    ElseIf *Item\Type = #ITEM_Import
+      Text$ = *Item\Name$ + StringField(*Item\Type$, 2, Chr(10))
+      
+    ElseIf *Item\Prototype$ = ""
+      Text$ = *Item\Name$ + "()"
+      
+    ElseIf FindString(*Item\Type$, Chr(10), 1)
+      ; this is for Imports that are marked #ITEM_UnknownBraced (its like this in loaded sources)
+      Text$ = *Item\Name$ + StringField(*Item\Type$, 2, Chr(10))
+      
+    Else
+      Text$ = *Item\Name$ + *Item\Prototype$
+      
     EndIf
-    
-    ; check other open sources
-    If *Item = 0
-      ForEach FileList()
-        If @FileList() <> *ProjectInfo And @FileList() <> *ActiveSource And FileList()\ProjectFile = 0
-          *Item = FindQuickHelpFromSorted(@FileList()\Parser, Word$, ModuleNames())
-          If *Item
-            Break
-          EndIf
-        EndIf
-      Next FileList()
-      ChangeCurrentElement(FileList(), *ActiveSource) ; important!
-    EndIf
-    
-    If *Item
-      If *Item\Type = #ITEM_Macro
-        Text$ = *Item\Name$ + *Item\Prototype$
-        
-      ElseIf *Item\Type = #ITEM_Import
-        Text$ = *Item\Name$ + StringField(*Item\Type$, 2, Chr(10))
-        
-      ElseIf *Item\Prototype$ = ""
-        Text$ = *Item\Name$ + "()"
-        
-      ElseIf FindString(*Item\Type$, Chr(10), 1)
-        ; this is for Imports that are marked #ITEM_UnknownBraced (its like this in loaded sources)
-        Text$ = *Item\Name$ + StringField(*Item\Type$, 2, Chr(10))
-        
-      Else
-        Text$ = *Item\Name$ + *Item\Prototype$
-        
-      EndIf
-    EndIf
-    
   EndIf
   
   
@@ -1700,6 +1786,18 @@ Procedure QuickHelpFromLine(line, cursorposition) ; position is 0 based!
                 Message$ = Left(Message$, position) + "<b>" + Mid(Message$, position+1, Endposition-position-1) + "</b>" + Right(Message$, Len(Message$)-Endposition+1)
                 
                 ; find the label to set the text...
+                CompilerIf #CompileLinuxGtk4
+                  Frame = gtk_widget_get_first_child_(StatusBarID(#STATUSBAR))
+                  If Frame
+                    Frame = gtk_widget_get_next_sibling_(Frame) ; the text field is field 1
+                  EndIf
+                  If Frame
+                    Label = gtk_frame_get_child_(Frame)
+                    If Label
+                      gtk_label_set_markup_(Label, ToAscii(Message$))
+                    EndIf
+                  EndIf
+                CompilerElse
                 FrameList = gtk_container_get_children_(StatusBarID(#STATUSBAR))
                 If FrameList
                   Frame = g_list_nth_data_(FrameList, 1) ; the text field is field 1
@@ -1717,6 +1815,7 @@ Procedure QuickHelpFromLine(line, cursorposition) ; position is 0 based!
                   EndIf
                   g_list_free_(FrameList)
                 EndIf
+                CompilerEndIf
                 
               EndIf
               

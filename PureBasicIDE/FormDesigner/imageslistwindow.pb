@@ -34,6 +34,7 @@ Procedure InitImgList()
   AddKeyboardShortcut(#Form_ImgList, #PB_Shortcut_Command | #PB_Shortcut_X, #Menu_Cut)
   AddKeyboardShortcut(#Form_ImgList, #PB_Shortcut_Command | #PB_Shortcut_V, #Menu_Paste)
   imglist_grid = GridGadget(0,0,WindowWidth(#Form_ImgList),WindowHeight(#Form_ImgList),#Form_ImgList,5,0,22,100,P_FontGrid,#P_FontGridSize,0)
+  FD_ApplyGridTheme(imglist_grid)
   grid_SetGadgetAttribute(imglist_grid,#Grid_Scrolling_Horizontal_Disabled,1)
   grid_SetGadgetAttribute(imglist_grid,#Grid_Disable_Delete,1)
   

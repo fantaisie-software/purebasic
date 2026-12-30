@@ -72,6 +72,8 @@ CompilerIf #CompileWindows
 CompilerEndIf
 CompilerIf #CompileLinuxGtk
   Declare GTKSignalConnect(*Widget, Signal$, Function, user_data)
+  Declare GetGtkStyle(*Widget)                    ; GtkStyle of the widget (emulated with GTK4)
+  Declare GtkCenterWindow(Window)                 ; center a visible window on the screen
 CompilerEndIf
 
 ;- LinuxMisc.pb
@@ -260,6 +262,9 @@ Declare OpenOptionWindow(ForceProjectOptions, *InitialTarget.CompileTarget = 0) 
 Declare OptionWindowEvents(EventID)
 Declare UpdateOptionWindow()
 Declare ProjectTargetImage(*Target.CompileTarget)
+CompilerIf #SpiderBasic
+  Declare.s ConvertOldSpiderTheme(Theme$, OldWindowTheme$, OldGadgetTheme$) ; the WindowTheme/GadgetTheme options of 6.50 as one theme
+CompilerEndIf
 
 CompilerIf #SpiderBasic
   
@@ -397,6 +402,7 @@ Declare.s GetDebuggerTooltipExpression(Line$, Column) ; Expression to evaluate f
 Declare.s GetWord(*Buffer, BufferLength, Position)                                                       ; extract the word at position from *Buffer
 Declare IsWholeWordMatch(*BufferStart, *BufferEnd, *Match, Length)                                       ; check that the chars around a match are not identifier chars
 Declare.s GetModulePrefix(*Buffer, BufferLength, Position)                                               ; get module prefix from the given (Wordstart) position
+Declare FindPBFunctionOverride(Line$, Word$, line, Column)                                                ; procedure/macro of a module used by this call instead of the PB function (or 0)
 Declare.s GetCurrentWord()                                                                               ; get the current word of the source file.
 Declare.s GetCurrentLine()                                                                               ; return the text of the current line
 Declare.s GetNumber(Line$, Position)                                                                     ; position is 0-based
@@ -449,7 +455,7 @@ Declare Debugger_Step(*Debugger.DebuggerData = 0)                     ; execute 
 Declare Debugger_StepX(*Debugger.DebuggerData = 0)                    ; execute the menu command
 Declare Debugger_StepOver(*Debugger.DebuggerData = 0)                 ; execute the menu command
 Declare Debugger_StepOver(*Debugger.DebuggerData = 0)                 ; execute the menu command
-Declare Debugger_Kill(*Debugger.DebuggerData = 0)                     ; execute the menu command
+Declare Debugger_Kill(*Debugger.DebuggerData = 0, Quiet = #False)     ; execute the menu command
 Declare Debugger_BreakPoint(line)                                     ; set/remove breakpoint. (line is 0 based!)
 Declare Debugger_ClearBreakPoints()
 Declare Debugger_EvaluateAtCursor(position)           ; evaluate word/expression at position
@@ -477,6 +483,7 @@ Declare.s LanguagePattern(Group$, Name$, Pattern$, ReplacementString$) ; return 
 
 ;- Misc.pb
 ;
+Declare OpenUrlInBrowser(Browser$, Url$)
 Declare EnsureWindowOnDesktop(Window)
 Declare GetUniqueID()
 Declare OptionalImageID(Image)
@@ -489,6 +496,8 @@ Declare IsNumeric(Text$, *Output.INTEGER)                      ; check if a text
 Declare.s RGBString(Color)                                     ; turns a color into a string "RGB(a,b,c)" as a platform independent color representation
 Declare ColorFromRGBString(String$)                            ; turns the result of RGBString() back into a color
 Declare.s ModulePrefix(Name$, ModuleName$)                     ; prefix a module name (if not empty)
+Declare IsMainModulePrefix(Prefix$)                            ; true for 'Main', the module prefix of the global scope
+Declare.s ModuleFromPrefix(Prefix$)                            ; module name in the sorted parser data for a prefix ("" for 'Main')
 Declare StringToCodePage(CodePage, String$)                    ; transform string to Scintilla compatible code page (must be freed!)
 Declare CodePageLength(CodePage, String$)                      ; get length of string in Scintilla compatible code page
 
@@ -498,6 +507,7 @@ Declare LoadPreferences()             ; load the preferences file
 Declare SavePreferences()             ; save the prefs to file
 Declare ApplyPreferences()            ; apply prefs changes to the editor and all open windows
 Declare OpenPreferencesWindow()
+Declare SystemThemeChanged()           ; #PB_Event_ThemeChanged: the editor colors follow the system mode with the System theme
 Declare UpdatePreferenceWindow()
 Declare PreferencesWindowEvents(EventID)
 Declare UpdatePreferenceSyntaxColor(ColorIndex, Color)
@@ -511,8 +521,30 @@ Declare JumpToProcedure()     ; jump to procedure under cursor (for double-click
 
 ;- WebView.pb
 ;
-Declare SetWebViewUrl(Url$)
+Declare SetWebViewUrl(Url$, Activate = #True)
 Declare OpenSpiderWebBrowser(Url$)
+Declare WebProgram_Started(*Target.CompileTarget)
+Declare WebProgram_Replaced()
+Declare WebProgram_Stop(IsKill)
+Declare WebProgram_SourceChanged()
+Declare WebProgram_Timer()
+
+;- LiveReload.pb
+;
+Declare LiveReload_ProgramStarted(*Target.CompileTarget, IsFirstRun)
+Declare LiveReload_ProgramKilled()
+Declare LiveReload_IsCompilerWindowHidden()
+Declare LiveReload_ShowCompilerWindow()
+Declare LiveReload_CheckCompileTime()
+Declare LiveReload_Error(ErrorFile$, ErrorLine, Message$)
+Declare LiveReload_Timer()
+Declare LiveReload_FileSaved(FileName$)
+Declare LiveReload_BeginEvents()
+Declare LiveReload_EndEvents()
+Declare LiveReload_CompileStarted(*Target.CompileTarget)
+Declare LiveReload_IgnoreSaves(State)
+Declare LiveReload_Toggle()
+Declare LiveReload_UpdateButtons()
 
 ;- ProjectManagement.pb
 ;
@@ -717,6 +749,9 @@ Declare ApplyToolWidth()
 Declare ActivateTool(Name$, PanelOnly = #False) ; used when a toolspanel tool (build in ones) is selected from the menu. (either selects the right tab or opens it in separate window)
 Declare ToolsPanel_Create(IsUpdate)   ; create the initial Panel
 Declare ToolsPanel_Update()           ; toolspanel update after prefs change
+Declare ToolsPanel_HideProjectTool()  ; removes the project tool from UsedPanelTools() if no project is open
+Declare ToolsPanel_UpdateProjectTool() ; shows/hides the project tool when a project is opened/closed
+Declare ToolsPanel_GetAllTools(List Tools.i()) ; UsedPanelTools() with the hidden project tool
 Declare ToolsPanel_CheckAutoHide()    ; update the autohide state of the toolspanel
 Declare ToolsPanel_Hide()
 Declare ToolsPanel_Show()
@@ -749,6 +784,7 @@ Declare UpdateMainWindow()                ; update the main window after prefs u
 Declare EventLoopCallback()               ; A callback to be called between (Wait)WindowEvent() calls
 Declare DispatchEvent(EventID)            ; Main event processor... dispatches the event to the correct window procedure
 Declare FlushEvents()                     ; remove all events from the queue
+Declare FlushEventsFor(MaxTime)           ; same, with a time limit in milliseconds (-1: none)
 Declare ErrorLog_Refresh()                ; refresh the error log content
 Declare ErrorLog_Show()                   ; show the error log
 Declare ErrorLog_Hide()                   ; hide the error log

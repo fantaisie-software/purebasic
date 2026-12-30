@@ -45,7 +45,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " EntityBoneX/Y/Z -  [D]   [PageUp]   [PageDown]  [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " EntityBoneX/Y/Z -  [D]   [PageUp]   [PageDown]  [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
@@ -100,39 +100,38 @@ Repeat
   EndIf
   
   RobotMove = #False
-  If ExamineKeyboard()
-    
-    
-    If KeyboardPushed(#PB_Key_Q)
-      RotateEntity(1, 0, 180, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_D)
-      RotateEntity(1, 0, 0, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Z)
-      RotateEntity(1, 0, 90, 0)
-      RobotMove = #True
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_S)
-      RotateEntity(1, 0, -90, 0)
-      RobotMove = #True
-    EndIf
-    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
+  ExamineKeyboard()
   
-    If KeyboardPushed(#PB_Key_PageUp) And Speed < 1.0
-      Speed + 0.05
-    ElseIf KeyboardPushed(#PB_Key_PageDown) And Speed > 0.1
-      Speed - 0.05
-    EndIf
-    
+  
+  If KeyboardPushed(#PB_Key_Q)
+    RotateEntity(1, 0, 180, 0)
+    RobotMove = #True
   EndIf
+  
+  If KeyboardPushed(#PB_Key_D)
+    RotateEntity(1, 0, 0, 0)
+    RobotMove = #True
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_Z)
+    RotateEntity(1, 0, 90, 0)
+    RobotMove = #True
+  EndIf
+  
+  If KeyboardPushed(#PB_Key_S)
+    RotateEntity(1, 0, -90, 0)
+    RobotMove = #True
+  EndIf
+  
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
+
+  If KeyboardPushed(#PB_Key_PageUp) And Speed < 1.0
+    Speed + 0.05
+  ElseIf KeyboardPushed(#PB_Key_PageDown) And Speed > 0.1
+    Speed - 0.05
+  EndIf
+  
   
   If RobotMove
     If EntityAnimationStatus(1, "Shoot") = #PB_EntityAnimation_Stopped ; Loop

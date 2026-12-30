@@ -66,7 +66,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " CreateVehicle - [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " CreateVehicle - [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
@@ -157,14 +157,6 @@ Repeat
   
 Until KeyboardPushed(#PB_Key_Escape)
 
-
-Procedure Clamp(*var.float, min.f, max.f)
-  If *var\f < min
-    *var\f = min
-  ElseIf *var\f > max
-    *var\f = max
-  EndIf
-EndProcedure
 
 Procedure BuildVehicle(*Vehicle.s_Vehicle)
   Protected.VECTOR3 connectionPointCS0; wheelDirectionCS0,wheelAxleCS,

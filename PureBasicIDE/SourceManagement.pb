@@ -347,6 +347,10 @@ Procedure ChangeActiveSourcecode(*OldSource.SourceFile = 0)
   
   UpdateSelectionRepeat()
   
+  CompilerIf #SpiderBasic
+    WebProgram_SourceChanged()
+  CompilerEndIf
+  
 EndProcedure
 
 Procedure NewSource(FileName$, ExecuteTool)
@@ -850,8 +854,7 @@ Procedure SaveProjectSettings(*Target.CompileTarget, IsCodeFile, IsTempFile, Rep
   
   CompilerIf #SpiderBasic
     
-    AddStringConfigLine("WindowTheme", *Target\WindowTheme$)
-    AddStringConfigLine("GadgetTheme", *Target\GadgetTheme$)
+    AddStringConfigLine("Theme", *Target\Theme$)
     AddStringConfigLine("WebServerAddress", *Target\WebServerAddress$)
     
     ; WebApp
@@ -867,6 +870,7 @@ Procedure SaveProjectSettings(*Target.CompileTarget, IsCodeFile, IsTempFile, Rep
     AddFlagConfigLine("EnableResourceDirectory", *Target\EnableResourceDirectory)
     AddFlagConfigLine("CopyJavaScriptLibrary", *Target\CopyJavaScriptLibrary)
     AddFlagConfigLine("WebAppEnableDebugger" , *Target\WebAppEnableDebugger)
+    AddFlagConfigLine("WebAppInstallable"    , *Target\WebAppInstallable)
     
     ; iOSApp
     ;
@@ -1299,9 +1303,12 @@ EndProcedure
 
 Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the ConfigLines$ array
   Protected ExecutableFormat$, i, index, Name$, Value$, IsDuplicateConstant, ConstantIndex, fieldnr
+  Protected OldWindowTheme$, OldGadgetTheme$ ; the WindowTheme/GadgetTheme options of 6.50 and before
   
   ExecutableFormat$   = ""
   MarkerLines$ = ""
+  OldWindowTheme$ = ""
+  OldGadgetTheme$ = ""
   
   *Source\NbResourceFiles = 0
   
@@ -1347,8 +1354,9 @@ Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the Con
         
         CompilerIf #SpiderBasic
         Case "WEBSERVERADDRESS"     : *Source\WebServerAddress$ = Value$
-        Case "WINDOWTHEME"          : *Source\WindowTheme$ = Value$
-        Case "GADGETTHEME"          : *Source\GadgetTheme$ = Value$
+        Case "THEME"                : *Source\Theme$ = Value$
+        Case "WINDOWTHEME"          : OldWindowTheme$ = Value$ ; 6.50 and before, see below
+        Case "GADGETTHEME"          : OldGadgetTheme$ = Value$
           
         Case "OPTIMIZEJS"           : *Source\Optimizer = 1 ; Backward compatibility with older sources (now named "Optimizer")
         Case "WEBAPPNAME"           : *Source\WebAppName$ = Value$
@@ -1362,6 +1370,7 @@ Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the Con
         Case "RESOURCEDIRECTORY"    : *Source\ResourceDirectory$ = Value$
         Case "ENABLERESOURCEDIRECTORY": *Source\EnableResourceDirectory = 1
         Case "WEBAPPENABLEDEBUGGER" : *Source\WebAppEnableDebugger = 1
+        Case "WEBAPPINSTALLABLE"    : *Source\WebAppInstallable = 1
           
         Case "IOSAPPNAME"         : *Source\iOSAppName$ = Value$
         Case "IOSAPPICON"         : *Source\iOSAppIcon$ = Value$
@@ -1530,6 +1539,10 @@ Procedure AnalyzeSettings_Common(*Source.SourceFile, NbLines)  ; analyze the Con
         
     EndSelect
   Next i
+  
+  CompilerIf #SpiderBasic
+    *Source\Theme$ = ConvertOldSpiderTheme(*Source\Theme$, OldWindowTheme$, OldGadgetTheme$)
+  CompilerEndIf
   
   ; The options are read from bottom to top, so reverse this list so it
   ; looks right in the IDE again
@@ -2033,6 +2046,7 @@ Procedure SaveSourceFile(FileName$)
     If FormWindows()\current_view = 0 ; Design view, we need to use the special form save routine. In code view, we just save the code as any other source
       FD_Save(FileName$)
       AddTools_Execute(#TRIGGER_SourceSave, *ActiveSource)
+      LiveReload_FileSaved(FileName$) ; the form can be included by the running program
       ProcedureReturn 1
     EndIf
   EndIf
@@ -2129,6 +2143,8 @@ Procedure SaveSourceFile(FileName$)
     
     AddTools_Execute(#TRIGGER_SourceSave, *ActiveSource)
     
+    LiveReload_FileSaved(FileName$) ; every save (menu, Save As, autosave, close, tools): the running program is compiled again
+    
   Else
     If Changed
       SendEditorMessage(#SCI_UNDO, 0, 0) ; the file wasn't written: don't leave the on-save changes in the source
@@ -2138,7 +2154,9 @@ Procedure SaveSourceFile(FileName$)
     Result = 0
   EndIf
   
-  SetActiveGadget(*ActiveSource\EditorGadget)
+  If LiveReloading = #False ; the saved source can be hidden: it would get what is typed
+    SetActiveGadget(*ActiveSource\EditorGadget)
+  EndIf
   UpdateMenuStates() ; to notice the change from new file to unsaved file (#MENU_DiffCurrent)
   
   ProcedureReturn Result
@@ -2310,7 +2328,9 @@ Procedure SaveTempFile(FileName$)
     Result = 0
   EndIf
   
-  SetActiveGadget(*ActiveSource\EditorGadget)
+  If LiveReloading = #False ; the compiled source can be hidden: it would get what is typed
+    SetActiveGadget(*ActiveSource\EditorGadget)
+  EndIf
   
   ProcedureReturn Result
   

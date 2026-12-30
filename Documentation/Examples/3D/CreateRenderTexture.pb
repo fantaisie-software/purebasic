@@ -16,7 +16,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " CreateRenderTexture -  [F5] Save RTT [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " CreateRenderTexture -  [F5] Save RTT [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
@@ -91,17 +91,16 @@ Repeat
   EndIf
   
   
-  If ExamineKeyboard()
-    
-    If KeyboardReleased(#PB_Key_F5)
-      No + 1
-      SaveRenderTexture(1, "test" + Str(No) + ".png")
-    EndIf
-    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*2
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*2    
-    
+  ExamineKeyboard()
+  
+  If KeyboardReleased(#PB_Key_F5)
+    No + 1
+    SaveRenderTexture(1, "test" + Str(No) + ".png")
   EndIf
+  
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*2
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*2    
+  
   
   RotateEntity(1, 0, 1, 0, #PB_Relative)
   

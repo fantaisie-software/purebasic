@@ -1939,7 +1939,7 @@ Procedure OpenDiffDialogWindow()
       CompilerIf #CompileLinuxGtk
         If DiffDialogWindowPosition\x = -1 And DiffDialogWindowPosition\y = -1
           While WindowEvent(): Wend
-          gtk_window_set_position_(WindowID(#WINDOW_DiffDialog), #GTK_WIN_POS_CENTER)
+          GtkCenterWindow(#WINDOW_DiffDialog)
         EndIf
       CompilerEndIf
     EndIf

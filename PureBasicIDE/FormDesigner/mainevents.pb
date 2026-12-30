@@ -8,22 +8,22 @@ Global form_gs_windowmousedx.i, form_gs_windowmousedy.i
 Procedure.i FD_NewWindowMouseX(windownr.i)
   Protected wmx.i, dmx.i
   
-  wmx = WindowMouseX(windownr)
-  dmx = DesktopMouseX()
+  wmx = grid_WindowMouseX(windownr)
+  dmx = FD_DesktopMouseX()
   If wmx >= 0
     form_gs_windowmousedx = dmx-wmx
   EndIf
-  ProcedureReturn DesktopMouseX()-form_gs_windowmousedx
+  ProcedureReturn FD_DesktopMouseX()-form_gs_windowmousedx
 EndProcedure
 Procedure.i FD_NewWindowMouseY(windownr.i)
   Protected wmy.i, dmy.i
   
-  wmy = WindowMouseY(windownr)
-  dmy = DesktopMouseY()
+  wmy = grid_WindowMouseY(windownr)
+  dmy = FD_DesktopMouseY()
   If wmy >= 0
     form_gs_windowmousedy = dmy-wmy
   EndIf
-  ProcedureReturn DesktopMouseY()-form_gs_windowmousedy
+  ProcedureReturn FD_DesktopMouseY()-form_gs_windowmousedy
 EndProcedure
 
 Procedure FD_FindParent(item_number)
@@ -198,13 +198,13 @@ Procedure PropGridFoldImgProc(x,y,width,height,column,row)
   type = grid_GetCellData(propgrid, 0, row)
   xpos = x + (width - size) / 2
   ypos = y + (height - size) / 2
-  Box(xpos, ypos, size, size, RGB(0, 0, 0))
-  Box(xpos + thickness, ypos + thickness, size - thickness * 2, size - thickness * 2, RGB(255, 255, 255))
+  Box(xpos, ypos, size, size, grid_color_fold_border)
+  Box(xpos + thickness, ypos + thickness, size - thickness * 2, size - thickness * 2, grid_color_fold_back)
   If type = 1
-    Box(xpos + center, ypos + signpos, thickness, sign, RGB(0, 0, 0))
+    Box(xpos + center, ypos + signpos, thickness, sign, grid_color_fold_sign)
   EndIf
   
-  Box(xpos + signpos, ypos + center, sign, thickness, RGB(0, 0, 0))
+  Box(xpos + signpos, ypos + center, sign, thickness, grid_color_fold_sign)
   DrawingMode(#PB_2DDrawing_Transparent)
 EndProcedure
 Procedure PropGridAddNode(grid, row, title.s)
@@ -6304,10 +6304,8 @@ Procedure FD_AlignLeft()
   
   left = 0
   If FormWindows()\lastgadgetselected
-    If ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
-      left = FormWindows()\FormGadgets()\x1
-    EndIf
-    
+    ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
+    left = FormWindows()\FormGadgets()\x1
   EndIf
   
   addaction = 1
@@ -6329,10 +6327,8 @@ Procedure FD_AlignTop()
   
   top = 0
   If FormWindows()\lastgadgetselected
-    If ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
-      top = FormWindows()\FormGadgets()\y1
-    EndIf
-    
+    ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
+    top = FormWindows()\FormGadgets()\y1
   EndIf
   
   addaction = 1
@@ -6354,10 +6350,8 @@ Procedure FD_AlignHeight()
   
   height = 0
   If FormWindows()\lastgadgetselected
-    If ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
-      height = FormWindows()\FormGadgets()\y1
-    EndIf
-    
+    ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
+    height = FormWindows()\FormGadgets()\y1
   EndIf
   
   addaction = 1
@@ -6377,10 +6371,8 @@ Procedure FD_AlignWidth()
   
   width = 0
   If FormWindows()\lastgadgetselected
-    If ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
-      width = FormWindows()\FormGadgets()\y1
-    EndIf
-    
+    ChangeCurrentElement(FormWindows()\FormGadgets(), FormWindows()\lastgadgetselected)
+    width = FormWindows()\FormGadgets()\y1
   EndIf
   
   addaction = 1

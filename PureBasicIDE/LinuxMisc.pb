@@ -35,7 +35,7 @@ CompilerIf #CompileLinux
   Global AlreadyRunning
   
   Procedure OSStartupCode()
-    Protected Home$
+    Protected Home$, RunOncePath$
     Shared DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger
     
     Home$ = GetEnvironmentVariable("HOME")
@@ -123,11 +123,25 @@ CompilerIf #CompileLinux
       SourcePath$ = PureBasicPath$ + "examples/"
     EndIf
     
+    ; The files used by RunOnce go in a directory only this user can write to, not in /tmp: their names are
+    ; predictable, so another user could put a file or a symbolic link there first.
+    ;
+    ; $XDG_RUNTIME_DIR (/run/user/<uid>) can be the one of another user (a root shell opened with 'su' keeps it),
+    ; so only use it if it's really ours. The names have the user ID too, as $HOME can be kept the same way.
+    ;
+    RunOncePath$ = RTrim(GetEnvironmentVariable("XDG_RUNTIME_DIR"), "/")
+    If GetFilePart(RunOncePath$) = Str(getuid_()) And FileSize(RunOncePath$) = -2
+      RunOncePath$ + "/"
+    Else
+      RunOncePath$ = PureBasicConfigPath()
+    EndIf
+    
     CompilerIf #SpiderBasic
-      RunOnceFile$      = TempPath$ + ".sbrunonce.txt"
+      RunOnceFile$      = RunOncePath$ + ".sbrunonce." + Str(getuid_()) + ".txt"
     CompilerElse
-      RunOnceFile$      = TempPath$ + ".pbrunonce.txt"
+      RunOnceFile$      = RunOncePath$ + ".pbrunonce." + Str(getuid_()) + ".txt"
     CompilerEndIf
+    RunningFile$        = RunOncePath$ + ".purebasic.running." + Str(getuid_())
     
     ;Debug "PureBasicPath: "+PureBasicPath$
     ;Debug "Preferences: "+ PreferencesFile$
@@ -194,7 +208,7 @@ CompilerIf #CompileLinux
   Procedure OSEndCode()
     
     If AlreadyRunning = 0
-      DeleteFile(TempPath$ + ".purebasic.running")
+      DeleteFile(RunningFile$)
     EndIf
     
     ; still used for IDE->Debugger communication when using a FIFO
@@ -217,7 +231,9 @@ CompilerIf #CompileLinux
     
     ; MenuHeight = MenuHeight() ; returns a fixed value!
     ;
-    CompilerIf #CompileLinuxGtk
+    CompilerIf #CompileLinuxGtk4
+      MenuHeight = MenuHeight()
+    CompilerElseIf #CompileLinuxGtk
       Protected MenuSize.GtkRequisition
       
       MenuSize.GtkRequisition;
@@ -277,12 +293,16 @@ CompilerIf #CompileLinux
   EndProcedure
   
   Procedure RunOnceSignalReceived()
-    Protected FileName$
+    Static HandledContent$ ; content of a RunOnce file which couldn't be deleted
+    Protected NewList ReceivedFiles.s()
+    Protected Content$, IsNew
     
     If ReadFile(#FILE_RunOnce, RunOnceFile$)
       
       While Eof(#FILE_RunOnce) = 0
-        FileName$ = ReadString(#FILE_RunOnce)
+        AddElement(ReceivedFiles())
+        ReceivedFiles() = ReadString(#FILE_RunOnce)
+        Content$ + ReceivedFiles() + #LF$
         
         ;If Left(FileName$, 7) = "--LINE "
         ;  ; apply the current line commandline option
@@ -301,17 +321,30 @@ CompilerIf #CompileLinux
         ;   We still have the file reading in here, as all this could happen multiple times in succession
         ;   when PB files are opened by a file explorer etc.
         ;
-        AddElement(OpenFilesCommandLine())
-        OpenFilesCommandLine() = FileName$
       Wend
       CloseFile(#FILE_RunOnce)
+      
+      ; If the RunOnce file can't be deleted, RunOnce_Timer() finds it again at every check: only open its files once
+      ;
+      If DeleteFile(RunOnceFile$)
+        HandledContent$ = ""
+        IsNew = #True
+      ElseIf Content$ <> HandledContent$
+        HandledContent$ = Content$
+        IsNew = #True
+      EndIf
+      
+      If IsNew
+        ForEach ReceivedFiles()
+          AddElement(OpenFilesCommandLine())
+          OpenFilesCommandLine() = ReceivedFiles()
+        Next ReceivedFiles()
+        
+        ; Still need the SetWindowForeground here, as apparently it has no effect if we delay it until after the X message
+        SetWindowForeground(#WINDOW_Main)
+        ;ResizeMainWindow()
+      EndIf
     EndIf
-    
-    DeleteFile(RunOnceFile$)
-    
-    ; Still need the SetWindowForeground here, as apparently it has no effect if we delay it until after the X message
-    SetWindowForeground(#WINDOW_Main)
-    ;ResizeMainWindow()
   EndProcedure
   
   ProcedureC RunOnce_MessageFilter(*XEvent.XClientMessageEvent, *Event.GdkEventClient, user_data)
@@ -375,18 +408,18 @@ CompilerIf #CompileLinux
     
     IsRunning = 0
     
-    If ReadFile(#FILE_RunOnce, TempPath$ + ".purebasic.running")
+    If ReadFile(#FILE_RunOnce, RunningFile$)
       PID = Val(ReadString(#FILE_RunOnce))
       CloseFile(#FILE_RunOnce)
       IsRunning = IsRunningIDEInstance(PID)
       
       If IsRunning = 0
-        DeleteFile(TempPath$ + ".purebasic.running") ; this was the file of a dead instance so delete it.
+        DeleteFile(RunningFile$) ; this was the file of a dead instance so delete it.
       EndIf
     EndIf
     
     If IsRunning = 0
-      If CreateFile(#FILE_RunOnce, TempPath$ + ".purebasic.running")
+      If CreateFile(#FILE_RunOnce, RunningFile$)
         WriteString(#FILE_RunOnce, Str(getpid_()))
         CloseFile(#FILE_RunOnce)
       EndIf
@@ -428,10 +461,13 @@ CompilerIf #CompileLinux
           WriteStringN(#FILE_RunOnce, "--LINE "+Str(InitialSourceLine)) ; send this option on to the opened IDE (always as last one!)
         EndIf
         CloseFile(#FILE_RunOnce)
-        RenameFile(TempFile$, RunOnceFile$)
         
-        EmitRunOnceSignal()
-        Result = #True ; close IDE
+        If RenameFile(TempFile$, RunOnceFile$)
+          EmitRunOnceSignal()
+          Result = #True ; close IDE
+        Else
+          DeleteFile(TempFile$) ; the running instance can't get the files, so open them in this one
+        EndIf
       EndIf
     EndIf
     
@@ -441,12 +477,12 @@ CompilerIf #CompileLinux
   Procedure RunOnce_UpdateSetting()
     
     If Editor_RunOnce
-      If CreateFile(#FILE_RunOnce, TempPath$ + ".purebasic.running")
+      If CreateFile(#FILE_RunOnce, RunningFile$)
         WriteString(#FILE_RunOnce, Str(getpid_()))
         CloseFile(#FILE_RunOnce)
       EndIf
     Else
-      DeleteFile(TempPath$ + ".purebasic.running")
+      DeleteFile(RunningFile$)
     EndIf
     
   EndProcedure
@@ -482,11 +518,70 @@ CompilerIf #CompileLinux
       ProcedureReturn 1
     EndProcedure
     
+    CompilerIf #CompileLinuxGtk4
+      ImportC ""
+        gdk_keyval_to_unicode_(keyval) As "gdk_keyval_to_unicode"
+      EndImport
+      
+      ; GTK4 can't send an event to another widget: do what the editor does with a typed key (the list has the focus)
+      ;
+      Procedure AutoComplete_GtkForwardKey(*Event.GdkEventKey)
+        Protected Char
+        If *Event\type = #IDE_GDK_KEY_PRESS And *ActiveSource
+          Select *Event\keyval
+            Case $FF08 ; backspace
+              SendEditorMessage(#SCI_DELETEBACK)
+              ProcedureReturn
+              
+            Case $FFFF ; delete
+              SendEditorMessage(#SCI_CLEAR)
+              ProcedureReturn
+              
+            Case $FF0D, $FF8D ; return, numpad enter: like ScintillaShortcutHandler(), the autocomplete closes on the new line
+              AutoComplete_Close()
+              SendEditorMessage(#SCI_BEGINUNDOACTION)
+              SendEditorMessage(#SCI_NEWLINE)
+              SendEditorMessage(#SCI_ENDUNDOACTION)
+              ProcedureReturn
+              
+            Case $FF50 ; home
+              AutoComplete_Close()
+              SendEditorMessage(#SCI_VCHOME)
+              ProcedureReturn
+              
+            Case $FF57 ; end
+              AutoComplete_Close()
+              SendEditorMessage(#SCI_LINEEND)
+              ProcedureReturn
+          EndSelect
+          
+          If *Event\state & (#GDK_CONTROL_MASK | #GDK_MOD1_MASK) = 0
+            Char = gdk_keyval_to_unicode_(*Event\keyval)
+            If Char >= 32
+              SendEditorMessage(#SCI_REPLACESEL, 0, ToUTF8(Chr(Char)))
+              
+              ; Same as the #SCN_CHARADDED handling, which isn't sent for an inserted text
+              *ActiveSource\ModifiedSinceUpdate = 1
+              If Char = '\'
+                AutoComplete_Close()
+              Else
+                AutoComplete_WordUpdate()
+              EndIf
+            EndIf
+          EndIf
+        EndIf
+      EndProcedure
+    CompilerEndIf
+    
     ProcedureC AutoComplete_GtkTabHandler(*Widget, *Event.GdkEventKey, user_data)
       Protected Accelerators, Key, NbEntriesFound
     
     
       If AutoCompleteWindowOpen
+        CompilerIf #CompileLinuxGtk4
+          ; The window shortcuts are in a GtkShortcutController, which gets the keys before this handler
+          
+        CompilerElse
         Accelerators = g_object_get_data_(gtk_widget_get_toplevel_(*Widget), "pb_accelerators")
         If Accelerators
           
@@ -499,7 +594,7 @@ CompilerIf #CompileLinux
             ProcedureReturn 1
           EndIf
           
-          If *Event\type = #GDK_KEY_PRESS
+          If *Event\type = #IDE_GDK_KEY_PRESS
             
             ; gtk_accel_groups_activate_() works as well for our case, but it's not sure than the shortcut is
             ; really in our accelerator list, so check it. Note the '& $F' for the query, without which it fails
@@ -510,13 +605,18 @@ CompilerIf #CompileLinux
             
           EndIf
         EndIf
+        CompilerEndIf
         
         ; close autocomplete on PGUP/DOWN, LEFT and RIGHT
         If *Event\keyval = #GDK_Prior Or *Event\keyval = #GDK_Next Or *Event\keyval = #GDK_Left Or *Event\keyval = #GDK_Right
           AutoComplete_Close()
           
         ElseIf *Event\keyval <> $FF52  And *Event\keyval <> $FF54
-          gtk_widget_event_(GadgetID(*ActiveSource\EditorGadget), *Event)  ; pass on any events except for up/down to the editor
+          CompilerIf #CompileLinuxGtk4
+            AutoComplete_GtkForwardKey(*Event)
+          CompilerElse
+            gtk_widget_event_(GadgetID(*ActiveSource\EditorGadget), *Event)  ; pass on any events except for up/down to the editor
+          CompilerEndIf
           ProcedureReturn 1
           
         EndIf
@@ -601,6 +701,7 @@ CompilerIf #CompileLinux
     
     If Gadget = propgrid
       grid_SetGadgetColor(Gadget, #Grid_Color_Background, ToolsPanelBackColor)
+      grid_SetGadgetColor(Gadget, #Grid_Color_CheckboxBackground, ToolsPanelBackColor)
       grid_SetDefaultStyle(Gadget,P_FontGrid, #P_FontGridSize, ToolsPanelFrontColor)
       
     Else

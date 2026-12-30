@@ -18,7 +18,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " Sound3D - [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " Sound3D - [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data", #PB_3DArchive_FileSystem)
@@ -84,25 +84,24 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardPushed(#PB_Key_Left)
-      KeyX = -#CameraSpeed
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      KeyX = #CameraSpeed
-    Else
-      KeyX = 0
-    EndIf
-    
-    If KeyboardPushed(#PB_Key_Up)
-      KeyY = -#CameraSpeed
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      KeyY = #CameraSpeed
-    Else
-      KeyY = 0
-    EndIf
-    
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Left)
+    KeyX = -#CameraSpeed
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    KeyX = #CameraSpeed
+  Else
+    KeyX = 0
   EndIf
+  
+  If KeyboardPushed(#PB_Key_Up)
+    KeyY = -#CameraSpeed
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    KeyY = #CameraSpeed
+  Else
+    KeyY = 0
+  EndIf
+  
   
   RotateCamera(0, MouseY, MouseX, 0, #PB_Relative)
   MoveCamera  (0, KeyX, 0, KeyY)

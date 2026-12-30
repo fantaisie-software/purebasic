@@ -44,7 +44,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " Animation -  [PageUp]   [PageDown]  [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " Animation -  [PageUp]   [PageDown]  [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 
 Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures"        , #PB_3DArchive_FileSystem)
@@ -107,36 +107,35 @@ Repeat
   
   RobotMove = #False
   Angle = EntityYaw(1)
-  If ExamineKeyboard()
+  ExamineKeyboard()
+  
+  If KeyboardPushed(#PB_Key_Left)
+    MoveEntity(1, -1 * Speed, 0, 0)
+    Angle = 180
+    RobotMove = #True
     
-    If KeyboardPushed(#PB_Key_Left)
-      MoveEntity(1, -1 * Speed, 0, 0)
-      Angle = 180
-      RobotMove = #True
-      
-    ElseIf KeyboardPushed(#PB_Key_Right)
-      MoveEntity(1, 1 * Speed, 0, 0)
-      Angle = 0
-      RobotMove = #True
-      
-    ElseIf KeyboardPushed(#PB_Key_Up)
-      MoveEntity(1, 0, 0, -1 * Speed)
-      Angle = 90
-      RobotMove = #True
-      
-    ElseIf KeyboardPushed(#PB_Key_Down)
-      MoveEntity(1, 0, 0, 1 * Speed)
-      Angle = -90
-      RobotMove = #True
-    EndIf
+  ElseIf KeyboardPushed(#PB_Key_Right)
+    MoveEntity(1, 1 * Speed, 0, 0)
+    Angle = 0
+    RobotMove = #True
     
-    If KeyboardPushed(#PB_Key_PageUp) And Speed < 1.0
-      Speed + 0.05
-    ElseIf KeyboardPushed(#PB_Key_PageDown) And Speed > 0.1
-      Speed - 0.05
-    EndIf
+  ElseIf KeyboardPushed(#PB_Key_Up)
+    MoveEntity(1, 0, 0, -1 * Speed)
+    Angle = 90
+    RobotMove = #True
     
+  ElseIf KeyboardPushed(#PB_Key_Down)
+    MoveEntity(1, 0, 0, 1 * Speed)
+    Angle = -90
+    RobotMove = #True
   EndIf
+  
+  If KeyboardPushed(#PB_Key_PageUp) And Speed < 1.0
+    Speed + 0.05
+  ElseIf KeyboardPushed(#PB_Key_PageDown) And Speed > 0.1
+    Speed - 0.05
+  EndIf
+  
   
   RotateEntity(1, 0, CurveAngle(EntityYaw(1), Angle, 4 * TimeSinceLastFrame), 0)
   

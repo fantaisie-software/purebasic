@@ -36,7 +36,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " RayCollide CollisionFilter -  [F3]   [F4]  [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " RayCollide CollisionFilter -  [F3]   [F4]  [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 InitScreenGadgets()
 
@@ -97,33 +97,32 @@ Repeat
     MouseY = -MouseDeltaY() * #CameraSpeed * 0.05
   EndIf
   
-  If ExamineKeyboard()
-    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
-    
-    If KeyboardReleased(#PB_Key_F3)
-      ;-Check RayCollide with cylinder
-      x1 = 0
-      y1 = -2
-      z1 = -4
-      x2 = 0
-      y2 = -2
-      z2 = 4
-      CreateLine3D(3, x1,y1,z1,RGB(255,0,0),x2,y2,z2,RGB(255,0,0))
-    ElseIf KeyboardReleased(#PB_Key_F4)
-      ;-Check RayCollide with box
-      x1 = 4
-      y1 = -2
-      z1 = -4
-      x2 = 4
-      y2 = -2
-      z2 = 4
-      CreateLine3D(3, x1,y1,z1,RGB(255,0,0),x2,y2,z2,RGB(255,0,0))
-    EndIf
-    
-    
+  ExamineKeyboard()
+  
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
+  
+  If KeyboardReleased(#PB_Key_F3)
+    ;-Check RayCollide with cylinder
+    x1 = 0
+    y1 = -2
+    z1 = -4
+    x2 = 0
+    y2 = -2
+    z2 = 4
+    CreateLine3D(3, x1,y1,z1,RGB(255,0,0),x2,y2,z2,RGB(255,0,0))
+  ElseIf KeyboardReleased(#PB_Key_F4)
+    ;-Check RayCollide with box
+    x1 = 4
+    y1 = -2
+    z1 = -4
+    x2 = 4
+    y2 = -2
+    z2 = 4
+    CreateLine3D(3, x1,y1,z1,RGB(255,0,0),x2,y2,z2,RGB(255,0,0))
   EndIf
+  
+  
   
   Entity = RayCollide(x1,y1,z1,x2,y2,z2, #COL_Ray, #RayCollidesWith)
   If Entity = -1

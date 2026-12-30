@@ -111,7 +111,7 @@ Procedure OpenAboutWindow()
       CompilerIf #CompileLinuxGtk
         If AboutWindowPosition\x = -1 And AboutWindowPosition\y = -1
           While WindowEvent(): Wend
-          gtk_window_set_position_(WindowID(#WINDOW_About), #GTK_WIN_POS_CENTER)
+          GtkCenterWindow(#WINDOW_About)
         EndIf
       CompilerEndIf
     EndIf

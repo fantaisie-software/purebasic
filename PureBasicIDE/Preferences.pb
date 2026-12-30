@@ -60,6 +60,71 @@ Procedure UpdatePreferenceSyntaxColor(ColorIndex, Color)
   UpdateImageColorGadget(#GADGET_Preferences_FirstColor+ColorIndex, #IMAGE_Preferences_FirstColor+ColorIndex, Color)
 EndProcedure
 
+; The prefs window edits the colors of the theme selected in it (light or dark): PreferenceColorSets() holds both
+; sets while it is open, and the Colors and Tools Panel pages show PreferenceColorSets(PreferenceColorSet)
+
+; Copies the colors shown in the prefs window to PreferenceColorSets(PreferenceColorSet)
+Procedure StorePreferenceColorSet()
+  Protected i
+
+  For i = 0 To #COLOR_Last
+    PreferenceColorSets(PreferenceColorSet)\Value[i]   = Colors(i)\PrefsValue
+    PreferenceColorSets(PreferenceColorSet)\Enabled[i] = GetGadgetState(#GADGET_Preferences_FirstColorCheck+i)
+  Next i
+  PreferenceColorSets(PreferenceColorSet)\ToolsPanelFrontColor = PreferenceToolsPanelFrontColor
+  PreferenceColorSets(PreferenceColorSet)\ToolsPanelBackColor  = PreferenceToolsPanelBackColor
+EndProcedure
+
+Procedure UpdatePreferenceColorSetInfo()
+  If PreferenceColorSet = #COLORSET_Dark
+    SetGadgetText(#GADGET_Preferences_ColorSetInfo, Language("Preferences", "ColorSetDark"))
+  Else
+    SetGadgetText(#GADGET_Preferences_ColorSetInfo, Language("Preferences", "ColorSetLight"))
+  EndIf
+EndProcedure
+
+; Shows PreferenceColorSets(Set) in the prefs window (the images are already created)
+Procedure ShowPreferenceColorSet(Set)
+  Protected i, Color, *ColorScheme.ColorSchemeStruct
+
+  PreferenceColorSet = Set
+
+  For i = 0 To #COLOR_Last
+    Colors(i)\PrefsValue = PreferenceColorSets(Set)\Value[i]
+    SetGadgetState(#GADGET_Preferences_FirstColorCheck+i, PreferenceColorSets(Set)\Enabled[i])
+    If Colors(i)\PrefsValue <> -1
+      Color = Colors(i)\PrefsValue
+    Else
+      Color = $C0C0C0 ; Default color
+    EndIf
+    UpdatePreferenceSyntaxColor(i, Color)
+  Next i
+
+  PreferenceToolsPanelFrontColor = PreferenceColorSets(Set)\ToolsPanelFrontColor
+  PreferenceToolsPanelBackColor  = PreferenceColorSets(Set)\ToolsPanelBackColor
+  If IsImage(#IMAGE_Preferences_ToolsPanelFrontColor)
+    UpdateImageColorGadget(#GADGET_Preferences_ToolsPanelFrontColor, #IMAGE_Preferences_ToolsPanelFrontColor, PreferenceToolsPanelFrontColor)
+  EndIf
+  If IsImage(#IMAGE_Preferences_ToolsPanelBackColor)
+    UpdateImageColorGadget(#GADGET_Preferences_ToolsPanelBackColor, #IMAGE_Preferences_ToolsPanelBackColor, PreferenceToolsPanelBackColor)
+  EndIf
+
+  ; Select the scheme of these colors, if any
+  SetGadgetState(#GADGET_Preferences_ColorSchemes, -1)
+  *ColorScheme = FindCurrentColorScheme()
+  If *ColorScheme
+    For i = 0 To CountGadgetItems(#GADGET_Preferences_ColorSchemes)-1
+      If GetGadgetItemData(#GADGET_Preferences_ColorSchemes, i) = *ColorScheme
+        SetGadgetState(#GADGET_Preferences_ColorSchemes, i)
+        Break
+      EndIf
+    Next i
+  EndIf
+  DisableSelectionColorGadgets(*ColorScheme)
+
+  UpdatePreferenceColorSetInfo()
+EndProcedure
+
 
 ; When the preferences are stored in the PureBasic folder (/PORTABLE, /LOCAL), the files inside this folder
 ; are saved relative to it, so the whole folder can be moved (like an USB stick with another drive letter)
@@ -134,6 +199,7 @@ Procedure LoadPreferences()
   Protected DefaultShortcut, j, ToolsPanelFontStyle$, ActiveToolsCount, FormPresent, Name$
   Protected PanelTool.ToolsPanelInterface, Count, CompilerExecutable$, Found, OldOptions, ItemName$
   Protected OpenFilesCount, DebugOutFontStyle$, PanelWidth
+  Protected DefaultLightColors.ColorSet, DarkFromLight
   
   InitColorSchemes()
   
@@ -167,7 +233,18 @@ Procedure LoadPreferences()
   MemorizeMarkers             = ReadPreferenceLong  ("MemorizeMarkers"   , 1)
   SelectedFilePattern         = ReadPreferenceLong  ("LastFilePattern"   , 0)
   DisplayFullPath             = ReadPreferenceLong  ("DisplayFullPath"   , 0)
-  DisplayDarkMode             = ReadPreferenceLong  ("DisplayDarkMode"   , 1)
+  IDETheme                    = ReadPreferenceLong  ("Theme"             , -1)
+  If IDETheme = -1
+    ; Not set yet: follow the system, except on macOS when the old 'Enable Dark Mode appearance' option was disabled
+    IDETheme = #PB_Theme_System
+    CompilerIf #CompileMac
+      If ReadPreferenceLong("DisplayDarkMode", 1) = 0
+        IDETheme = #PB_Theme_Light
+      EndIf
+    CompilerEndIf
+  ElseIf IDETheme <> #PB_Theme_Light And IDETheme <> #PB_Theme_Dark
+    IDETheme = #PB_Theme_System
+  EndIf
   NoSplashScreen              = ReadPreferenceLong  ("NoSplashScreen"    , 0)
   AlwaysHideLog               = ReadPreferenceLong  ("AlwaysHideLog"     , 0)
   ShowCompilerProgress        = ReadPreferenceLong  ("ShowCompilerProgress", 0)
@@ -248,6 +325,10 @@ Procedure LoadPreferences()
     Colors(#COLOR_SelectionFront)\UserValue = GetSysColor_(#COLOR_HIGHLIGHTTEXT)
   CompilerEndIf
   
+  For i = 0 To #COLOR_Last
+    DefaultLightColors\Value[i] = Colors(i)\UserValue
+  Next i
+  
   ; Load the real color values
   ;
   Restore ColorKeys
@@ -268,6 +349,53 @@ Procedure LoadPreferences()
       Colors(i)\Enabled = 1
     EndIf
   Next i
+  
+  ; These are the colors of the light theme, the ones of the dark theme are in the "DarkColors" group (default: the built-in dark scheme)
+  For i = 0 To #COLOR_Last
+    ColorSets(#COLORSET_Light)\Value[i]   = Colors(i)\UserValue
+    ColorSets(#COLORSET_Light)\Enabled[i] = Colors(i)\Enabled
+  Next i
+  ; ToolsPanelFront/BackColor are read in the 'ToolsPanel' group below
+  
+  DefaultColorSet(@ColorSets(#COLORSET_Dark), #COLORSET_Dark)
+  If PreferenceGroup("DarkColors")
+    Restore ColorKeys
+    For i = 0 To #COLOR_Last
+      Read.s ColorKey$
+      ColorSets(#COLORSET_Dark)\Value[i]   = ReadPreferenceLong(ColorKey$, ColorSets(#COLORSET_Dark)\Value[i])
+      ColorSets(#COLORSET_Dark)\Enabled[i] = 1 - ReadPreferenceLong(ColorKey$+"_Disabled", 0)
+    Next i
+    ColorSets(#COLORSET_Dark)\ToolsPanelFrontColor = ReadPreferenceLong("ToolsPanel_FrontColor", ColorSets(#COLORSET_Dark)\ToolsPanelFrontColor)
+    ColorSets(#COLORSET_Dark)\ToolsPanelBackColor  = ReadPreferenceLong("ToolsPanel_BackColor",  ColorSets(#COLORSET_Dark)\ToolsPanelBackColor)
+  Else
+    ; Preferences of a version without themes: these colors were used in both modes. When they aren't the default
+    ; ones, they are the user's own colors: keep them for the dark theme too, so the upgrade doesn't change them
+    For i = 0 To #COLOR_Last
+      CompilerIf #CompileWindows
+        If i = #COLOR_Selection Or i = #COLOR_SelectionFront
+          Continue ; the system colors by default, which may have changed since they were saved
+        EndIf
+      CompilerEndIf
+      If ColorSets(#COLORSET_Light)\Value[i] <> DefaultLightColors\Value[i] Or ColorSets(#COLORSET_Light)\Enabled[i] = 0
+        DarkFromLight = #True
+        Break
+      EndIf
+    Next i
+    If DarkFromLight
+      For i = 0 To #COLOR_Last
+        ColorSets(#COLORSET_Dark)\Value[i]   = ColorSets(#COLORSET_Light)\Value[i]
+        ColorSets(#COLORSET_Dark)\Enabled[i] = ColorSets(#COLORSET_Light)\Enabled[i]
+      Next i
+      ; and the Tools Panel colors, in the 'ToolsPanel' group below
+    EndIf
+  EndIf
+  PreferenceGroup("Editor")
+  
+  ; Use the colors of the theme
+  ActiveColorSet = ThemeColorSet(IDETheme)
+  If ActiveColorSet = #COLORSET_Dark
+    SelectColorSet(#COLORSET_Dark)
+  EndIf
   
   ; calc which colors are actually used for display
   CalculateHighlightingColors()
@@ -541,7 +669,7 @@ Procedure LoadPreferences()
     Issues()\Name$       = "Todo"
     Issues()\Expression$ = "\bTODO\b.*"
     Issues()\Priority    = 4 ; info
-    Issues()\Color       = Colors(#COLOR_DebuggerWarning)\UserValue
+    Issues()\Color       = ColorSets(#COLORSET_Light)\Value[#COLOR_DebuggerWarning] ; one color for both themes
     Issues()\CodeMode    = 1 ; mark the backgroundo of the regex only
     Issues()\InTool      = 1
     Issues()\InBrowser   = 0
@@ -550,7 +678,7 @@ Procedure LoadPreferences()
     Issues()\Name$       = "Fixme"
     Issues()\Expression$ = "\bFIXME\b.*"
     Issues()\Priority    = 1 ; high
-    Issues()\Color       = Colors(#COLOR_DebuggerError)\UserValue
+    Issues()\Color       = ColorSets(#COLORSET_Light)\Value[#COLOR_DebuggerError] ; one color for both themes
     Issues()\CodeMode    = 1 ; mark the backgroundo of the regex only
     Issues()\InTool      = 1
     Issues()\InBrowser   = 0
@@ -723,6 +851,14 @@ Procedure LoadPreferences()
     ToolsPanelBackColor        = ReadPreferenceLong("BackColor", $DFFFFF)
   CompilerEndIf
   NoIndependentToolsColors   = ReadPreferenceLong("NoIndependantColors", 1) ; DO NOT FIX TYPO: NoIndependantColors
+  ColorSets(#COLORSET_Light)\ToolsPanelFrontColor = ToolsPanelFrontColor ; these colors are the ones of the light theme
+  ColorSets(#COLORSET_Light)\ToolsPanelBackColor  = ToolsPanelBackColor
+  If DarkFromLight ; the user's colors, kept for the dark theme (see above)
+    ColorSets(#COLORSET_Dark)\ToolsPanelFrontColor = ToolsPanelFrontColor
+    ColorSets(#COLORSET_Dark)\ToolsPanelBackColor  = ToolsPanelBackColor
+  EndIf
+  ToolsPanelFrontColor       = ColorSets(ActiveColorSet)\ToolsPanelFrontColor
+  ToolsPanelBackColor        = ColorSets(ActiveColorSet)\ToolsPanelBackColor
   ToolsPanelAutoHide         = ReadPreferenceLong("AutoHide", 0)
   
   
@@ -807,6 +943,8 @@ Procedure LoadPreferences()
       AvailablePanelTools()\PanelWidth = 0 ; no valid width: use the ToolsPanel/Width one
     EndIf
   Next AvailablePanelTools()
+  
+  ToolsPanel_HideProjectTool() ; there is no project yet
   
   If ListSize(UsedPanelTools()) = 0
     ToolsPanelMode = 0 ; do not display the Panel at all
@@ -924,6 +1062,7 @@ Procedure LoadPreferences()
     OptionTemporaryExe       = #True ; Always create the output in the source directory as we launch a webserver and don't want to launch it in temp
     OptionWebBrowser$        = ReadPreferenceString("WebBrowser", "")
     OptionWebServerPort      = ReadPreferenceLong("WebServerPort", 19080)
+    OptionLiveReload         = ReadPreferenceLong("LiveReload", 0)
     OptionJDK$               = ReadPreferenceString("JDK", "")
     OptionAppleTeamID$       = ReadPreferenceString("AppleTeamID", "")
   CompilerElse
@@ -1143,6 +1282,7 @@ Procedure SavePreferences()
   Protected i, ColorKey$, NbSavedWords, MenuTitle$, MenuItem$, DefaultShortcut, j
   Protected ToolsPanelFontStyle$, *ToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface, Index$
   Protected ItemName$, DebugOutFontStyle$
+  Protected NewList AllPanelTools.i()
   
   If CreatePreferences(PreferencesFile$)
     PreferenceComment(" PureBasic IDE Preference File")
@@ -1181,7 +1321,7 @@ Procedure SavePreferences()
     WritePreferenceLong  ("LastFilePattern",      SelectedFilePattern)
     WritePreferenceLong  ("EnableMenuIcons",      EnableMenuIcons)
     WritePreferenceLong  ("DisplayFullPath",      DisplayFullPath)
-    WritePreferenceLong  ("DisplayDarkMode",      DisplayDarkMode)
+    WritePreferenceLong  ("Theme",                IDETheme)
     WritePreferenceLong  ("NoSplashScreen",       NoSplashScreen)
     WritePreferenceLong  ("AlwaysHideLog",        AlwaysHideLog)
     WritePreferenceLong  ("ShowCompilerProgress", ShowCompilerProgress)
@@ -1212,16 +1352,16 @@ Procedure SavePreferences()
     
     WritePreferenceString("ExtraWordChars", ExtraWordChars$)
     
-    ; Save the color values
+    ; Save the color values (of the light theme, the dark one has its own group below)
     ;
     Restore ColorKeys
     For i = 0 To #COLOR_Last
       Read.s ColorKey$
-      WritePreferenceLong(ColorKey$, Colors(i)\UserValue)
+      WritePreferenceLong(ColorKey$, ColorSets(#COLORSET_Light)\Value[i])
       
       ; we only write this extra key for disabled colors. for the rest,
       ; the default is to use them
-      If Colors(i)\Enabled = 0
+      If ColorSets(#COLORSET_Light)\Enabled[i] = 0
         WritePreferenceLong(ColorKey$+"_Disabled", 1)
       EndIf
     Next i
@@ -1237,6 +1377,20 @@ Procedure SavePreferences()
     WritePreferenceString("EditorFontName",       EditorFontName$)
     WritePreferenceLong  ("EditorFontSize",       EditorFontSize)
     WritePreferenceString("EditorFontStyle",      EditorFontStyle$)
+    
+    ;- - DarkColors
+    PreferenceComment("")
+    PreferenceGroup("DarkColors") ; the editor and tools panel colors of the dark theme
+    Restore ColorKeys
+    For i = 0 To #COLOR_Last
+      Read.s ColorKey$
+      WritePreferenceLong(ColorKey$, ColorSets(#COLORSET_Dark)\Value[i])
+      If ColorSets(#COLORSET_Dark)\Enabled[i] = 0
+        WritePreferenceLong(ColorKey$+"_Disabled", 1)
+      EndIf
+    Next i
+    WritePreferenceLong("ToolsPanel_FrontColor", ColorSets(#COLORSET_Dark)\ToolsPanelFrontColor)
+    WritePreferenceLong("ToolsPanel_BackColor",  ColorSets(#COLORSET_Dark)\ToolsPanelBackColor)
     
     ;- - Projects
     PreferenceGroup("Projects")
@@ -1479,19 +1633,20 @@ Procedure SavePreferences()
     WritePreferenceString("Font",             ToolsPanelFontName$)
     WritePreferenceLong  ("Fontsize",         ToolsPanelFontSize)
     WritePreferenceString("FontStyle",        ToolsPanelFontStyle$)
-    WritePreferenceLong  ("FrontColor",       ToolsPanelFrontColor)
-    WritePreferenceLong  ("BackColor",        ToolsPanelBackColor)
+    WritePreferenceLong  ("FrontColor",       ColorSets(#COLORSET_Light)\ToolsPanelFrontColor) ; the dark theme ones are in 'DarkColors'
+    WritePreferenceLong  ("BackColor",        ColorSets(#COLORSET_Light)\ToolsPanelBackColor)
     WritePreferenceLong  ("NoIndependantColors", NoIndependentToolsColors) ; DO NOT FIX TYPO: NoIndependantColors
     WritePreferenceLong  ("AutoHide",         ToolsPanelAutoHide)
     WritePreferenceLong  ("HideDelay",        ToolsPanelHideDelay)
-    WritePreferenceLong  ("ActiveTools",      ListSize(UsedPanelTools()))
+    ToolsPanel_GetAllTools(AllPanelTools())
+    WritePreferenceLong  ("ActiveTools",      ListSize(AllPanelTools()))
     
     i = 0
-    ForEach UsedPanelTools()
+    ForEach AllPanelTools()
       i + 1
-      *ToolData.ToolsPanelEntry = UsedPanelTools()
+      *ToolData.ToolsPanelEntry = AllPanelTools()
       WritePreferenceString("Tool_"+Str(i), *ToolData\ToolID$)
-    Next UsedPanelTools()
+    Next AllPanelTools()
     
     ;- - ToolsPanelMetrics
     PreferenceComment("")
@@ -1591,6 +1746,7 @@ Procedure SavePreferences()
       SaveDialogPosition(@CreateAppWindowPosition, 0, "CreateApp")
       WritePreferenceString("WebBrowser", OptionWebBrowser$)
       WritePreferenceLong("WebServerPort", OptionWebServerPort)
+      WritePreferenceLong("LiveReload", OptionLiveReload)
       WritePreferenceString("JDK", OptionJDK$)
       WritePreferenceString("AppleTeamID", OptionAppleTeamID$)
     CompilerEndIf
@@ -1781,15 +1937,17 @@ EndProcedure
 Procedure IsPreferenceChanged()
   Protected i, TempFormSkin, TempFormSkinVersion, TempFormNotRecognized, TempPurgeMode, item
   Protected PanelTool.ToolsPanelInterface, IsOpen, match
+  Protected NewList AllPanelTools.i()
   
   If EditorFontName$ <> PreferenceFontName$: ProcedureReturn 1: EndIf
   If EditorFontSize  <> PreferenceFontSize : ProcedureReturn 1: EndIf
   If EditorFontStyle <> PreferenceFontStyle: ProcedureReturn 1: EndIf
   
-  For i = 0 To #COLOR_Last
-    If Colors(i)\PrefsValue <> Colors(i)\UserValue
-      ProcedureReturn 1
-    ElseIf Colors(i)\Enabled <> GetGadgetState(#GADGET_Preferences_FirstColorCheck+i)
+  ; Colors of both themes (with the Tools Panel colors)
+  If IDETheme <> GetGadgetState(#GADGET_Preferences_Theme): ProcedureReturn 1: EndIf
+  StorePreferenceColorSet()
+  For i = #COLORSET_Light To #COLORSET_Dark
+    If CompareMemory(@PreferenceColorSets(i), @ColorSets(i), SizeOf(ColorSet)) = 0
       ProcedureReturn 1
     EndIf
   Next i
@@ -1836,7 +1994,6 @@ Procedure IsPreferenceChanged()
   If DisplayFullPath       <> GetGadgetState(#GADGET_Preferences_DisplayFullPath): ProcedureReturn 1: EndIf
   If EnableAccessibility   <> GetGadgetState(#GADGET_Preferences_EnableAccessibility): ProcedureReturn 1: EndIf
   CompilerIf #CompileMac
-    If DisplayDarkMode       <> GetGadgetState(#GADGET_Preferences_DisplayDarkMode): ProcedureReturn 1: EndIf
   CompilerEndIf
   If EnableMenuIcons       <> GetGadgetState(#GADGET_Preferences_EnableMenuIcons): ProcedureReturn 1: EndIf
   If AutoReload            <> GetGadgetState(#GADGET_Preferences_AutoReload): ProcedureReturn 1: EndIf
@@ -2083,17 +2240,16 @@ Procedure IsPreferenceChanged()
   ; Toolspanel cloring not working on Linux/OSX
   If ToolsPanelUseColors  <> GetGadgetState(#GADGET_Preferences_UseToolsPanelColors): ProcedureReturn 1: EndIf
   If NoIndependentToolsColors <> GetGadgetState(#GADGET_Preferences_NoIndependentToolsColors): ProcedureReturn 1: EndIf
-  If ToolsPanelFrontColor <> PreferenceToolsPanelFrontColor: ProcedureReturn 1: EndIf
-  If ToolsPanelBackColor  <> PreferenceToolsPanelBackColor: ProcedureReturn 1: EndIf
   
-  If ListSize(UsedPanelTools()) <> ListSize(NewUsedPanelTools())
+  ToolsPanel_GetAllTools(AllPanelTools())
+  If ListSize(AllPanelTools()) <> ListSize(NewUsedPanelTools())
     ProcedureReturn 1
   EndIf
   
-  ResetList(UsedPanelTools())
+  ResetList(AllPanelTools())
   ResetList(NewUsedPanelTools())
-  While NextElement(UsedPanelTools()) And NextElement(NewUsedPanelTools()) ; both have same length (tested above)
-    If UsedPanelTools() <> NewUsedPanelTools()
+  While NextElement(AllPanelTools()) And NextElement(NewUsedPanelTools()) ; both have same length (tested above)
+    If AllPanelTools() <> NewUsedPanelTools()
       ProcedureReturn 1
     EndIf
   Wend
@@ -2189,10 +2345,14 @@ Procedure ApplyPreferences()
   EditorFontSize  = PreferenceFontSize
   EditorFontStyle = PreferenceFontStyle
   
-  For i = 0 To #COLOR_Last
-    Colors(i)\UserValue = Colors(i)\PrefsValue
-    Colors(i)\Enabled   = GetGadgetState(#GADGET_Preferences_FirstColorCheck+i)
+  ; Theme and colors of both themes (the Tools Panel colors too)
+  StorePreferenceColorSet()
+  For i = #COLORSET_Light To #COLORSET_Dark
+    ColorSets(i) = PreferenceColorSets(i)
   Next i
+  IDETheme = GetGadgetState(#GADGET_Preferences_Theme)
+  WindowTheme(IDETheme)
+  SelectColorSet(ThemeColorSet(IDETheme))
   
   DebugOutputToErrorLog = GetGadgetState(#GADGET_Preferences_DebugToLog)
   ;DebugSystemMessages   = GetGadgetState(#GADGET_Preferences_SystemMessages)
@@ -2205,9 +2365,6 @@ Procedure ApplyPreferences()
   NoSplashScreen        = GetGadgetState(#GADGET_Preferences_NoSplashScreen)
   DisplayFullPath       = GetGadgetState(#GADGET_Preferences_DisplayFullPath)
   EnableAccessibility   = GetGadgetState(#GADGET_Preferences_EnableAccessibility)
-  CompilerIf #CompileMac
-    DisplayDarkMode       = GetGadgetState(#GADGET_Preferences_DisplayDarkMode)
-  CompilerEndIf
   EnableMenuIcons       = GetGadgetState(#GADGET_Preferences_EnableMenuIcons)
   AutoReload            = GetGadgetState(#GADGET_Preferences_AutoReload)
   MemorizeWindow        = GetGadgetState(#GADGET_Preferences_MemorizeWindow)
@@ -2548,8 +2705,7 @@ Procedure ApplyPreferences()
   
   ToolsPanelUseColors  = GetGadgetState(#GADGET_Preferences_UseToolsPanelColors)
   NoIndependentToolsColors  = GetGadgetState(#GADGET_Preferences_NoIndependentToolsColors)
-  ToolsPanelFrontColor = PreferenceToolsPanelFrontColor
-  ToolsPanelBackColor  = PreferenceToolsPanelBackColor
+  ; ToolsPanelFront/BackColor are set by SelectColorSet() above
   
   If PreferenceToolsPanelFont$ = "" Or ToolsPanelUseFont = 0
     ToolsPanelFontID = #PB_Default
@@ -2883,6 +3039,65 @@ Procedure ApplyPreferences()
 EndProcedure
 
 
+; The system switched between the light and the dark mode (#PB_Event_ThemeChanged). The windows follow it by
+; themselves with the System theme (WindowTheme()), the editor colors are changed here
+; Called from the main loop only (see DispatchEvent()): it re-creates the Tools Panel
+Procedure SystemThemeChanged()
+  Protected *Source
+  
+  If IsWindow(#WINDOW_Main) = 0 Or IDETheme <> #PB_Theme_System Or ThemeColorSet(#PB_Theme_System) = ActiveColorSet
+    ProcedureReturn
+  EndIf
+  
+  SelectColorSet(ThemeColorSet(#PB_Theme_System))
+  CalculateHighlightingColors() ; must be before UpdateMainWindow(), see ApplyPreferences()
+  FD_SetGridThemeColors()       ; the Form Designer grid is re-created by UpdateMainWindow()
+
+  ; UpdateMainWindow() re-creates the Tools Panel from NewUsedPanelTools(), which is only filled by the
+  ; Preferences window: give it the current tools, and keep the list of an open Preferences window
+  ;
+  NewList PreferenceTools.i()
+  CopyList(NewUsedPanelTools(), PreferenceTools())
+  ToolsPanel_GetAllTools(NewUsedPanelTools())
+  UpdateMainWindow()            ; Tools Panel, error log and tab bar colors
+  CopyList(PreferenceTools(), NewUsedPanelTools())
+  
+  *Source = *ActiveSource
+  PushListPosition(FileList())
+  ForEach FileList()
+    If @FileList() <> *ProjectInfo
+      *ActiveSource = @FileList()
+      If EnableColoring
+        SetUpHighlightingColors()
+        SetBackgroundColor()
+        SetLineNumberColor()
+        UpdateHighlighting()
+      EndIf
+    EndIf
+  Next FileList()
+  PopListPosition(FileList())
+  *ActiveSource = *Source
+  
+  ; The other windows with editor colors, as in ApplyPreferences()
+  ;
+  If IsWindow(#WINDOW_Template)
+    UpdateTemplateWindow() ; closes it, as its Tools Panel tool was re-created
+  EndIf
+  
+  If IsWindow(#WINDOW_MacroError)
+    UpdateMacroErrorWindow()
+  EndIf
+  
+  If IsWindow(#WINDOW_Diff)
+    UpdateDiffWindow()
+  EndIf
+  
+  If IsWindow(#WINDOW_EditHistory)
+    UpdateEditHistoryWindow()
+  EndIf
+EndProcedure
+
+
 Procedure OpenPreferencesWindow()
   Protected Info$, item, i, Color, CurrentScheme, ItemName$, Item$, DBSize, FileInfo$
   Protected *ToolData.ToolsPanelEntry, PanelTool.ToolsPanelInterface
@@ -2907,9 +3122,6 @@ Procedure OpenPreferencesWindow()
   SetGadgetState(#GADGET_Preferences_DisplayFullPath, DisplayFullPath)
   SetGadgetState(#GADGET_Preferences_EnableAccessibility, EnableAccessibility)
   
-  CompilerIf #CompileMac
-    SetGadgetState(#GADGET_Preferences_DisplayDarkMode, DisplayDarkMode)
-  CompilerEndIf
   SetGadgetState(#GADGET_Preferences_NoSplashScreen, NoSplashScreen)
   
   SetGadgetText(#GADGET_Preferences_FileHistorySize, Str(FilesHistorySize))
@@ -2962,6 +3174,7 @@ Procedure OpenPreferencesWindow()
   
   ;- --> Themes
   ;
+  SetGadgetState(#GADGET_Preferences_Theme, IDETheme) ; the items are in the order of the #PB_Theme_xxx constants
   CreatePrefsThemeList()
   
   SetGadgetState(#GADGET_Preferences_EnableMenuIcons, EnableMenuIcons)
@@ -3049,6 +3262,13 @@ Procedure OpenPreferencesWindow()
   
   ;- --> Colors
   ;
+  ; The colors of the active theme are shown (they are in Colors() and ToolsPanelFront/BackColor)
+  For i = #COLORSET_Light To #COLORSET_Dark
+    PreferenceColorSets(i) = ColorSets(i)
+  Next i
+  PreferenceColorSet = ActiveColorSet
+  UpdatePreferenceColorSetInfo()
+  
   For i = 0 To #COLOR_Last
     Colors(i)\PrefsValue = Colors(i)\UserValue
     SetGadgetState(#GADGET_Preferences_FirstColorCheck+i, Colors(i)\Enabled)
@@ -3464,18 +3684,15 @@ Procedure OpenPreferencesWindow()
     EndIf
   Next AvailablePanelTools()
   
-  ClearList(NewUsedPanelTools())
-  ForEach UsedPanelTools()
-    *ToolData.ToolsPanelEntry = UsedPanelTools()
+  ToolsPanel_GetAllTools(NewUsedPanelTools()) ; make a copy of the list..
+  ForEach NewUsedPanelTools()
+    *ToolData.ToolsPanelEntry = NewUsedPanelTools()
     If *ToolData\ExternalPlugin
       AddGadgetItem(#GADGET_Preferences_UsedTools, -1, *ToolData\ToolName$+"*")
     Else
       AddGadgetItem(#GADGET_Preferences_UsedTools, -1, Language("ToolsPanel", *ToolData\ToolName$))
     EndIf
-    
-    AddElement(NewUsedPanelTools())          ;make a copy of the list..
-    NewUsedPanelTools() = UsedPanelTools()
-  Next UsedPanelTools()
+  Next NewUsedPanelTools()
   
   CurrentPreferenceTool      = 0
   *CurrentPreferenceToolData = 0
@@ -3620,7 +3837,7 @@ Procedure OpenPreferencesWindow()
   CompilerIf #CompileLinuxGtk
     If PreferenceWindowPosition\x = -1 And PreferenceWindowPosition\y = -1
       While WindowEvent(): Wend
-      gtk_window_set_position_(WindowID(#WINDOW_Preferences), #GTK_WIN_POS_CENTER)
+      GtkCenterWindow(#WINDOW_Preferences)
     EndIf
   CompilerEndIf
   
@@ -3659,6 +3876,8 @@ Procedure UpdatePreferenceWindow()
   FileInfo$ = Language("Preferences","HistoryFile") + ": " + HistoryDatabaseFile$ + #NewLine
   FileInfo$ + Language("Preferences","HistoryFileSize") + ": " + StrByteSize(HistoryFileSize)
   SetGadgetText(#GADGET_Preferences_HistoryFile, FileInfo$)
+  
+  UpdatePreferenceColorSetInfo()
   
   
   ForEach AvailablePanelTools()
@@ -5118,6 +5337,14 @@ Procedure PreferencesWindowEvents(EventID)
           PreferenceDebugOutFontStyle = SelectedFontStyle()
         EndIf
         
+      Case #GADGET_Preferences_Theme
+        ; Show the colors of the selected theme on the Colors and Tools Panel pages
+        index = ThemeColorSet(GetGadgetState(#GADGET_Preferences_Theme))
+        If index <> PreferenceColorSet
+          StorePreferenceColorSet()
+          ShowPreferenceColorSet(index)
+        EndIf
+        
       Case #GADGET_Preferences_ColorSchemes
         index = GetGadgetState(#GADGET_Preferences_ColorSchemes)
         If index >= 0
@@ -5616,6 +5843,49 @@ DataSection
   Data.l 0       ; #COLOR_Module
   Data.l $A7FFB0 ; #COLOR_SelectionRepeat
   Data.l $DFFFFF ; #COLOR_PlainBackground
+  
+  
+  Data$ #DarkColorSchemeName$ ; default colors of the dark theme (from the "Dark Mode" scheme of the ColorSchemes folder)
+  Data.l $FFFFFF ;  ToolsPanelFrontColor
+  Data.l $1E1E1E ;  ToolsPanelBackColor
+  Data.l $787DFF ; #COLOR_ASMKeyword
+  Data.l $1E1E1E ; #COLOR_GlobalBackground
+  Data.l $63C793 ; #COLOR_BasicKeyword
+  Data.l $7B7466 ; #COLOR_Comment
+  Data.l $BD82A0 ; #COLOR_Constant
+  Data.l $8AA399 ; #COLOR_Label
+  Data.l $F3F2F1 ; #COLOR_NormalText
+  Data.l $22CDFF ; #COLOR_Number
+  Data.l $F3F2F1 ; #COLOR_Operator
+  Data.l $8AA399 ; #COLOR_Pointer
+  Data.l $B18C67 ; #COLOR_PureKeyword
+  Data.l $F3F2F1 ; #COLOR_Separator
+  Data.l $0076EC ; #COLOR_String
+  Data.l $8AA399 ; #COLOR_Structure
+  Data.l $656565 ; #COLOR_LineNumber
+  Data.l $282828 ; #COLOR_LineNumberBack
+  Data.l $AAAA00 ; #COLOR_Marker
+  Data.l $282828 ; #COLOR_CurrentLine
+  Data.l $64614F ; #COLOR_Selection
+  Data.l $FFFFFF ; #COLOR_SelectionFront
+  Data.l $FFFFFF ; #COLOR_Cursor
+  Data.l $784F26 ; #COLOR_DebuggerLine
+  Data.l $784F26 ; #COLOR_DebuggerLineSymbol
+  Data.l $0000FF ; #COLOR_DebuggerError
+  Data.l $0000FF ; #COLOR_DebuggerErrorSymbol
+  Data.l $463A96 ; #COLOR_DebuggerBreakPoint
+  Data.l $463A96 ; #COLOR_DebuggerBreakpointSymbol
+  Data.l $464646 ; #COLOR_DisabledBack
+  Data.l $666600 ; #COLOR_GoodBrace
+  Data.l $0000FF ; #COLOR_BadBrace
+  Data.l $1E1E1E ; #COLOR_ProcedureBack
+  Data.l $63C793 ; #COLOR_CustomKeyword
+  Data.l $0076EC ; #COLOR_DebuggerWarning
+  Data.l $0076EC ; #COLOR_DebuggerWarningSymbol
+  Data.l $AAAA00 ; #COLOR_Whitespace
+  Data.l $C08000 ; #COLOR_Module
+  Data.l $594646 ; #COLOR_SelectionRepeat
+  Data.l $000000 ; #COLOR_PlainBackground
   
   
   Data$ "Accessibility"

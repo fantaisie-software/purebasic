@@ -79,19 +79,28 @@ Global VariableGadget_NodeOpen, VariableGadget_NodeClose
 ;
 UsePNGImageDecoder()
 Procedure VariableGadget_CatchIcon(*Address)
-  Protected realImage, result
+  Protected realImage, result, Size
   
   CompilerIf #CompileMac
     ; TODO: implement DrawImage() on MacOS
     result = CatchImage(#PB_Any, *Address)
   CompilerElse
     realImage = CatchImage(#PB_Any, *Address)
-    result = CreateImage(#PB_Any, #DEFAULT_ListIconImageSize, #DEFAULT_ListIconImageSize)
+    
+    ; The icons are 13x13: a smaller image (12x12 on Linux) cut their right and bottom border
+    Size = #DEFAULT_ListIconImageSize
+    If realImage And ImageWidth(realImage) + #DEFAULT_ListIconImageOffset > Size
+      Size = ImageWidth(realImage) + #DEFAULT_ListIconImageOffset
+    EndIf
+    result = CreateImage(#PB_Any, Size, Size)
     
     If result And realImage And StartDrawing(ImageOutput(result))
-      Box(0, 0, #DEFAULT_ListIconImageSize, #DEFAULT_ListIconImageSize, $FFFFFF)
+      Box(0, 0, Size, Size, $FFFFFF)
       DrawImage(ImageID(realImage), #DEFAULT_ListIconImageOffset, #DEFAULT_ListIconImageOffset)
       StopDrawing()
+    EndIf
+    If realImage
+      FreeImage(realImage)
     EndIf
   CompilerEndIf
   

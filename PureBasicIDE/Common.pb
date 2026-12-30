@@ -205,6 +205,7 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   
   CompilerIf #SpiderBasic
     #GADGET_WebView_Url
+    #GADGET_WebView_LiveReload
     #GADGET_WebView_OpenBrowser
     #GADGET_WebView_WebView
   CompilerEndIf
@@ -234,6 +235,7 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Preferences_ToolsPanelDelay
   #GADGET_Preferences_MemorizeMarkers
   #GADGET_Preferences_ColorSchemes
+  #GADGET_Preferences_ColorSetInfo
   #GADGET_Preferences_ColorSchemeSet
   #GADGET_Preferences_ExpShortcut
   #GADGET_Preferences_ExpToolbar
@@ -253,9 +255,6 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Preferences_AutoHidePanel
   #GADGET_Preferences_NoSplashScreen
   #GADGET_Preferences_DisplayFullPath
-  CompilerIf #CompileMac
-    #GADGET_Preferences_DisplayDarkMode
-  CompilerEndIf
   #GADGET_Preferences_EnableMenuIcons
   #GADGET_Preferences_DebuggerMode
   #GADGET_Preferences_AutoClearLog
@@ -447,6 +446,7 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Preferences_ToolSettingsTitle
   #GADGET_Preferences_AutoPopupText
   #GADGET_Preferences_Themes
+  #GADGET_Preferences_Theme
   #GADGET_Preferences_DefaultCompiler
   #GADGET_Preferences_CompilerList
   #GADGET_Preferences_AddCompiler
@@ -603,10 +603,8 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
   #GADGET_Option_DPIAware
   #GADGET_Option_DPIAwareMode
   CompilerIf #SpiderBasic
-    #GADGET_Option_WindowTheme
-    #GADGET_Option_SelectWindowTheme
-    #GADGET_Option_GadgetTheme
-    #GADGET_Option_SelectGadgetTheme
+    #GADGET_Option_Theme
+    #GADGET_Option_SelectTheme
     #GADGET_Option_WebServerAddress
   CompilerElse
     #GADGET_Option_UseIcon
@@ -889,6 +887,7 @@ Runtime Enumeration 1 ; 0 is reserved for uninitialized #PB_Any
     #GADGET_WebApp_EnableResourceDirectory
     #GADGET_WebApp_ResourceDirectory
     #GADGET_WebApp_CopyJavaScriptLibrary
+    #GADGET_WebApp_Installable
     #GADGET_WebApp_EnableDebugger
     #GADGET_WebApp_SelectResourceDirectory
     #GADGET_WebApp_ExportCommandLine
@@ -1018,6 +1017,9 @@ Enumeration 0
   #MENU_SyntaxCheck
   #MENU_DebuggerCompile
   #MENU_NoDebuggerCompile
+  CompilerIf #SpiderBasic
+    #MENU_LiveReload
+  CompilerEndIf
   #MENU_RestartCompiler
   #MENU_CompilerOption
   #MENU_CreateExecutable
@@ -1423,6 +1425,7 @@ Enumeration 1 ; 0 is reserved for uninitialized #PB_Any objects
   #IMAGE_FormIcons_Web
   
   #IMAGE_WebView_OpenBrowser
+  #IMAGE_WebView_LiveReload
   
   ; Form images
   #Img_Up
@@ -1585,6 +1588,9 @@ Enumeration 1
   #TIMER_HelpTool
   ; Timer to check for files sent by another IDE instance (RunOnce on Linux, when there is no client message filter)
   #TIMER_RunOnce
+  ; Timer to run the program again after a save
+  #TIMER_LiveReload
+  #TIMER_WebProgram
 EndEnumeration
 
 ;- Custom PostEvent event types
@@ -2108,8 +2114,7 @@ Structure CompileTarget
   CompilerIf #SpiderBasic
     AppFormat.l
     
-    WindowTheme$
-    GadgetTheme$
+    Theme$ ; One theme for the windows and the gadgets (sbui/themes/<name>.css), the old WindowTheme/GadgetTheme options are converted when loaded
     WebServerAddress$
     
     ; Web
@@ -2124,6 +2129,7 @@ Structure CompileTarget
     EnableResourceDirectory.l
     ResourceDirectory$
     WebAppEnableDebugger.l
+    WebAppInstallable.l ; PWA
     
     ; iOS
     iOSAppName$
@@ -2372,6 +2378,17 @@ Structure ColorSetting
   DisplayValue.l ; Actual value currently in use (when color is disabled, this is the fallback actually used)
 EndStructure
 
+; The editor colors of a theme (light or dark, see IDETheme): the active one is copied in Colors() and ToolsPanelFront/BackColor
+Structure ColorSet
+  Value.l[#COLOR_Last+1]   ; Colors()\UserValue
+  Enabled.l[#COLOR_Last+1] ; Colors()\Enabled
+  ToolsPanelFrontColor.l
+  ToolsPanelBackColor.l
+EndStructure
+
+#COLORSET_Light = 0
+#COLORSET_Dark  = 1
+
 Structure ProcedureInfo
   Name$
   Line.l ; 1 based!
@@ -2608,7 +2625,7 @@ Global ProjectInfoFrameHeight
 ; Path Settings:
 ;
 Global PureBasicPath$, PreferencesFile$, SourcePath$, TempPath$, ExplorerPath$
-Global FileViewerPath$, RunOnceFile$, CurrentDirectory$, AddToolsFile$, BookmarksFile$
+Global FileViewerPath$, RunOnceFile$, RunningFile$, CurrentDirectory$, AddToolsFile$, BookmarksFile$
 Global TemplatesFile$, SourcePathSet, UpdateCheckFile$
 
 ; Editor Settings:
@@ -2625,7 +2642,7 @@ Global FileViewerX, FileViewerY, FileViewerWidth, FileViewerHeight, FileViewerPa
 Global ProcedureBrowserMode, ProcedureBrowserSort, RealTab, EnableFolding, NbFoldStartWords, NbFoldEndWords
 Global ToolbarItemCount.l, PreferenceToolbarCount.l, ToolbarPreferenceMode, ToolbarPreferenceAction
 Global SaveProjectSettings
-Global EnableMenuIcons, AutoClearLog, DisplayFullPath, DisplayDarkMode, NoSplashScreen, DisplayProtoType, DisplayErrorWindow
+Global EnableMenuIcons, AutoClearLog, DisplayFullPath, NoSplashScreen, DisplayProtoType, DisplayErrorWindow
 Global InitialSourceLine, MemorizeMarkers, LanguageFile$, ToolsPanelWidth_Hidden, ErrorLogHeight_Hidden
 Global EnableBraceMatch, EnableKeywordMatch, ShowWhiteSpace, ShowIndentGuides, MonitorFileChanges, RemoveTrailingWhitespaceOnSave, NormalizeSourceFileEndOnSave, FormatIndentationOnSave
 Global FormVariable, FormVariableCaption, FormGrid, FormGridSize, FormEventProcedure, FormSkin, FormSkinVersion, FormVersionWarnings
@@ -2707,6 +2724,7 @@ CompilerIf #SpiderBasic
   
   ; WebView related globals
   Global WebViewOpen
+  Global WebProgramID ; ID of the target of the running program, 0 if none
 CompilerEndIf
 
 
@@ -2730,6 +2748,7 @@ Global MarkProcedureBackground
 Global ToolsPanelFontName$, ToolsPanelFontSize, ToolsPanelFontStyle, ToolsPanelFontID
 Global ToolsPanelFrontColor, ToolsPanelBackColor, NoIndependentToolsColors
 Global ToolsPanelAutoHide, ToolsPanelVisible, ToolsPanelHideTime.q, ToolsPanelHideDelay, ToolsPanelHiddenWidth
+Global ToolsPanelHiddenWidthPending ; GTK: the tabs of the hidden panel changed, ToolsPanelHiddenWidth must be checked when it is displayed
 Global FakeToolsPanelID ; for the windows vertical toolspanel (only non-XP windows versions!)
 Global AlwaysHideLog, ErrorLogVisible
 Global CustomKeywordFile$
@@ -2772,6 +2791,10 @@ Global QuitIDE
 Global AutoCompleteWindowReady = 0
 
 Global ShowCompilerProgress
+
+; Live reload (see LiveReload.pb)
+Global OptionLiveReload, LiveReloading, LiveReloadWindowShown
+Global NewList CompiledIncludes$() ; files included by the last compiled program
 Global CompilerProgram, CompilationAborted
 Global DefaultCompiler.Compiler
 Global *CurrentCompiler.Compiler = @DefaultCompiler
@@ -2855,6 +2878,9 @@ Global Dim AutocompletePBOptions.l(#PBITEM_Last)
 Global NewList AvailablePanelTools.ToolsPanelEntry_Real()
 Global NewList UsedPanelTools.i() ; only a list of pointers to the AvailablePanelTools list
 Global NewList NewUsedPanelTools.i() ; for preference change
+Global *HiddenPanelTool.ToolsPanelEntry ; the project tool, while it's hidden as no project is open (else 0)
+Global HiddenPanelToolIndex             ; its place in UsedPanelTools()
+Global *HiddenPanelToolNext             ; if it was the displayed tool, the one displayed instead of it, else -1
 
 Global NewList ProcedureList.ProcedureInfo()
 Global NewList FileList.SourceFile()
@@ -2905,6 +2931,13 @@ Global NewList BraceStack.l()
 
 Global Dim Colors.ColorSetting(#COLOR_Last)
 
+Global IDETheme                      ; #PB_Theme_System, #PB_Theme_Light or #PB_Theme_Dark (preferences, given to WindowTheme())
+Global ActiveColorSet                ; #COLORSET_Light or #COLORSET_Dark: the one in Colors() and ToolsPanelFront/BackColor
+Global Dim ColorSets.ColorSet(1)     ; the colors of the light and the dark theme
+Global Dim PreferenceColorSets.ColorSet(1) ; temp storage while the prefs window is open
+Global PreferenceColorSet            ; the set shown in the prefs window (the one of the theme selected there)
+Global SystemThemeChangePending      ; a #PB_Event_ThemeChanged was received, SystemThemeChanged() runs from the main loop
+
 Global NewList CustomKeywordList.s()
 
 
@@ -2940,7 +2973,7 @@ Global BlockSelectionUpdated
 
 ; useful mini procedures
 
-CompilerIf Defined(Max, #PB_Procedure) = 0
+CompilerIf Defined(Max, #PB_Procedure) = 0 And #PB_Compiler_Version < 660 ; a command since 6.60
   Procedure Max(a, b)
     If a > b
       ProcedureReturn a
@@ -2950,7 +2983,7 @@ CompilerIf Defined(Max, #PB_Procedure) = 0
   EndProcedure
 CompilerEndIf
 
-CompilerIf Defined(Min, #PB_Procedure) = 0
+CompilerIf Defined(Min, #PB_Procedure) = 0 And #PB_Compiler_Version < 660 ; a command since 6.60
   Procedure Min(a, b)
     If a < b
       ProcedureReturn a

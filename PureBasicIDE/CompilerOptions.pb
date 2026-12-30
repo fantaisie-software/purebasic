@@ -18,7 +18,9 @@ Procedure DisableOptionGadgets()
   EndIf
   
   For Gadget = #GADGET_Option_UseCompiler To #GADGET_Option_ConstantLine
-    DisableGadget(Gadget, UseMainFile)
+    If IsGadget(Gadget) ; some don't exist on all OS, or in the SpiderBasic dialog
+      DisableGadget(Gadget, UseMainFile)
+    EndIf
   Next Gadget
   
   If UseMainFile = 0
@@ -112,6 +114,31 @@ Procedure.s CompilerWindow_EnabledToolsList()
 EndProcedure
 
 
+CompilerIf #SpiderBasic
+  
+  ; The window and gadget themes of 6.50 and before are now one theme (one css file, sbui/themes/<name>.css), with the
+  ; rules of the compiler: the new option if set, else a window theme other than the default one (aeroglass), else the
+  ; gadget theme ('claro', the old Dojo theme, is now 'flat').
+  ;
+  Procedure.s ConvertOldSpiderTheme(Theme$, OldWindowTheme$, OldGadgetTheme$)
+    If Theme$ <> ""
+      ProcedureReturn Theme$
+    EndIf
+    
+    If OldWindowTheme$ <> "" And LCase(OldWindowTheme$) <> "flat"
+      ProcedureReturn OldWindowTheme$
+    EndIf
+    
+    If LCase(OldGadgetTheme$) = "claro"
+      ProcedureReturn "flat"
+    EndIf
+    
+    ProcedureReturn OldGadgetTheme$
+  EndProcedure
+  
+CompilerEndIf
+
+
 Procedure SetTargetOptions(*Target.CompileTarget)
   Protected *Compiler.Compiler, last, index, i, Tool$
   
@@ -154,8 +181,7 @@ Procedure SetTargetOptions(*Target.CompileTarget)
   SetGadgetState(#GADGET_Option_DPIAware     , *Target\DPIAware)
 
   CompilerIf #SpiderBasic
-    SetGadgetText(#GADGET_Option_SelectWindowTheme, *Target\WindowTheme$)
-    SetGadgetText(#GADGET_Option_SelectGadgetTheme, *Target\GadgetTheme$)
+    SetGadgetText(#GADGET_Option_SelectTheme, *Target\Theme$)
     SetGadgetText(#GADGET_Option_WebServerAddress, *Target\WebServerAddress$)
     
   CompilerElse
@@ -280,8 +306,7 @@ Procedure TargetOptionsChanged(*Target.CompileTarget)
   If *Target\DPIAware          <> GetGadgetState(#GADGET_Option_DPIAware): Changed = 1: EndIf
   
   CompilerIf #SpiderBasic
-    If *Target\WindowTheme$           <> GetGadgetText(#GADGET_Option_SelectWindowTheme): Changed = 1: EndIf
-    If *Target\GadgetTheme$           <> GetGadgetText(#GADGET_Option_SelectGadgetTheme): Changed = 1: EndIf
+    If *Target\Theme$                 <> GetGadgetText(#GADGET_Option_SelectTheme): Changed = 1: EndIf
     If *Target\WebServerAddress$      <> GetGadgetText(#GADGET_Option_WebServerAddress): Changed = 1: EndIf
     
   CompilerElse
@@ -390,8 +415,7 @@ Procedure GetTargetOptions(*Target.CompileTarget)
   
   CompilerIf #SpiderBasic
     *Target\WebServerAddress$ = GetGadgetText(#GADGET_Option_WebServerAddress)
-    *Target\WindowTheme$    = GetGadgetText(#GADGET_Option_SelectWindowTheme)
-    *Target\GadgetTheme$    = GetGadgetText(#GADGET_Option_SelectGadgetTheme)
+    *Target\Theme$          = GetGadgetText(#GADGET_Option_SelectTheme)
     
   CompilerElse
     *Target\EnableASM        = GetGadgetState(#GADGET_Option_EnableASM)
@@ -618,29 +642,26 @@ Procedure OpenOptionWindow(ForceProjectOptions, *InitialTarget.CompileTarget = 0
           HideGadget(#GADGET_Option_SelectOutputFile, #True)
         EndIf
         
-        ; Scan the available window themes
+        ; Scan the available themes: one css file per theme, for the windows and the gadgets
         ;
-        If ExamineDirectory(0, PureBasicPath$+"libraries/javascript/themes", "")
+        NewList Themes$()
+        
+        If ExamineDirectory(0, PureBasicPath$+"libraries/javascript/sbui/themes", "*.css")
           While NextDirectoryEntry(0)
-            If DirectoryEntryType(0) = #PB_DirectoryEntry_Directory And Left(DirectoryEntryName(0), 1) <> "." ; ignore ".", ".." and all hidden directories
-              AddGadgetItem(#GADGET_Option_SelectWindowTheme, -1, DirectoryEntryName(0))
+            ; Ignore the hidden files
+            If DirectoryEntryType(0) = #PB_DirectoryEntry_File And Left(DirectoryEntryName(0), 1) <> "."
+              AddElement(Themes$())
+              Themes$() = GetFilePart(DirectoryEntryName(0), #PB_FileSystem_NoExtension)
             EndIf
           Wend
           
           FinishDirectory(0)
         EndIf
         
-        ; Scan the available gadget themes
-        ;
-        If ExamineDirectory(0, PureBasicPath$+"libraries/javascript/dojo/themes", "")
-          While NextDirectoryEntry(0)
-            If DirectoryEntryType(0) = #PB_DirectoryEntry_Directory And Left(DirectoryEntryName(0), 1) <> "." ; ignore ".", ".." and all hidden directories
-              AddGadgetItem(#GADGET_Option_SelectGadgetTheme, -1, DirectoryEntryName(0))
-            EndIf
-          Wend
-          
-          FinishDirectory(0)
-        EndIf
+        SortList(Themes$(), #PB_Sort_Ascending | #PB_Sort_NoCase)
+        ForEach Themes$()
+          AddGadgetItem(#GADGET_Option_SelectTheme, -1, Themes$())
+        Next
         
       CompilerElse
         EnableGadgetDrop(#GADGET_Option_IconName,   #PB_Drop_Files, #PB_Drag_Copy)

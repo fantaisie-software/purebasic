@@ -21,6 +21,7 @@ Global AutoComplete_IsStructure
 Global AutoComplete_StructureStart
 Global AutoComplete_IsModule
 Global AutoComplete_ModuleStart
+Global AutoComplete_HasPBItems ; the PB functions, constants etc. are in the list
 Global AutoComplete_StartColumn
 Global AutoComplete_AutoPopup ; the window was opened by the auto-popup (not by the AutoComplete shortcut)
 Global AutoComplete_InStructure ; inside a Structure or Interface block: no functions and only the keywords allowed there
@@ -80,9 +81,11 @@ Procedure CreateAutoCompleteWindow()
       ; This is just a "hint", but most Linux window managers should support it.
       ; There are only problems on Gtk-Windows as far as i can find.
       ;
+      CompilerIf #CompileLinuxGtk4 = 0 ; GTK4 has no such hints anymore
       *Widget.GtkWidget = WindowID(#WINDOW_AutoComplete)
       gtk_window_set_skip_taskbar_hint_(*Widget, #True)
       gtk_window_set_skip_pager_hint_(*Widget, #True)
+      CompilerEndIf
       
       ; disable the automatic search feature of the TreeView
       gtk_tree_view_set_enable_search_(GadgetID(#GADGET_AutoComplete_List), #False)
@@ -243,7 +246,11 @@ Procedure AutoComplete_AddConstantsFromSorted(*Parser.ParserData, Prefix$, *Igno
   
   If *Parser\SortedValid
     ForEach AutoCompleteModules()
-      RadixEnumeratePrefix(*Parser\Modules(UCase(AutoCompleteModules()))\Sorted\Constants, Prefix$, *AutoCompleteItems())
+      If Prefix$ <> ""
+        RadixEnumeratePrefix(*Parser\Modules(UCase(AutoCompleteModules()))\Sorted\Constants, Prefix$, *AutoCompleteItems())
+      Else
+        RadixEnumerateAll(*Parser\Modules(UCase(AutoCompleteModules()))\Sorted\Constants, *AutoCompleteItems())
+      EndIf
       ForEach *AutoCompleteItems()
         *Item.SourceItem = *AutoCompleteItems()
         If AutoComplete_IsModule And RadixLookupValue(ConstantTree, *Item\Name$)
@@ -305,7 +312,7 @@ EndProcedure
 Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$, FunctionParameter)
   Protected Length, FirstChar$, *CurrentItem, SingleModuleOnly, *ModuleStart.SourceItem
   Protected ModuleStartLine, *Context.AutoCompleteConstants, PrefixLength, FirstMatch, LastMatch, i
-  Protected *Item.SourceItem, Line, SkipTo
+  Protected *Item.SourceItem, Line, SkipTo, AddPBItems
   ; Declares are treated like procedures in AutoComplete and they have no
   ; separate prefs item, so just sync the settings for simplicity
   ;
@@ -326,10 +333,15 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
     ; a module prefix is given. so exclusively look at the public part of this module
     SingleModuleOnly = #True
     AddElement(AutoCompleteModules())
-    AutoCompleteModules() = ModulePrefix$
+    AutoCompleteModules() = ModuleFromPrefix(ModulePrefix$)
+    
+    ; The PB functions, constants etc. are accessible with Main:: too. Add them only when a word is started,
+    ; so the list right after the Main:: has only the items from the source code
+    AddPBItems = Bool(IsMainModulePrefix(ModulePrefix$) And WordStart$ <> "")
   Else
     ; scan for open modules
     SingleModuleOnly = #False
+    AddPBItems = #True
     *ModuleStart.SourceItem = *CurrentItem
     ModuleStartLine = *ActiveSource\CurrentLine - 1
     If *ModuleStart = 0
@@ -343,11 +355,22 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
         AddElement(AutoCompleteModules())
         AutoCompleteModules() = "IMPL::" + *ModuleStart\Name$
       EndIf
+      
+      ; Main:: is only useful inside a module
+      If AutocompleteOptions(#ITEM_DeclareModule) And CompareMemoryString(@WordStart$, @"Main", #PB_String_NoCaseAscii, Length) = #PB_String_Equal
+        If AutoCompleteAddBrackets
+          AutoComplete_AddEntry("Main::")
+        Else
+          AutoComplete_AddEntry("Main")
+        EndIf
+      EndIf
     Else
       AddElement(AutoCompleteModules())
       AutoCompleteModules() = ""
     EndIf
   EndIf
+  
+  AutoComplete_HasPBItems = AddPBItems
   
   ; fill the list:
   ;
@@ -374,7 +397,7 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
     EndIf
     
     ; add PB constants
-    If AutocompletePBOptions(#PBITEM_Constant) And SingleModuleOnly = #False
+    If AutocompletePBOptions(#PBITEM_Constant) And AddPBItems
       
       If *Context = 0
         ; Normal mode
@@ -451,7 +474,7 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
       EndIf
     EndIf
     
-    If AutocompletePBOptions(#PBITEM_Function) And SingleModuleOnly = #False And AutoComplete_InStructure = #False
+    If AutocompletePBOptions(#PBITEM_Function) And AddPBItems And AutoComplete_InStructure = #False
       If RadixFindRange(BasicFunctionsTree, WordStart$, @FirstMatch, @LastMatch)
         For i = FirstMatch-1 To LastMatch-1 ; tree stores index+1
           If AutoCompleteAddBrackets
@@ -467,7 +490,7 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
       EndIf
     EndIf
     
-    If AutocompletePBOptions(#PBITEM_APIFunction) And SingleModuleOnly = #False And AutoComplete_InStructure = #False
+    If AutocompletePBOptions(#PBITEM_APIFunction) And AddPBItems And AutoComplete_InStructure = #False
       If RadixFindRange(APIFunctionsTree, WordStart$, @FirstMatch, @LastMatch)
         For i = FirstMatch-1 To LastMatch-1 ; tree stores index+1
           If AutoCompleteAddBrackets
@@ -479,7 +502,7 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
       EndIf
     EndIf
     
-    If AutocompletePBOptions(#PBITEM_Structure) And SingleModuleOnly = #False
+    If AutocompletePBOptions(#PBITEM_Structure) And AddPBItems
       If RadixFindRange(StructureTree, WordStart$, @FirstMatch, @LastMatch)
         For i = FirstMatch-1 To LastMatch-1 ; Values stored are index+1
           AutoComplete_AddEntry(StructureList(i))
@@ -487,7 +510,7 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
       EndIf
     EndIf
     
-    If AutocompletePBOptions(#PBITEM_Interface) And SingleModuleOnly = #False
+    If AutocompletePBOptions(#PBITEM_Interface) And AddPBItems
       If RadixFindRange(InterfaceTree, WordStart$, @FirstMatch, @LastMatch)
         For i = FirstMatch-1 To LastMatch-1 ; Values stored are index+1
           AutoComplete_AddEntry(InterfaceList(i))
@@ -1391,6 +1414,15 @@ Procedure AutoComplete_WordUpdate(IsInitial=#False)
     OpenAutoCompleteWindow(AutoComplete_AutoPopup)
     
   Else
+    ; After Main::, the PB items are only in the list once a word is started, so the list must be filled again
+    ; when the first char is typed (or the last one removed)
+    ;
+    If AutoComplete_IsModule And IsMainModulePrefix(AutoComplete_CurrentModule$) And AutoComplete_HasPBItems <> Bool(Word$ <> "")
+      SortParserData(@*ActiveSource\Parser, *ActiveSource)
+      AutoComplete_Clear()
+      AutoComplete_FillNormal(Word$, AutoComplete_CurrentModule$, "", 0)
+    EndIf
+    
     ; "Only Words that match the typed word" is on, we must find out which
     ; items to display and change the gadget content
     ;

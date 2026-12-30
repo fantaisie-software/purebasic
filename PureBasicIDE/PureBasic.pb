@@ -36,15 +36,11 @@ CompilerIf #CompileMac
   EndIf
 CompilerEndIf
 
+; Light or dark theme for all the windows (before any is opened). The editor colors of the theme are already selected by LoadPreferences()
+WindowTheme(IDETheme)
+
 CompilerIf #CompileMac
   If OSVersion() >= #PB_OS_MacOSX_10_14
-    ; Force Appearance Aqua
-    If Not DisplayDarkMode
-      Define NSApp.i, NSAppearanceAqua
-      NSApp.i = CocoaMessage(0, 0, "NSApplication sharedApplication")
-      NSAppearanceAqua = CocoaMessage(0, 0, "NSAppearance appearanceNamed:$", @"NSAppearanceNameAqua")
-      CocoaMessage(0, NSApp, "setAppearance:", NSAppearanceAqua)
-    EndIf
     ; Init Apperance Observer
     InitAppearanceObserver()
   EndIf
@@ -196,11 +192,7 @@ SetupFileMonitor()
 CompilerIf #CompileLinux
   ToolsPanelHiddenWidth = GetGadgetAttribute(#GADGET_ToolsPanel, #PB_Panel_TabHeight)
   CompilerIf #CompileLinuxGtk
-    ; The vertical tabs of the hidden panel can need more width than the horizontal tab height (GTK3),
-    ; else they are pushed outside of the window and their labels can't be seen
-    Define FakePanelSize.GtkRequisition
-    gtk_widget_size_request_(GadgetID(#GADGET_ToolsPanelFake), @FakePanelSize.GtkRequisition)
-    ToolsPanelHiddenWidth = Max(ToolsPanelHiddenWidth, FakePanelSize\width)
+    ToolsPanel_UpdateHiddenWidth()
   CompilerEndIf
   If ToolsPanelVisible = 0
     ResizeMainWindow()
@@ -389,6 +381,12 @@ QuitIDE = 0
 Repeat
   DispatchEvent(WaitWindowEvent())
   EventLoopCallback()
+  
+  ; Not in DispatchEvent(), see there
+  If SystemThemeChangePending
+    SystemThemeChangePending = #False
+    SystemThemeChanged()
+  EndIf
   
   ; On Linux x64 and Cocoa, opening the files from the RunOnce message filter causes the IDE to lock up
   ; So check for new files in this list (a ListSize() is a really fast check, so this is ok)

@@ -1,6 +1,9 @@
 ﻿XIncludeFile "common.pbi"
 
-CompilerIf #PB_GTK = 3
+CompilerIf #PB_GTK = 4 ; GTK4 subsystem (-s gtk4): glib/gobject/gdk are in the gtk4 libraries too
+  ImportC "`pkg-config --libs gtk4`"
+  
+CompilerElseIf #PB_GTK = 3
   ImportC "`pkg-config --libs gtk+-3.0` `pkg-config --libs gthread-2.0`"
   
 CompilerElse ; GTK2

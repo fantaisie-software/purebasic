@@ -19,7 +19,7 @@ If OpenWindow(0, 0, 0, 340, 285, "Gadget and sprites!", #PB_Window_SystemMenu | 
   ButtonGadget(3, 230,  10, 100, 25, "Button 3")
   TextGadget  (4, 10, 40, 300, 30, "Mouse and keyboard released")
 
-  If OpenWindowedScreen(WindowID(0), DesktopScaledX(10), DesktopScaledX(70), DesktopScaledX(320), DesktopScaledX(200), 0, 0, 0)
+  If OpenWindowedScreen(WindowID(0), 10, 70, 320, 200)
     LoadSprite(0, #PB_Compiler_Home + "examples/sources/Data/PureBasicLogo.bmp")
 
     direction = 1

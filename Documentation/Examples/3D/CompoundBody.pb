@@ -22,7 +22,7 @@ InitKeyboard()
 InitMouse()
 
 ExamineDesktops():dx=DesktopWidth(0)*0.8:dy=DesktopHeight(0)*0.8
-OpenWindow(0, 0,0, DesktopUnscaledX(dx),DesktopUnscaledY(dy), " CompoundBody -  [Space]  [Esc] quit",#PB_Window_ScreenCentered)
+OpenWindow(0, 0,0, dx,dy, " CompoundBody -  [Space]  [Esc] quit",#PB_Window_ScreenCentered)
 OpenWindowedScreen(WindowID(0), 0, 0, dx, dy, 0, 0, 0)
 InitScreenGadgets()
 
@@ -120,16 +120,15 @@ Repeat
     BodyPick(0, MouseButton(#PB_MouseButton_Left), MouseX(), MouseY(), 1)
   EndIf
   
-  If ExamineKeyboard()
-    
-    If KeyboardReleased(#PB_Key_Space)
-      ApplyEntityImpulse(Compound, 0, 10, 0)
-    EndIf
-    
-    KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
-    Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
-    
+  ExamineKeyboard()
+  
+  If KeyboardReleased(#PB_Key_Space)
+    ApplyEntityImpulse(Compound, 0, 10, 0)
   EndIf
+  
+  KeyX = (KeyboardPushed(#PB_Key_Right)-KeyboardPushed(#PB_Key_Left))*#CameraSpeed
+  Keyy = (KeyboardPushed(#PB_Key_Down)-KeyboardPushed(#PB_Key_Up))*#CameraSpeed    
+  
   
   MoveCamera  (0, KeyX, 0, KeyY)
   RotateCamera(0,  MouseY, MouseX, 0, #PB_Relative)

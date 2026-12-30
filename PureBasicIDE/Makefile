@@ -85,6 +85,10 @@ else
 		IDE = "$(HOME)/compilers/$(IDENAME_LOWERCASE)_gtk2"
 		IDEFLAGS += --subsystem gtk2
 		TESTFLAGS += --subsystem gtk2
+	else ifeq ($(PB_GTK),4)
+		IDE = "$(HOME)/compilers/$(IDENAME_LOWERCASE)_gtk4"
+		IDEFLAGS += --subsystem gtk4
+		TESTFLAGS += --subsystem gtk4
 	else
 		ifeq ($(PB_QT),1)
 			IDE = "$(HOME)/compilers/$(IDENAME_LOWERCASE)_qt"
@@ -93,6 +97,11 @@ else
 			QT_HELPERS = $(BUILD)/QtHelpers.a
 		else
 			IDE = "$(HOME)/compilers/$(IDENAME_LOWERCASE)"
+			# The SpiderBasic IDE runs on native Wayland (its web view is much faster without the x11 workarounds of
+			# GtkBase), and 'make x11' builds the compilers/spiderbasic_x11 one, for the systems without Wayland
+			ifeq ($(PB_JAVASCRIPT),1)
+				IDE_X11 = "$(HOME)/compilers/$(IDENAME_LOWERCASE)_x11"
+			endif
 		endif
 	endif
 endif
@@ -159,6 +168,12 @@ DEPENDENCIES = \
 
 ifeq ($(PB_JAVASCRIPT),1)
 	IDEFLAGS+=$(CONSTANT) SpiderBasic=1
+endif
+
+# The x11 IDE has the flags of the default one, which is the Wayland one when IDE_X11 is set
+ifneq ($(IDE_X11),)
+	IDEFLAGS_X11 := $(IDEFLAGS)
+	IDEFLAGS += --wayland
 endif
 
 #
@@ -231,6 +246,21 @@ onerror : VERSION $(DEPENDENCIES)
 	$(MAKEBUILDINFO) $(BUILD)
 	$(PBCOMPILER) PureBasic.pb $(MAKEEXE) $(IDE) $(IDEFLAGS) $(OPTIMIZERFLAGS) $(VERSIONFLAG) $(ONERROR)
 	$(MACPLISTCOMMAND)
+
+#
+# SpiderBasic on Linux: the x11 version of the IDE (compilers/spiderbasic_x11), the default one being the Wayland one
+#
+x11 : VERSION $(DEPENDENCIES)
+	$(MAKEBUILDINFO) $(BUILD)
+	$(PBCOMPILER) PureBasic.pb $(MAKEEXE) $(IDE_X11) $(IDEFLAGS_X11) $(OPTIMIZERFLAGS) $(VERSIONFLAG)
+
+x11_onerror : VERSION $(DEPENDENCIES)
+	$(MAKEBUILDINFO) $(BUILD)
+	$(PBCOMPILER) PureBasic.pb $(MAKEEXE) $(IDE_X11) $(IDEFLAGS_X11) $(OPTIMIZERFLAGS) $(VERSIONFLAG) $(ONERROR)
+
+x11_demo : VERSION_DEMO $(DEPENDENCIES)
+	$(MAKEBUILDINFO) $(BUILD)
+	$(PBCOMPILER) PureBasic.pb $(MAKEEXE) $(IDE_X11) $(IDEFLAGS_X11) $(OPTIMIZERFLAGS) $(DEBUGSYMBOLS) $(VERSIONFLAG) $(CONSTANT) DEMO=1
 
 #
 # special target to build all needed files, but not the IDE itself. (good for testing from inside the ide)

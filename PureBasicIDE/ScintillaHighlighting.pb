@@ -3787,6 +3787,9 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
       ; is held in the editor (GTK grab): the Ctrl+<letter> keys are mapped to SCI_NULL with
       ; SCI_CLEARCMDKEY, so Scintilla would swallow them and the shortcut would be lost.
       ;
+      ; (not with GTK4: the window shortcuts are in a GtkShortcutController, which gets the keys before Scintilla)
+      ;
+      CompilerIf #CompileLinuxGtk4 = 0
       Accelerators = g_object_get_data_(gtk_widget_get_toplevel_(*Widget), "pb_accelerators")
       If Accelerators
         
@@ -3797,6 +3800,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
           ProcedureReturn gtk_accel_groups_activate_(gtk_widget_get_toplevel_(*Widget), *Event\keyval, *Event\state)
         EndIf
       EndIf
+      CompilerEndIf
       
       ProcedureReturn 0
     EndProcedure
@@ -3807,7 +3811,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     ProcedureC ScintillaDoubleclickHandler(*Widget, *Event.GdkEventButton, user_data)
       Protected Word$
       
-      If *Event\type = #GDK_2BUTTON_PRESS And *Event\button = 1
+      If *Event\type = #IDE_GDK_2BUTTON_PRESS And *Event\button = 1
         
         AutoCompleteKeywordInserted = 0
         If *ActiveSource

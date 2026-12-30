@@ -253,7 +253,9 @@ Procedure DisplayCompilerWindow()
     SetGadgetText(#GADGET_Compiler_Text, Language("Compiler","Compiling"))
     AddCompilerWindowItem(Language("Compiler","Compiling"))
     
-    HideWindow(#WINDOW_Compiler, #False, #PB_Window_WindowCentered)
+    If LiveReload_IsCompilerWindowHidden() = #False
+      HideWindow(#WINDOW_Compiler, #False, #PB_Window_WindowCentered)
+    EndIf
     ; StickyWindow(#WINDOW_Compiler, 1) ; Why sticky ? If we put the IDE to background it will stay above our browser for example, which is very annoying
   EndIf
   
@@ -261,12 +263,17 @@ Procedure DisplayCompilerWindow()
   DisableMenuAndToolbarItem(#MENU_CompileRun, 1)
   DisableMenuAndToolbarItem(#MENU_SyntaxCheck, 1)
   
+  If LiveReload_IsCompilerWindowHidden()
+    CompilerBusy = 1
+    ProcedureReturn
+  EndIf
+  
   ; important so the active source cannot be closed/switched during compiling
   DisableWindow(#WINDOW_Main, 1)
   
-  FlushEvents() ; allow the window to be drawn for linux compiling
+  CompilerBusy = 1 ; before the flush: the events it processes must see the compilation (WebProgram_Timer()...)
   
-  CompilerBusy = 1
+  FlushEventsFor(100) ; allow the window to be drawn for linux compiling (time limit: see FlushEventsFor())
 EndProcedure
 
 Procedure HideCompilerWindow()
@@ -283,7 +290,9 @@ Procedure HideCompilerWindow()
     
     ; re-enable the main window
     DisableWindow(#WINDOW_Main, 0)
-    FlushEvents()
+    If LiveReloading = #False ; live reload: the events wait until LiveReload_Compile() has restored *ActiveSource
+      FlushEventsFor(100)
+    EndIf
   EndIf
   
   CompilerBusy = 0
@@ -304,7 +313,7 @@ Procedure StopCompilerWindow()
     
     ; re-enable the main window
     DisableWindow(#WINDOW_Main, 0)
-    FlushEvents()
+    FlushEventsFor(100)
   EndIf
   
   CompilerBusy = 0
@@ -1121,7 +1130,9 @@ Procedure CompileRun(CheckSyntax)
             
             If AutoSave And *ActiveSource\FileName$ <> "" ; no autosave if file was never saved yet!
                                                           ; with autosave, save directly so the * does not appear
+              LiveReload_IgnoreSaves(#True) ; only the compile count: the program has just been compiled
               SaveSourceFile(*ActiveSource\FileName$)
+              LiveReload_IgnoreSaves(#False)
               HistoryEvent(*ActiveSource, #HISTORY_Save)
             Else
               ; mark the source as changed so this is saved when the source is actually closed!
@@ -1166,7 +1177,9 @@ Procedure StartInternalBuild(SourceFile$, File$)
       
       If AutoSave
         ; with AutoSave, we directly save again, as else the * reappears which is weird
+        LiveReload_IgnoreSaves(#True) ; only the build count
         SaveSourceFile(*ActiveSource\FileName$)
+        LiveReload_IgnoreSaves(#False)
         HistoryEvent(*ActiveSource, #HISTORY_Save)
       Else
         ; mark the source as changed so this is saved when the source is actually closed!
@@ -1299,7 +1312,9 @@ Procedure CreateExecutable()
           If *ActiveSource\ExecutableName$ <> File$
             *ActiveSource\ExecutableName$ = File$
             If AutoSave
+              LiveReload_IgnoreSaves(#True) ; only the executable name
               SaveSourceFile(*ActiveSource\FileName$)
+              LiveReload_IgnoreSaves(#False)
             Else
               UpdateSourceStatus(1) ; mark the source as changed so this is saved when the source is actually closed!
             EndIf
@@ -1350,7 +1365,7 @@ EndProcedure
 
 
 Procedure CompileRunProject(CheckSyntax)
-  Protected OutputFile$
+  Protected OutputFile$, PreviousExecutable$
   ; Use the normal CompilerWindow for this
   UseProjectBuildWindow = #False
   
@@ -1365,9 +1380,15 @@ Procedure CompileRunProject(CheckSyntax)
       AutoSave()
     EndIf
     
+    If CheckSyntax = #False
+      LiveReload_CompileStarted(*DefaultTarget)
+    EndIf
+    
     ; Delete the previous output filename (if possible)
     ;
-    If *DefaultTarget\RunExecutable$
+    If LiveReloading
+      PreviousExecutable$ = *DefaultTarget\RunExecutable$ ; after the compilation: if it fails, the program still runs
+    ElseIf *DefaultTarget\RunExecutable$
       CompilerIf #CompileMac
         DeleteDirectory(*DefaultTarget\RunExecutable$, "*", #PB_FileSystem_Recursive) ; a .app is a directory!
       CompilerElse
@@ -1406,7 +1427,9 @@ Procedure CompileRunProject(CheckSyntax)
       
       If CheckSyntax = #False
         AddTools_Execute(#TRIGGER_ProgramRun, *DefaultTarget)
-        Compiler_Run(*DefaultTarget, #True) ; run (for the first time)
+        If Compiler_Run(*DefaultTarget, #True) And PreviousExecutable$ ; run (for the first time). If it didn't run, the previous one is still shown
+          DeleteFile(PreviousExecutable$)
+        EndIf
       EndIf
     EndIf
     

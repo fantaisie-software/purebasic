@@ -35,12 +35,11 @@ Procedure EnsureWindowOnDesktop(Window)
   
   Count = ExamineDesktops()
   
-  ; Convert the desktop coordinates to window units (see DesktopToWindowX())
   For i = 0 To Count-1
-    dl = DesktopToWindowX(DesktopX(i))
-    dt = DesktopToWindowY(DesktopY(i))
-    dr = DesktopToWindowX(DesktopX(i) + DesktopWidth(i))
-    db = DesktopToWindowY(DesktopY(i) + DesktopHeight(i))
+    dl = DesktopX(i)
+    dt = DesktopY(i)
+    dr = DesktopX(i) + DesktopWidth(i)
+    db = DesktopY(i) + DesktopHeight(i)
     
     ; is the window on this desktop (with a margin so it is reachable ?)
     ;
@@ -79,10 +78,10 @@ Procedure EnsureWindowOnDesktop(Window)
     ResizeWindow(Window, 100, 100, #PB_Ignore, #PB_Ignore)
     
   Else
-    dl = DesktopToWindowX(DesktopX(monitor))
-    dt = DesktopToWindowY(DesktopY(monitor))
-    dr = DesktopToWindowX(DesktopX(monitor) + DesktopWidth(monitor))
-    db = DesktopToWindowY(DesktopY(monitor) + DesktopHeight(monitor))
+    dl = DesktopX(monitor)
+    dt = DesktopY(monitor)
+    dr = DesktopX(monitor) + DesktopWidth(monitor)
+    db = DesktopY(monitor) + DesktopHeight(monitor)
     
     If mode = 1 ; top/left corner
       If t > db-#DesktopMargin: t = db-#DesktopMargin: EndIf
@@ -332,6 +331,22 @@ Procedure.s ModulePrefix(Name$, ModuleName$)
   EndIf
 EndProcedure
 
+; 'Main' is a reserved module name for the global scope (since PB 6.60), so Main::Name reaches it from inside a module
+;
+Procedure IsMainModulePrefix(Prefix$)
+  ProcedureReturn Bool(LCase(Prefix$) = "main")
+EndProcedure
+
+; Returns the name used for the given module prefix in the sorted parser data (where the global scope is "")
+;
+Procedure.s ModuleFromPrefix(Prefix$)
+  If IsMainModulePrefix(Prefix$)
+    ProcedureReturn ""
+  Else
+    ProcedureReturn Prefix$
+  EndIf
+EndProcedure
+
 ; Convert string to Ascii/UTF8 depending on CodePage
 ; CodePage is the scintilla value #SC_CP_UTF8 or 0
 ;
@@ -366,3 +381,35 @@ Procedure CodePageLength(CodePage, String$)
   ProcedureReturn StringByteLength(String$, Format)
 EndProcedure
 
+
+; Open the Url$ in the Browser$ (a program path, or an application name on macOS), or in the default browser if
+; Browser$ is empty. Used to run a SpiderBasic page by the IDE and by the standalone debugger.
+Procedure OpenUrlInBrowser(Browser$, Url$)
+  
+  If Url$ = ""
+    ProcedureReturn
+  EndIf
+  
+  CompilerIf #CompileWindows
+    If Browser$
+      RunProgram(Browser$, Url$, "")
+    Else
+      RunProgram(Url$) ; Will launch the default browser
+    EndIf
+    
+  CompilerElseIf #CompileMac
+    If Browser$
+      RunProgram("open", "-a " + #DQUOTE$ + Browser$ + #DQUOTE$ + " " + Url$, "") ; the name can have spaces ('Google Chrome')
+    Else
+      RunProgram("open", Url$, "") ; Will launch the default browser
+    EndIf
+    
+  CompilerElse
+    If Browser$
+      RunProgram(Browser$, Url$, "")
+    Else
+      RunProgram("xdg-open", Url$, "") ; Will launch the default browser
+    EndIf
+  CompilerEndIf
+  
+EndProcedure
