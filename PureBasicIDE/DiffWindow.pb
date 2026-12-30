@@ -1788,7 +1788,7 @@ Procedure DiffDialogWindowEvents(EventID)
           ElseIf *ActiveSource And *ActiveSource\FileName$ <> ""
             Directory$ = GetPathPart(*ActiveSource\FileName$)
           Else
-            Directory$ = CurrentDirectory$
+            Directory$ = GetInitialDirectory()
           EndIf
           SetGadgetText(Gadget, Directory$)
           
@@ -1820,6 +1820,15 @@ Procedure DiffDialogWindowEvents(EventID)
             ; compare files
             File1$ = GetGadgetText(#GADGET_DiffDialog_File1)
             File2$ = GetGadgetText(#GADGET_DiffDialog_File2)
+            
+            ; A relative path is from the initial directory, the current one is different on Windows (see PureBasic.pb)
+            If File1$
+              File1$ = ResolveRelativePath(CurrentDirectory$, File1$)
+            EndIf
+            If File2$
+              File2$ = ResolveRelativePath(CurrentDirectory$, File2$)
+            EndIf
+            
             If File1$ = "" Or File2$ = ""
               MessageRequester(#ProductName$, Language("Diff", "EmptyField"))
             ElseIf DiffFileToFile(File1$, File2$)
@@ -1830,6 +1839,13 @@ Procedure DiffDialogWindowEvents(EventID)
             ; compare directories
             Directory1$ = GetGadgetText(#GADGET_DiffDialog_Directory1)
             Directory2$ = GetGadgetText(#GADGET_DiffDialog_Directory2)
+            
+            If Directory1$
+              Directory1$ = ResolveRelativePath(CurrentDirectory$, Directory1$)
+            EndIf
+            If Directory2$
+              Directory2$ = ResolveRelativePath(CurrentDirectory$, Directory2$)
+            EndIf
             
             If Directory1$ = "" Or Directory2$ = ""
               MessageRequester(#ProductName$, Language("Diff", "EmptyField"))

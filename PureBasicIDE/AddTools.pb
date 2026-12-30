@@ -349,8 +349,11 @@ Procedure AddTools_ExecuteCurrent(Trigger, *Target.CompileTarget)
       Else
         ToolWorkingDir$ = GetPathPart(*Target\FileName$)
       EndIf
+      If ToolWorkingDir$ = "" ; no source, or an unsaved one: don't use the current directory of the IDE, see PureBasic.pb
+        ToolWorkingDir$ = GetInitialDirectory()
+      EndIf
     Else
-      ToolWorkingDir$ = ToolsList()\WorkingDir$
+      ToolWorkingDir$ = ResolveRelativePath(CurrentDirectory$, Trim(ToolsList()\WorkingDir$))
     EndIf
     
     If ToolsList()\Flags & 2 ; run hidden

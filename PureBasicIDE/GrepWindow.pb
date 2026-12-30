@@ -511,12 +511,17 @@ Procedure GrepWindowEvents(EventID)
           ElseIf *ActiveSource And *ActiveSource\FileName$ <> ""
             Directory$ = GetPathPart(*ActiveSource\FileName$)
           Else
-            Directory$ = CurrentDirectory$
+            Directory$ = GetInitialDirectory()
           EndIf
           SetGadgetText(#GADGET_Grep_Directory, Directory$)
           
         Case #GADGET_Grep_Find
           Directory$ = GetGadgetText(#GADGET_Grep_Directory)
+          If Directory$
+            ; A relative path is from the initial directory, the current one is different on Windows (see PureBasic.pb)
+            Directory$ = ResolveRelativePath(CurrentDirectory$, Directory$)
+          EndIf
+          
           If Directory$
             
             If Right(Directory$, 1) <> #Separator
