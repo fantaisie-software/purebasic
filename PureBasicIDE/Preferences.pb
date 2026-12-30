@@ -865,7 +865,7 @@ Procedure LoadPreferences()
   CompilerIf #CompileWindows
     ToolsPanelHideDelay        = ReadPreferenceLong("HideDelay", 2500)
   CompilerElse
-    ToolsPanelHideDelay = 0 ; no timer on linux/mac, so the delay must be 0
+    ToolsPanelHideDelay        = ReadPreferenceLong("AutoHideDelay", 500) ; not "HideDelay", which older versions always saved as 0 on Linux and macOS
   CompilerEndIf
   
   ToolsPanelFontStyle = 0
@@ -1637,7 +1637,11 @@ Procedure SavePreferences()
     WritePreferenceLong  ("BackColor",        ColorSets(#COLORSET_Light)\ToolsPanelBackColor)
     WritePreferenceLong  ("NoIndependantColors", NoIndependentToolsColors) ; DO NOT FIX TYPO: NoIndependantColors
     WritePreferenceLong  ("AutoHide",         ToolsPanelAutoHide)
-    WritePreferenceLong  ("HideDelay",        ToolsPanelHideDelay)
+    CompilerIf #CompileWindows
+      WritePreferenceLong  ("HideDelay",        ToolsPanelHideDelay)
+    CompilerElse
+      WritePreferenceLong  ("AutoHideDelay",    ToolsPanelHideDelay) ; see the reading of this preference
+    CompilerEndIf
     ToolsPanel_GetAllTools(AllPanelTools())
     WritePreferenceLong  ("ActiveTools",      ListSize(AllPanelTools()))
     
@@ -3721,12 +3725,6 @@ Procedure OpenPreferencesWindow()
   
   SetGadgetState(#GADGET_Preferences_ToolsPanelSide, ToolsPanelSide)
   SetGadgetText(#GADGET_Preferences_ToolsPanelDelay, Str(ToolsPanelHideDelay))
-  
-  CompilerIf #CompileWindows = 0
-    ; hide this on linux/mac, (not just disable, as it gets enabled/disabled later on)
-    HideGadget(#GADGET_Preferences_ToolsPanelDelay, 1)
-    HideGadget(#GADGET_Preferences_ToolsPanelDelayText, 1)
-  CompilerEndIf
   
   CompilerIf #CompileMac
     ; On Mac, hide all the color & font options as they are not supported for now
