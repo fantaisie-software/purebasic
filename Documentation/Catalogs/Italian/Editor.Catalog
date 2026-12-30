@@ -200,7 +200,6 @@ SaveConfigError = Impossibile salvare le opzioni nel file
 Modified        = Il file '%filename%' è stato modificato.%newline%Salvare le modifiche?
 ModifiedNew     = Questo nuovo file non è stato ancora salvato. Vuoi salvarlo ora?
 ReloadModified  = Il file è stato modificato.%newline%Vuoi annullare le modifiche e ricaricarlo?
-DeletedOnDisk   = Il file '%filename%' è stato cancellato sull'HD.%newline%Vuoi salvarlo adesso?
 ModifiedOnDisk1 = Il file '%filename%' è stato modificato sull'HD.%newline%Vuoi ricaricarlo per annullare le modifiche?
 ModifiedOnDisk2 = Il file '%filename%' è stato modificato sull'HD.%newline%Vuoi annullare le modifiche e ricaricarlo?
 ViewDiff        = Vedi le Differenze

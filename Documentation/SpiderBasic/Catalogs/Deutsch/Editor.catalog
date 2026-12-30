@@ -206,7 +206,6 @@ SaveConfigError    = Konnte die Compiler-Optionen nicht in Datei speichern
 Modified           = Die Datei '%filename%' wurde geändert.%newline%Möchten Sie die Änderungen speichern?
 ModifiedNew        = Diese neue Datei wurde noch nicht gespeichert. Möchten Sie diese jetzt speichern?
 ReloadModified     = Diese Datei wurde verändert.%newline%Sollen die Änderungen durch das Neuladen verworfen werden?
-DeletedOnDisk      = Die Datei '%filename%' wurde von Disk gelöscht.%newline%Möchten Sie diese jetzt speichern?
 ModifiedOnDisk1    = Die Datei '%filename%' wurde auf Disk verändert.%newline%Möchten Sie diese erneut laden, um die Veränderungen abzubilden?
 ModifiedOnDisk2    = Die Datei '%filename%' wurde auf Disk verändert.%newline%Möchten Sie Ihre aktuellen Änderungen verwerfen und sie erneut von Disk laden?
 ViewDiff           = Unterschiede zeigen
