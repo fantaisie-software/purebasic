@@ -330,7 +330,6 @@ IntervalMonthly              = Once a month
 IntervalNever                = Never
 VersionsAll                  = All releases (including beta releases)
 VersionsFinal                = Final releases
-VersionsLTS                  = Long term support releases
 Editor                       = Editor
 AutoSave                     = Auto-save before compiling
 AutoSaveAll                  = Save all sources with Auto-save
@@ -1468,7 +1467,6 @@ MessageDemo   = A new version of PureBasic is available for download
 VisitWebSite  = Visit the download site
 ChangeSetting = Change settings
 NoUpdates     = No new release versions available.%newline%(Versions check filtering can be changed in preferences).
-NoUpdatesLTS  = No new LTS versions available.%newline%(Versions check filtering can be changed in preferences).
 NoUpdatesBeta = No new versions available (including beta).%newline%(Versions check filtering can be changed in preferences).
 Error         = Could not retrieve information about new updates
 

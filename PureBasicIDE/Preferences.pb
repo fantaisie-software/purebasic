@@ -255,6 +255,9 @@ Procedure LoadPreferences()
   
   UpdateCheckInterval         = ReadPreferenceLong  ("UpdateCheckInterval", #UPDATE_Interval_Weekly)
   UpdateCheckVersions         = ReadPreferenceLong  ("UpdateCheckVersions", #UPDATE_Version_Final)
+  If UpdateCheckVersions > #UPDATE_Version_Final ; the removed "Long term support releases" choice
+    UpdateCheckVersions = #UPDATE_Version_Final
+  EndIf
   LastUpdateCheck             = ReadPreferenceLong  ("LastUpdateCheck", 0)
   EnableMenuIcons             = ReadPreferenceLong  ("EnableMenuIcons", 1)
   ScreenReaderChecked         = ReadPreferenceLong  ("ScreenReaderChecked", 0)

@@ -80,7 +80,6 @@
                 <combobox id="#GADGET_Preferences_UpdateCheckVersions" width="150">
                   <item lang="Preferences:VersionsAll" />
                   <item lang="Preferences:VersionsFinal" />
-                  <item lang="Preferences:VersionsLTS" />
                 </combobox>
               </gridbox>
             </frame>

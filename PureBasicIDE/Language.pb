@@ -809,7 +809,6 @@ DataSection
   Data$ "IntervalNever",    "Never"
   Data$ "VersionsAll",      "All releases (including beta releases)"
   Data$ "VersionsFinal",    "Final releases"
-  Data$ "VersionsLTS",      "Long term support releases"
   
   Data$ "Editor",           "Editor"
   Data$ "AutoSave",         "Auto-save before compiling"
@@ -2348,7 +2347,6 @@ DataSection
   Data$ "VisitWebSite",     "Visit the download site"
   Data$ "ChangeSetting",    "Change settings"
   Data$ "NoUpdates",        "No new release versions available.%newline%(Versions check filtering can be changed in preferences)."
-  Data$ "NoUpdatesLTS",     "No new LTS versions available.%newline%(Versions check filtering can be changed in preferences)."
   Data$ "NoUpdatesBeta",    "No new versions available (including beta).%newline%(Versions check filtering can be changed in preferences)."
   Data$ "Error",            "Could not retrieve information about new updates"
   
