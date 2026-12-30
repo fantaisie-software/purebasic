@@ -126,6 +126,46 @@ Procedure ShowPreferenceColorSet(Set)
 EndProcedure
 
 
+; When the accessibility mode is turned off in the prefs window: replaces the colors of the 'Accessibility' scheme by the
+; colors of the user if they are known, or the default ones (https://www.purebasic.fr/english/viewtopic.php?t=82641)
+Procedure RemoveAccessibilityColors()
+  Protected i, Changed = #False
+  
+  StorePreferenceColorSet()
+  For i = #COLORSET_Light To #COLORSET_Dark
+    AccessibilityColorSets(i) = PreferenceColorSets(i)
+    AccessibilityColorsRemoved(i) = ReplaceAccessibilityColorSet(@PreferenceColorSets(i), @ColorSets(i), i)
+    If AccessibilityColorsRemoved(i)
+      ReplacementColorSets(i) = PreferenceColorSets(i)
+      Changed = #True
+    EndIf
+  Next i
+  
+  If Changed
+    ShowPreferenceColorSet(PreferenceColorSet)
+  EndIf
+EndProcedure
+
+; When the accessibility mode is turned on again before the preferences are applied: puts back the colors replaced by
+; RemoveAccessibilityColors()
+Procedure RestoreAccessibilityColors()
+  Protected i, Changed = #False
+  
+  StorePreferenceColorSet()
+  For i = #COLORSET_Light To #COLORSET_Dark
+    If AccessibilityColorsRemoved(i)
+      RestoreAccessibilityColorSet(@PreferenceColorSets(i), @AccessibilityColorSets(i), @ReplacementColorSets(i))
+      AccessibilityColorsRemoved(i) = #False
+      Changed = #True
+    EndIf
+  Next i
+  
+  If Changed
+    ShowPreferenceColorSet(PreferenceColorSet)
+  EndIf
+EndProcedure
+
+
 ; When the preferences are stored in the PureBasic folder (/PORTABLE, /LOCAL), the files inside this folder
 ; are saved relative to it, so the whole folder can be moved (like an USB stick with another drive letter)
 ;
@@ -2356,6 +2396,7 @@ Procedure ApplyPreferences()
   StorePreferenceColorSet()
   For i = #COLORSET_Light To #COLORSET_Dark
     ColorSets(i) = PreferenceColorSets(i)
+    AccessibilityColorsRemoved(i) = #False ; applied, so they aren't put back any more
   Next i
   IDETheme = GetGadgetState(#GADGET_Preferences_Theme)
   WindowTheme(IDETheme)
@@ -3188,7 +3229,7 @@ Procedure OpenPreferencesWindow()
   SetGadgetState(#GADGET_Preferences_ShowMainToolbar, ShowMainToolbar)
   
   If EnableAccessibility
-    DisableGadget(#GADGET_Preferences_EnableMenuIcons, #True) ; forced off in accessibility mode
+    DisableGadget(#GADGET_Preferences_EnableMenuIcons, #True) ; no effect in accessibility mode
   EndIf
   
   ;- --> Toolbar
@@ -3272,6 +3313,7 @@ Procedure OpenPreferencesWindow()
   ; The colors of the active theme are shown (they are in Colors() and ToolsPanelFront/BackColor)
   For i = #COLORSET_Light To #COLORSET_Dark
     PreferenceColorSets(i) = ColorSets(i)
+    AccessibilityColorsRemoved(i) = #False
   Next i
   PreferenceColorSet = ActiveColorSet
   UpdatePreferenceColorSetInfo()
@@ -4779,12 +4821,13 @@ Procedure PreferencesWindowEvents(EventID)
         PostEvent(#PB_Event_Gadget, #WINDOW_Preferences, #GADGET_Preferences_Tree, #PB_EventType_Change)
         
       Case #GADGET_Preferences_EnableAccessibility
-        ; disable the menu icons setting (force it to off) if this is enabled
+        ; the menu icons setting has no effect if this is enabled (see UseMenuIcons()), but keep its value for later
         If GetGadgetState(#GADGET_Preferences_EnableAccessibility)
-          SetGadgetState(#GADGET_Preferences_EnableMenuIcons, 0)
           DisableGadget(#GADGET_Preferences_EnableMenuIcons, #True)
+          RestoreAccessibilityColors()
         Else
           DisableGadget(#GADGET_Preferences_EnableMenuIcons, #False)
+          RemoveAccessibilityColors()
         EndIf
         
       Case #GADGET_Preferences_EnableHistory
