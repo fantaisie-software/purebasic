@@ -41,10 +41,9 @@ CompilerIf #CompileLinux
       g_type_check_instance_is_a_(*Instance, Type) As "g_type_check_instance_is_a"
       gdk_x11_display_get_xdisplay_(*Display) As "gdk_x11_display_get_xdisplay"
       gdk_x11_surface_get_xid_(*Surface) As "gdk_x11_surface_get_xid"
-      
-      ; The GTK3 event signals ("key-press-event"...) emulated by the GtkBase library, with the GTK3 event structures
       gtk_accessible_update_property_(*Accessible, Property.l, Value.p-utf8, EndMark.l) As "gtk_accessible_update_property"
       
+      ; The GTK3 event signals ("key-press-event"...) emulated by the GtkBase library, with the GTK3 event structures
       PB_Gtk4_SignalConnect(*Instance, Signal.p-utf8, *Handler, *Data, Flags)
     EndImport
     
@@ -271,7 +270,16 @@ CompilerIf #CompileLinux
       QtScript("gadget(" + Gadget + ").accessibleName = '" + ReplaceString(ReplaceString(Name$, "\", "\\"), "'", "\'") + "'")
       
     CompilerElseIf #CompileLinuxGtk4
+      Protected *Entry
+      
       gtk_accessible_update_property_(GadgetID(Gadget), 4, Name$, -1) ; GTK_ACCESSIBLE_PROPERTY_LABEL
+      
+      If GadgetType(Gadget) = #PB_GadgetType_ExplorerCombo ; the focus is in its entry
+        *Entry = gtk_combo_box_get_child_(GadgetID(Gadget))
+        If *Entry
+          gtk_accessible_update_property_(*Entry, 4, Name$, -1)
+        EndIf
+      EndIf
       
     CompilerElse
       Protected *Name = UTF8(Name$), *Entry
