@@ -63,9 +63,7 @@
 #PB_Compiler_Executable = 0
 #PB_Compiler_DLL        = 1
 #PB_Compiler_Console    = 2
-CompilerIf #PB_Compiler_OS <> #PB_OS_Web
-  #PB_Compiler_PureLibrary = 3
-CompilerEndIf
+#PB_Compiler_PureLibrary = 3
 
 ; Internal type used by some PB functions (Sort) and also by Defined(), TypeOf()
 ;
@@ -107,6 +105,10 @@ CompilerEndIf
 #PB_World    = 1 << 4
 #PB_Engine3D_Raw      = 1 << 5
 #PB_Engine3D_Adjusted = 1 << 6
+
+; Mode of JoystickAxisX/Y/Z(), with #PB_Relative and #PB_Absolute
+;
+#PB_Joystick_Float = 1 << 2
 
 #PB_Vector_X = 0
 #PB_Vector_Y = 1
@@ -374,6 +376,16 @@ CompilerEndIf
 #PB_Event_FirstCustomValue     = 1 << 16
 #PB_EventType_FirstCustomValue = 1 << 18
 
+; WindowTheme()
+;
+#PB_Theme_System = 0
+#PB_Theme_Light  = 1
+#PB_Theme_Dark   = 2
+
+; IsDarkMode() mode, with #PB_Theme_System (default)
+;
+#PB_Theme_Program = 3
+
 ; For Web, these are declared in the JavaScript specific file
 CompilerIf #PB_Compiler_OS <> #PB_OS_Web
   #PB_EventType_LeftClick         = 0
@@ -477,10 +489,8 @@ CompilerEndIf
 
 #PB_JSON_PrettyPrint = (1 << 0)
 
-CompilerIf #PB_Compiler_OS <> #PB_OS_Web
-  #PB_JSON_NoCase      = (1 << 1)
-  #PB_JSON_NoClear     = (1 << 2)
-CompilerEndIf
+#PB_JSON_NoCase      = (1 << 1)
+#PB_JSON_NoClear     = (1 << 2)
 
 
 ; Keyboard
@@ -852,13 +862,15 @@ CompilerEndIf
 #PB_Web_ICoreController    = 10; get the ICoreWebView2Controller interface (Windows only)
 
 ; Flags
-#PB_Web_Edge = 1 << 0
+#PB_Web_Edge      = 1 << 0
+#PB_Web_KeepCache = 1 << 1 ; Windows only: keep the WebView2 data between runs
 
 
 ; WebViewGadget constants
 
 ; Flags
-#PB_WebView_Debug = 1
+#PB_WebView_Debug     = 1
+#PB_WebView_KeepCache = 2 ; Windows only: keep the WebView2 data between runs
 
 ; SetGadgetItemText()
 #PB_WebView_HtmlCode = 1  ; readonly
@@ -1170,6 +1182,27 @@ CompilerEndIf
 #PB_NetworkEvent_Data       = 2
 #PB_NetworkEvent_Disconnect = 4
 
+; WebSocket
+;
+CompilerIf #PB_Compiler_OS <> #PB_OS_Web
+  #PB_WebSocket_IPv4        = 0
+  #PB_WebSocket_IPv6        = 1 << 0
+  #PB_WebSocket_TLS         = 1 << 1
+  #PB_WebSocket_Compression = 1 << 2
+  
+  #PB_WebSocketEvent_None       = 0
+  #PB_WebSocketEvent_Connect    = 1
+  #PB_WebSocketEvent_String     = 2
+  #PB_WebSocketEvent_Data       = 3
+  #PB_WebSocketEvent_Pong       = 4
+  #PB_WebSocketEvent_Disconnect = 5
+  
+  #PB_WebSocket_IP       = 1
+  #PB_WebSocket_Path     = 2
+  #PB_WebSocket_Header   = 3
+  #PB_WebSocket_Protocol = 4
+CompilerEndIf
+
 ; RegularExpression
 ;
 #PB_RegularExpression_DotAll     = $00000020 ; #PCRE2_DOTALL
@@ -1321,11 +1354,19 @@ CompilerEndIf
 #PB_Preference_GroupSeparator = 1 << 1
 #PB_Preference_NoBOM          = 1 << 2
 
+; Desktop library
+;
+#PB_Desktop_RealPixels = 1
+
 ; Screen library
 ;
-#PB_Screen_NoSynchronization    = 0
-#PB_Screen_WaitSynchronization  = 1
-#PB_Screen_SmartSynchronization = 2
+; No flip mode (0) is the default one, #PB_Screen_WaitSynchronization
+#PB_Screen_WaitSynchronization  = 1 << 0
+#PB_Screen_SmartSynchronization = 1 << 1
+#PB_Screen_NoSynchronization    = 1 << 2
+
+; OpenWindowedScreen() flag, can be combined with one of the values above
+#PB_Screen_NoZoom = 1 << 8
 
 ; Sprite library
 ;
@@ -1564,9 +1605,7 @@ CompilerEndIf
 
 #PB_XML_StandaloneYes = 1
 #PB_XML_StandaloneNo  = 0
-CompilerIf #PB_Compiler_OS <> #PB_OS_Web
-  #PB_XML_StandaloneUnset = -1
-CompilerEndIf
+#PB_XML_StandaloneUnset = -1
 
 ;// For CatchXML
 #PB_XML_StreamStart = 1
@@ -1597,61 +1636,57 @@ CompilerEndIf
 
 CompilerIf #PB_Compiler_OS = #PB_OS_Web
 
-  Enumeration
-    #PB_XML_Success
-    #PB_XML_Error
-  EndEnumeration
-
-CompilerElse
-
-  ; Return values for XMLStatus()
-  ; The values correspond to the #XML_ERROR_... enum in expat.pb
-  ;
-  Enumeration
-    #PB_XML_Success
-    #PB_XML_NoMemory
-    #PB_XML_Syntax
-    #PB_XML_NoElements
-    #PB_XML_InvalidToken
-    #PB_XML_UnclosedToken
-    #PB_XML_PartialCharacter
-    #PB_XML_TagMismatch
-    #PB_XML_DublicateAttribute
-    #PB_XML_JunkAfterDocElement
-    #PB_XML_ParamEntityRef
-    #PB_XML_UndefinedEntity
-    #PB_XML_RecursiveEntityRef
-    #PB_XML_AsyncEntity
-    #PB_XML_BadCharacterRef
-    #PB_XML_BinaryEntityRef
-    #PB_XML_AttributeExternalEntityRef
-    #PB_XML_MisplacedXML
-    #PB_XML_UnknownEncoding
-    #PB_XML_IncorrectEncoding
-    #PB_XML_UnclosedCDataSection
-    #PB_XML_ExternalEntityHandling
-    #PB_XML_NotStandalone
-    #PB_XML_UnexpectedState
-    #PB_XML_EntityDeclaredInPE
-    #PB_XML_FeatureRequiresDTD
-    #PB_XML_CantChangeFeatures
-    #PB_XML_UnboundPrefix
-    #PB_XML_UndeclaringPrefix
-    #PB_XML_IncompletePE
-    #PB_XML_XMLDeclaration
-    #PB_XML_TextDeclaration
-    #PB_XML_PublicID
-    #PB_XML_Suspended
-    #PB_XML_NotSuspended
-    #PB_XML_Aborted
-    #PB_XML_Finished
-    #PB_XML_SuspendedPE
-    #PB_XML_ReservedPrefixXML
-    #PB_XML_ReservedPrefixXMLNS
-    #PB_XML_ReservedNamespaceURI
-  EndEnumeration
+  ; Old value of XMLStatus() for an error, kept for compatibility
+  #PB_XML_Error = 1
 
 CompilerEndIf
+
+; Return values for XMLStatus()
+; The values correspond to the #XML_ERROR_... enum in expat.pb
+;
+Enumeration
+  #PB_XML_Success
+  #PB_XML_NoMemory
+  #PB_XML_Syntax
+  #PB_XML_NoElements
+  #PB_XML_InvalidToken
+  #PB_XML_UnclosedToken
+  #PB_XML_PartialCharacter
+  #PB_XML_TagMismatch
+  #PB_XML_DublicateAttribute
+  #PB_XML_JunkAfterDocElement
+  #PB_XML_ParamEntityRef
+  #PB_XML_UndefinedEntity
+  #PB_XML_RecursiveEntityRef
+  #PB_XML_AsyncEntity
+  #PB_XML_BadCharacterRef
+  #PB_XML_BinaryEntityRef
+  #PB_XML_AttributeExternalEntityRef
+  #PB_XML_MisplacedXML
+  #PB_XML_UnknownEncoding
+  #PB_XML_IncorrectEncoding
+  #PB_XML_UnclosedCDataSection
+  #PB_XML_ExternalEntityHandling
+  #PB_XML_NotStandalone
+  #PB_XML_UnexpectedState
+  #PB_XML_EntityDeclaredInPE
+  #PB_XML_FeatureRequiresDTD
+  #PB_XML_CantChangeFeatures
+  #PB_XML_UnboundPrefix
+  #PB_XML_UndeclaringPrefix
+  #PB_XML_IncompletePE
+  #PB_XML_XMLDeclaration
+  #PB_XML_TextDeclaration
+  #PB_XML_PublicID
+  #PB_XML_Suspended
+  #PB_XML_NotSuspended
+  #PB_XML_Aborted
+  #PB_XML_Finished
+  #PB_XML_SuspendedPE
+  #PB_XML_ReservedPrefixXML
+  #PB_XML_ReservedPrefixXMLNS
+  #PB_XML_ReservedNamespaceURI
+EndEnumeration
 
 ; VectorDrawing lib
 ;
@@ -1725,12 +1760,15 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Web
 #PB_PrinterPageSet_Even    = 2
 #PB_PrinterPageSet_Odd     = 3
 
+CompilerEndIf
+
 ;--------------------------------- 3D Engine Constants ----------------------------------------------
 
 ; Engine3D
 ;
 #PB_3DArchive_FileSystem = 0
 #PB_3DArchive_Zip        = 1
+#PB_3DArchive_Recursive  = 2
 
 #PB_Node = 1
 #PB_Entity = 2
@@ -1755,6 +1793,12 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Web
 
 #PB_Camera_Perspective  = 0
 #PB_Camera_Orthographic = 1
+
+#PB_Camera_FollowOrientation = 2   ; CameraFollow() mode flag
+
+; CameraToneMapping()
+#PB_Camera_NoToneMapping     = 0
+#PB_Camera_FilmicToneMapping = 1
 
 ; Effect
 ;
@@ -1794,6 +1838,11 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Web
 #PB_Shadow_Additive        = 2
 #PB_Shadow_TextureAdditive = 3
 #PB_Shadow_TextureModulative = 5
+
+; WorldShadows() projection
+#PB_Shadow_Uniform = 0
+#PB_Shadow_Focused = 1
+#PB_Shadow_LiSPSM  = 2
 
 
 
@@ -1842,6 +1891,20 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Web
 #PB_Entity_AngularDamping = 28
 #PB_Entity_DisableContactResponse = 30
 #PB_Entity_InheritScale = 31
+#PB_Entity_GravityX = 32
+#PB_Entity_GravityY = 33
+#PB_Entity_GravityZ = 34
+#PB_Entity_LightsPerSubMesh = 35
+#PB_Entity_MassCenterOffsetX = 36
+#PB_Entity_MassCenterOffsetY = 37
+#PB_Entity_MassCenterOffsetZ = 38
+#PB_Entity_WaterColor = 40
+#PB_Entity_WaterSkyColor = 41
+#PB_Entity_WaterWaveHeight = 42
+#PB_Entity_WaterWaveSmall = 43
+#PB_Entity_WaterSwell = 44
+#PB_Entity_WaterFoam = 45
+#PB_Entity_WaterDepth = 46
 
 #PB_Entity_MinBoundingBoxX  = 1 << 0
 #PB_Entity_MaxBoundingBoxX  = 1 << 1
@@ -1865,78 +1928,6 @@ CompilerIf #PB_Compiler_OS <> #PB_OS_Web
 
 #PB_EntityAnimation_Average    = 0
 #PB_EntityAnimation_Cumulative = 1
-
-; GUI
-;
-#PB_Window3D_Invisible =  1 << 0
-#PB_Window3D_SizeGadget = 1 << 1
-#PB_Window3D_Borderless = 1 << 2
-
-#PB_Event3D_Gadget = 1
-#PB_Event3D_CloseWindow = 2
-#PB_Event3D_SizeWindow = 3
-#PB_Event3D_MoveWindow = 4
-#PB_Event3D_ActivateWindow = 5
-
-#PB_EventType3D_Focus = 1
-#PB_EventType3D_LostFocus = 2
-#PB_EventType3D_Change = 3
-
-; Gadgets3D
-;
-Enumeration
-  #PB_GadgetType3D_Unknown
-
-  #PB_GadgetType3D_Button
-  #PB_GadgetType3D_String
-  #PB_GadgetType3D_Text
-  #PB_GadgetType3D_CheckBox
-  #PB_GadgetType3D_Option
-  #PB_GadgetType3D_ListView
-  #PB_GadgetType3D_Frame
-  #PB_GadgetType3D_ComboBox
-  #PB_GadgetType3D_Image
-  #PB_GadgetType3D_Container
-  #PB_GadgetType3D_ProgressBar
-  #PB_GadgetType3D_ScrollBar
-  #PB_GadgetType3D_ScrollArea
-  #PB_GadgetType3D_Editor
-  #PB_GadgetType3D_Spin
-  #PB_GadgetType3D_Panel
-EndEnumeration
-
-#PB_ComboBox3D_Editable = 1
-
-#PB_Editor3D_ReadOnly = 1
-
-#PB_Image3D_Border = 1
-
-#PB_ListView3D_Multiselect = 1
-
-#PB_Panel3D_ItemWidth  = 1
-#PB_Panel3D_ItemHeight = 1 << 1
-#PB_Panel3D_TabHeight  = 1 << 2
-
-#PB_ProgressBar3D_Minimum = 0
-#PB_ProgressBar3D_Maximum = 1
-
-#PB_ScrollArea3D_InnerWidth  = 1
-#PB_ScrollArea3D_InnerHeight = 2
-#PB_ScrollArea3D_X = 3
-#PB_ScrollArea3D_Y = 4
-
-#PB_ScrollBar3D_Vertical = 1
-
-#PB_ScrollBar3D_Minimum    = 1
-#PB_ScrollBar3D_Maximum    = 1 << 1
-#PB_ScrollBar3D_PageLength = 1 << 2
-
-#PB_Spin3D_Minimum = 1
-#PB_Spin3D_Maximum = 2
-
-#PB_String3D_ReadOnly = 1
-#PB_String3D_Password = 1 << 1
-#PB_String3D_Numeric  = 1 << 2
 
 ; Joint
 
@@ -2004,6 +1995,7 @@ EndEnumeration
 #PB_Material_DiffuseColor  = 1 << 1
 #PB_Material_SpecularColor = 1 << 2
 #PB_Material_SelfIlluminationColor = 1 << 3
+#PB_Material_OutlineColor  = 1 << 4
 
 ; Atttributes
 #PB_Material_Shininess      = 0
@@ -2023,6 +2015,10 @@ EndEnumeration
 #PB_Material_TAM            = 20
 #PB_Material_PointSprite    = 21
 #PB_Material_DepthBias      = 22
+#PB_Material_ReceiveShadows = 23
+#PB_Material_OutlineWidth    = 24 ; / 1000, % of the height of the view
+#PB_Material_OutlineDistance = 25 ; / 1000
+#PB_Material_DepthPrePass    = 26
 
 ; #PB_Material_EnvironmentMap values
 #PB_Material_NoMap         = 0
@@ -2053,6 +2049,8 @@ Enumeration
   #PB_Material_PointSpriteSphereShader
   #PB_Material_CubicEnvShader
   #PB_Material_CubicEnvBumpShader
+  #PB_Material_ToonShader
+  #PB_Material_PBRShader = $1000C ; $1000B is internal (the outline)
 EndEnumeration
 
 ; Shader type
@@ -2237,6 +2235,7 @@ EndStructure
 #PB_Mesh_UVCoordinate = 1 << 3
 #PB_Mesh_Face         = 1 << 4
 #PB_Mesh_Tangent      = 1 << 5
+#PB_Mesh_Outline      = 1 << 6 ; BuildMeshTangents()
 
 #PB_Mesh_PointList     = 1
 #PB_Mesh_LineList      = 2
@@ -2283,6 +2282,7 @@ EndStructure
 ;
 #PB_Sound3D_Loop = 1
 #PB_Sound3D_Streaming = 2
+#PB_Sound3D_IgnorePosition = 4
 
 ; Terrain
 ;
@@ -2329,6 +2329,8 @@ EndStructure
 #PB_Vehicle_ForwardVectorX = 17
 #PB_Vehicle_ForwardVectorY = 18
 #PB_Vehicle_ForwardVectorZ = 19
+#PB_Vehicle_Skid = 20
+#PB_Vehicle_SuspensionLength = 21
 
 
 ; World
@@ -2341,7 +2343,12 @@ EndStructure
 #PB_World_DebugNone   = 0
 #PB_World_DebugEntity = 1 << 0
 #PB_World_DebugBody   = 1 << 1
+#PB_World_DebugSkeleton = 1 << 2
+#PB_World_DebugNode     = 1 << 3
+#PB_World_DebugLight    = 1 << 4
+#PB_World_DebugLabel    = 1 << 5
 
+#PB_World_HeightmapBody = -2 ; CreateHeightmapBody()
 #PB_World_WaterPick   = -3
 
 ; Get/SetWorldAttribute()
@@ -2366,7 +2373,13 @@ EndStructure
 #PB_Water_Swell                            = 19
 #PB_Water_Foam                             = 20
 #PB_Water_Free                             = 21
+#PB_SkyDome_CloudsScale                    = 30
+#PB_SkyDome_CloudsSpeed                    = 31
+#PB_SkyDome_Stars                          = 32
+#PB_Water_Level                            = 40
+#PB_World_PhysicsStep                      = 50
 
+CompilerIf #PB_Compiler_OS <> #PB_OS_Web
 
 ; for DragDrop lib DragOSFormats()
 

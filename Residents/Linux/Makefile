@@ -13,3 +13,6 @@ resident:
 	cd gtk2/gtk/; pbcompiler -q PureBasic.pb -r "$(PUREBASIC_HOME)/residents/gtk.res" -ir gtk.res
 	cd SDL/; pbcompiler -q PB_SDL.pb -r "$(PUREBASIC_HOME)/residents/sdl.res" -ir sdl.res
 
+# GTK4 subsystem: built by AutomaticBuild with the GTK4 libraries (skipped on distributions without GTK 4.12+)
+resident_gtk4:
+	pbcompiler -q PureBasic.pb -r "$(PUREBASIC_HOME)/subsystems/gtk4/residents/purebasic.res" -ir purebasic.res -s gtk4
