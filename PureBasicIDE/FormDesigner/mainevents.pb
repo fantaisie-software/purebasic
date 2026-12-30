@@ -774,6 +774,29 @@ Procedure FD_SelectWindow(window)
   EndIf
   FD_UpdateScrollbars()
 EndProcedure
+; Show the properties of the selected gadget again after FD_SelectWindow(), if there is one (it's still highlighted)
+; https://www.purebasic.fr/english/viewtopic.php?t=57463
+Procedure FD_SelectCurrentGadget()
+  Protected *gadget
+  
+  If FormWindows()\current_view = 0
+    PushListPosition(FormWindows()\FormGadgets())
+    ForEach FormWindows()\FormGadgets()
+      If FormWindows()\FormGadgets()\selected
+        *gadget = @FormWindows()\FormGadgets()
+        If *gadget = FormWindows()\lastgadgetselected
+          Break
+        EndIf
+      EndIf
+    Next
+    PopListPosition(FormWindows()\FormGadgets())
+    
+    If *gadget
+      FD_SelectGadget(*gadget)
+    EndIf
+  EndIf
+EndProcedure
+
 Procedure FD_SelectToolbar(toolbar)
   Protected i, imageurl.s, width
   
