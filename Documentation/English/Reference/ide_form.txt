@@ -143,5 +143,27 @@
   As seen, it's easy to integrate visually designed forms in a program. Indeed it's also possible to continue to
   create window manually, or mix the two. To have all the control over the generated code, just switch to code
   mode and inspect it.
+  
+@Section Menu, toolbar and status bar numbers
+
+  The menu, the toolbar and the status bar of a form are identified by constants made from the window name, so
+  several forms can be used in the same program. For a window named 'MainWindow', the constants are:
+@FixedFont
+  #FormMenu_MainWindow      ; The menu
+  #FormToolBar_MainWindow   ; The toolbar
+  #FormStatusBar_MainWindow ; The status bar
+@EndFixedFont
+  Always use these constants in the main file, for example to change a text of the status bar:
+@Code
+  XIncludeFile "MainWindow.pbf" ; A form with a status bar
+  
+  OpenMainWindow()
+  StatusBarText(#FormStatusBar_MainWindow, 0, "Ready")
+@EndCode
+@LineBreak
+  Note: in the forms saved by the older versions of the form designer, these numbers were always 0. When such a form
+  is saved again, its code uses the constants, and their values depend on the order in which the forms are included.
+  If the program uses the number 0 for the menu, the toolbar or the status bar of a form, replace it by the matching
+  constant, or it could change the one of another window.
 @LineBreak
 @LineBreak
