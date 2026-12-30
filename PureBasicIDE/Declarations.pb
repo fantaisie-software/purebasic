@@ -740,6 +740,8 @@ CompilerIf #CompileMac
   Declare ReadNativeToolbar()              ; get the changes made with the mouse in the native toolbar
 CompilerEndIf
 Declare FreeIDEToolbar()                   ; free the main toolbar and all loaded images (call this before changing the toolbar settings)
+Declare PrefsToolbarChanged()              ; returns true if the toolbar was changed in the preferences window
+Declare InitPrefsToolbar()                 ; put the current toolbar in the preferences window
 Declare UpdatePrefsToolbarItem(FirstCall=#False); update the list of items in the toolbar prefs
 Declare UpdatePrefsToolbarList()                ; enable/disable the correct gadgets for the toolbar item prefs
 

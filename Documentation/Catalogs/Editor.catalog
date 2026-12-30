@@ -443,6 +443,7 @@ ToolbarDefault               = Default Toolbar
 ToolbarClassic               = Classic Toolbar
 Separator                    = Separator
 Space                        = Space
+FlexibleSpace                = Flexible Space
 StandardButton               = Standard Icon
 ThemeIcon                    = Theme Icon
 ExternalIcon                 = Icon File

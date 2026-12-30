@@ -2236,12 +2236,7 @@ Procedure IsPreferenceChanged()
     EndIf
   Next item
   
-  If ToolbarItemCount <> PreferenceToolbarCount: ProcedureReturn 1: EndIf
-  For i = 1 To ToolbarItemCount
-    If Toolbar(i)\Name$ <> PreferenceToolbar(i)\Name$ Or Toolbar(i)\Action$ <> PreferenceToolbar(i)\Action$
-      ProcedureReturn 1
-    EndIf
-  Next i
+  If PrefsToolbarChanged(): ProcedureReturn 1: EndIf
   
   If ToolsPanelUseFont    <> GetGadgetState(#GADGET_Preferences_UseToolsPanelFont): ProcedureReturn 1: EndIf
   If ToolsPanelFontName$  <> PreferenceToolsPanelFont$: ProcedureReturn 1: EndIf
@@ -2861,6 +2856,9 @@ Procedure ApplyPreferences()
   
   ; update the toolbar
   ;
+  CompilerIf #CompileMac
+    ReadNativeToolbar() ; it can be changed with the mouse while the preferences are open
+  CompilerEndIf
   FreeIDEToolbar()
   ToolbarItemCount = PreferenceToolbarCount
   For i = 1 To ToolbarItemCount
@@ -3201,17 +3199,7 @@ Procedure OpenPreferencesWindow()
     ReadNativeToolbar()
   CompilerEndIf
   
-  PreferenceToolbarCount = ToolbarItemCount
-  For i = 1 To ToolbarItemCount
-    PreferenceToolbar(i)\Name$ = Toolbar(i)\Name$
-    PreferenceToolbar(i)\Action$ = Toolbar(i)\Action$
-    AddGadgetItem(#GADGET_Preferences_ToolbarList, -1, "")
-  Next i
-  UpdatePrefsToolbarList()
-  
-  ToolbarPreferenceMode = -1
-  ToolbarPreferenceAction = -1
-  UpdatePrefsToolbarItem(#True)
+  InitPrefsToolbar()
   
   EnableGadgetDrop(#GADGET_Preferences_ToolbarList, #PB_Drop_Private, #PB_Drag_Move, #DRAG_Preferences_Toolbar)
   

@@ -932,6 +932,7 @@ DataSection
   Data$ "ToolbarClassic",   "Classic Toolbar"
   Data$ "Separator",        "Separator"
   Data$ "Space",            "Space"
+  Data$ "FlexibleSpace",    "Flexible Space"
   Data$ "StandardButton",   "Standard Icon"
   Data$ "ThemeIcon",        "Theme Icon"
   Data$ "ExternalIcon",     "Icon File"
