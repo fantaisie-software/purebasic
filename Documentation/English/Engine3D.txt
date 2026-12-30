@@ -9,20 +9,22 @@
 @Overview
 
 PureBasic provides easy access to a very powerful OpenSource
-3D Engine called OGRE. This choice has been made because we don't like to reinvent the
-wheel every time and when we saw the OGRE code quality, we felt that it would make a considerable contribution to the PureBasic 3D library.
+3D Engine called OGRE, together with the Bullet physics engine (bodies, collisions, joints) and OpenAL for the
+3D sound. Many tools can create models for OGRE, and PureBasic also loads common formats like glTF (see @@LoadMesh).
+More information about OGRE is available at @InternetLink "https://www.ogre3d.org" "OGRE web site".
+The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
 @LineBreak
 @LineBreak
-OGRE is still under heavy development and will probably become a
-very advanced engine soon. Its community is growing more and more and many tools
-are available to make the most of this engine (e.g. Blender, Lightwave and 3DS Max exporters,
-Terrain manager etc.). More information about OGRE is available at @InternetLink "http://www.ogre3d.org" "OGRE web site".
-The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" (read more in @InternetLink "http://www.ogre3d.org/licensing/licensing-faq" "Licensing FAQ").
+  A 3D program shows its world through a screen opened with @@OpenScreen or @@OpenWindowedScreen. The world
+  contains @LibraryLink "entity" "entities" (objects built from a @LibraryLink "mesh" "mesh", the shape, and
+  a @LibraryLink "material" "material", the look), @LibraryLink "light" "lights" and at least one
+  @LibraryLink "camera" "camera", and @@RenderWorld draws it, once per frame.
 @LineBreak
 @LineBreak
   Note: If you use the 3D engine of PureBasic in your projects and you
-  intent to distribute your executable, you will have to copy the Engine3D.dll from
-  the PureBasic/Compilers directory to your main project directory.
+  intend to distribute your executable, you will have to copy the 3D engine library from
+  the PureBasic/Compilers directory to the directory of your executable: 'Engine3D.dll' on Windows,
+  'engine3d.so' on Linux and 'engine3d.dylib' on OS X.
 @LineBreak
 @LineBreak
 
@@ -31,7 +33,9 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
   The spatial reference of OGRE is direct and the rule of the 'three fingers' of the right hand 
   allows us to find easily the position of the axes X, Y and Z in the 3D World.
 @Image ogre_axes.png
-  @Underline "Attention, the Z axis is facing you."
+  @Underline "Attention, the Z axis is facing you." @LineBreak
+  So with a camera which hasn't been turned, 'x' goes to the right of the screen, 'y' to the top and 'z'
+  towards you: what is in front of the camera has a negative 'z'.
 @LineBreak
 @LineBreak
   @Bold "Definition of: Roll, Pitch and Yaw:" @LineBreak
@@ -50,8 +54,13 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @LineBreak
 
 @Section  Important note:
-  In all 3D libraries supplied with PureBasic, all variables and returned values are 
-  Float-type except for IDs and indexes, even if not indicated by a '.f'.
+  In all 3D libraries supplied with PureBasic, the coordinates, angles and sizes are
+  Float-type, even if not indicated by a '.f'. The object numbers, IDs, indexes, colors and flags are integers.
+@LineBreak
+@LineBreak
+  The 3D world has no fixed unit: 1 can be 1 meter or 1 centimeter, as long as all the objects use the same one.
+  The physics engine works best with 1 unit = 1 meter (its default gravity is -9.8 units per second squared, see
+  @@WorldGravity) and objects from about 0.1 to 100 units. The angles are in degrees.
 @LineBreak
 @LineBreak
 
@@ -83,13 +92,15 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Description
   Add a new absolute or relative path to the current 3D path list. All the 3D functions which need
   to load data (e.g. @LibraryLink "texture" "texture", @LibraryLink "mesh" "mesh", @Link "SkyBox" "sky",
-  @Link "RenderWorld" "world") will use this path. It needs to be put after @@OpenScreen or @@OpenWindowedScreen.
+  @Link "RenderWorld" "world") will search their files in these paths: the file names given to them don't include the path.
+  It needs to be put after @@OpenScreen or @@OpenWindowedScreen.
 @LineBreak
 @LineBreak
-  You may wonder why there is a special way to handle the files for 3D functions? Because it makes the data access more flexible and now,
-  you can access the data using the standard filesystem or directly via the archive file like a .zip file. It's a
-  very cool feature because you can pack all your data in one big compressed file, and then access the assets as
-  if these were contained a standard directory. 
+  You may wonder why there is a special way to handle the files for 3D functions? Because it makes the data access more flexible:
+  you can access the data using the standard filesystem or directly in an archive file like a .zip file. You can
+  pack all your data in one big compressed file, and then access the files as
+  if they were in a standard directory. Also, a model or a material script can refer to its textures
+  by their names only, wherever they are.
 
 @Parameter "Path$"
   The path to add to the 3D path list. It can be a real filesystem path, or a ZIP archive.
@@ -100,15 +111,44 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
   @#PB_3DArchive_FileSystem : Standard directory
   @#PB_3DArchive_Zip        : Compressed zip file
 @EndFixedFont
+  combined with the following value:
+@FixedFont
+  @#PB_3DArchive_Recursive  : The subdirectories are indexed too, so @@Parse3DScripts also reads the scripts
+                             (materials, particles...) found in them.
+@EndFixedFont
 
 @ReturnValue
-  Returns nonzero if the archive has been added, zero otherwise.
+  Returns nonzero if the path has been added to the list, zero otherwise (for example when no screen is opened).
+  A directory or an archive which doesn't exist doesn't fail here: the loading of its files will.
+
+@Remarks
+  The files of a subdirectory of the path (or of the archive) are found with their relative path, like
+  "Trees/Oak.png".
 
 @Example
 @Code
-  Add3DArchive("MyData.zip", #PB_3DArchive_Zip) ; Add the .zip as a directory in the path
-  LoadTexture(0, "MyTexture.jpg")               ; load the MyTexture.jpg from the zip
-  LoadTexture(1, "World/Grass.jpg")             ; load the Grass.jpg from the zip, in the World\ path
+  ; The 6 pictures of a sky box, read directly from a zip archive
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "Add3DArchive - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  ; After OpenWindowedScreen(): the files of the zip can now be used as if they were in a directory
+  Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Packs/skybox.zip", #PB_3DArchive_Zip)
+
+  SkyBox("stevecube.jpg") ; Loads stevecube_px.jpg, stevecube_nx.jpg... from the zip
+
+  CreateCamera(0, 0, 0, 100, 100)
+
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+    RotateCamera(0, 0, 0.2, 0, #PB_Relative) ; Looks around
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
 @EndCode
 
 @SupportedOS
@@ -118,8 +158,9 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function AmbientColor(Color)
 
 @Description
-
-  Changes the ambient color of the world. 
+  Changes the ambient color of the world: the light which lights every side of every object, even the sides
+  which don't face a @LibraryLink "light" "light". Without it, these sides are black. A dark gray, like RGB(60, 60, 60),
+  gives a natural look. The default ambient color is black.
 
 @Parameter "Color"
   The new ambient color to set. @@RGB can be used to get a valid Color value.
@@ -133,9 +174,9 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function AntialiasingMode(Mode)
 
 @Description
-
-  Changes the fullscreen antialiasing mode. This function has to be called before @@OpenScreen to have
-  any effect. 
+  Changes the antialiasing mode, which smoothes the jagged edges of the objects by computing several
+  samples per pixel. This function has to be called before @@OpenScreen or @@OpenWindowedScreen to have
+  any effect.
 
 @Parameter "Mode"
   It can be one of the following constants:
@@ -158,8 +199,11 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function ConvertLocalToWorldPosition(ObjectID, x, y, z)
 
 @Description
-  Converts the local x,y,z coordinates into world coordinates. @@GetX, @@GetY and @@GetZ
-  will be used to get the converted coordinates.
+  Converts a position given relative to an object (in its local axes, which move, turn and scale with it) into
+  a position in the world. For example, ConvertLocalToWorldPosition(EntityID(#Car), 0, 1, -2) gives the world
+  position of a point 1 unit above and 2 units in front of the center of a car, wherever the car is and however it's
+  turned: the place of a headlight or of a gun barrel. @@GetX, @@GetY and @@GetZ
+  return the converted coordinates.
   
 @Parameter "ObjectID"
   The object ID to convert the coordinate from. It can be one of the following type:
@@ -171,6 +215,7 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
   - ParticleEmitter: use @@ParticleEmitterID to get a valid ID.
   - BillboardGroup : use @@BillboardGroupID to get a valid ID.
   - Text3D         : use @@Text3DID to get a valid ID.
+  - Vehicle        : use @@EntityID to get a valid ID.
 @EndFixedFont
 
 @Parameter "x, y, z"
@@ -188,8 +233,10 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function ConvertWorldToLocalPosition(ObjectID, x, y, z)
 
 @Description
-  Converts the world x,y,z coordinates into local coordinates. @@GetX, @@GetY and @@GetZ
-  will be used to get the converted coordinates.
+  Converts a position in the world into a position relative to an object (in its local axes, which move, turn and
+  scale with it). For example, it tells if a point is in front of an object (negative local 'z') or behind it,
+  to its right (positive local 'x') or to its left. @@GetX, @@GetY and @@GetZ
+  return the converted coordinates.
   
 @Parameter "ObjectID"
   The object ID to convert the coordinate from. It can be one of the following type:
@@ -201,6 +248,7 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
   - ParticleEmitter: use @@ParticleEmitterID to get a valid ID.
   - BillboardGroup : use @@BillboardGroupID to get a valid ID.
   - Text3D         : use @@Text3DID to get a valid ID.
+  - Vehicle        : use @@EntityID to get a valid ID.
 @EndFixedFont
 
 @Parameter "x, y, z"
@@ -223,17 +271,24 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Parameter "Type"
   This can be one of the following values:
 @FixedFont
-  @#PB_Engine3D_NbRenderedTriangles: Nb rendered triangles in the last frame.
-  @#PB_Engine3D_NbRenderedBatches  : Nb rendered batches in the last frame.
-  @#PB_Engine3D_CurrentFPS         : Current frame rate.
-  @#PB_Engine3D_AverageFPS         : Average frame rate achieved since the engine started running.
-  @#PB_Engine3D_MaximumFPS         : Best frame rate achieved since the engine started running.
-  @#PB_Engine3D_MinimumFPS         : Worst frame rate achieved since the engine started running.
-  @#PB_Engine3D_ResetFPS           : Reset all the frame rate related statistics.
-@EndFixedFont 
+  @#PB_Engine3D_NbRenderedTriangles: number of triangles drawn in the last frame.
+  @#PB_Engine3D_NbRenderedBatches  : number of batches (groups of triangles sent at once to the graphic card)
+                                    drawn in the last frame. The fewer, the faster: each entity needs at
+                                    least one per material, see @@CreateStaticGeometry or @@CreateInstanceEntity
+                                    to draw many objects in a few batches.
+  @#PB_Engine3D_CurrentFPS         : current frame rate (frames per second).
+  @#PB_Engine3D_AverageFPS         : average frame rate since the screen was opened (or the last reset).
+  @#PB_Engine3D_MaximumFPS         : best frame rate since the screen was opened (or the last reset).
+  @#PB_Engine3D_MinimumFPS         : worst frame rate since the screen was opened (or the last reset).
+  @#PB_Engine3D_ResetFPS           : resets all the frame rate statistics (returns 0).
+@EndFixedFont
 
 @ReturnValue
-  The value depending of the specified 'Type'.
+  The value depending of the specified 'Type', as a double.
+
+@Remarks
+  The frame rate statistics are updated once per second. Right after a reset, the maximum frame rate is 0 and the
+  minimum frame rate is 999 until the next update.
 
 @SupportedOS
 
@@ -245,8 +300,9 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
   Enable or disable the collisions in the world.
 
 @Parameter "State"
-  If nonzero, the collisions will be enabled (default). The collisions is applied to all the @LibraryLink "entity" "entities" which 
+  If nonzero, the collisions are enabled (default). The collisions apply to all the @LibraryLink "entity" "entities" which
   have a body set with @@CreateEntityBody. Collisions only work if the physics engine is enabled with @@EnableWorldPhysics.
+  When the collisions are disabled, the bodies go through each other (gravity and forces still move them).
   
 @NoReturnValue
 
@@ -260,11 +316,13 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function EnableWorldPhysics(State)
 
 @Description
-  Enable or disable the physics engine in the world.
-  
+  Enable or disable the physics engine in the world. The physics engine moves the
+  @LibraryLink "entity" "entities" which have a body (see @@CreateEntityBody) at each @@RenderWorld: they fall,
+  bounce, slide and push each other like real objects.
+
 @Parameter "State"
-  If nonzero, the physics engine will be enabled (default). The physics engine is applied to all the @LibraryLink "entity" "entities" which 
-  have a body set with @@CreateEntityBody. Collisions can be enabled with @@EnableWorldCollisions. To have working collisions, the physics
+  If nonzero, the physics engine is enabled (default). If zero, the bodies don't move anymore (the simulation is
+  paused), until it's enabled again. Collisions can be enabled with @@EnableWorldCollisions. To have working collisions, the physics
   engine has to be enabled.
   
 @NoReturnValue
@@ -279,7 +337,8 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = ExamineWorldCollisions(Contacts)
 
 @Description
-  Examine the collisions which have occurred in the world since the last call. Collisions have to be
+  Examines the collisions in the world: the pairs of @LibraryLink "entity" "entities" with a body which touch each
+  other after the last @@RenderWorld. Collisions have to be
   enabled with @@EnableWorldCollisions before using this command. To step through the collisions,
   use @@NextWorldCollision.
   
@@ -289,7 +348,55 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
   no contact information are collected (faster).
   
 @ReturnValue
-  Returns nonzero if the collisions can be examined, returns zero otherwise.
+  Returns nonzero if there is at least one collision to examine, zero otherwise.
+
+@Remarks
+  A pair of entities is reported as long as they touch: a box resting on the ground is reported at each call. A pair
+  of bodies which both fell asleep (they don't move anymore) is reported once.
+
+@Example
+@Code
+  ; A box falling on the ground: the collision is reported as long as the box touches the ground
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "ExamineWorldCollisions - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 3, 8, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+  CreateLight(0, RGB(255, 255, 255), 10, 20, 10)
+  AmbientColor(RGB(80, 80, 80))
+
+  ; The ground (entity 0) and a box (entity 1), with their bodies
+  CreatePlane(0, 20, 20, 1, 1, 1, 1)
+  CreateEntity(0, MeshID(0), #PB_Material_None)
+  CreateEntityBody(0, #PB_Entity_StaticBody)
+
+  CreateCube(1, 1)
+  CreateEntity(1, MeshID(1), #PB_Material_None, 0, 3, 0)
+  CreateEntityBody(1, #PB_Entity_BoxBody, 1)
+
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+
+    RenderWorld()
+
+    Title$ = "No collision"
+    If ExamineWorldCollisions(#True)
+      While NextWorldCollision()
+        WorldCollisionContact()
+        Title$ = "Entity " + FirstWorldCollisionEntity() + " touches entity " + SecondWorldCollisionEntity() + " at y = " + StrF(GetY(), 2)
+      Wend
+    EndIf
+    SetWindowTitle(0, Title$)
+
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
 
 @SeeAlso
   @@EnableWorldCollisions, @@NextWorldCollision
@@ -321,7 +428,8 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
   Returns the #Entity number of the first object in the collision being examined with @@ExamineWorldCollisions.
       
 @ReturnValue
-  Returns the #Entity number of the first object in the current collision.
+  Returns the #Entity number of the first object in the current collision, or @#PB_World_HeightmapBody if it's the body
+  created with @@CreateHeightmapBody.
 
 @SeeAlso
   @@ExamineWorldCollisions, @@SecondWorldCollisionEntity
@@ -333,10 +441,11 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = SecondWorldCollisionEntity()
 
 @Description
-  Returns the #Entity number of the second object in the collision being examined with @@ExamineWorldCollisions().
+  Returns the #Entity number of the second object in the collision being examined with @@ExamineWorldCollisions.
       
 @ReturnValue
-  Returns the #Entity number of the second object in the current collision.
+  Returns the #Entity number of the second object in the current collision, or @#PB_World_HeightmapBody if it's the body
+  created with @@CreateHeightmapBody.
 
 @SeeAlso
   @@ExamineWorldCollisions, @@FirstWorldCollisionEntity
@@ -348,9 +457,10 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function WorldCollisionContact()
 
 @Description
-  Fetch contact information about the collision being examined with @@ExamineWorldCollisions(). 
+  Fetches the contact point of the collision being examined with @@ExamineWorldCollisions: the point, in the world,
+  where the two entities touch (on the surface of the second entity, see @@SecondWorldCollisionEntity).
   @@ExamineWorldCollisions 'Contacts' parameter has to be set to @#True to have this command working.
-  The contact vector values can be retrieved with @@GetX, @@GetY and @@GetZ.
+  The coordinates of the point can be retrieved with @@GetX, @@GetY and @@GetZ.
       
 @NoReturnValue
 
@@ -364,9 +474,11 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function WorldCollisionNormal()
 
 @Description
-  Fetch contact normal information about the collision being examined with @@ExamineWorldCollisions(). 
+  Fetches the contact normal of the collision being examined with @@ExamineWorldCollisions: the direction, of length 1,
+  perpendicular to the surface of the second entity at the contact point, pointing towards the first entity. For
+  example, for a box (first entity) resting on the ground (second entity), the normal is 0, 1, 0.
   @@ExamineWorldCollisions 'Contacts' parameter has to be set to @#True to have this command working.
-  The contact normal vector values can be retrieved with @@GetX, @@GetY and @@GetZ.
+  The normal can be retrieved with @@GetX, @@GetY and @@GetZ.
       
 @NoReturnValue
 
@@ -380,11 +492,14 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result.f = WorldCollisionAppliedImpulse()
 
 @Description
-  Returns the applied impulse about the collision being examined with @@ExamineWorldCollisions. 
+  Returns the strength of the impact of the collision being examined with @@ExamineWorldCollisions: the impulse the
+  physics engine applied to push the two entities apart during the last step. It's high when two objects hit each
+  other fast, and small when an object only rests on another one, so it can be used to play a sound of
+  impact with a volume depending on the shock.
   @@ExamineWorldCollisions 'Contacts' parameter has to be set to @#True to have this command working.
-      
+
 @ReturnValue
-  The applied impulse about the collision being examined with @@ExamineWorldCollisions.
+  The impulse of the collision (a mass multiplied by a change of speed). 0 if the entities only touch each other.
 
 @SeeAlso
   @@ExamineWorldCollisions
@@ -396,8 +511,10 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function FetchOrientation(ObjectID [, Mode])
 
 @Description
-  Get the orientation of the specified object. @@GetX, @@GetY, @@GetZ and @@GetW
-  will be used to get orientation values.
+  Gets the orientation of the specified object, as a quaternion: 4 values (x, y, z, w) which describe any
+  orientation exactly, without the ambiguities of the pitch, yaw and roll angles. They are returned by @@GetX, @@GetY,
+  @@GetZ and @@GetW. They don't need to be understood to be used: they can be given back to @@SetOrientation to restore
+  the orientation, or to give another object the same one.
   
 @Parameter "ObjectID"
   The object ID to get the orientation. It can be one of the following type:
@@ -405,11 +522,11 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
   - Camera         : use @@CameraID to get a valid ID.
   - Entity         : use @@EntityID to get a valid ID.
   - Light          : use @@LightID to get a valid ID.
-  - Mesh           : use @@MeshID to get a valid ID.
   - Node           : use @@NodeID to get a valid ID.
   - ParticleEmitter: use @@ParticleEmitterID to get a valid ID.
   - BillboardGroup : use @@BillboardGroupID to get a valid ID.
   - Text3D         : use @@Text3DID to get a valid ID.
+  - Vehicle        : use @@EntityID to get a valid ID.
 @EndFixedFont
 
 @OptionalParameter "Mode"
@@ -421,6 +538,15 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 
 @NoReturnValue
 
+@Remarks
+  To save the orientation of a camera and restore it later:
+@FixedFont
+  FetchOrientation(CameraID(0))
+  x.f = GetX() : y.f = GetY() : z.f = GetZ() : w.f = GetW()
+  ...
+  SetOrientation(CameraID(0), x, y, z, w)
+@EndFixedFont
+
 @SeeAlso
   @@GetX, @@GetY, @@GetZ, @@GetW, @@SetOrientation
 
@@ -431,7 +557,7 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function SetOrientation(ObjectID, x, y, z, w)
 
 @Description
-  Set the orientation of the specified object.
+  Sets the orientation of the specified object, as a quaternion, usually got with @@FetchOrientation.
   
 @Parameter "ObjectID"
   The object ID to set the orientation. It can be one of the following type:
@@ -439,15 +565,17 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
   - Camera         : use @@CameraID to get a valid ID.
   - Entity         : use @@EntityID to get a valid ID.
   - Light          : use @@LightID to get a valid ID.
-  - Mesh           : use @@MeshID to get a valid ID.
   - Node           : use @@NodeID to get a valid ID.
   - ParticleEmitter: use @@ParticleEmitterID to get a valid ID.
   - BillboardGroup : use @@BillboardGroupID to get a valid ID.
   - Text3D         : use @@Text3DID to get a valid ID.
+  - Vehicle        : use @@EntityID to get a valid ID.
 @EndFixedFont
 
 @Parameter "x, y, z, w"
-  The new orientation value.
+  The new orientation, as a quaternion. It's relative to the parent of the object (to the world when it has no
+  parent). It should have a length of 1, like the ones returned by @@FetchOrientation. For example 0, 0, 0, 1 is the
+  original orientation (no rotation), and 0, Sin(Radian(a) / 2), 0, Cos(Radian(a) / 2) is a yaw of 'a' degrees.
 
 @NoReturnValue
 
@@ -461,11 +589,11 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = GetX()
 
 @Description
-  Returns the x value of the last called command. Supported commands are @@FetchOrientation, @@ConvertLocalToWorldPosition
-  and @@ConvertWorldToLocalPosition.
+  Returns the 'x' value of the last called command. Supported commands are @@FetchOrientation, @@ConvertLocalToWorldPosition,
+  @@ConvertWorldToLocalPosition, @@WorldCollisionContact and @@WorldCollisionNormal.
 
 @ReturnValue
-  Returns the x value of the last called command. 
+  Returns the 'x' value of the last called command. 
   
 @SeeAlso
   @@GetY, @@GetZ, @@GetW, @@FetchOrientation, @@ConvertLocalToWorldPosition, @@ConvertWorldToLocalPosition
@@ -477,11 +605,11 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = GetY()
 
 @Description
-  Returns the y value of the last called command. Supported commands are @@FetchOrientation, @@ConvertLocalToWorldPosition
-  and @@ConvertWorldToLocalPosition.
+  Returns the 'y' value of the last called command. Supported commands are @@FetchOrientation, @@ConvertLocalToWorldPosition,
+  @@ConvertWorldToLocalPosition, @@WorldCollisionContact and @@WorldCollisionNormal.
 
 @ReturnValue
-  Returns the y value of the last called command. 
+  Returns the 'y' value of the last called command. 
   
 @SeeAlso
   @@GetX, @@GetZ, @@GetW, @@FetchOrientation, @@ConvertLocalToWorldPosition, @@ConvertWorldToLocalPosition
@@ -493,11 +621,11 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = GetZ()
 
 @Description
-  Returns the z value of the last called command. Supported commands are @@FetchOrientation, @@ConvertLocalToWorldPosition
-  and @@ConvertWorldToLocalPosition.
+  Returns the 'z' value of the last called command. Supported commands are @@FetchOrientation, @@ConvertLocalToWorldPosition,
+  @@ConvertWorldToLocalPosition, @@WorldCollisionContact and @@WorldCollisionNormal.
 
 @ReturnValue
-  Returns the z value of the last called command. 
+  Returns the 'z' value of the last called command. 
   
 @SeeAlso
   @@GetX, @@GetY, @@GetW, @@FetchOrientation, @@ConvertLocalToWorldPosition, @@ConvertWorldToLocalPosition
@@ -509,10 +637,10 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = GetW()
 
 @Description
-  Returns the w value of the last called command. The only supported command is @@FetchOrientation.
+  Returns the 'w' value of the last called command. The only supported command is @@FetchOrientation.
 
 @ReturnValue
-  Returns the w value of the last called command. 
+  Returns the 'w' value of the last called command. 
   
 @SeeAlso
   @@GetX, @@GetY, @@GetZ, @@FetchOrientation
@@ -524,22 +652,23 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Fog(Color, Intensity, StartDistance, EndDistance)
 
 @Description
-
-  Creates a fog at the specified distance of the camera. The fog effect is
+  Creates a fog: the objects fade into the fog color with their distance from the camera. A fog makes a world look
+  deeper, and hides the far limit of the camera (see @@CameraRange) or of a terrain. The fog effect is
   applied to all cameras. The fog is also applied automatically to
-  the @@SkyBox and @@SkyDome commands if called before them.
-    
+  the @@SkyBox if called before it. Use the same color for the camera background (@@CameraBackColor), so the
+  far objects fade into it.
+
 @Parameter "Color"
   The fog color. @@RGB can be used to get a valid color value.
-  
+
 @Parameter "Intensity"
-  The fog intensity. If sets to zero, the fog effect is disable.
-  
+  If zero, the fog is removed. Any other value enables the fog: it's linear, from 'StartDistance' to 'EndDistance'.
+
 @Parameter "StartDistance"
-  The distance from the camera (in world units) where the fog should start. 
+  The distance from the camera (in world units) where the fog starts: the nearer objects aren't fogged.
 
 @Parameter "EndDistance"
-  The distance from the camera where the fog is fully opaque.
+  The distance from the camera where the fog is fully opaque: the objects farther away have the fog color.
   
 @NoReturnValue
 
@@ -550,22 +679,24 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = InitEngine3D([Flags [, LibraryName$]) 
+@Function Result = InitEngine3D([Flags [, LibraryName$]])
 
 @Description
-  Initializes the 3D environment for later use. You must put this function at 
-  the top of your source code if you want to use any of the 3D functions.
+  Initializes the 3D environment for later use. You must put this function at
+  the top of your source code if you want to use any of the 3D functions, before opening the screen.
 
 @OptionalParameter "Flags"
   It can be a combination of the following values:
 @FixedFont
   @#PB_Engine3D_NoLog      : No log will be written to disk or printed to the console (default).
   @#PB_Engine3D_DebugLog   : A debug log file named 'Ogre.log' will be created in the current directory, to help
-                            debugging or user reports. A lot of actions are logged in this file, but it shouldn't 
+                            debugging or user reports. A lot of actions are logged in this file (and the errors,
+                            like a missing texture or a wrong material script), but it shouldn't
                             affect performances so it can even be activated for a release product.
-  @#PB_Engine3D_DebugOutput: The actions are printed to the console. You must remember to set the executable format 
+  @#PB_Engine3D_DebugOutput: The actions are printed to the console. You must remember to set the executable format
                             to 'Console' when you are compiling your programs.
 @EndFixedFont
+  The flags only apply to the first call of InitEngine3D() in the program.
 
 @OptionalParameter "LibraryName$"
   Name of the Engine3D file which should be loaded. If it is put to another place than the current
@@ -573,7 +704,8 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
   
 @ReturnValue
   Returns non-zero if the library has been successfully loaded, zero otherwise.
-  If initialization fails, the program should quit or all 3D function calls should be disabled.
+  If initialization fails, the program should quit or all 3D function calls should be disabled: calling them would
+  crash the program.
   
 @Remarks  
   InitEngine3D() tries to load the Engine3D library (named 'Engine3D.dll' on Windows, 'engine3d.so' on Linux
@@ -588,51 +720,36 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = LoadWorld(Filename$)
-
-@Description
-  This function loads an entire world. Currently, the Quake3 BSP format is the only one supported but more formats will follow.
-  The Filename$ must be accessible in the 3D path, so the @@Add3DArchive function should be used
-  before calling this function. A world can be easily created using third party tools like 'Quark'. A world can contain a sky,
-  building, lights and more. Actually, all Quake 3 maps can be loaded out of the box with full detail.
-  If the 'Result' is 0, the world could not be loaded.
-@LineBreak  
-@LineBreak
-  The BSP format is owned by iD Software and can only be used in freeware programs. Commercial software must acquire a license
-  from iD to use this format. The license scheme is beyond PureBasic and Fantaisie Software can't be responsible
-  for the incorrect use of this function.
-  
-@SupportedOS Windows, Linux
-
-;--------------------------------------------------------------------------------------------------------
-
 @Function Result = MousePick(#Camera, x, y [, PickMask])
 
 @Description
+  Returns which entity is under the specified point of the screen (usually the mouse position), as seen by
+  the specified camera. It's fast, but not precise: it tests the bounding box of the entities (see @@EntityBoundingBox),
+  not their real shape, so a point beside a sphere, near a corner of its box, picks it too. For a precise
+  test, use @@MouseRayCast.
 
-  Simulates a mouse click and returns which object is under the specified 2D point on the
-  specified camera. 
-  
 @Parameter "#Camera"
   The camera to use.
 
 @Parameter "x, y"
-  The coordinates, in pixels, of the point.
-  
+  The coordinates, in pixels, of the point on the screen, like @@MouseX and @@MouseY.
+
 @OptionalParameter "PickMask"
-  The entity mask used while performing the ray cast. Only the entities with a mask matching
-  the PickMask value will be reported. If this parameter is omitted, all the entities are valid
-  for the ray detection. The mask can be a combination, to select more than one entity group.
-  To have more information about pick mask, see @@CreateEntity.
+  The entity mask used while performing the pick. Only the entities whose pick mask (see @@CreateEntity) has at
+  least one bit in common with the PickMask are reported. If this parameter is omitted, all the entities can be picked.
+  The mask can be a combination, to select more than one entity group.
 
 @ReturnValue
   The returned value can be:
 @FixedFont
   -1 : Nothing has been detected
-  @#PB_World_WaterPick: the click occurred on the water.
-  0 and above: the click occurred on the #Entity. The entity pick is based on its bounding box, not on its mesh.
+  @#PB_World_WaterPick: the point is on the water (see @@CreateWater).
+  0 and above: the #Entity under the point (the nearest one).
 @EndFixedFont
-  To get more information about the picked object position, use @@PickX, @@PickY and @@PickZ.
+  @@PickX, @@PickY and @@PickZ return the position where the line of sight enters the bounding box of the picked entity.
+
+@SeeAlso
+  @@MouseRayCast, @@RayPick, @@PickX, @@PickY, @@PickZ
   
 @SupportedOS
 
@@ -641,19 +758,20 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = PointPick(#Camera, x, y)
 
 @Description
-  Allows to get the direction the specified 2D point on the
-  specified camera.
-  
+  Gets the direction, in the world, of the line of sight going from the camera through the specified point of the
+  screen: everything on this line is shown at this point. For example, a projectile can be shot in this direction
+  from the camera position to hit what's under the mouse.
+
 @Parameter "#Camera"
   The camera to use.
 
 @Parameter "x, y"
-  The coordinates, in pixels, of the point.
-  
+  The coordinates, in pixels, of the point on the screen, like @@MouseX and @@MouseY.
+
 @ReturnValue
-  Returns non-zero if the pick was successful.
-  To get the point direction, use @@PickX, @@PickY and @@PickZ.
-    
+  Returns non-zero if the point is on the screen.
+  The direction, of length 1, is returned by @@PickX, @@PickY and @@PickZ.
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -661,25 +779,26 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = BodyPick(#Camera, Picked, x, y, Locked)
 
 @Description
+  Lets the user grab an entity with a body (see @@CreateEntityBody) with the mouse and drag it around: the body
+  follows the mouse, while the physics engine still applies (it collides and pushes the other bodies). It has to be
+  called at each frame, with the state of the mouse button.
 
-  Simulates a mouse click and starts the manipulate the entity at the specified coordinate. 
-  
 @Parameter "#Camera"
   The camera to use.
 
 @Parameter "Picked"
-  If @#True, the picked body won't be released until a new function call with this parameter sets to @#False.
-  It can only have one picked body at the same time.
+  @#True while the mouse button is down: the first call grabs the body under the point, and the next ones move it to
+  follow the point. @#False when the button is released: the body is dropped. Only one body can be grabbed at a time.
 
 @Parameter "x, y"
-  The coordinates, in pixels, of the point.
-  
+  The coordinates, in pixels, of the point on the screen, like @@MouseX and @@MouseY.
+
 @Parameter "Locked"
-  If set to @#True, the picked body won't be able to freely rotate when moving it. If set to @#False, the body will rotate
-  freely according to body move.
+  If set to @#True, the grabbed body can't turn while it's moved. If set to @#False, it turns
+  freely, as if it was held by the grabbed point.
 
 @ReturnValue
-  The #Entity picked, or -1 if no entity are found at these coordinates.
+  The #Entity grabbed, or -1 if no entity is grabbed.
 
 @SupportedOS
 
@@ -688,10 +807,19 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result.f = PickX()
 
 @Description
+  Returns the 'x' coordinate of the result of the last pick command:
+@FixedFont
+  - @@MousePick, @@RayPick: the point where the line enters the bounding box of the picked entity, in the world.
+  - @@RayCast, @@MouseRayCast, @@RayCollide: the point where the line hits the entity, in the world.
+  - @@SphereCast: the position of the sphere centre when it touches the entity.
+  - @@PointPick: the direction of the line of sight, between -1 and 1.
+@EndFixedFont
 
-  After @@MousePick or @@RayPick, it returns the 'x' position of the picked object in world coordinates. 
-@LineBreak
-  After @@PointPick, it returns the 'x' direction of the picked point, between -1 and 1.
+@ReturnValue
+  The 'x' coordinate of the result of the last pick command.
+
+@SeeAlso
+  @@PickX, @@PickY, @@PickZ, @@NormalX, @@NormalY, @@NormalZ
     
 @SupportedOS
 
@@ -700,10 +828,19 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result.f = PickY()
 
 @Description
+  Returns the 'y' coordinate of the result of the last pick command:
+@FixedFont
+  - @@MousePick, @@RayPick: the point where the line enters the bounding box of the picked entity, in the world.
+  - @@RayCast, @@MouseRayCast, @@RayCollide: the point where the line hits the entity, in the world.
+  - @@SphereCast: the position of the sphere centre when it touches the entity.
+  - @@PointPick: the direction of the line of sight, between -1 and 1.
+@EndFixedFont
 
-  After @@MousePick or @@RayPick, it returns the 'y' position of the picked object in world coordinates. 
-@LineBreak
-  After @@PointPick, it returns the 'y' direction of the picked point, between -1 and 1.
+@ReturnValue
+  The 'y' coordinate of the result of the last pick command.
+
+@SeeAlso
+  @@PickX, @@PickY, @@PickZ, @@NormalX, @@NormalY, @@NormalZ
     
 @SupportedOS
 
@@ -712,23 +849,33 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result.f = PickZ()
 
 @Description
+  Returns the 'z' coordinate of the result of the last pick command:
+@FixedFont
+  - @@MousePick, @@RayPick: the point where the line enters the bounding box of the picked entity, in the world.
+  - @@RayCast, @@MouseRayCast, @@RayCollide: the point where the line hits the entity, in the world.
+  - @@SphereCast: the position of the sphere centre when it touches the entity.
+  - @@PointPick: the direction of the line of sight, between -1 and 1.
+@EndFixedFont
 
-  After @@MousePick or @@RayPick, it returns the 'z' position of the picked object in world coordinates. 
-@LineBreak
-  After @@PointPick, it returns the 'z' direction of the picked point, between -1 and 1.
+@ReturnValue
+  The 'z' coordinate of the result of the last pick command.
+
+@SeeAlso
+  @@PickX, @@PickY, @@PickZ, @@NormalX, @@NormalY, @@NormalZ
     
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = RayCollide(x, y, z, DestinationX, DestinationY, DestinationZ [, CollisionGroup , CollisionMask]])
+@Function Result = RayCollide(x, y, z, DestinationX, DestinationY, DestinationZ [, CollisionGroup, CollisionMask])
 
 @Description
-  Casts a ray between the first point and the second point, and checks if an @LibraryLink "Entity" "entity" is 
-  colliding the ray. This function relies on the physic engine, which needs to be activated with @@EnableWorldPhysics before using this command.
-  Only entities with bodies will react to the ray. 
-   To get the position about the collide point, use @@PickX, @@PickY and @@PickZ.
-   The normals values at the collide point are available with @@NormalX, @@NormalY and @@NormalZ.
+  Casts a ray between the first point and the second point, and checks if the body of an @LibraryLink "Entity" "entity"
+  is on the way. It's precise (it uses the shape of the bodies) and fast, for example to check if a character
+  stands on the ground, or if a target can be seen. This function relies on the physic engine, which needs to be activated with @@EnableWorldPhysics before using this command.
+  Only entities with bodies (see @@CreateEntityBody) are detected: the shape tested is the body, not the mesh.
+  To get the position of the collision point, use @@PickX, @@PickY and @@PickZ.
+  The normal at the collision point (the direction perpendicular to the surface) is available with @@NormalX, @@NormalY and @@NormalZ.
 
 @Parameter "x, y, z"
   The first point coordinates, in world unit.
@@ -737,14 +884,104 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
   The second point coordinates, in world unit.
   
 @OptionalParameter "CollisionGroup, CollisionMask"
-  The collision group and collision mask to use. Can be useful to filter which entity should collide to the ray. Collision
-  group and mask can be changed with @@SetEntityCollisionFilter.
+  The collision group and collision mask of the ray, to choose which entities it can hit, like for a body (see
+  @@SetEntityCollisionFilter). If they are omitted, or if one of them is -1, all the entities can be hit.
 
 @ReturnValue
-  Returns the @LibraryLink "Entity" "entity" number if the ray has collided with one, or -1 if no collision has occurred.
+  Returns the @LibraryLink "Entity" "entity" number of the first body hit, @#PB_World_HeightmapBody if it's the body
+  created with @@CreateHeightmapBody, or -1 if no collision has occurred.
+  Test it with '>= 0' to know if an entity is hit: the entity 0 is a valid result.
 
 @SeeAlso
-  @@NormalX, @@NormalY, @@NormalZ, @@SetEntityCollisionFilter
+  @@SphereCast, @@CreateHeightmapBody, @@NormalX, @@NormalY, @@NormalZ, @@SetEntityCollisionFilter
+ 
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = SphereCast(x, y, z, DestinationX, DestinationY, DestinationZ, Radius [, CollisionGroup, CollisionMask])
+
+@Description
+  Moves a sphere from the first point to the second point, and checks if an @LibraryLink "Entity" "entity" is 
+  on its way. It works like a thick @@RayCollide: a ray can go through a gap smaller than an object, the sphere
+  can't. It's useful to move a character or a projectile without going through the walls, and to test if there is
+  enough room for it.
+  This function relies on the physic engine, which needs to be activated with @@EnableWorldPhysics before using this command.
+  Only entities with bodies will react to the sphere.
+@LineBreak
+@LineBreak
+  @@PickX, @@PickY and @@PickZ return the position of the sphere centre when it touches the entity, that is
+  where the sphere has to stop. The normal at the contact point is available with @@NormalX, @@NormalY and @@NormalZ.
+  The contact point itself is the centre minus the normal multiplied by the radius.
+
+@Parameter "x, y, z"
+  The sphere centre at the start, in world unit.
+  
+@Parameter "DestinationX, DestinationY, DestinationZ"
+  The sphere centre at the end, in world unit.
+
+@Parameter "Radius"
+  The sphere radius, in world unit. If it's 0, the function works like @@RayCollide.
+  
+@OptionalParameter "CollisionGroup, CollisionMask"
+  The collision group and collision mask of the sphere, to choose which entities it can hit, like for a body (see
+  @@SetEntityCollisionFilter), for example to ignore the player's own body. If they are omitted, or if one of them
+  is -1, all the entities can be hit.
+
+@ReturnValue
+  Returns the @LibraryLink "Entity" "entity" number if the sphere has collided with one, @#PB_World_HeightmapBody if
+  it's the body created with @@CreateHeightmapBody, or -1 if no collision has occurred.
+
+@Remarks
+  If the sphere already overlaps an entity at the start, this entity can be returned with the start position.
+
+@Example
+@Code
+  ; A ball moving to the right, which stops against a wall instead of going through it
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "SphereCast - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateLight(0, RGB(255, 255, 255), 10, 20, 30)
+  AmbientColor(RGB(80, 80, 80))
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 3, 12, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+
+  ; The wall: an entity with a body, so SphereCast() can find it
+  CreateMaterial(0, #Null, RGB(150, 150, 150))
+  CreateCube(0, 2)
+  CreateEntity(0, MeshID(0), MaterialID(0), 4, 0, 0)
+  CreateEntityBody(0, #PB_Entity_StaticBody)
+
+  ; The ball: a radius of 0.5, without body (it's moved by the program)
+  CreateMaterial(1, #Null, RGB(230, 120, 40))
+  CreateSphere(1, 0.5)
+  CreateEntity(1, MeshID(1), MaterialID(1))
+
+  Define.f x = -6, TargetX
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+
+    TargetX = x + 0.05 ; Where the ball wants to go at this frame
+    If SphereCast(x, 0, 0, TargetX, 0, 0, 0.5) >= 0
+      x = PickX() ; The wall is on the way: the ball stops where it touches it
+    Else
+      x = TargetX
+    EndIf
+    MoveEntity(1, x, 0, 0, #PB_Absolute)
+
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
+
+@SeeAlso
+  @@RayCollide, @@NormalX, @@NormalY, @@NormalZ, @@SetEntityCollisionFilter
  
 @SupportedOS
 
@@ -753,10 +990,11 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = RayCast(x, y, z, DestinationX, DestinationY, DestinationZ, PickMask)
 
 @Description
-  Casts a ray between the first point and the second point, and checks if an object is 
-  crossing the ray. Only the objects between the two points are detected.
-  This function doesn't rely on the physic engine. The normals
-  value at the impact point are available with @@NormalX, @@NormalY and @@NormalZ.
+  Casts a ray between the first point and the second point, and checks if an @LibraryLink "Entity" "entity" is
+  crossing the ray. Only the entities between the two points are detected.
+  It's precise: it tests the triangles of the meshes of the entities, so it doesn't need any body nor
+  the physic engine. The position of the impact point is available with @@PickX, @@PickY and @@PickZ, and the normal
+  (the direction perpendicular to the surface) at the impact point with @@NormalX, @@NormalY and @@NormalZ.
 
 @Parameter "x, y, z"
   The first point coordinates, in world unit.
@@ -765,17 +1003,15 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
   The second point coordinates, in world unit.
   
 @Parameter "PickMask"
-  The entity mask used while performing the ray cast. Only the entities with a mask matching
-  the PickMask value will be reported. If this parameter is omitted, all the entities are valid
-  for the ray detection. The mask can be a combination, to select more than one entity group.
-  To have more information about pick mask, see @@CreateEntity.
+  The entity mask used while performing the ray cast. Only the entities whose pick mask (see @@CreateEntity) has at
+  least one bit in common with the PickMask are reported. Use -1 to test all the entities.
+  The mask can be a combination, to select more than one entity group.
 
 @ReturnValue
   Returns -1 if the ray hasn't crossed any entity, else the number of the closest #Entity crossed.
-  To get the position of the crossed point, use @@PickX, @@PickY and @@PickZ.
 
 @SeeAlso
-  @@NormalX, @@NormalY, @@NormalZ
+  @@RayPick, @@RayCollide, @@PickX, @@NormalX, @@NormalY, @@NormalZ
 
 @SupportedOS
 
@@ -784,27 +1020,28 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = MouseRayCast(#Camera, x, y, PickMask)
 
 @Description
-  Casts a ray from the 2D point through the scene, and checks if an object is 
-  crossing the ray. This function doesn't rely on the physic engine. The normals
-  value at the impact point are available with @@NormalX, @@NormalY and @@NormalZ.
+  Returns which entity is under the specified point of the screen (usually the mouse position), as seen by the
+  specified camera, like @@MousePick, but precisely: it tests the triangles of the meshes of the entities, not their
+  bounding box. It doesn't need any body nor the physic engine. The position of the impact point is available
+  with @@PickX, @@PickY and @@PickZ, and the normal (the direction perpendicular to the surface) at the impact point
+  with @@NormalX, @@NormalY and @@NormalZ.
 
 @Parameter "#Camera"
   The camera to use.
 
 @Parameter "x, y"
-  The coordinates, in pixels, of the point.
-  
+  The coordinates, in pixels, of the point on the screen, like @@MouseX and @@MouseY.
+
 @Parameter "PickMask"
-  The entity mask used while performing the ray cast. Only the entities with a mask matching
-  the PickMask value will be reported. If this parameter is omitted, all the entities are valid
-  for the ray detection. The mask can be a combination, to select more than one entity group.
-  To have more information about pick mask, see @@CreateEntity.
+  The entity mask used while performing the ray cast. Only the entities whose pick mask (see @@CreateEntity) has at
+  least one bit in common with the PickMask are reported. Use -1 to test all the entities.
+  The mask can be a combination, to select more than one entity group.
 
 @ReturnValue
-  Returns the number of the object in contact with the ray, -1 otherwise.
+  Returns the number of the nearest #Entity under the point, -1 otherwise.
 
 @SeeAlso
-  @@NormalX, @@NormalY, @@NormalZ
+  @@MousePick, @@RayCast, @@PickX, @@NormalX, @@NormalY, @@NormalZ
 
 @SupportedOS
 
@@ -813,13 +1050,15 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result.f = NormalX()
 
 @Description
-  Returns the 'x' normal value at the crossed point, after @@RayCast, @@RayCollide or @@MouseRayCast.
+  Returns the 'x' coordinate of the normal at the crossed point, after @@RayCast, @@RayCollide, @@SphereCast or @@MouseRayCast.
+  The normal is the direction, of length 1, perpendicular to the surface which has been hit, pointing out of it: for
+  example 0, 1, 0 on flat ground. It's useful to know the slope of the ground, or to make a ball bounce.
 
 @ReturnValue
-  Returns the 'x' normal value at the crossed point.
+  Returns the 'x' coordinate of the normal at the crossed point, between -1 and 1.
 
 @SeeAlso
-  @@RayCast, @@RayCollide, @@MouseRayCast, @@NormalY, @@NormalZ
+  @@RayCast, @@RayCollide, @@SphereCast, @@MouseRayCast, @@NormalY, @@NormalZ
 
 @SupportedOS
 
@@ -828,13 +1067,15 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result.f = NormalY()
 
 @Description
-  Returns the 'y' normal value at the crossed point, after @@RayCast, @@RayCollide or @@MouseRayCast.
+  Returns the 'y' coordinate of the normal at the crossed point, after @@RayCast, @@RayCollide, @@SphereCast or @@MouseRayCast.
+  The normal is the direction, of length 1, perpendicular to the surface which has been hit, pointing out of it: for
+  example 0, 1, 0 on flat ground. It's useful to know the slope of the ground, or to make a ball bounce.
 
 @ReturnValue
-  Returns the 'y' normal value at the crossed point.
+  Returns the 'y' coordinate of the normal at the crossed point, between -1 and 1.
 
 @SeeAlso
-  @@RayCast, @@RayCollide, @@MouseRayCast, @@NormalX, @@NormalZ
+  @@RayCast, @@RayCollide, @@SphereCast, @@MouseRayCast, @@NormalX, @@NormalZ
 
 @SupportedOS
 
@@ -843,13 +1084,15 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result.f = NormalZ()
 
 @Description
-  Returns the 'z' normal value at the crossed point, after @@RayCast, @@RayCollide or @@MouseRayCast.
+  Returns the 'z' coordinate of the normal at the crossed point, after @@RayCast, @@RayCollide, @@SphereCast or @@MouseRayCast.
+  The normal is the direction, of length 1, perpendicular to the surface which has been hit, pointing out of it: for
+  example 0, 1, 0 on flat ground. It's useful to know the slope of the ground, or to make a ball bounce.
 
 @ReturnValue
-  Returns the 'z' normal value at the crossed point.
+  Returns the 'z' coordinate of the normal at the crossed point, between -1 and 1.
 
 @SeeAlso
-  @@RayCast, @@RayCollide, @@MouseRayCast, @@NormalX, @@NormalY
+  @@RayCast, @@RayCollide, @@SphereCast, @@MouseRayCast, @@NormalX, @@NormalY
 
 @SupportedOS
 
@@ -858,77 +1101,34 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = RayPick(x, y, z, DestinationX, DestinationY, DestinationZ [, PickMask])
 
 @Description
-  Casts a ray between the first point and the second point, and checks if an object is 
-  crossing the ray. Only the objects between the two points are detected.
-  
+  Casts a ray between the first point and the second point, and checks if an entity is
+  crossing the ray. Only the entities between the two points are detected.
+  It's fast, but not precise: it tests the bounding box of the entities (see @@EntityBoundingBox), not their
+  real shape. For a precise test, use @@RayCast.
+
 @Parameter "x, y, z"
   The first point coordinates, in world unit.
-  
+
 @Parameter "DestinationX, DestinationY, DestinationZ"
   The second point coordinates, in world unit.
-  
+
 @OptionalParameter "PickMask"
-  The entity mask used while performing the ray pick. Only the entities with a mask matching
-  the PickMask value will be reported. If this parameter is omitted, all the entities are valid
-  for the ray detection. The mask can be a combination, to select more than one entity group.
-  To have more information about pick mask, see @@CreateEntity.
+  The entity mask used while performing the pick. Only the entities whose pick mask (see @@CreateEntity) has at
+  least one bit in common with the PickMask are reported. If this parameter is omitted, all the entities can be picked.
+  The mask can be a combination, to select more than one entity group.
 
 @ReturnValue
   The returned value can be:
 @FixedFont
   -1 : Nothing has been crossed.
-  @#PB_World_WaterPick: the ray crossed the water.
-  0 and above: the ray crossed an #Entity. The entity detection is based on its bounding box, not on its mesh.
+  @#PB_World_WaterPick: the ray crossed the water (see @@CreateWater).
+  0 and above: the nearest #Entity crossed.
 @EndFixedFont
-  To get more information about the picked object position, use @@PickX, @@PickY and @@PickZ.
+  @@PickX, @@PickY and @@PickZ return the point where the ray enters the bounding box of the entity.
+
+@SeeAlso
+  @@RayCast, @@RayCollide, @@MousePick
     
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
-@Function ShowGUI(Transparency, ShowMouse [, #Camera, Enable])
-
-@Description
-  Shows or hides the whole GUI elements, which are composed of @LibraryLink "Window3D" "3d windows" and
-  @LibraryLink "Gadget3D" "3d gadgets". 
-  
-@Parameter "Transparency"
-  Transparency level of the GUI. Valid values are between 0 (hidden) and 255 (fully opaque).
-
-@Parameter "ShowMouse"
-  Change the mouse cursor visibility. If ShowMouse = 1, the mouse cursor will be displayed,
-  if ShowMouse = 0 it will be hidden.
-
-@OptionalParameter "#Camera"
-  If set the GUI will be displayed or not on this camera. Works together with the following 'Enable' parameter.
-  
-@OptionalParameter "Enable"
-  Enable or disable the GUI display on the previously selected camera. Works together with the previous '#Camera' parameter.
-
-@NoReturnValue
-    
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
-@Function SetGUITheme3D(ThemeName$, FontName$)
-
-@Description
-
-  As CEGUI support skinning, this command allow to select which theme and which font to use for the GUI.
-  This command has to be called before any other GUI commands to have an effect.
-  
-@Parameter "ThemeName$"
-  The new theme to use, specified without the '.scheme' extension.
-  
-@Parameter "FontName$"
-  The new font to use, specified without the '.font' extension.
-
-@NoReturnValue
-
-@Remarks  
-  For more information about skins, visit the @InternetLink "http://www.cegui.org.uk/wiki/index.php/Main_Page" "CEGUI web site".
-
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -936,16 +1136,27 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Parse3DScripts()
 
 @Description
-  Parses all the .materials OGRE scripts found in the paths set with @@Add3DArchive. This
-  allows the use of @LibraryLink "mesh" "meshes" with complex materials scripts directly in PureBasic.
-  When creating the @LibraryLink "entity" "entity" the constant @#PB_Material_None
+  Parses all the OGRE scripts (.material, .program, .particle, .compositor...) found in the paths set with
+  @@Add3DArchive. This allows the use of @LibraryLink "mesh" "meshes" with complex materials scripts directly in PureBasic
+  (see also @@GetScriptMaterial), of particle scripts (@@GetScriptParticleEmitter) and of compositor scripts
+  (@@CreateCompositorEffect). When creating the @LibraryLink "entity" "entity" from such a mesh, the constant @#PB_Material_None
   has to be specified, so all the material information will be taken from the
   script, if it was correctly loaded.
 
 @NoReturnValue
 
 @Remarks
-  More information about OGRE material scripts can be found at @InternetLink "http://www.ogre3d.org/docs/manual/manual_14.html" "OGRE online manual".
+  Call it once, after all the @@Add3DArchive: the archives added after the first call aren't parsed.
+@LineBreak
+@LineBreak
+  The OGRE scripts are parsed by kind: first all the .program files (shader programs), then the .material files, then
+  the .particle and .compositor files. Files of the same kind are parsed in no set order (the order of the files in the
+  archive), so a material can't reliably use a shader program declared in another .material file: when several
+  materials share a program, declare it in a .program file. A material whose program is not found when it is parsed
+  is created without it, which usually gives a wrong rendering rather than an error.
+@LineBreak
+@LineBreak
+  More information about OGRE material scripts can be found at @InternetLink "https://ogrecave.github.io/ogre/api/latest/_material-_scripts.html" "OGRE online manual".
   
 @SupportedOS
 
@@ -954,16 +1165,22 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = RenderWorld([ElapsedPhysicTime])
 
 @Description
-  Renders the whole world on the screen. This function should be called once all 3D operations are
-  finished and only one time per frame. 
+  Renders the whole world on the screen, and moves the world forward in time: the physics engine moves the bodies,
+  and the particles, ribbon effects, animated materials and entity animations go on. This function should be called once all 3D operations are
+  finished and only one time per frame, before @@FlipBuffers.
 
 @OptionalParameter "ElapsedPhysicTime"
-  If set it will force the physic engine to use this value, in milliseconds, as elapsed time since the last call of RenderWorld.
-  It can be useful to makes the physic simulation faster or slower than real-time.
+  If set it will force the 3D engine to use this value, in milliseconds, as elapsed time since the last call of RenderWorld,
+  instead of the real elapsed time (from 0 to 10000).
+  It is used by the physic engine, the particles, the ribbon effects, the animated materials (@@ScrollMaterial,
+  @@RotateMaterial...) and the entity animations, so they all follow the same time.
+  It can be useful to make the simulation faster or slower than real-time, to pause it (0), or to run it at a fixed
+  time step (for example 1000.0 / 60), so it behaves the same way on every computer.
+  The physics engine does a limited number of steps per call, see @#PB_World_PhysicsStep in @@SetWorldAttribute.
 
 @ReturnValue
-  Returns the elapsed time since the last frame in milliseconds. It can be useful to have an accurate time based simulation
-  if the frame render time isn't stable.
+  Returns the real elapsed time since the last call, in milliseconds (10 for the first call). It can be useful to have
+  an accurate time based simulation if the frame render time isn't stable: multiply the speeds of the objects by it.
 
 @Remarks
   Once the RenderWorld() function has been performed, it's possible
@@ -976,25 +1193,26 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function SetRenderQueue(ObjectID, Queue [, Priority])
 
 @Description
-  Change the render order of the specified object.
+  Changes the order in which the specified object is drawn. The objects are drawn queue by queue, from the lowest
+  queue number to the highest: an object of a higher queue is drawn after, so over, the others. It's useful when
+  an object must be drawn after the others, like a marker which must always be visible (with a material which
+  doesn't test the depth, see @@SetMaterialAttribute), or before them, like a background.
 
 @Parameter "ObjectID"
-  The object ID to convert the coordinate from. It can be one of the following type:
+  The object to change. It can be one of the following type:
 @FixedFont
   - Entity         : use @@EntityID to get a valid ID.
-  - Light          : use @@LightID to get a valid ID.
-  - Mesh           : use @@MeshID to get a valid ID.
   - ParticleEmitter: use @@ParticleEmitterID to get a valid ID.
   - BillboardGroup : use @@BillboardGroupID to get a valid ID.
   - Text3D         : use @@Text3DID to get a valid ID.
 @EndFixedFont
 
 @Parameter "Queue"
-  The queue number to use to render the object. Queue number can be from 0 (background) to 100 (foreground). The default queue is 0, and is render
-  behind all the other render queues.
+  The queue number to use to render the object, from 0 (drawn first, background) to 105 (drawn last, foreground).
+  The default queue of the objects is 50, and the sky (@@SkyBox, @@SkyDome) is drawn in the queue 5.
 
 @OptionalParameter "Priority"
-  The priority to use within the queue. Valid values are from 0 (background) to 10000 (foreground).
+  The priority to use within the queue, from 0 (drawn first) to 65535 (drawn last). The default priority is 100.
 
 @NoReturnValue
     
@@ -1005,35 +1223,35 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = SkyBox(TextureName$ [, FogColor, FogIntensity, FogStartDistance, FogEndDistance])
 
 @Description
-
-  Loads a 6 face cube and creates an artificial box which is far away from the camera but close to the world.
-  This is a very useful function to easily make a closed world.
+  Creates a sky box: a large cube with a picture on each of its 6 faces, which surrounds the camera. It's always
+  drawn behind everything and moves with the camera, so the pictures look infinitely far away, like a real sky and
+  horizon. This is a very useful function to easily make a closed world. With an empty TextureName$, the sky box is
+  removed.
   
 @Parameter "TextureName$"
-  The @LibraryLink "texture" "textures" must be in a path previously declared with the @@Add3DArchive function.
-  The base name of the textures, which should be named using the following rule:
+  The base name of the 6 @LibraryLink "texture" "textures" of the faces, which must be in a path previously declared
+  with the @@Add3DArchive function. Each face is a file named after it: the base name followed by a lowercase suffix
+  (the file names are case sensitive on Linux: 'Sky_FR.png' isn't found there). For example, with "Sky.png":
 @FixedFont
-  TextureName_BK ; BacK face
-  TextureName_FR ; FRont face
-  TextureName_DN ; DowN face
-  TextureName_UP ; UP face
-  TextureName_LF ; LeFt face
-  TextureName_RT ; RighT face
+  Sky_fr.png ; FRont face: seen by a camera which looks toward -z (the default direction of a camera)
+  Sky_bk.png ; BacK face: toward +z
+  Sky_lf.png ; LeFt face: toward -x
+  Sky_rt.png ; RighT face: toward +x
+  Sky_up.png ; UP face: toward +y
+  Sky_dn.png ; DowN face: toward -y
 @EndFixedFont
+  Each image is displayed as it is seen from inside the box, with its top up and not mirrored. The top of the up face
+  is on the side of the back face, the top of the down face on the side of the front face.
+  @LineBreak
+  @LineBreak
+  The suffixes of the cube map tools can be used instead (when 'Sky_rt.png' doesn't exist): _px, _nx, _py, _ny, _pz
+  and _nz replace _rt, _lf, _up, _dn, _fr and _bk, in this order. Note that the z axis is reversed: _pz (positive z) is
+  the front face, seen toward -z, and _nz the back face, seen toward +z. So when a program computes the images of the
+  faces with the formulas of a cube map, a direction (x, y, z) of the cube map is the direction (x, y, -z) in the world.
 
-@OptionalParameter "FogColor"
-  The fog color. @@RGB can be used to get a valid color value. If not specified, the fog settings are inherited from
-  the @@Fog command.
-  
-@OptionalParameter "FogIntensity"
-  The fog intensity. If sets to zero, the fog effect is disable.
-  
-@OptionalParameter "FogStartDistance"
-  The distance from the camera (in world units) where the fog should start. 
-
-@OptionalParameter "FogEndDistance"
-  The distance from the camera where the fog is fully opaque.
-
+@OptionalParameter "FogColor, FogIntensity, FogStartDistance, FogEndDistance"
+  A fog for the sky box, like the parameters of @@Fog. If not specified, the current settings of the @@Fog command
+  are used. A 'FogIntensity' of zero disables the fog on the sky box.
 
 @ReturnValue
   Returns non-zero if the SkyBox has been successfully created. If the textures can't be loaded, the skybox is created with
@@ -1049,26 +1267,28 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result = SkyDome(TextureID, SkyColor, RiseColor [, NbCloudLayers, Height.f, SpeedX.f, SpeedZ.f])
 
 @Description
+  Creates a sky dome: a sky computed at each frame, with a color gradient and clouds drawn from the specified
+  texture which move with the time. Like a sky box (@@SkyBox), it's always drawn behind everything and follows the
+  camera. A new sky dome replaces the previous one. Its settings can be changed later with @@SetWorldAttribute
+  (stars, clouds scale...), and it's removed with SetWorldAttribute(@#PB_SkyDome_Free, 0).
 
-  Creates a new SkyDome which is a curved moving sky displayed using the specified cloud texture.
-  
 @Parameter "TextureID"
-  The cloud texture id to use. @@TextureID can be used to get a valid value.
-  
+  The cloud texture to use. @@TextureID can be used to get a valid value. It can be 0 for a sky without texture.
+
 @Parameter "SkyColor"
-  The sky color as @@RGBA.
+  The color of the sky. @@RGB can be used to get a valid color value.
 
 @Parameter "RiseColor"
-  The sun rising color as @@RGBA.
-  
+  The color of the sky at the horizon, towards the sun (like a sunrise). @@RGB can be used to get a valid color value.
+
 @OptionalParameter "NbCloudLayers"
-  The number of clouds layer, starting from 1.
-  
+  The number of cloud layers, starting from 1 (default: 2).
+
 @OptionalParameter "Height"
-  The clouds height in world unit.
+  The clouds height in world unit (default: 1000).
 
 @OptionalParameter "SpeedX, SpeedZ"
-  The clouds moving speed
+  The speed of the clouds along the 'x' and 'z' axes (default: -0.5, 0).
 
 @ReturnValue
   Returns non-zero if the SkyDome has been successfully created.
@@ -1117,84 +1337,328 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function CreateWater(WaveTextureID, FoamTextureID, WaterColor, SkyColor, Distance.f, WaveBig.f, WaveLittle.f, Swell.f, Foam.f)
+@Function Result = CreateHeightmapBody(Heights.f(), x, y, z, SizeX, SizeZ, Restitution, Friction [, Mode])
 
 @Description
-  Creates a world wide water plane.
-  
-;---- TODO: complete parameter description is missing! ----------------------------
+  Creates a static physic body from an array of heights, to use as the ground. It's made in a few milliseconds even for a
+  very large ground (1000 x 1000 heights), when a @#PB_Entity_StaticBody made from a mesh takes seconds, and it doesn't
+  slow down the physics engine.
+@LineBreak
+@LineBreak
+  The body isn't tied to an @LibraryLink "Entity" "entity" and nothing is displayed: the ground can be drawn with any
+  number of meshes and entities, without giving them a body. There is only one such body in the world: a new one replaces
+  the previous one. For a terrain made with the @LibraryLink "Terrain" "Terrain" library, see @@CreateTerrainBody.
+
+@Parameter "Heights.f()"
+  The heights, in a float array with 2 dimensions: Heights(x, z). Heights(0, 0) is the corner of the ground with the lowest
+  'x' and 'z' coordinates, and the points are regularly spaced in each direction. The array is copied, so it can be freed or
+  changed: to apply the changes to the body, call CreateHeightmapBody() again.
+
+@Parameter "x, y, z"
+  The position of the center of the ground, in the world. 'y' is added to all the heights.
+
+@Parameter "SizeX, SizeZ"
+  The size of the whole ground along the 'x' and 'z' axis, in world units.
+
+@Parameter "Restitution"
+  How much the entities bounce on the ground. At 0.0, they don't bounce at all. The higher the value, the more they
+  bounce (1.0: nearly without losing speed).
+
+@Parameter "Friction"
+  How much the entities are slowed down when they slide on the ground. At 0.0, they slide without losing speed, like on
+  ice. The higher the value, the more they are slowed down.
+
+@OptionalParameter "Mode"
+  Each square of the ground is made of 2 triangles: this is the diagonal which cuts it. Use the same one as the mesh
+  drawn, else the objects float over it or sink in it a little. It can be one of the following values:
+@FixedFont
+  @#PB_Mesh_DiagonalShortestLength: between the two closest points, like @@CreateDataMesh does by default (default)
+  @#PB_Mesh_DiagonalClosestNormal : between the two closest normals, computed from the heights
+  @#PB_Mesh_DiagonalAlternate     : once in a way and once in the other way
+  @#PB_Mesh_DiagonalRegular1      : all in the same way, the one of the meshes made with @@CreatePlane
+  @#PB_Mesh_DiagonalRegular2      : all in the other way
+@EndFixedFont
+
+@ReturnValue
+  Returns nonzero if the body has been created, zero otherwise.
+
+@Remarks
+  @@RayCollide, @@SphereCast, @@FirstWorldCollisionEntity and @@SecondWorldCollisionEntity return
+  @#PB_World_HeightmapBody (-2) for this body, and it can be used instead of an #Entity in @@EntityCollide.
+@LineBreak
+@LineBreak
+  A mesh made with @@CreateDataMesh from the same heights and with the same 'Mode' has exactly the shape of the body. With
+  @#PB_Mesh_DiagonalClosestNormal, the normals of the mesh have to be the ones of the ground.
+
+@Example
+@Code
+  ; Balls rolling down the hills: the ground is a mesh, its body comes from the same heights
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "CreateHeightmapBody - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 40, 60, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+  CreateLight(0, RGB(255, 255, 255), 100, 100, 50)
+  AmbientColor(RGB(60, 60, 60))
+
+  ; 101 x 101 points, one unit apart
+  Dim Heights.f(100, 100)
+  Dim Vertices.MeshVertex(100, 100)
+  For x = 0 To 100
+    For z = 0 To 100
+      Heights(x, z) = Sin(x * 0.2) * 2 + Cos(z * 0.15) * 3
+      Vertices(x, z)\x = x - 50
+      Vertices(x, z)\y = Heights(x, z)
+      Vertices(x, z)\z = z - 50
+    Next
+  Next
+
+  ; What is seen
+  CreateDataMesh(0, Vertices())
+  NormalizeMesh(0)
+  CreateMaterial(0, 0, RGB(90, 160, 70))
+  MaterialCullingMode(0, #PB_Material_NoCulling)
+  CreateEntity(0, MeshID(0), MaterialID(0))
+
+  ; What the balls roll on
+  CreateHeightmapBody(Heights(), 0, 0, 0, 100, 100, 0.3, 0.5)
+
+  CreateSphere(1, 1)
+  CreateMaterial(1, 0, RGB(220, 60, 40))
+  For i = 1 To 30
+    CreateEntity(i, MeshID(1), MaterialID(1), Random(60) - 30, 10 + i, Random(60) - 30)
+    CreateEntityBody(i, #PB_Entity_SphereBody, 1, 0.3, 0.5)
+  Next
+
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
+
+@SeeAlso
+  @@FreeHeightmapBody, @@CreateEntityBody, @@CreateTerrainBody, @@CreateDataMesh, @@RayCollide
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function FreeHeightmapBody()
+
+@Description
+  Frees the body created with @@CreateHeightmapBody. If there is none, nothing happens. It's also freed when the screen
+  is closed.
 
 @NoReturnValue
 
 @SeeAlso
-  @@SkyDome, @@SkyBox
+  @@CreateHeightmapBody
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = CreateWater(WaveTextureID, FoamTextureID, WaterColor, SkyColor, Distance.f, WaveBig.f, WaveSmall.f, Swell.f, Foam.f)
+
+@Description
+  Creates a water plane, at the height 0 of the world, with waves which move with the time, reflections of the sky
+  and foam. There is only one such water in the world: a new one replaces the previous one. Its height and settings
+  can be changed later with @@SetWorldAttribute, and it's removed with SetWorldAttribute(@#PB_Water_Free, 0).
+  For water at different places or heights (a lake, a pool), see @@CreateWaterEntity.
+
+@Parameter "WaveTextureID"
+  The texture of the waves (a normal map, like 'waternormal.png' in the PureBasic 3D examples). @@TextureID can be used
+  to get a valid value. The alpha channel of the texture gives the height of the waves.
+
+@Parameter "FoamTextureID"
+  The texture of the foam (like 'foam.png' in the PureBasic 3D examples). @@TextureID can be used to get a valid value.
+
+@Parameter "WaterColor"
+  The color of the water, as @@RGBA: the alpha is the opacity. With an alpha lower than 255, the water is transparent
+  and the ground under it can be seen. Note: an @@RGB color has an alpha of 0, so the water would be fully transparent.
+
+@Parameter "SkyColor"
+  The color of the sky reflected by the water. @@RGB can be used to get a valid color value.
+
+@Parameter "Distance.f"
+  The size of the water plane, from the center of the world to its edges, in world units.
+
+@Parameter "WaveBig.f"
+  The height of the big waves (from 0 to 3).
+
+@Parameter "WaveSmall.f"
+  The amplitude of the small ripples (from 0 to 3).
+
+@Parameter "Swell.f"
+  The intensity of the swell, the long regular waves (from 0 to 2).
+
+@Parameter "Foam.f"
+  The intensity of the foam on the top of the waves (from 0 to 1).
+
+@ReturnValue
+  Returns non-zero if the water has been created.
+
+@SeeAlso
+  @@WaterHeight, @@CreateWaterEntity, @@SetWorldAttribute, @@SkyDome, @@SkyBox
 
 @SupportedOS
 
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = WaterHeight(#Camera, x, z)
+@Function Result = WaterHeight(x, z [, y])
 
 @Description
-  Returns the height of the water surface created with @@CreateWater, at the given world position. The waves
-  move with the time, so the height changes from one frame to the next.
-
-@Parameter "#Camera"
-  The camera which renders the water.
+  Returns the height of the water surface at the given world position: the water created with @@CreateWater
+  and the water entities created with @@CreateWaterEntity. The waves move with the time, so the height changes from one
+  frame to the next.
+@LineBreak
+@LineBreak
+  The height is computed like the rendering of the water, with the same waves: it includes the level of the water
+  (@#PB_Water_Level, or the 'y' position of a water entity) and its waves (@#PB_Water_WaveHeight and
+  @#PB_Water_Swell, or the same attributes of a water entity, see @@SetEntityAttribute). It doesn't depend on any
+  camera. A water entity is taken into account when it is visible and its rectangle (moved, turned and scaled with
+  the entity) covers the position.
 
 @Parameter "x, z"
   The world position, in world units.
 
+@OptionalParameter "y"
+  The height of a point at this position, to choose between several waters at the same position (a pool above the
+  sea, a basin in a building above a lake...). If specified, the result is the surface of the water which contains
+  the point: when the point is in several waters, the lowest surface above it. When the point isn't in any water,
+  the result is the highest surface below it (the water the point would fall into). So the point is under water
+  when 'y' is lower than the result. A point under the bottom of a water entity (see the 'Depth' parameter of
+  @@CreateWaterEntity) isn't in this water.
+@LineBreak
+@LineBreak
+  If not specified, the result is the highest water surface at this position. With a single water, both give the
+  same surface; with several waters at the same position, only 'y' tells which one a point is in: a fish in the
+  sea under a pool gets the level of the pool without 'y', and the level of the sea with it.
+
 @ReturnValue
-  The world 'y' coordinate of the water surface at this position, or zero if there is no water.
+  The world 'y' coordinate of the water surface at this position. If there is no water at this position, the
+  result is zero without the 'y' parameter, and minus infinity (see @@IsInfinity) with it: so with 'y', no water
+  can be told apart from a water at the level 0.
+
+@Example
+@Code
+  ; A camera going up and down through the water surface: under water, a fog is set
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "WaterHeight - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
+
+  CreateLight(0, RGB(255, 255, 255), 2000, 4000, 2000)
+  CreateCamera(0, 0, 0, 100, 100)
+  CameraBackColor(0, RGB(120, 160, 220))
+
+  CreateWater(TextureID(LoadTexture(#PB_Any, "waternormal.png")), TextureID(LoadTexture(#PB_Any, "foam.png")), $cc888800, $886666, 4096, 1.5, 1.5, 0.0, 0.7)
+
+  Define.f Time
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+
+    Time + 0.01
+    MoveCamera(0, 0, Sin(Time) * 6, 0, #PB_Absolute)
+    CameraLookAt(0, 0, Sin(Time) * 6, -10)
+
+    ; Is the camera under water?
+    If CameraY(0) < WaterHeight(CameraX(0), CameraZ(0), CameraY(0))
+      Fog(RGB(20, 70, 80), 1, 0, 30)
+    Else
+      Fog(0, 0, 0, 0) ; No fog
+    EndIf
+
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
 
 @SeeAlso
-  @@CreateWater, @@SetWorldAttribute
+  @@CreateWater, @@CreateWaterEntity, @@SetWorldAttribute, @@EntityFloat
 
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function WorldShadows(Type [, Distance.f [, Color [, TextureSize]]])
+@Function Result = WorldShadows(Type [, Distance.f [, Color [, TextureSize [, Projection]]]])
 
 @Description
-  Sets how shadows will be rendered in the world. 
+  Sets how shadows are rendered in the world. Only the @LibraryLink "entity" "entities" which cast shadows
+  (see @@EntityRenderMode, they do by default) and the lights which cast shadows (see @@DisableLightShadows, they do by default) are used.
+@LineBreak
+@LineBreak
+  There are two families of shadows. The stencil shadows (@#PB_Shadow_Modulative and @#PB_Shadow_Additive) are computed
+  from the shape of the objects: they are exact and sharp, but slow with detailed models. The texture shadows
+  (@#PB_Shadow_TextureModulative and @#PB_Shadow_TextureAdditive) are drawn in a texture seen from the light: their cost
+  doesn't depend on the models, but their edges are less precise (see 'Distance', 'TextureSize' and 'Projection').
+  Each family has two ways to combine the shadows with the lights: modulative (the shadowed places are darkened with
+  the shadow 'Color': fast) and additive (each light is added only where it isn't hidden: slower, but realistic with several
+  lights, and the shadow color isn't used).
 
 @Parameter "Type"
   Type can be one of the following values:
 @FixedFont
-  @#PB_Shadow_None      : No shadows will be displayed in the world. This can save a lot of CPU
-                         power if shadows aren't needed (default)
-  @#PB_Shadow_Modulative: shadows will be displayed for @LibraryLink "entity" "entities" that have the cast
-                         shadow set with @@EntityRenderMode and @#PB_Entity_CastShadow.
-                         This shadow mode is the fastest available, but is not very good-looking as the shadows are not translucent.
-  @#PB_Shadow_Additive  : shadows will be displayed for the @LibraryLink "entity" "entities" which have the cast
-                         shadow set with @@EntityRenderMode and @#PB_Entity_CastShadow.
-                         This mode is slower than the modulative mode, but it looks much better as the shadows are translucent. 
-                         Also if some shadows overlap, the shadows will be added resulting in a more realistic darker result.
-  @#PB_Shadow_TextureAdditive: shadows will be displayed for the @LibraryLink "entity" "entities" which have the cast
-                         shadow set with @@EntityRenderMode and @#PB_Entity_CastShadow. This mode
-                         is average in speed and quality between modulative and additive shadow, and will work even with water.
-  @#PB_Shadow_TextureModulative: shadows will be displayed for the @LibraryLink "entity" "entities" which have the cast
-                         shadow set with @@EntityRenderMode and @#PB_Entity_CastShadow. 
-                         This shadow mode is the faster than @#PB_Shadow_TextureAdditive but is not very good-looking as the shadows are not translucent.
+  @#PB_Shadow_None             : no shadows (default). This saves a lot of time if shadows aren't needed.
+  @#PB_Shadow_Modulative       : stencil shadows, darkened with the shadow color. The fastest of the
+                                 stencil shadows, but overlapping shadows aren't darker, and a shadow also
+                                 darkens the light of the other lights.
+  @#PB_Shadow_Additive         : stencil shadows, the lights being added one by one: the most realistic
+                                 result (overlapping shadows are darker), but the slowest.
+  @#PB_Shadow_TextureModulative: texture shadows, darkened with the shadow color. Usually the best choice
+                                 for a large scene.
+  @#PB_Shadow_TextureAdditive  : texture shadows, the lights being added one by one.
 @EndFixedFont
 
 @OptionalParameter "Distance"
-  Maximum distance from the camera, in world unit, above which the shadows won't be calculated anymore.
-  
+  Maximum distance from the camera, in world unit, above which the shadows aren't calculated anymore. With the texture
+  shadows, the texture covers this distance: a smaller distance gives sharper shadows. If omitted, the previous
+  distance is kept.
+
 @OptionalParameter "Color"
-  Color of the shadows. @@RGB can be used to get a valid Color value.
+  Color of the shadows, for the modulative types: the shadowed places are multiplied by this color (black gives black
+  shadows, a gray like RGB(128, 128, 128) halves the light). @@RGB can be used to get a valid Color value.
 
 @OptionalParameter "TextureSize"
-  Pixel size of the texture used to render the shadow. The bigger it is it, the better the shadow
-  will be looking, but the slower it will be. The default value is 512, and this value shouldn't be
+  The size, in pixels, of the texture used to render the texture shadows. The bigger it is, the sharper the shadows
+  are, but the slower it is. The default value is 512, and this value shouldn't be
   bigger than 4096.
 
-@NoReturnValue
+@OptionalParameter "Projection"
+  How the shadow texture covers the view, for @#PB_Shadow_TextureAdditive and @#PB_Shadow_TextureModulative.
+  It can be one of the following values:
+@FixedFont
+  @#PB_Shadow_Uniform: the texture covers the whole shadow area evenly (default).
+  @#PB_Shadow_Focused: the texture is focused on what the camera sees: the shadows are much sharper,
+                      especially near the camera.
+  @#PB_Shadow_LiSPSM : like @#PB_Shadow_Focused, with a perspective which gives even more details near the
+                      camera (light space perspective shadow maps). It can flicker when the camera or the
+                      light moves.
+@EndFixedFont
+
+@ReturnValue
+  Returns zero if the shadow type isn't supported by the graphic card (the stencil shadows need a stencil buffer),
+  non-zero otherwise.
 
 @Remarks
+  With the texture shadows, an entity which casts shadows doesn't receive any. So a ground or a level on which the
+  shadows have to be displayed must not cast shadows itself: turn it off with @@EntityRenderMode and the value 0.
+@LineBreak
+@LineBreak
   With @#PB_Shadow_Additive and @#PB_Shadow_TextureAdditive, the lit objects are rendered in several passes
   (ambient, then one per light) which don't use the fragment shader of their material: an entity using a material
   created with @@CreateShaderMaterial is rendered without its shader. Use @#PB_Shadow_Modulative or
@@ -1204,16 +1668,123 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function WorldEnvironment(TextureID [, Intensity.f])
+
+@Description
+  Sets what is around the scene for the materials created with the @#PB_Material_PBRShader shader (see
+  @@CreateShaderMaterial): the surfaces reflect it, and it lights them from every
+  direction instead of the ambient color (@@AmbientColor). A metal only looks like metal with an environment.
+
+@Parameter "TextureID"
+  The cube texture to use, made with @@CreateCubicTexture, or a cube '.dds' file loaded
+  with @@LoadTexture. Use @@TextureID to get a valid TextureID. A
+  texture which isn't a cube is ignored. If it's #Null, there is no environment anymore: the ambient color is used again.
+
+@OptionalParameter "Intensity.f"
+  The strength of the environment. The default value is 1. Calling this command at each frame with the same texture and
+  another intensity is fast: it can be used to turn the light of a room on or off slowly.
+
+@NoReturnValue
+
+@Remarks
+  The rough surfaces reflect the last levels (mipmaps) of the texture, the smooth ones its first level. If the texture has
+  no mipmaps, they are created. For the best result, use a '.dds' file whose levels were blurred by a tool made for it.
+  @LineBreak
+  @LineBreak
+  The environment isn't displayed: use @@SkyBox to show it. It's forgotten when the screen is closed. The other materials
+  don't change.
+
+@Example
+@Code
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "WorldEnvironment - [Esc] quits", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  ; The 6 sides of what is around: right, left, top, bottom, back and front. Here, a bright sky, and a dark ground
+  For Side = 1 To 6
+    CreateTexture(Side, 128, 128)
+    StartDrawing(TextureOutput(Side))
+      Select Side
+        Case 3
+          Box(0, 0, 128, 128, RGB(90, 140, 220))
+          Box(40, 40, 48, 48, RGB(255, 255, 255)) ; A lamp
+        Case 4
+          Box(0, 0, 128, 128, RGB(60, 45, 35))
+        Default
+          DrawingMode(#PB_2DDrawing_Gradient)
+          BackColor(RGB(90, 140, 220))
+          FrontColor(RGB(230, 220, 200))
+          LinearGradient(0, 0, 0, 64)
+          Box(0, 0, 128, 64)
+          DrawingMode(#PB_2DDrawing_Default)
+          Box(0, 64, 128, 64, RGB(60, 45, 35))
+      EndSelect
+    StopDrawing()
+  Next
+  CreateCubicTexture(0, 1, 2, 3, 4, 5, 6)
+  WorldEnvironment(TextureID(0))
+
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 1, 9, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+  CameraBackColor(0, RGB(40, 45, 55))
+  CameraToneMapping(0, #PB_Camera_FilmicToneMapping, 1.3)
+
+  CreateLight(0, RGB(255, 240, 220), 0, 0, 0, #PB_Light_Directional)
+  LightDirection(0, -1, -2, -1.5)
+
+  ; Gold above, red plastic below: from smooth to rough
+  CreateSphere(0, 0.75, 48, 48)
+  For k = 0 To 9
+    CreateShaderMaterial(k, #PB_Material_PBRShader)
+    MaterialShaderParameter(k, #PB_Shader_Fragment, "roughness", #PB_Shader_Float, (k % 5) * 0.25, 0, 0, 0)
+    If k < 5
+      MaterialShaderParameter(k, #PB_Shader_Fragment, "metalness", #PB_Shader_Float, 1, 0, 0, 0)
+      SetMaterialColor(k, #PB_Material_DiffuseColor, RGB(255, 200, 110))
+      CreateEntity(k, MeshID(0), MaterialID(k), (k - 2) * 1.7, 0.9, 0)
+    Else
+      SetMaterialColor(k, #PB_Material_DiffuseColor, RGB(200, 40, 30))
+      CreateEntity(k, MeshID(0), MaterialID(k), (k - 7) * 1.7, -0.9, 0)
+    EndIf
+  Next
+
+  Repeat
+    Repeat : Event = WindowEvent() : Until Event = 0
+
+    ExamineKeyboard()
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape) Or Event = #PB_Event_CloseWindow
+@EndCode
+
+@SeeAlso
+  @@CreateShaderMaterial, @@CameraToneMapping,
+  @@AmbientColor, @@SkyBox
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function WorldGravity(Gravity.f [, x, y, z])
 
 @Description
-  Changes the gravity of the world when the physics engine is enabled with @@EnableWorldPhysics.
-  
-@Parameter "Gravity"  
-  The new gravity to set. The default gravity value is set to -9.806 (which is Earth's gravitational value).
+  Changes the gravity of the world: the acceleration given to all the bodies (see @@CreateEntityBody) when the
+  physics engine is enabled with @@EnableWorldPhysics.
 
-@OptionalParameter "x, y, z"  
-  The gravity force vector to use, to change the gravity direction.
+@Parameter "Gravity"
+  The new gravity, in world units per second squared. The default gravity is -9.8 along the 'y' axis
+  (the Earth's gravity, with 1 unit = 1 meter): the bodies fall down. 0 removes the gravity, like in space.
+
+@OptionalParameter "x, y, z"
+  The direction of the gravity (default: 0, 1, 0). Its length doesn't matter: the gravity is 'Gravity' multiplied
+  by this direction once normalized. So WorldGravity(-9.8, 1, 0, 0) pulls the bodies towards the negative 'x' axis.
+
+@Remarks
+  Each body can have its own gravity, with @@SetEntityAttribute and @#PB_Entity_GravityX, @#PB_Entity_GravityY and
+  @#PB_Entity_GravityZ.
 
 @NoReturnValue
 
@@ -1227,17 +1798,30 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function WorldDebug(Mode)
 
 @Description
-  Changes the world debug mode. This can be very useful to help finding issues with collisions or picking for example.
+  Changes the world debug mode: it draws helpers over the scene to see what is otherwise invisible. This can be very
+  useful to help finding issues with collisions or picking for example.
   
 @Parameter "Mode"
   Can be a combination of the following constants:
 @FixedFont
-  @#PB_World_DebugNone  : no debug information (default).
-  @#PB_World_DebugEntity: shows the entities bounding boxes.
-  @#PB_World_DebugBody  : shows the physics bodies, both static and dynamic.
+  @#PB_World_DebugNone    : no debug information (default).
+  @#PB_World_DebugEntity  : shows the entities bounding boxes.
+  @#PB_World_DebugBody    : shows the physics bodies, both static and dynamic.
+  @#PB_World_DebugSkeleton: shows the bones of the entities with a skeleton.
+  @#PB_World_DebugNode    : shows the axes of the @LibraryLink "node" "nodes" and entities (x in red, y in green, z in blue).
+  @#PB_World_DebugLight   : shows each @LibraryLink "light" "light" as a small box of its color and, for a point or spot
+                            light, a circle of its range (@@LightAttenuation).
+  @#PB_World_DebugLabel   : shows the type and number of each entity, node, light, billboard group and particle emitter
+                            above it ('ENTITY 12', 'NODE 3', or 'ENTITY ANY' for an object created with @#PB_Any),
+                            always in front of the scene and of the same size on the screen.
 @EndFixedFont
 
 @NoReturnValue
+
+@Remarks
+  The debug drawings apply to the objects created after the call too. @@CloseScreen switches off
+  @#PB_World_DebugSkeleton, @#PB_World_DebugNode, @#PB_World_DebugLight and @#PB_World_DebugLabel.
+  The labels help to find two objects created with the same number: the first one is replaced by the second one.
 
 @SupportedOS
 
@@ -1246,35 +1830,35 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Pitch(ObjectID, Value.f, Mode)
 
 @Description
-  Pitch the specified object.
+  Turns the specified object around its 'x' axis (the pitch: it tilts it up or down).
 
 @Parameter "ObjectID"
-  The entity to pitch. It can be one of the following type:
+  The object to pitch. It can be one of the following type:
 @FixedFont
   - Camera         : use @@CameraID to get a valid ID.
   - Entity         : use @@EntityID to get a valid ID.
   - Light          : use @@LightID to get a valid ID.
-  - Mesh           : use @@MeshID to get a valid ID.
   - Node           : use @@NodeID to get a valid ID.
   - ParticleEmitter: use @@ParticleEmitterID to get a valid ID.
   - BillboardGroup : use @@BillboardGroupID to get a valid ID.
   - Text3D         : use @@Text3DID to get a valid ID.
+  - Vehicle        : use @@EntityID to get a valid ID.
 @EndFixedFont
 
 @Parameter "Value"
-  The pitch value (in degree).
+  The pitch angle, in degrees.
 
 @Parameter "Mode"
   The pitch mode. It can be one of the following values:
 @FixedFont
-  @#PB_Relative: relative pitch, from the current pitch.
-  @#PB_Absolute: absolute pitch (default).
+  @#PB_Relative: relative pitch, added to the current orientation.
+  @#PB_Absolute: absolute pitch: the object is turned so its pitch becomes 'Value'.
 @EndFixedFont
   combined with one of the following values:
 @FixedFont
-  @#PB_Local : local pitch.
-  @#PB_Parent: pitch relative to the parent.
-  @#PB_World : pitch relative to the world.
+  @#PB_Local : turn around the 'x' axis of the object (default).
+  @#PB_Parent: turn around the 'x' axis of its parent.
+  @#PB_World : turn around the 'x' axis of the world.
 @EndFixedFont
 
 @NoReturnValue  
@@ -1289,35 +1873,35 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Roll(ObjectID, Value.f, Mode)
 
 @Description
-  Roll the specified object.
+  Turns the specified object around its 'z' axis (the roll: it leans it sideways).
 
 @Parameter "ObjectID"
-  The entity to roll. It can be one of the following type:
+  The object to roll. It can be one of the following type:
 @FixedFont
   - Camera         : use @@CameraID to get a valid ID.
   - Entity         : use @@EntityID to get a valid ID.
   - Light          : use @@LightID to get a valid ID.
-  - Mesh           : use @@MeshID to get a valid ID.
   - Node           : use @@NodeID to get a valid ID.
   - ParticleEmitter: use @@ParticleEmitterID to get a valid ID.
   - BillboardGroup : use @@BillboardGroupID to get a valid ID.
   - Text3D         : use @@Text3DID to get a valid ID.
+  - Vehicle        : use @@EntityID to get a valid ID.
 @EndFixedFont
 
 @Parameter "Value"
-  The roll value (in degree).
+  The roll angle, in degrees.
 
 @Parameter "Mode"
   The roll mode. It can be one of the following values:
 @FixedFont
-  @#PB_Relative: relative roll, from the current roll.
-  @#PB_Absolute: absolute roll (default).
+  @#PB_Relative: relative roll, added to the current orientation.
+  @#PB_Absolute: absolute roll: the object is turned so its roll becomes 'Value'.
 @EndFixedFont
   combined with one of the following values:
 @FixedFont
-  @#PB_Local : local roll.
-  @#PB_Parent: roll relative to the parent.
-  @#PB_World : roll relative to the world.
+  @#PB_Local : turn around the 'z' axis of the object (default).
+  @#PB_Parent: turn around the 'z' axis of its parent.
+  @#PB_World : turn around the 'z' axis of the world.
 @EndFixedFont
 
 @NoReturnValue  
@@ -1333,35 +1917,35 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Yaw(ObjectID, Value.f, Mode)
 
 @Description
-  Yaw the specified object.
+  Turns the specified object around its 'y' axis (the yaw: it turns it left or right).
 
 @Parameter "ObjectID"
-  The entity to yaw. It can be one of the following type:
+  The object to yaw. It can be one of the following type:
 @FixedFont
   - Camera         : use @@CameraID to get a valid ID.
   - Entity         : use @@EntityID to get a valid ID.
   - Light          : use @@LightID to get a valid ID.
-  - Mesh           : use @@MeshID to get a valid ID.
   - Node           : use @@NodeID to get a valid ID.
   - ParticleEmitter: use @@ParticleEmitterID to get a valid ID.
   - BillboardGroup : use @@BillboardGroupID to get a valid ID.
   - Text3D         : use @@Text3DID to get a valid ID.
+  - Vehicle        : use @@EntityID to get a valid ID.
 @EndFixedFont
 
 @Parameter "Value"
-  The yaw value (in degree).
+  The yaw angle, in degrees.
 
 @Parameter "Mode"
   The yaw mode. It can be one of the following values:
 @FixedFont
-  @#PB_Relative: relative yaw, from the current yaw.
-  @#PB_Absolute: absolute yaw  (default).
+  @#PB_Relative: relative yaw, added to the current orientation.
+  @#PB_Absolute: absolute yaw: the object is turned so its yaw becomes 'Value'.
 @EndFixedFont
   combined with one of the following values:
 @FixedFont
-  @#PB_Local : local yaw.
-  @#PB_Parent: yaw relative to the parent.
-  @#PB_World : yaw relative to the world.
+  @#PB_Local : turn around the 'y' axis of the object (default).
+  @#PB_Parent: turn around the 'y' axis of its parent.
+  @#PB_World : turn around the 'y' axis of the world.
 @EndFixedFont
 
 @NoReturnValue  
@@ -1376,24 +1960,30 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function Result.f = GetWorldAttribute(Attribute)
 
 @Description
-  Get the specified attribute of the world.
+  Gets the specified attribute of the world (shadows, sky dome, water, physics).
 
 @Parameter "Attribute"
   The attribute value to get. The following attributes are available:
 @FixedFont
-  @#PB_Shadow_FarDistance   : get shadow far distance.
-  @#PB_Shadow_Color         : get the current shadow color as @@RGBA.
-  @#PB_SkyDome_SkyColor     : get the color of the sky as @@RGBA.
-  @#PB_SkyDome_RiseColor    : get the sun rise color as @@RGBA.
+  @#PB_Shadow_FarDistance   : get the shadow distance (see @@WorldShadows).
+  @#PB_Shadow_Color         : get the current shadow color as @@RGB.
+  @#PB_SkyDome_SkyColor     : get the color of the sky as @@RGB.
+  @#PB_SkyDome_RiseColor    : get the sun rise color as @@RGB.
   @#PB_SkyDome_NbCloudLayers: get the number of cloud layer.
   @#PB_SkyDome_CloudsHeight : get the height of the clouds in world unit.
-  @#PB_Water_WaterColor     : get the water color as @@RGBA.
-  @#PB_Water_SkyColor       : get the sky color as reflected in the water as @@RGBA.
+  @#PB_SkyDome_CloudsScale  : get the scale of the clouds.
+  @#PB_SkyDome_CloudsSpeed  : get the speed of the clouds.
+  @#PB_SkyDome_Stars        : get the intensity of the stars.
+  @#PB_Water_WaterColor     : get the water color as @@RGB.
+  @#PB_Water_SkyColor       : get the sky color as reflected in the water as @@RGB.
   @#PB_Water_WaveHeight     : get the wave height.
-  @#PB_Water_WaveSmall      : get the wave riddle amplitude. 
+  @#PB_Water_WaveSmall      : get the small ripples amplitude. 
   @#PB_Water_Swell          : get the water swell intensity.
   @#PB_Water_Foam           : get the foam intensity.
+  @#PB_Water_Level          : get the height of the water plane.
+  @#PB_World_PhysicsStep    : get the time step of the physics engine, in milliseconds.
 @EndFixedFont
+  The sky dome and water attributes return 0 when there is no sky dome (@@SkyDome) or no water (@@CreateWater).
 
 @ReturnValue
   Returns the value of the specified attribute.
@@ -1408,31 +1998,105 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here" 
 @Function SetWorldAttribute(Attribute, Value.f)
 
 @Description
-  Set the specified attribute of the world.
+  Sets the specified attribute of the world (shadows, sky dome, water, physics).
 
 @Parameter "Attribute"
   The attribute value to set. The following attributes are available:
 @FixedFont
-  @#PB_Shadow_FarDistance   : set shadow far distance
-  @#PB_Shadow_Color         : change the current shadow color
+  @#PB_Shadow_FarDistance   : set the shadow distance (see @@WorldShadows)
+  @#PB_Shadow_Color         : change the current shadow color as @@RGB
   @#PB_SkyDome_Free         : free the sky dome previously created by @@SkyDome
-  @#PB_SkyDome_SkyColor     : the color of the sky as @@RGBA
-  @#PB_SkyDome_RiseColor    : the sun rise color as @@RGBA
-  @#PB_SkyDome_NbCloudLayers: set the number of cloud layer (value between X and X)
+  @#PB_SkyDome_SkyColor     : the color of the sky as @@RGB
+  @#PB_SkyDome_RiseColor    : the sun rise color as @@RGB
+  @#PB_SkyDome_NbCloudLayers: set the number of cloud layers (from 1)
   @#PB_SkyDome_CloudsHeight : set the height of the clouds in world coordinates
-  @#PB_Water_WaterColor     : set the water color as @@RGBA.
-  @#PB_Water_SkyColor       : set the sky color as reflected in the water as @@RGBA
+  @#PB_SkyDome_CloudsScale  : set the scale of the clouds (default: 10000, a smaller value makes larger clouds)
+  @#PB_SkyDome_CloudsSpeed  : set the speed of the clouds
+  @#PB_SkyDome_Stars        : set the intensity of the stars (default: 0, no stars). The stars are added to the sky
+                              color, so they only show in a dark sky (at night), and are hidden by the clouds.
+  @#PB_Water_WaterColor     : set the water color as @@RGB.
+  @#PB_Water_SkyColor       : set the sky color as reflected in the water as @@RGB
   @#PB_Water_WaveHeight     : set the wave height (value between 0 to 3).
-  @#PB_Water_WaveSmall      : set the wave riddle amplitude (value between 0 to 3). 
+  @#PB_Water_WaveSmall      : set the small ripples amplitude (value between 0 to 3). 
   @#PB_Water_Swell          : set the swell intensity (value between 0 to 2).
   @#PB_Water_Foam           : set the foam intensity (value between 0 to 1).
+  @#PB_Water_Level          : set the height of the water plane (default: 0)
   @#PB_Water_Free           : free the world water plane previously created with @@CreateWater
+  @#PB_World_PhysicsStep    : set the time step of the physics engine, in milliseconds (default: 1000/60, value
+                              between 1 to 1000/30). See the remarks below.
 @EndFixedFont
+  Note: the colors are given as a float value, so only use @@RGB colors (an alpha channel would lose precision).
 
-@ReturnValue
-  Change the value of the specified attribute.
+@Parameter "Value"
+  The value of the attribute.
+
+@NoReturnValue
+
+@Remarks
+  The physics engine always moves the bodies by the same time step, whatever the frame rate: @@RenderWorld does as many
+  steps as needed to follow the elapsed time. A smaller @#PB_World_PhysicsStep makes the simulation more precise: the
+  fast bodies are less likely to go through a thin wall, the joints are stiffer, and the wheels of a car made of
+  bodies and joints jump less on the edges between the triangles of the ground. It also takes more time: a step
+  2 times smaller needs 2 times more calculations. It applies to all the bodies, and is reset to its
+  default value by @@OpenScreen and @@OpenWindowedScreen.
+
+  @@RenderWorld does 100 steps at most when it uses the real elapsed time, and 1000 when a time is given. When more
+  would be needed, the simulation is slower than real-time, instead of freezing the program: with a step of 1 ms, this
+  happens below 10 frames per second.
+
+@Example
+@Code
+  ; A fast ball thrown at a thin wall: with the default step it goes through, with a small step it's stopped
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "Physics step - [Space] to change it", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateLight(0, RGB(255, 255, 255), 20, 50, 50)
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 8, 25, #PB_Absolute)
+  CameraLookAt(0, 0, 2, 0)
+
+  CreateCube(0, 1)
+  CreateSphere(1, 0.3)
+  CreateEntity(0, MeshID(0), #PB_Material_None, 5, 2, 0) ; The wall
+  ScaleEntity(0, 0.1, 4, 4)
+  CreateEntityBody(0, #PB_Entity_BoxBody, 0)
+
+  Time = 2000
+  Repeat
+    Repeat
+      Event = WindowEvent()
+    Until Event = 0 Or Event = #PB_Event_CloseWindow
+
+    ExamineKeyboard()
+    If KeyboardReleased(#PB_Key_Space)
+      Small = 1 - Small
+      If Small
+        SetWorldAttribute(#PB_World_PhysicsStep, 2)
+        SetWindowTitle(0, "Physics step: 2 ms")
+      Else
+        SetWorldAttribute(#PB_World_PhysicsStep, 1000.0 / 60)
+        SetWindowTitle(0, "Physics step: 16.7 ms")
+      EndIf
+      Time = 2000
+    EndIf
+
+    If Time >= 2000 ; A new ball every 2 seconds
+      CreateEntity(1, MeshID(1), #PB_Material_None, -9, 2, 0)
+      CreateEntityBody(1, #PB_Entity_SphereBody, 1)
+      EntityVelocity(1, 100, 0, 0)
+      Time = 0
+    EndIf
+
+    Time + RenderWorld()
+    FlipBuffers()
+  Until Event = #PB_Event_CloseWindow Or KeyboardPushed(#PB_Key_Escape)
+@EndCode
 
 @SeeAlso
-  @@SetWorldAttribute
+  @@GetWorldAttribute
 
 @SupportedOS

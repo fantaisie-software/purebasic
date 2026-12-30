@@ -12,6 +12,10 @@
 
 @Remarks  
   On Windows, this library uses the DirectX technology. On Linux it uses SDL.
+@LineBreak
+@LineBreak
+  On Windows, the Xbox controllers and the compatible gamepads are handled with XInput: their name is
+  "XBox 360 controller" followed by a number, whatever the model. The other joysticks use DirectInput.
 
 @CommandList
 
@@ -80,13 +84,18 @@
   @#PB_Absolute: Returned value is either -1 (left), 0 (no movement) or 1 (right) (default)
   @#PB_Relative: Returned value is between the range -1000 (left) and 1000 (right). If the gamepad
                 doesn't support relative movement, the result will be -1000, 0 or 1000.
+  @#PB_Joystick_Float: Returned value is a float between -1.0 (left) and 1.0 (right): the exact position of the axis.
 @EndFixedFont
 
 @ReturnValue
   Returns the joystick X axis value, depending of the specified mode.
 
 @Remarks
-  @@ExamineJoystick has to be called before this function is used, to update the current joystick state.  
+  @@ExamineJoystick has to be called before this function is used, to update the current joystick state.
+@LineBreak
+@LineBreak
+  With @#PB_Joystick_Float, a released stick is rarely exactly at 0: ignore the small values, for example with
+  "If Abs(JoystickAxisX(0, 0, @#PB_Joystick_Float)) > 0.15".
 
 @SeeAlso
   @@ExamineJoystick, @@JoystickAxisY, @@JoystickAxisZ
@@ -112,13 +121,18 @@
   @#PB_Absolute: Returned value is either -1 (up), 0 (no movement) or 1 (down) (default)
   @#PB_Relative: Returned value is between the range -1000 (up) and 1000 (down). If the gamepad doesn't
                 support relative movement, the result will be -1000, 0 or 1000.
+  @#PB_Joystick_Float: Returned value is a float between -1.0 (up) and 1.0 (down): the exact position of the axis.
 @EndFixedFont
 
 @ReturnValue
   Returns the joystick Y axis value, depending of the specified mode.
 
 @Remarks
-  @@ExamineJoystick has to be called before this function is used, to update the current joystick state.  
+  @@ExamineJoystick has to be called before this function is used, to update the current joystick state.
+@LineBreak
+@LineBreak
+  With @#PB_Joystick_Float, a released stick is rarely exactly at 0: ignore the small values, for example with
+  "If Abs(JoystickAxisY(0, 0, @#PB_Joystick_Float)) > 0.15".
 
 @SeeAlso
   @@ExamineJoystick, @@JoystickAxisX, @@JoystickAxisZ
@@ -137,7 +151,9 @@
   The joystick to use. The first joystick index is 0. The number of available joysticks is returned by @@InitJoystick.
 
 @OptionalParameter "Pad"
-  The pad to use, if the joystick has multiple pads. The first pad index is 0.
+  The pad to use, if the joystick has multiple pads. The first pad index is 0. With an Xbox controller on Windows, the
+  pad 0 is the left trigger and the pad 1 the right one. In @#PB_Relative mode, their value is between 0 (released)
+  and 1000 (fully pressed), and in @#PB_Joystick_Float mode between 0.0 and 1.0.
 
 @OptionalParameter "Mode"
   The mode can be one of the following values:
@@ -145,6 +161,7 @@
   @#PB_Absolute: Returned value is either -1, 0 (no movement) or 1 (default)
   @#PB_Relative: Returned value is between the range -1000 and 1000. If the gamepad doesn't
                 support relative movement, the result will be -1000, 0 or 1000.
+  @#PB_Joystick_Float: Returned value is a float between -1.0 and 1.0: the exact position of the axis.
 @EndFixedFont
 
 @ReturnValue

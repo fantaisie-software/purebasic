@@ -1374,83 +1374,6 @@ consultable @ReferenceLink "license_engine3d" "ici"
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function ShowGUI(Transparence, AfficherCurseur [, #Camera, Activer])
-
-@Description
-  Affiche ou cache l'ensemble des éléments 
-  de l'interface graphique (GUI), qui est 
-  composée de 
-  @LibraryLink "Window3D" "fenêtres 3d" 
-  et de 
-  @LibraryLink "Gadget3D" "gadgets 3d". 
-  
-@Parameter "Transparence" 
-  Transparence des éléments de 
-  l'interface graphique (GUI).
-@LineBreak
-@LineBreak
-  Peut prendre une valeur allant de 0 
-  (invisible) à 255 (Opaque). @LineBreak
-  Les valeurs intermédiaires donneront 
-  un effet de fondu.
-
-@Parameter "AfficherCurseur"
-@FixedFont
-  0: Curseur de la souris masqué. 
-  1: Curseur de la souris affiché.
-@EndFixedfont
-    
-@OptionalParameter "#Camera"
-  Indique si la GUI doit être affichée 
-  ou non sur cette caméra.@LineBreak 
-  Fonctionne conjointement avec le 
-  paramètre 'Activer'.
-
-@OptionalParameter "Activer"
-  Active ou désactive l'affichage de la 
-  GUI sur la caméra indiquée.@LineBreak 
-  Fonctionne conjointement avec le 
-  paramètre '#Camera'.
-
-@NoReturnValue
-
-@SeeAlso
-  @@SetGUITheme3D
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
-@Function SetGUITheme3D(NomTheme$, NomPolice$)
-
-@Description
-  Cette commande permet de sélectionner 
-  le thème et la police utilisés pour 
-  personnaliser l'interface graphique 3D 
-  CEGUI. 
-  
-@Parameter "NomTheme$"
-  Le nom du thème à appliquer, sans 
-  l'extension '.scheme'
-
-@Parameter "NomPolice$"
-  Le nom de la police à appliquer, sans 
-  l'extension '.font'.
-
-@NoReturnValue
-
-@Remarks
-  Pour plus d'informations sur les 
-  'skins', visitez le 
-  @InternetLink "http://www.cegui.org.uk/wiki/index.php/Main_Page" "site web CEGUI".
-    
-@SeeAlso
-  @@ShowGUI
-
-@SupportedOS
-
-;--------------------------------------------------------------------------------------------------------
-
 @Function Parse3DScripts()
 
 @Description
@@ -1483,9 +1406,6 @@ consultable @ReferenceLink "license_engine3d" "ici"
   Vous trouverez plus d'informations au 
   sujet des scripts dans le 
   @InternetLink "http://www.ogre3d.org/docs/manual/manual_14.html" "manuel en ligne d'OGRE".
-
-@SeeAlso
-  @@SetGUITheme3D
 
 @SupportedOS
 
@@ -1533,7 +1453,7 @@ consultable @ReferenceLink "license_engine3d" "ici"
 @NoReturnValue
 
 @SeeAlso
-  @@InitEngine3D, @@InputEvent3D
+  @@InitEngine3D
 
 @SupportedOS
 

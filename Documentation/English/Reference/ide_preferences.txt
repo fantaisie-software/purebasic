@@ -74,13 +74,6 @@
 @LineBreak
 @LineBreak
 
-@Bold "Enable Appearance Dark Mode"
-@LineBreak
-  Is set, allows the appearance 'Dark Mode'.
-
-@LineBreak
-@LineBreak
-
 @Bold "Recent Files list"
 @LineBreak
   This setting specifies how many entries are shown in the "Recent Files" 
@@ -159,7 +152,17 @@
 
 @Image ide_prefs_themes.png
 
-  This section shows the available icon themes for the IDE and allows to select
+@Bold "Theme"
+@LineBreak
+  Selects the light or dark theme of the IDE windows: 'System' follows the light or dark mode of the
+  system (and switches when it changes), 'Light' and 'Dark' always use this theme. The editor has
+  its own colors for each theme: they are set in the "Editor - Coloring"
+  section, which shows the colors of the theme selected here.
+
+@LineBreak
+@LineBreak
+
+  The list below shows the available icon themes for the IDE and allows to select
   the theme to use. The IDE comes with two themes by default. 
 @LineBreak
 @LineBreak
@@ -485,6 +488,12 @@
   the debugger marks. Default color schemes can be selected from the box on the 
   bottom, and also modified after they have been set.
   Individual color settings can be disabled by use of the checkboxes.
+@LineBreak
+@LineBreak
+  The light and the dark theme (see "General - Themes" above) have their own colors:
+  the colors shown here are the ones of the theme selected in the 'Theme' box, the line on the top tells which one.
+  The default colors of the dark theme are the ones of the 'PureBasic Dark' scheme. The colors of the Tools Panel
+  are also set for each theme.
 
 @Os Windows
 

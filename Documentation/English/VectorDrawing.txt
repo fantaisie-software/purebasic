@@ -3577,9 +3577,9 @@
   The actual height needed to draw the paragraph of text.
 
 @Remarks
-  If the text does not fit within the defined bounding box, the result will be equal to
-  the value of "Height.d". This indicates that calling @@DrawVectorParagraph would cut off
-  parts of the text.
+  If the text does not fit within the defined bounding box, the result is the height of the lines
+  which fit in it (and is smaller or equal to "Height.d"). This indicates that calling @@DrawVectorParagraph
+  would cut off parts of the text.
 
 @SeeAlso
   @@DrawVectorParagraph, @@DrawVectorText, @@VectorFont, @@VectorTextWidth, @@VectorTextHeight

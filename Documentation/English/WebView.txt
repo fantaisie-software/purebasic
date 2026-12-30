@@ -46,7 +46,8 @@
 @OptionalParameter "Flags"
   Flags to modify the gadget behavior. It can be composed (using the '|' operator) of one of the following constants:
 @FixedFont
-  @#PB_WebView_Debug: Enable the 'inspect' menu item in the context menu to display the web inspector and console. Not supported yet on the Qt subsystem.
+  @#PB_WebView_Debug    : Enable the 'inspect' menu item in the context menu to display the web inspector and console. Not supported yet on the Qt subsystem.
+  @#PB_WebView_KeepCache: Keep the web data (cookies, local storage, cache) between two runs of the program (Windows only, see below).
 @EndFixedFont
 
 @ReturnValue
@@ -56,6 +57,13 @@
 @Remarks
   After creation, use @@BindWebViewCallback to interact with the JavaScript code of the UI.
   In addition common gadget commands like @@ResizeGadget or @@HideGadget may be used with the control as well.
+@LineBreak
+@LineBreak
+  On Windows, the web data (cookies, local storage, cache) is stored by default in a temporary folder for each run of the program,
+  in the user's temporary directory, which is deleted once the last web gadget is freed (when the program ends at the latest):
+  nothing is kept from one run to the next. With @#PB_WebView_KeepCache, the data is kept in the 'AppData\Roaming\<ProgramName>'
+  folder of the user, and the cache in the 'WebView2_Cache' folder of the temporary directory. If the 'WEBVIEW2_USER_DATA_FOLDER'
+  environment variable is set, its folder is used and kept.
 @LineBreak
 @LineBreak
   The following functions can be used to act on a WebViewGadget:

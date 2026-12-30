@@ -1307,8 +1307,8 @@
 
 @OptionalParameter "PreviousNode"
   A childnode of 'ParentNode' after which the new node should
-  be inserted. If this value is 0 or not specified, the new node is inserted as the first child of 
-  its parent. If this value is -1, the node is inserted as the last child of its parent.
+  be inserted. If this value is 0, the new node is inserted as the first child of 
+  its parent. If this value is -1 or not specified, the node is inserted as the last child of its parent.
 
 @OptionalParameter "Type"
   The @Link "XMLNodeType" "type" for the new node. The default is @#PB_XML_Normal.
@@ -1349,8 +1349,8 @@
 
 @OptionalParameter "PreviousNode"
   A childnode of 'ParentNode' after which the new node should
-  be inserted. If this value is 0 or not specified, the new node is inserted as the first child of 
-  its parent. If this value is -1, the node is inserted as the last child of its parent.
+  be inserted. If this value is 0, the new node is inserted as the first child of 
+  its parent. If this value is -1 or not specified, the node is inserted as the last child of its parent.
 
 @ReturnValue
   The new XML node if it was copied successfully or zero if copying was not possible.
@@ -1386,8 +1386,8 @@
 
 @OptionalParameter "PreviousNode"
   A childnode of 'ParentNode' after which the node should
-  be inserted. If this value is 0 or not specified, the node is inserted as the first child of 
-  its parent. If this value is -1, the node is inserted as the last child of its parent.
+  be inserted. If this value is 0, the node is inserted as the first child of 
+  its parent. If this value is -1 or not specified, the node is inserted as the last child of its parent.
 
 @ReturnValue
   Nonzero if the move was successful or zero if the node could not be moved.
@@ -1505,8 +1505,8 @@
 
 @OptionalParameter "PreviousNode"
   A childnode of 'ParentNode' after which the new node should
-  be inserted. If this value is 0 or not specified, the new node is inserted as the first child of 
-  its parent. If this value is -1, the node is inserted as the last child of its parent.
+  be inserted. If this value is 0, the new node is inserted as the first child of 
+  its parent. If this value is -1 or not specified, the node is inserted as the last child of its parent.
   
 @ReturnValue
   The new XML node if it was created successfully or zero if no node could
@@ -1592,8 +1592,8 @@
 
 @OptionalParameter "PreviousNode"
   A childnode of 'ParentNode' after which the new node should
-  be inserted. If this value is 0 or not specified, the new node is inserted as the first child of 
-  its parent. If this value is -1, the node is inserted as the last child of its parent.
+  be inserted. If this value is 0, the new node is inserted as the first child of 
+  its parent. If this value is -1 or not specified, the node is inserted as the last child of its parent.
   
 @ReturnValue
   The new XML node if it was created successfully or zero if no node could
@@ -1685,8 +1685,8 @@
 
 @OptionalParameter "PreviousNode"
   A childnode of 'ParentNode' after which the new node should
-  be inserted. If this value is 0 or not specified, the new node is inserted as the first child of 
-  its parent. If this value is -1, the node is inserted as the last child of its parent.
+  be inserted. If this value is 0, the new node is inserted as the first child of 
+  its parent. If this value is -1 or not specified, the node is inserted as the last child of its parent.
   
 @ReturnValue
   The new XML node if it was created successfully or zero if no node could
@@ -1747,8 +1747,8 @@
 
 @OptionalParameter "PreviousNode"
   A childnode of 'ParentNode' after which the new node should
-  be inserted. If this value is 0 or not specified, the new node is inserted as the first child of 
-  its parent. If this value is -1, the node is inserted as the last child of its parent.
+  be inserted. If this value is 0, the new node is inserted as the first child of 
+  its parent. If this value is -1 or not specified, the node is inserted as the last child of its parent.
   
 @ReturnValue
   The new XML node if it was created successfully or zero if no node could

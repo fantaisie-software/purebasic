@@ -17,8 +17,11 @@
   with the @ReferenceLink "Break_Continue" Continue command the end of the current iteration can be skipped. 
   @LineBreak
   @LineBreak
-  The @Keyword "For : Next" loop works only with integer values, at the expressions as well 
-  at the @Keyword "Step" constant. The @Keyword "Step" constant can also be negative.
+  The <variable> can be an integer, a float or a double. The @Keyword "Step" value has to be a constant,
+  which can also be negative. With an integer <variable>, the @Keyword "Step" constant has to be an integer
+  too, and the expressions are converted to integers. With a float or double <variable>,
+  the @Keyword "Step" constant can have a fractional part and the expressions are converted to the type of
+  the <variable>. If the <variable> or the <expression2> value is NaN (see @@NaN), the loop stops at once.
 
 @Example 
 
@@ -53,6 +56,22 @@
   Here, the program will loop 4 times before quitting, (k is increased by a value of 2 at each loop, 
   so the k value is: 4-6-8-10). The "k" after the "Next" indicates that "Next" is ending the "For k" loop.
   If another variable, is used the compiler will generate an error. It can be useful to nest several "For/Next" loops.
+
+@Example
+
+@Code
+  For f.f = 0 To 1 Step 0.25
+    Debug f
+  Next
+@EndCode
+
+  With a float variable, the program will loop 5 times (f value is: 0-0.25-0.5-0.75-1), then quit.
+  @LineBreak
+  @LineBreak
+  Be aware that most decimal values can't be stored exactly in a float or a double, so adding them several
+  times gives a slightly different result: with 'For d.d = 0 To 1 Step 0.1', the last value is slightly below 1
+  instead of exactly 1. Using a @Keyword "Step" value which is a power of 2 (0.5, 0.25, 0.125...) or an integer
+  loop avoids it.
 
 @Example
 

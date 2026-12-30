@@ -34,7 +34,19 @@
   @LineBreak
   The @ReferenceLink "pseudotypes" "pseudotypes" can be used for the parameters, but not for the returned
   value.
-  
+  @LineBreak
+  @LineBreak
+  A parameter whose type is a structure or an interface, and whose name doesn't begin with '*', is a reference: the passed
+  value is checked when the function is called, as for a @ReferenceLink "procedures" "procedure".
+  When the address of a procedure (got with '@') is assigned to a variable of this prototype type, the procedure must have a
+  reference parameter at the same place. It can expect the same structure or interface, or one which is extended by it. A reference parameter
+  and a '*' pointer parameter don't match.
+  @LineBreak
+  @LineBreak
+  A prototype can return a @ReferenceLink "structures" "structure", to call a PureBasic procedure returning one. When the address
+  of a procedure (got with '@') is assigned to a variable of this prototype type, the procedure must return the same structure. It can't
+  be used to call a function of a @ReferenceLink "dll" "DLL" which returns a structure.
+
 @Example 
 
 @Code
@@ -79,4 +91,27 @@
 @EndCode
 
 
+@Example Returning a structure
+
+@Code
+  Structure Point2D
+    x.i
+    y.i
+  EndStructure
+
+  Prototype.Point2D ProtoMakePoint(x, y)
+
+  Procedure.Point2D MakePoint(x, y)
+    Protected Result.Point2D
+    Result\x = x
+    Result\y = y
+    ProcedureReturn Result
+  EndProcedure
+
+  MakePointFunction.ProtoMakePoint = @MakePoint()
+
+  Position.Point2D = MakePointFunction(10, 20)
+  Debug Position\x                 ; 10
+  Debug MakePointFunction(5, 6)\y  ; 6
+@EndCode
 

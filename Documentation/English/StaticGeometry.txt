@@ -7,8 +7,11 @@
 @Library StaticGeometry
 
 @Overview
-  A static geometry is a predefined and pre-rendered geometry form, which can be very complex and
-  still have a very fast rendering. But once created, the geometry can't be moved anymore.
+  A static geometry joins many @LibraryLink "entity" "entities" which never move (trees, rocks, houses, the walls of a
+  level...) into a few large meshes, which are drawn much faster than the same entities one by one: each entity
+  costs time to the graphic card, even a small one, while a static geometry is drawn in a few batches. But once
+  built, the geometry can't be moved or changed anymore. For many identical objects which move, see
+  @@CreateInstanceEntity.
 @LineBreak
 @LineBreak
   @@InitEngine3D should be called successfully before using the static geometry functions.
@@ -67,23 +70,21 @@
 @Function Result = CreateStaticGeometry(#StaticGeometry, Width, Height, Length, EnableShadows)
 
 @Description
-  Create an empty static geometry.
+  Create an empty static geometry. The entities are then added with @@AddStaticGeometryEntity, and the geometry is
+  built with @@BuildStaticGeometry.
 
 @Parameter "#StaticGeometry"
   A number to identify the new static geometry. @ReferenceLink "purebasic_objects" "#PB_Any"
   can be used to auto-generate this number.
 
-@Parameter "Width"
-  Width (in world unit) of the static geometry.
-
-@Parameter "Height"
-  Height (in world unit) of the static geometry.
-
-@Parameter "Length"
-  Length (in world unit) of the static geometry.
+@Parameter "Width, Height, Length"
+  The size (in world units) of the regions of the static geometry: the added entities are grouped by regions of this
+  size (the first one is centered on the position 0, 0, 0 of the world, the others are next to it), and each region is
+  drawn at once, or not at all when it's out of the view. The entities can be anywhere: the regions are created where
+  they are needed. Large regions give fewer batches, smaller regions let the camera skip more of what it doesn't see.
 
 @Parameter "EnableShadows"
-  Enables or disables dynamic shadows casting on the static geometry. Set to @#True to enable it, @#False otherwise.
+  @#True if the static geometry casts shadows (see @@WorldShadows), @#False otherwise.
 
 @ReturnValue
   Returns nonzero if the static geometry has been successfully created and zero if not. If @#PB_Any
@@ -113,13 +114,13 @@
   The @Link "Entity/EntityID" "EntityID" of the entity to add to the static geometry.
 
 @Parameter "x, y, z"
-  The position of the entity in the static geometry.
+  The position of the entity in the world. The position, rotation and scale of the entity itself are not used.
 
 @OptionalParameter "ScaleX, ScaleY, ScaleZ"
-  The scale factor to apply to the added entity.
+  The scale factor to apply to the added entity (default: 1, 1, 1).
 
 @OptionalParameter "RotationX, RotationY, RotationZ"
-  The rotation to apply to the added entity.
+  The rotation to apply to the added entity (default: no rotation), in degrees with @#PB_Orientation_PitchYawRoll.
 
 @OptionalParameter "RotationW"
   The rotation to apply to the added entity (only used for @#PB_Orientation_Quaternion and @#PB_Orientation_Direction).
@@ -148,7 +149,8 @@
 @Function BuildStaticGeometry(#StaticGeometry)
 
 @Description
-  Build the final static geometry. Once created, a static geometry can't be modified anymore.
+  Build the final static geometry: the added entities are joined and displayed. Once built, a static geometry can't
+  be modified anymore. To change it, free it and create it again.
 
 @Parameter "#StaticGeometry"
   StaticGeometry to use.

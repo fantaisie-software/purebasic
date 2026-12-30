@@ -470,8 +470,10 @@ respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
 
 @OptionalParameter "Flags"
   Additional control over saving for the specified plug-in. For now, only quality setting is supported:
-  a number from 0 (worse quality) to 10 (maximum quality). Only the JPEG and JPEG 2000 plugins currently support it (default
-  quality is set to '7' if no flags are specified).
+  a number from 0 (worst quality) to 100 (maximum quality). Only the JPEG, JPEG 2000 and WebP plugins currently support it. The default
+  quality is 70: it's used if no flags are specified, with @#PB_Default, or if only other flags are specified (like
+  @#PB_Image_WhiteAlphaBackground), so 0 alone is the worst quality. With the debugger, a quality above 100
+  is an error.
 
 @ReturnValue
   Nonzero if the sprite has been successfully saved, zero otherwise.

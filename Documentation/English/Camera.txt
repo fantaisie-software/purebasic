@@ -8,12 +8,17 @@
 
 @Overview
   Cameras are used to display the 3D world. You can manage them like real life
-  cameras, which means you can rotate, move, change the field of vision and more.
+  cameras, which means you can move them, turn them, change their field of vision and more.
   At least one camera is absolutely required in order to @Link "Engine3D/RenderWorld" "render" the world to the
-  screen. Many cameras can be used at the same time with different positions
-  and views to allow cool effects like: split-screen, rear view, etc.
+  screen. Each camera draws its view in a rectangle of the screen (its 'view', set by @@CreateCamera), so
+  several cameras can be used at the same time to show different places or angles: split screen, rear view mirror, map, etc.
   @@InitEngine3D must be called successfully before using the
   camera functions.
+@LineBreak
+@LineBreak
+  A new camera is at the position 0, 0, 0 of the world and looks towards the negative 'z' axis (into the screen),
+  with the 'y' axis up and the 'x' axis on its right. It turns around a fixed vertical axis when it yaws (see
+  @@CameraFixedYawAxis), so it doesn't lean sideways when it turns and looks around, like a person's head.
 
 @CommandList
 
@@ -32,12 +37,12 @@
 @Function CameraBackColor(#Camera, Color)
 
 @Description
-  Changes the camera background color. When a new camera is created, the default background color
-  is set to black.
+  Changes the camera background color: the color of the parts of its view where there is no object (and no sky).
+  When a new camera is created, the background color is black.
 
 @Parameter "#Camera"
   The camera to use.
-  
+
 @Parameter "Color"
   New color of the camera background. @@RGB can be used to get a valid color value.
 
@@ -50,7 +55,8 @@
 @Function CameraFollow(#Camera, ObjectID, Angle, Height, Distance, RotationPercent, PositionPercent [, Mode])
 
 @Description
-  Follow the specified object in a smooth manner, using interpolation. 
+  Moves the camera towards a position behind (or around) an object, and turns it to look at the object.
+  Called once per frame, the camera follows the object smoothly, like the camera of a racing or third-person game.
 
 @Parameter "#Camera"
   The camera to use.
@@ -67,20 +73,27 @@
 @EndFixedFont
 
 @Parameter "Angle"
-  The angle  of the camera relative to the followed object.
+  The angle of the camera relative to the followed object, in degrees, around its up axis. With 0, the camera
+  is on the +Z side of the object (behind an object which faces the negative 'z' axis, like the camera),
+  with 180 in front of it. The angle follows the yaw of the object: the camera turns around it when it turns.
 
 @Parameter "Height"
-  The absolute height of the camera.
+  The absolute height of the camera. With @#PB_Camera_FollowOrientation, the height above the object, along its
+  up axis.
 
 @Parameter "Distance"
-  The distance of the camera relative to the followed object.
+  The distance between the camera and the followed object, measured horizontally (along the axes of the object
+  with @#PB_Camera_FollowOrientation).
 
 @Parameter "RotationPercent"
-  Value to apply when the camera rotate to get it again in the correct angle. Valid values are from 0 to 1.
+  How fast the camera goes around the object to reach the 'Angle' when the object turns, from 0 to 1: at each
+  call, the camera covers this part of the remaining angle. 0 doesn't go around the object anymore, 1 reaches
+  the angle at once. Small values (like 0.05) give a smooth delay.
 
 @Parameter "PositionPercent"
-  Value to apply when the camera moves to get it again in the correct position. Valid values are from 0 to 1.
-  When value is 0, the camera doesn't move. When value is 1, the camera is set to the final position, without interpolation.
+  How fast the camera moves to its position, from 0 to 1: at each call, the camera covers this part of the
+  remaining distance. When the value is 0, the camera doesn't move. When the value is 1, the camera is set to
+  the final position, without interpolation.
 
 @OptionalParameter "Mode"
   It can be one of the following value:
@@ -88,8 +101,19 @@
   @#True : the camera will automatically look at the followed entity (default).
   @#False: the camera will not automatically look at the followed entity.
 @EndFixedFont
+  combined with the following flag:
+@FixedFont  
+  @#PB_Camera_FollowOrientation: the camera follows the whole orientation of the object, not only its yaw: it
+                                stays behind it when it climbs, loops or rolls, 'Height' is along the object's up
+                                axis, and the camera rolls with the object (for a vehicle on a loop or a banked road).
+@EndFixedFont
 
 @NoReturnValue
+
+@Remarks
+  As the camera covers a part of the way at each call, the speed of the smoothing depends on the frame rate.
+  Each camera has its own interpolation, so several cameras can follow several objects (split screen). The first
+  call starts from the object's direction.
 
 @SeeAlso @@CreateCamera
   
@@ -100,16 +124,17 @@
 @Function CameraFOV(#Camera, Angle)
 
 @Description
-  Changes a camera field of vision (FOV) which allows you to view a larger or smaller area
-  of the scene. Angles above 90 degrees result in a wide-angle (fish-eye like) view. Angles
-  lower than 30 degrees result in a stretched (telescopic) view. Typical values are between
-  45 and 60 degrees.
+  Changes a camera field of vision (FOV), the angle seen by the camera, which allows you to view a larger or
+  smaller area of the scene, like the zoom of a real camera. Angles above 90 degrees result in a wide-angle
+  (fish-eye like) view. Angles lower than 30 degrees result in a zoomed (telescopic) view. Typical values are
+  between 45 and 60 degrees. The default is 45 degrees.
 
 @Parameter "#Camera"
   The camera to use.
-  
+
 @Parameter "Angle"
-  The new view angle for the camera, in degrees.
+  The new vertical view angle for the camera, in degrees (from the bottom to the top of its view). The
+  horizontal angle follows from the width and height of the camera view.
 
 @NoReturnValue
   
@@ -120,8 +145,15 @@
 @Function CameraID = CameraID(#Camera)
 
 @Description
-  Returns the unique ID which identifies the given '#Camera' in the operating system. This 
-  function is very useful when another library needs a camera reference. 
+  Returns the unique ID which identifies the given '#Camera' in the operating system. This
+  function is very useful when another library needs a camera reference, like @@AttachNodeObject or
+  @@FetchOrientation.
+
+@Parameter "#Camera"
+  The camera to use.
+
+@ReturnValue
+  The unique ID of the camera.
 
 @SupportedOS
 
@@ -130,7 +162,15 @@
 @Function CameraCustomParameter(#Camera, ParameterIndex, Value1, Value2, Value3, Value4)
 
 @Description
-  Sets a custom parameter value to the camera shader script (either GLSL or HLSL).
+  Sets a custom parameter value for the shaders of the camera's compositor effects (see @@CreateCompositorEffect).
+  A shader of the compositor reads it with an automatic parameter of type 'custom' in its material script:
+@Code
+  fragment_program_ref MyEffectFP
+  {
+    param_named_auto strength custom 1   // Value1 to Value4 of CameraCustomParameter(#Camera, 1, ...)
+  }
+@EndCode
+  Each camera has its own values: the same compositor on two cameras can use different ones.
 
 @Parameter "#Camera"
   The camera to use.
@@ -152,6 +192,13 @@
 
 @NoReturnValue
 
+@Remarks
+  The values are kept until they are changed, also for the compositor effects created later. To set a value for
+  the shader of an entity, use @@EntityCustomParameter.
+
+@SeeAlso
+  @@CreateCompositorEffect, @@CompositorEffectParameter, @@EntityCustomParameter
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -159,7 +206,8 @@
 @Function Result = CheckObjectVisibility(#Camera, ObjectID)
 
 @Description
-  Checks if an object is visible within a camera view.
+  Checks if an object is within a camera view: if its bounding box (see @@EntityBoundingBox) is, even partly,
+  in the field of vision of the camera, between its near and far distances (see @@CameraRange).
   
 @Parameter "#Camera"
   The camera to use.
@@ -176,7 +224,11 @@
 @EndFixedFont
 
 @ReturnValue
-  Returns @#True if object is within the selected camera view or @#False if outside the visible area.
+  Returns @#True if the object is within the camera view, or @#False if it's outside the visible area.
+
+@Remarks
+  It's a quick test of the place of the object: an object hidden behind another one, or hidden with a command
+  like @@HideEntity, is still within the view.
 
 @Example
 @Code
@@ -231,13 +283,16 @@
 @Function CameraDirection(#Camera, x, y, z)
 
 @Description
-  Changes the direction of a camera. The position of the camera is not changed.
+  Turns the camera to look in the given direction. The position of the camera is not changed. To make it look at
+  a given point, use @@CameraLookAt.
 
 @Parameter "#Camera"
   The camera to use.
 
 @Parameter "x, y, z"
-  The direction vector (usually values between -1.0 and 1.0, if not it will be automatically normalized).
+  The direction vector, in the axes of the world (or of its parent if the camera has been attached to a node
+  with @@AttachNodeObject). For example 0, 0, -1 looks towards the negative 'z' axis, 1, 0, 0 towards the positive
+  'x' axis, and 0, -1, -1 down at 45 degrees. Its length doesn't matter (it's normalized).
 
 @NoReturnValue
 
@@ -248,7 +303,8 @@
 @Function Result = CameraDirectionX(#Camera [, Mode])
 
 @Description
-  Returns the 'x' direction vector of the camera.
+  Returns the 'x' component of the direction in which the camera looks: the camera looks along the
+  vector (@@CameraDirectionX, @@CameraDirectionY, @@CameraDirectionZ), whose length is 1.
 
 @Parameter "#Camera"
   The camera to use.
@@ -257,12 +313,15 @@
   The mode to get the 'x' direction vector. It can be one of the following value:
 @FixedFont
   @#PB_Absolute: get the absolute 'x' direction vector of the camera in the world (default).
-  @#PB_Relative: get the 'x' direction vector of the camera relative to its parent.
+  @#PB_Relative: get the 'x' direction vector of the camera relative to its parent node (see @@AttachNodeObject).
 @EndFixedFont
 
 @ReturnValue
-  Returns the 'x' direction vector of the camera. This value is always between -1.0 and 1.0.
-  
+  Returns the 'x' component of the direction of the camera, between -1.0 and 1.0.
+
+@SeeAlso
+  @@CameraDirection, @@CameraLookAt
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -270,7 +329,8 @@
 @Function Result = CameraDirectionY(#Camera [, Mode])
 
 @Description
-  Returns the 'y' direction vector of the camera.
+  Returns the 'y' component of the direction in which the camera looks: the camera looks along the
+  vector (@@CameraDirectionX, @@CameraDirectionY, @@CameraDirectionZ), whose length is 1.
 
 @Parameter "#Camera"
   The camera to use.
@@ -279,12 +339,15 @@
   The mode to get the 'y' direction vector. It can be one of the following value:
 @FixedFont
   @#PB_Absolute: get the absolute 'y' direction vector of the camera in the world (default).
-  @#PB_Relative: get the 'y' direction vector of the camera relative to its parent.
+  @#PB_Relative: get the 'y' direction vector of the camera relative to its parent node (see @@AttachNodeObject).
 @EndFixedFont  
 
 @ReturnValue
-  Returns the 'y' direction vector of the camera. . This value is always between -1.0 and 1.0.
-  
+  Returns the 'y' component of the direction of the camera, between -1.0 and 1.0.
+
+@SeeAlso
+  @@CameraDirection, @@CameraLookAt
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -292,7 +355,8 @@
 @Function Result = CameraDirectionZ(#Camera [, Mode])
 
 @Description
-  Returns the 'z' direction vector of the camera.
+  Returns the 'z' component of the direction in which the camera looks: the camera looks along the
+  vector (@@CameraDirectionX, @@CameraDirectionY, @@CameraDirectionZ), whose length is 1.
 
 @Parameter "#Camera"
   The camera to use.
@@ -301,13 +365,16 @@
   The mode to get the 'z' direction vector. It can be one of the following value:
 @FixedFont
   @#PB_Absolute: get the absolute 'z' direction vector of the camera in the world (default).
-  @#PB_Relative: get the 'z' direction vector of the camera relative to its parent.
+  @#PB_Relative: get the 'z' direction vector of the camera relative to its parent node (see @@AttachNodeObject).
 @EndFixedFont
 
 
 @ReturnValue
-  Returns the 'z' direction vector of the camera. This value is always between -1.0 and 1.0.
-  
+  Returns the 'z' component of the direction of the camera, between -1.0 and 1.0.
+
+@SeeAlso
+  @@CameraDirection, @@CameraLookAt
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -315,26 +382,22 @@
 @Function CameraFixedYawAxis(#Camera, Enable [, VectorX, VectorY, VectorZ])
 
 @Description
-  Change the fixed yaw axis of the camera. The default behaviour of a camera is to yaw around its own Y axis.
+  Changes the axis around which the camera turns when it yaws (turns left or right). By default, a camera has a
+  fixed yaw axis, the vertical axis of the world (0, 1, 0): it turns like a person's head, so it doesn't lean
+  sideways when it turns and looks up or down (@@RotateCamera, @@CameraLookAt, @@CameraDirection). Without a fixed
+  yaw axis, it turns around its own vertical axis, which is needed when it must be able to roll freely, like the
+  camera of a plane or of a spaceship.
 
 @Parameter "#Camera"
   The camera to use.
 
 @Parameter "Enable"
-  Enable or disable the use of a custom yaw axis. If set to @#True, a new axis vector has to be specified.
-  If set to @#False, the camera will yaw around its own Y axis.
+  @#True to use a fixed yaw axis (the default for a new camera), @#False to turn the camera around its own
+  vertical axis.
 
-@OptionalParameter "VectorX"
-  'x' vector direction of the new yaw axis (usually a value between -1.0 and 1.0, if not it will be automatically normalized).
-  'Enable' parameter has to be set to have any effect.
-
-@OptionalParameter "VectorY"
-  'y' vector direction of the new yaw axis (usually a value between -1.0 and 1.0, if not it will be automatically normalized).
-  'Enable' parameter has to be set to have any effect.
-
-@OptionalParameter "VectorZ"
-  'z' vector direction of the new yaw axis (usually a value between -1.0 and 1.0, if not it will be automatically normalized).
-  'Enable' parameter has to be set to have any effect.
+@OptionalParameter "VectorX, VectorY, VectorZ"
+  The fixed yaw axis, in the axes of the world. It's only used when 'Enable' is @#True. The default is 0, 1, 0
+  (the vertical axis). It should have a length of 1: it isn't normalized.
 
 @NoReturnValue
 
@@ -345,13 +408,17 @@
 @Function CameraLookAt(#Camera, x, y, z)
 
 @Description
-  The point (in world unit) that a camera will face.
+  Turns the camera to look at a point of the world. The position of the camera is not changed.
 
 @Parameter "#Camera"
   The camera to use.
 
 @Parameter "x, y, z"
-  The position (in world unit) to point the camera at.
+  The position, in the world, to point the camera at.
+
+@Remarks
+  With the fixed yaw axis (the default, see @@CameraFixedYawAxis), the camera stays upright: it doesn't lean
+  sideways.
 
 @NoReturnValue
 
@@ -362,24 +429,25 @@
 @Function CameraProjectionMode(#Camera, Mode [, Width, Height])
 
 @Description
-  Change the #Camera projection mode.
+  Changes the way the camera projects the 3D world on the screen.
 
 @Parameter "#Camera"
   The camera to use.
-  
+
 @Parameter "Mode"
-  The value representing the way in which the world should be projected. This should be one of the following values:
+  It can be one of the following values:
 @FixedFont
-  @#PB_Camera_Perspective : Renders the whole scene with perspective
-  @#PB_Camera_Orthographic: Renders the whole scene in Orthographic mode (no 3D depth)
+  @#PB_Camera_Perspective : the far objects look smaller, like with a real camera (default).
+  @#PB_Camera_Orthographic: the objects have the same size whatever their distance, and the parallel lines stay
+                           parallel, like on a plan or in an isometric game. The field of vision (@@CameraFOV)
+                           isn't used: the camera shows a rectangle of the world of 'Width' x 'Height'.
 @EndFixedFont
 
-@OptionalParameter "Width"
-  Width of the plotting x range.
-  
-@OptionalParameter "Height"
-  Height of the plotting y range.
-  
+@OptionalParameter "Width, Height"
+  Only used with @#PB_Camera_Orthographic: the size, in world units, of the part of the world shown by the
+  camera. If they are omitted or 0, the previous size is kept (1000 in height at first, the width following
+  the shape of the camera view). Use the same proportions as the camera view, or the picture is stretched.
+
 @NoReturnValue
   
 @SupportedOS
@@ -389,9 +457,24 @@
 @Function Result = CameraProjectionX(#Camera, x, y, z)
 
 @Description
-  Returns the 'x' position, in pixels, of a 3D point on the specified #Camera. If the point is outside
-  of the camera current view, it returns -1. This is very useful to map 3D points to 2D screen.
-  
+  Returns the 'x' position, in pixels, at which a 3D point of the world is shown by the camera. This is
+  very useful to draw 2D things (sprites, text) over 3D objects, like the name of a character above its head.
+
+@Parameter "#Camera"
+  The camera to use.
+
+@Parameter "x, y, z"
+  The position of the point in the world.
+
+@ReturnValue
+  The 'x' position of the point, in pixels, from the left of the camera view (add @@CameraViewX
+  to get a position on the screen). A point which is beside the view gives a position outside of the view
+  (it can be negative or larger than its width): compare it with @@CameraViewWidth.
+  If the point is behind the camera, it returns -1.
+
+@SeeAlso
+  @@CameraProjectionX, @@CameraProjectionY, @@CameraViewX, @@CameraViewY
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -399,10 +482,24 @@
 @Function Result = CameraProjectionY(#Camera, x, y, z)
 
 @Description
+  Returns the 'y' position, in pixels, at which a 3D point of the world is shown by the camera. This is
+  very useful to draw 2D things (sprites, text) over 3D objects, like the name of a character above its head.
 
-  Returns the 'y' position, in pixels, of a 3D point on the specified #Camera. If the point is outside
-  of the camera current view, it returns -1. This is very useful to map 3D points to 2D screen.
-  
+@Parameter "#Camera"
+  The camera to use.
+
+@Parameter "x, y, z"
+  The position of the point in the world.
+
+@ReturnValue
+  The 'y' position of the point, in pixels, from the top of the camera view (add @@CameraViewY
+  to get a position on the screen). A point which is beside the view gives a position outside of the view
+  (it can be negative or larger than its height): compare it with @@CameraViewHeight.
+  If the point is behind the camera, it returns -1.
+
+@SeeAlso
+  @@CameraProjectionX, @@CameraProjectionY, @@CameraViewX, @@CameraViewY
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -410,18 +507,131 @@
 @Function CameraRange(#Camera, Near, Far)
 
 @Description
-  Changes camera near and far range.
+  Changes the distances at which the camera starts and stops showing the world: what is nearer than 'Near' or
+  farther than 'Far' isn't drawn.
 
 @Parameter "#Camera"
   The camera to use.
-  
+
 @Parameter "Near"
-  The closest distance to the camera where the world should be rendered.
+  The closest distance to the camera where the world is shown (0.5 by default). 0 is replaced by 0.1.
+  Don't use a very small value: the depth of the objects gets imprecise in the distance, and far surfaces
+  which are close to each other can flicker.
 
 @Parameter "Far"
-  The largest distance to the camera where the world should be rendered.
+  The largest distance to the camera where the world is shown (100000 by default). 0 means no limit.
+
+@Remarks
+  A smaller 'Far' distance can make the rendering faster in a large world, when combined with a fog
+  (see @@Fog) to hide the limit.
 
 @NoReturnValue
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function CameraRenderScale(#Camera, Scale)
+
+@Description
+  Renders the 3D view of the camera at a lower resolution, then stretches it over the camera viewport
+  (with a linear filtering). It makes the rendering faster on a high resolution screen, where the
+  graphic card is the limit, at the cost of a softer image. The size of the viewport doesn't change
+  (@@CameraViewWidth and @@CameraViewHeight), and the sprites and the 2D drawing done after
+  @@RenderWorld keep the full resolution.
+
+@Parameter "#Camera"
+  The camera to use.
+
+@Parameter "Scale"
+  The rendering size, as a factor of the viewport size in each direction, from 0.25 to 1.0. For example
+  0.5 renders a quarter of the pixels. 1.0 (the default) renders at the full size.
+
+@NoReturnValue
+
+@Remarks
+  The scale is per camera, so each camera of a split screen can have its own. The rendering size follows the
+  viewport size when the window is resized. The effects added with @@CreateCompositorEffect are applied
+  to the scaled view, whatever the order of the calls.
+
+@Example
+@Code
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "CameraRenderScale - [Space] changes the scale, [Esc] quits", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateLight(0, RGB(255, 255, 255), 100, 200, 100)
+  AmbientColor(RGB(80, 80, 80))
+
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 3, 6, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+  CameraBackColor(0, RGB(60, 90, 140))
+
+  CreateMaterial(0, #Null, RGB(230, 120, 40))
+  CreateSphere(0, 1, 32, 32)
+  CreateEntity(0, MeshID(0), MaterialID(0))
+
+  Scale.f = 1.0
+  Repeat
+    Repeat : Event = WindowEvent() : Until Event = 0
+
+    ExamineKeyboard()
+    If KeyboardReleased(#PB_Key_Space)
+      Scale / 2
+      If Scale < 0.25
+        Scale = 1.0
+      EndIf
+      CameraRenderScale(0, Scale) ; 1.0, 0.5, then 0.25: the edges of the sphere get softer
+      SetWindowTitle(0, "CameraRenderScale - Scale: " + StrF(Scale, 2) + " - [Space] changes the scale, [Esc] quits")
+    EndIf
+
+    RotateEntity(0, 0, 0.5, 0, #PB_Relative)
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape) Or Event = #PB_Event_CloseWindow
+@EndCode
+
+@SeeAlso
+  @@CreateCamera, @@CameraViewWidth, @@CameraViewHeight, @@CreateCompositorEffect
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function CameraToneMapping(#Camera, Mode [, Exposure.f])
+
+@Description
+  Sets how the light of the materials created with the @#PB_Material_PBRShader shader is converted to the colors of the
+  screen, in the view of this camera. The light can be stronger than what a screen can show: without conversion, the
+  bright parts are cut to a flat white. The other materials, the sky and the sprites don't change.
+
+@Parameter "#Camera"
+  The camera to use.
+
+@Parameter "Mode"
+  It can be one of the following values:
+@FixedFont
+  @#PB_Camera_NoToneMapping    : the light is shown as it is, what is too bright becomes white (default).
+  @#PB_Camera_FilmicToneMapping: the bright parts are compressed like on a film: they keep their details, and the
+                                contrast is stronger.
+@EndFixedFont
+
+@OptionalParameter "Exposure.f"
+  The light is multiplied by this value before the conversion, like the exposure of a photo: 2 is twice as much light,
+  0.5 is half of it. The default value is 1. It's used in both modes.
+
+@NoReturnValue
+
+@Remarks
+  It's done when each object is drawn, not on the whole picture: it costs almost nothing, even on a phone.
+  See @@WorldEnvironment for an example.
+
+@SeeAlso
+  @@WorldEnvironment, @@CreateShaderMaterial
 
 @SupportedOS
 
@@ -440,9 +650,9 @@
 @Parameter "RenderMode"
   The value representing the way in which the world should be rendered. This should be one of the following values:
 @FixedFont
-  @#PB_Camera_Plot     : Renders the whole scene by showing only the vertices (plots)
-  @#PB_Camera_Wireframe: Renders the whole scene by showing only the triangles (lines)
-  @#PB_Camera_Textured : Renders the whole scene at full detail, with textures.
+  @#PB_Camera_Plot     : shows only the corners (vertices) of the triangles of the objects, as dots.
+  @#PB_Camera_Wireframe: shows only the edges of the triangles, as lines. Useful to see how a mesh is made.
+  @#PB_Camera_Textured : shows the objects at full detail, with textures (default).
 @EndFixedFont
 
 @NoReturnValue
@@ -454,24 +664,33 @@
 @Function CameraReflection(#Camera, #MainCamera, EntityID)
 
 @Description
-  Set the #Camera as a reflective camera, using #MainCamera and the EntityID as source.
-  A RTT Texture has to be created from #Camera using @@CreateRenderTexture. 
-  The material which will use this RTT texture has to be defined with SetMaterialAttribute(Material, @#PB_Material_ProjectiveTexturing, #Camera). @LineBreak
-  This command has to be used in the rendering loop.
+  Makes the #Camera show what the #MainCamera would see in a mirror (a water surface, a floor, a mirror). The
+  mirror is the plane of the entity 'EntityID', for example an entity created from @@CreatePlane.
+@LineBreak
+@LineBreak
+  The #Camera view is drawn in a texture, created with @@CreateRenderTexture, and shown on the mirror entity by a
+  material set with SetMaterialAttribute(Material, @#PB_Material_ProjectiveTexturing, #Camera)
+  (see @@SetMaterialAttribute). This command has to be called in the rendering loop, before @@RenderWorld, to follow the
+  moves of the #MainCamera.
 
-@Parameter "#Camera" 
+@Parameter "#Camera"
   The camera to use for the reflection.
 
 @Parameter "#MainCamera"
-  The camera to use for the reflection source.
+  The camera which looks at the mirror (the eye).
 
 @Parameter "EntityID"
-  The @@EntityID to use as source for the reflection.
+  The mirror entity (use @@EntityID to get a valid ID). The mirror plane goes through its position, and is
+  perpendicular to its 'y' axis: it's the surface of a plane created with @@CreatePlane, turned like the entity.
+
+@Remarks
+  The #MainCamera must look at the mirror plane: when the plane is behind it, nothing is drawn. Shown directly
+  in a camera view instead of a texture, the #Camera view is a working rear view mirror (already flipped).
 
 @NoReturnValue
   
 @SeeAlso
-  @@SetMaterialAttribute
+  @@SetMaterialAttribute, @@CreateRenderTexture
 
 @SupportedOS
 
@@ -480,24 +699,29 @@
 @Function Result = CameraRoll(#Camera [, Mode])
 
 @Description
-  Get the roll of the #Camera.
+  Returns the roll of the camera, the angle around its 'z' axis (the direction it looks at): how much it leans sideways.
 
 @Parameter "#Camera"
   The camera to use.
 
 @OptionalParameter "Mode"
-  The mode to get the roll. It can be one of the following value:
+  It can be one of the following values:
 @FixedFont
-  @#True : the roll is the raw value, but it can't be used in @@RotateCamera to get back the same orientation (default).
-  @#False: the roll is adjusted, so it can be put back in @@RotateCamera to get back the same orientation.
-@EndFixedFont  
+  @#PB_Absolute: the roll of the camera in the world (default).
+  @#PB_Relative: the roll of the camera relative to its parent node (see @@AttachNodeObject).
+@EndFixedFont
 
 @ReturnValue
-  The current roll value of the camera. This value is always between -180.0 and 180.0 degrees.
+  The current roll of the camera, in degrees, between -180.0 and 180.0.
+
+@Remarks
+  The pitch, yaw and roll are each computed from the orientation of the camera, independently: when the camera
+  is turned on several axes, they can't be given back to @@RotateCamera to get the same orientation. To save and
+  restore an orientation, use @@FetchOrientation and @@SetOrientation with @@CameraID.
 
 @SeeAlso
-  @@CameraYaw, @@CameraPitch
-  
+  @@CameraYaw, @@CameraPitch, @@RotateCamera
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -505,24 +729,29 @@
 @Function Result = CameraPitch(#Camera [, Mode])
 
 @Description
-  Get the pitch of the #Camera.
+  Returns the pitch of the camera, the angle around its 'x' axis: how much it looks up (positive) or down (negative).
 
 @Parameter "#Camera"
   The camera to use.
 
 @OptionalParameter "Mode"
-  The mode to get the pitch. It can be one of the following value:
+  It can be one of the following values:
 @FixedFont
-  @#True : the pitch is the raw value, but it can't be used in @@RotateCamera to get back the same orientation (default).
-  @#False: the pitch is adjusted, so it can be put back in @@RotateCamera to get back the same orientation.
-@EndFixedFont  
+  @#PB_Absolute: the pitch of the camera in the world (default).
+  @#PB_Relative: the pitch of the camera relative to its parent node (see @@AttachNodeObject).
+@EndFixedFont
 
 @ReturnValue
-  The current pitch value of the camera. This value is always between -180.0 and 180.0 degrees.
+  The current pitch of the camera, in degrees, between -180.0 and 180.0.
+
+@Remarks
+  The pitch, yaw and roll are each computed from the orientation of the camera, independently: when the camera
+  is turned on several axes, they can't be given back to @@RotateCamera to get the same orientation. To save and
+  restore an orientation, use @@FetchOrientation and @@SetOrientation with @@CameraID.
 
 @SeeAlso
-  @@CameraYaw, @@CameraRoll
-  
+  @@CameraYaw, @@CameraRoll, @@RotateCamera
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -530,24 +759,29 @@
 @Function Result = CameraYaw(#Camera [, Mode])
 
 @Description
-  Get the yaw of the #Camera.
+  Returns the yaw of the camera, the angle around its 'y' axis: the direction it looks at, to the left (positive) or right (negative).
 
 @Parameter "#Camera"
   The camera to use.
 
 @OptionalParameter "Mode"
-  The mode to get the yaw. It can be one of the following value:
+  It can be one of the following values:
 @FixedFont
-  @#True : the yaw is the raw value, but it can't be used in @@RotateCamera to get back the same orientation (default).
-  @#False: the yaw is adjusted, so it can be put back in @@RotateCamera to get back the same orientation.
-@EndFixedFont  
+  @#PB_Absolute: the yaw of the camera in the world (default).
+  @#PB_Relative: the yaw of the camera relative to its parent node (see @@AttachNodeObject).
+@EndFixedFont
 
 @ReturnValue
-  The current yaw value of the camera. This value is always between -180.0 and 180.0 degrees.
+  The current yaw of the camera, in degrees, between -180.0 and 180.0.
+
+@Remarks
+  The pitch, yaw and roll are each computed from the orientation of the camera, independently: when the camera
+  is turned on several axes, they can't be given back to @@RotateCamera to get the same orientation. To save and
+  restore an orientation, use @@FetchOrientation and @@SetOrientation with @@CameraID.
 
 @SeeAlso
-  @@CameraPitch, @@CameraRoll
-  
+  @@CameraPitch, @@CameraRoll, @@RotateCamera
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -555,13 +789,16 @@
 @Function Result = CameraViewX(#Camera)
 
 @Description
-  Returns the 'x' position (in pixels) of the camera frame in the screen.
+  Returns the 'x' position, in pixels, of the left edge of the camera view on the screen (see @@CreateCamera).
 
 @Parameter "#Camera"
   The camera to use.
 
 @ReturnValue
-  Returns the 'x' position (in pixels) of the camera frame in the screen.
+  Returns the 'x' position, in pixels, of the camera view on the screen.
+
+@SeeAlso
+  @@CameraViewX, @@CameraViewY, @@CameraViewWidth, @@CameraViewHeight, @@ResizeCamera
   
 @SupportedOS
 
@@ -570,13 +807,16 @@
 @Function Result = CameraViewY(#Camera)
 
 @Description
-  Returns the 'y' position (in pixels) of the camera frame in the screen.
+  Returns the 'y' position, in pixels, of the top edge of the camera view on the screen (see @@CreateCamera).
 
 @Parameter "#Camera"
   The camera to use.
 
 @ReturnValue
-  Returns the 'y' position (in pixels) of the camera frame in the screen.
+  Returns the 'y' position, in pixels, of the camera view on the screen.
+
+@SeeAlso
+  @@CameraViewX, @@CameraViewY, @@CameraViewWidth, @@CameraViewHeight, @@ResizeCamera
   
 @SupportedOS
 
@@ -585,13 +825,16 @@
 @Function Result = CameraViewWidth(#Camera)
 
 @Description
-  Returns the width (in pixels) of the camera frame in the screen.
+  Returns the width, in pixels, of the camera view on the screen (see @@CreateCamera).
 
 @Parameter "#Camera"
   The camera to use.
 
 @ReturnValue
-  Returns the width (in pixels) of the camera frame in the screen.
+  Returns the width, in pixels, of the camera view on the screen.
+
+@SeeAlso
+  @@CameraViewX, @@CameraViewY, @@CameraViewWidth, @@CameraViewHeight, @@ResizeCamera
   
 @SupportedOS
 
@@ -600,13 +843,16 @@
 @Function Result = CameraViewHeight(#Camera)
 
 @Description
-  Returns the height (in pixels) of the camera frame in the screen.
+  Returns the height, in pixels, of the camera view on the screen (see @@CreateCamera).
 
 @Parameter "#Camera"
   The camera to use.
 
 @ReturnValue
-  Returns the height (in pixels) of the camera frame in the screen.
+  Returns the height, in pixels, of the camera view on the screen.
+
+@SeeAlso
+  @@CameraViewX, @@CameraViewY, @@CameraViewWidth, @@CameraViewHeight, @@ResizeCamera
   
 @SupportedOS
 
@@ -624,7 +870,7 @@
   The mode to get the 'x' position. It can be one of the following value:
 @FixedFont
   @#PB_Absolute: get the absolute 'x' position of the camera in the world (default).
-  @#PB_Relative: get the 'x' position of the camera relative to its parent.
+  @#PB_Relative: get the 'x' position of the camera relative to its parent node (see @@AttachNodeObject).
 @EndFixedFont  
 
 @ReturnValue
@@ -649,7 +895,7 @@
   The mode to get the 'y' position. It can be one of the following value:
 @FixedFont
   @#PB_Absolute: get the absolute 'y' position of the camera in the world (default).
-  @#PB_Relative: get the 'y' position of the camera relative to its parent.
+  @#PB_Relative: get the 'y' position of the camera relative to its parent node (see @@AttachNodeObject).
 @EndFixedFont  
 
 @ReturnValue
@@ -665,7 +911,7 @@
 @Function Result = CameraZ(#Camera [, Mode])
 
 @Description
-  Returns the current position of the camera in the world.
+  Returns the current 'z' position of the camera in the world.
 
 @Parameter "#Camera"
   The camera to use.
@@ -674,7 +920,7 @@
   The mode to get the 'z' position. It can be one of the following value:
 @FixedFont
   @#PB_Absolute: get the absolute 'z' position of the camera in the world (default).
-  @#PB_Relative: get the 'z' position of the camera relative to its parent.
+  @#PB_Relative: get the 'z' position of the camera relative to its parent node (see @@AttachNodeObject).
 @EndFixedFont  
 
 @ReturnValue
@@ -690,13 +936,15 @@
 @Function Result = CreateCamera(#Camera, x, y, Width, Height [, VisibilityMask [, Lod]])
 
 @Description
-  Creates a new camera in the current world, at the position x,y with the specified dimensions.
-  Note that these positions and sizes are the position and sizes of the display on the screen,
-  not the position and size of the camera in the world.
+  Creates a new camera in the current world, and the rectangle of the screen where it shows its view
+  (its 'view'), at the position x, y with the specified dimensions.
+  Note that these positions and sizes are the position and size of the view on the screen,
+  not the position and size of the camera in the world: a new camera is at the position 0, 0, 0 of the world
+  and looks towards the negative 'z' axis. Use @@MoveCamera and @@CameraLookAt to place it.
 @LineBreak
 @LineBreak
   Unlike other graphics related functions, these coordinates and dimensions are in percents,
-  from 0 to 100 (float numbers can be used for more precise placement). This could seems odd,
+  from 0 to 100 (float numbers can be used for more precise placement). This could seem odd,
   but 3D applications should be resolution independent and this is a good way of achieving that.
   If a camera is created with a height of 50% then it will always fill 50% of the height of the
   screen, irrespective of whether you use a screen which is 640*480 or 1600*1200. If a camera
@@ -704,64 +952,84 @@
   freed and replaced by the new one.
 @LineBreak
 @LineBreak
-  Cameras can be overlapped. This means that it is possible to display a camera which fills the whole
+  Cameras can overlap. This means that it is possible to display a camera which fills the whole
   screen and put a little camera inside which shows another place in the world. To achieve this,
   the order of creation is very important: the camera which will be on top should be created last.
+  For example:
+@FixedFont
+  CreateCamera(0, 0, 0, 100, 100) : the whole screen
+  CreateCamera(0, 0,  0, 100, 50) and CreateCamera(1, 0, 50, 100, 50): the upper and lower halves,
+                                    for 2 players on the same screen
+  CreateCamera(0, 0, 0, 100, 100) and CreateCamera(1, 25, 0, 50, 10): the whole screen, and a rear view
+                                    mirror over it, at the top (created last, to be on top)
+@EndFixedFont
 
 @Parameter "#Camera"
   The number to identify the new camera. @ReferenceLink "purebasic_objects" "#PB_Any" can
   be used to auto-generate this number.
 
 @Parameter "x, y"
-  The position (in percentages) of the left edge of the start of the display for this camera.
-  0 means at the left of the screen, 100 means at the right of the screen. See the picture below
+  The position (in percentages) of the top-left corner of the view of this camera on the screen.
+  0 means at the left (or top) of the screen, 100 means at the right (or bottom) of the screen. See the picture below
   for a better overview.
 
 @Parameter "Width, Height"
-  The size (in percentages) the display for this camera should take up.
-  See the picture below for a better overview.
-  
+  The size (in percentages of the screen size) of the view of this camera.
+  See the picture below for a better overview. A view which would go out of the screen is reduced.
+
 @OptionalParameter "VisibilityMask"
-  A mask to select which @LibraryLink "entity" "entities" and @LibraryLink "billboard" "billboards"
-  to display on this camera. The camera defines
-  its own mask, and if the entity or billboard mask match, then it will be displayed. By default
-  the entities and billboards have no mask, meaning they will be always displayed on all cameras.
+  A mask to select which objects (@LibraryLink "entity" "entities", @LibraryLink "billboard" "billboards", ...)
+  this camera displays: an object is displayed when its own mask (see @@CreateEntity) and the camera mask have
+  at least one bit in common. For example, a camera with a mask of %01 doesn't show an entity created with a mask
+  of %10. By default, the cameras and the objects have all the bits set (-1), so all the objects are displayed on all the cameras.
 
 @OptionalParameter "Lod"
-  A Lod bias (Level Of Details) to apply to the entities which supports it. If Lod bias is < 1, 
-  a more detailed object will be display. If Lod bias is > 1, a less detailed entity will be displayed. 
-  The entity distance is divided by the Lod bias (ie: a Lod bias of 0.5 double the distance).
+  A Lod bias (Level Of Detail) to apply to the entities which have several levels of detail (see @@BuildMeshLOD),
+  1.0 by default. The distance of an entity is divided by the Lod bias to choose its level of detail: with a bias
+  above 1, the entities are shown more detailed (as if they were closer), and with a bias below 1, less detailed
+  (a Lod bias of 0.5 doubles the distance). A small camera view (like a map) can use a low bias, as the details
+  are not visible anyway.
 
 @ReturnValue
   Returns zero if the camera can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used 
   as '#Camera' parameter, the new camera number will be returned as 'Result'.
 
-@Remarks
-
-@Example Camera creation position and dimension:
+@Example Two cameras separating the screen into two halves:
 @Code
-  CreateCamera(0, 0, 0, 100, 100) ; Creates a camera which fill the whole screen
-  
-  CreateCamera(0, 0,  0, 100, 50) ; Creates an horizontal split screen effect, for 2 players
-  CreateCamera(1, 0, 50, 100, 50) ; mode on the same screen
+  ; Two cameras splitting the screen into two halves, looking at the same cube from both sides
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
 
-  CreateCamera(0, 0, 0, 100, 100) ; Create a full screen camera
-  CreateCamera(1, 25, 0, 50, 10)  ; And a rearview mirror effect.
-                                  ; Note the rearview is last so that it is displayed on top of the full screen camera
-@EndCode
+  OpenWindow(0, 0, 0, 800, 600, "CreateCamera - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
 
-@Example Two cameras separating screen into two halves:
-@Code 
-  ; upper camera
-  CreateCamera(0, 0, 0, 100, 50)  
+  CreateLight(0, RGB(255, 255, 255), 100, 200, 300)
+  AmbientColor(RGB(130, 130, 130))
+
+  CreateMaterial(0, #Null, RGB(200, 120, 40))
+  CreateCube(0, 50)
+  CreateEntity(0, MeshID(0), MaterialID(0), 0, 50, 0)
+
+  ; Upper half of the screen: x = 0%, y = 0%, width = 100%, height = 50%
+  CreateCamera(0, 0, 0, 100, 50)
   MoveCamera(0, 0, 50, 150, #PB_Absolute)
+  CameraLookAt(0, 0, 50, 0)
   CameraBackColor(0, RGB(215, 225, 255))
-  
-  ; camera below
-  CreateCamera(1, 0, 50, 100, 50) 
+
+  ; Lower half of the screen: y = 50%, the camera is on the other side of the cube
+  CreateCamera(1, 0, 50, 100, 50)
   MoveCamera(1, 0, 50, -150, #PB_Absolute)
+  CameraLookAt(1, 0, 50, 0)
   CameraBackColor(1, RGB(255, 225, 215))
-  RotateCamera(1, 180, 0, 0)
+
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+    RotateEntity(0, 0, 0.5, 0, #PB_Relative)
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
 @EndCode
 @Image createcamera.png
 
@@ -812,13 +1080,15 @@
 @Function MoveCamera(#Camera, x, y, z [, Mode])
 
 @Description
-  Move the specified camera.
+  Moves the specified camera. By default, it's a relative move along the axes of the camera itself: 'x' to its
+  right, 'y' up and 'z' backwards. For example, MoveCamera(#Camera, 0, 0, -1) moves the camera 1 unit forward,
+  in the direction it looks at, like in a first person game.
 
 @Parameter "#Camera"
   The camera to move.
 
-@Parameter "x, y, z"  
-  The new position of the camera.
+@Parameter "x, y, z"
+  The distance to move by (@#PB_Relative), or the new position of the camera (@#PB_Absolute).
 
 @OptionalParameter "Mode"
   The move mode. It can be one of the following values:
@@ -828,15 +1098,19 @@
 @EndFixedFont
   combined with one of the following values:
 @FixedFont
-  @#PB_Local : local move.
-  @#PB_Parent: move relative to the parent position.
-  @#PB_World : move relative to the world.
+  @#PB_Local : move along the axes of the camera, which turn with it (default).
+  @#PB_Parent: move along the axes of its parent.
+  @#PB_World : move along the axes of the world.
 @EndFixedFont
+  A camera has no parent unless it has been attached to a node (see @@AttachNodeObject):
+  @#PB_Parent and @#PB_World are then the same. With @#PB_Absolute, @#PB_World gives a position in the world,
+  and the other values a position relative to the parent. MoveCamera(#Camera, x, y, z, @#PB_Absolute) places the
+  camera at x, y, z in the world.
 
 @NoReturnValue  
 
 @SeeAlso
-  @@RotateCamera
+  @@RotateCamera, @@CameraX, @@CameraY, @@CameraZ, @@CameraLookAt
 
 @SupportedOS
 
@@ -851,11 +1125,11 @@
 @Parameter "#Camera"
   The camera to resize.
 
-@Parameter "x, y"  
-  The new position of the camera display. This values are in percentages, from to 0 to 100.
+@Parameter "x, y"
+  The new position of the camera view on the screen. These values are in percentages, from 0 to 100.
 
-@Parameter "Width, Height"  
-  The new size of the camera display. This values are in percentages, from to 0 to 100.
+@Parameter "Width, Height"
+  The new size of the camera view. These values are in percentages, from 0 to 100.
 
 @NoReturnValue
 
@@ -869,22 +1143,42 @@
 @Function RotateCamera(#Camera, x, y, z [, Mode])
 
 @Description
-  Rotates the camera according to the specified x,y,z angle values.
-  
+  Rotates the camera according to the specified x, y, z angle values.
+
 @Parameter "#Camera"
   The camera to rotate.
 
-@Parameter "x, y, z"  
-  The new rotation to apply to the camera. Angles are in degree, with values 
-  ranging from 0 to 360.
+@Parameter "x, y, z"
+  The angles, in degrees, around the 'x' axis (pitch: positive values look up, negative values look down),
+  the 'y' axis (yaw: positive values turn to the left) and the 'z' axis (roll: leans sideways).
+  The yaw is applied first, then the pitch and the roll.
 
 @OptionalParameter "Mode"
-  It can be one of the following value:
+  It can be one of the following values:
 @FixedFont
-  @#PB_Absolute: absolute rotation (default).
-  @#PB_Relative: relative rotation based on the previous camera rotation.  
+  @#PB_Absolute: absolute rotation, from the original orientation of the camera (looking towards the negative 'z' axis).
+  @#PB_Relative: relative rotation, added to the current orientation of the camera.
 @EndFixedFont
+  combined with one of the following values:
+@FixedFont
+  @#PB_Local : turn around the axes of the camera.
+  @#PB_Parent: turn around the axes of its parent.
+  @#PB_World : turn around the axes of the world.
+@EndFixedFont
+  The default mode is @#PB_Absolute | @#PB_World. With @#PB_Relative alone, the axes of the camera are used
+  (@#PB_Local).
 
 @NoReturnValue
+
+@Remarks
+  With the fixed yaw axis (the default, see @@CameraFixedYawAxis), the yaw always turns around the vertical axis.
+  With @#PB_World (the default), the pitch then turns around the 'x' axis of the world, not of the camera: once
+  the camera has turned to the side, it tilts it sideways. To turn the camera to the side and look up or down,
+  use @#PB_Absolute | @#PB_Local: RotateCamera(#Camera, -30, 90, 0, @#PB_Absolute | @#PB_Local) turns it to the
+  left, then looks 30 degrees down. For a first person camera, turn it from its current orientation with the
+  mouse: RotateCamera(#Camera, -MouseDeltaY() * 0.1, -MouseDeltaX() * 0.1, 0, @#PB_Relative).
+
+@SeeAlso
+  @@MoveCamera, @@CameraLookAt, @@CameraDirection, @@CameraPitch, @@CameraYaw, @@CameraRoll
 
 @SupportedOS

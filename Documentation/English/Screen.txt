@@ -292,7 +292,7 @@ respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = OpenWindowedScreen(WindowID, x, y, Width, Height [, AutoStretch, RightOffset, BottomOffset [, FlipMode]])
+@Function Result = OpenWindowedScreen(WindowID, x, y, Width, Height [, AutoStretch, RightOffset, BottomOffset [, Flags]])
 
 @Description
   Open a new screen area according to given parameters on the given Window, which must be
@@ -318,9 +318,9 @@ respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
 @OptionalParameter "RightOffset, BottomOffset"
   Define the margin on the right and bottom of the window, in pixels (for @Link "StatusBar/CreateStatusBar" "statusbar" for example). 
 
-@OptionalParameter "FlipMode"
-  Sets the screen synchronization methods used when flipping buffers (also known as 'Vertical blank synchronization').
-  It can have one of the following values:
+@OptionalParameter "Flags"
+  Sets the screen synchronization methods used when flipping buffers (also known as 'Vertical blank synchronization'),
+  with one of the following values:
 @FixedFont
    @#PB_Screen_NoSynchronization   : disable synchronization 
    @#PB_Screen_WaitSynchronization : enable synchronization (default value)
@@ -335,6 +335,30 @@ respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
 @Linebreak
   The opened screen is created with 2 video buffers to allow you to do double buffering, especially useful for games. 
   The buffers can be manipulated with the @@FlipBuffers function. 
+@Linebreak
+@Linebreak
+  It can be combined (with the '|' operator) with the following value, which can also be used alone (the synchronization
+  is then enabled):
+@FixedFont
+   @#PB_Screen_NoZoom: the screen covers the same area of the window, but it isn't zoomed: it has the size of this area
+       in real pixels, returned by @@ScreenWidth and @@ScreenHeight. Only used by the programs compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch", ignored by the others.
+@EndFixedFont
+  The position, the size and the offsets are always in DPI independent units, like the window and gadget coordinates. By
+  default, the screen has the requested size, and is zoomed to cover its area: with a 200% desktop scale, a 800x600 screen
+  covers 1600x1200 real pixels. The result is the same with or without the 'DPI Aware' switch. All the screen coordinates
+  (sprites, @@MouseX, etc.) are always expressed in the @@ScreenWidth x @@ScreenHeight space.
+@Linebreak
+@Linebreak
+  The zoom stretches the sprites and the 2D drawings, so they are less sharp on a high density display. The 3D scenes are
+  always rendered in real pixels, so they stay sharp: use @@CameraRenderScale to render
+  less pixels if they are too slow.
+@Linebreak
+@Linebreak
+  @#PB_Screen_NoZoom is useful to get a sharp 2D display (texts, interface of a game, pixel art, image viewer...). With a
+  200% desktop scale, a screen opened with a size of 800x600 has then a size of 1600x1200. The program has to draw for this
+  size, so it has to scale its sizes, its positions and its sprites itself (see the example below), or everything will look
+  smaller. The fonts have to be scaled as well on Linux and macOS, while Windows already does it. It doesn't change the
+  quality of a 3D scene.
 
 @ReturnValue
   Nonzero if the screen has been successfully opened, zero otherwise.
@@ -437,6 +461,50 @@ respectively leverage DirectX 9 and DirectX 11 to handle screen creation.
 @Image openwindowedscreen2.png
 @Linebreak
   For a more detailed example look at @ExampleFile All WindowedScreen.pb
+
+@Example Sharp 2D display, without zoom
+@Code
+  ; Compile it with the 'DPI Aware' switch. The program scales everything it draws, so the text
+  ; is as big as on a zoomed screen, but sharper. It works without the switch as well ('Scale' is 1)
+  ;
+  If InitSprite() = 0
+    MessageRequester("Error", "Can't open the screen", 0)
+    End
+  EndIf
+
+  If OpenWindow(0, 0, 0, 400, 200, "No zoom", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    If OpenWindowedScreen(WindowID(0), 0, 0, 400, 200, 0, 0, 0, #PB_Screen_NoZoom)
+      Scale.d = ScreenWidth() / 400
+
+      CompilerIf #PB_Compiler_OS = #PB_OS_Windows
+        LoadFont(0, "Arial", 20) ; Windows already scales the fonts of a DPI aware program
+      CompilerElse
+        LoadFont(0, "Arial", 20 * Scale)
+      CompilerEndIf
+
+      Repeat
+        Repeat ; Always process all the events to flip the screen without any delays
+          Event = WindowEvent()
+          If Event = #PB_Event_CloseWindow
+            End
+          EndIf
+        Until Event = 0
+
+        ClearScreen(RGB(0, 60, 120))
+
+        If StartDrawing(ScreenOutput())
+          DrawingMode(#PB_2DDrawing_Transparent)
+          DrawingFont(FontID(0))
+          DrawText(20 * Scale, 20 * Scale, "Screen size: " + ScreenWidth() + " x " + ScreenHeight())
+          Box(20 * Scale, 100 * Scale, 360 * Scale, 4 * Scale, RGB(255, 200, 0))
+          StopDrawing()
+        EndIf
+
+        FlipBuffers()
+      ForEver
+    EndIf
+  EndIf
+@EndCode
 
 @SeeAlso
   @@OpenScreen

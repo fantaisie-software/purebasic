@@ -14,6 +14,9 @@
 @OS Linux
   On Linux, this library uses the SDL library.
 
+@OS MacOS
+  On macOS, the tracks are read from the audio CD volume mounted by the system and played with AVFoundation.
+
 @CommandList
 
 @ExampleFile All AudioCD.pb
@@ -52,6 +55,10 @@
 @OS Windows
   For example, it would return 'D:\' on a Windows-based system, if the audio CD is
   associated as drive letter 'D'.
+@EndOS
+
+@OS MacOS
+  On macOS, it returns the vendor and product name of the drive.
 @EndOS
 
 @SeeAlso
@@ -147,6 +154,10 @@
   If State = 1, the CD drive is opened, else it is closed.
 
 @NoReturnValue
+
+@OS MacOS
+  On macOS, the drive can only be closed if it has a tray.
+@EndOS
 
 @SeeAlso
   @@UseAudioCD

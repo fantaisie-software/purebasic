@@ -159,7 +159,6 @@
   - @LibraryLink "file" "File" @LineBreak
   - @LibraryLink "ftp" "FTP" @LineBreak
   - @LibraryLink "gadget" "Gadget" (@@ScintillaGadget inclus) @LineBreak
-  - @LibraryLink "gadget3d" "Gadget3D" @LineBreak
   - @LibraryLink "image" "Image" @LineBreak
   - @LibraryLink "library" "Library" @LineBreak
   - @LibraryLink "light" "Light" @LineBreak
@@ -181,6 +180,5 @@
   - @LibraryLink "texture" "Texture" @LineBreak
   - @LibraryLink "toolbar" "ToolBar" @LineBreak
   - @LibraryLink "window" "Window" @LineBreak
-  - @LibraryLink "window3d" "Window3D" @LineBreak
   - @LibraryLink "xml" "XML" @LineBreak
   @EndIndent

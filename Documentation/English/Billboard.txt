@@ -8,14 +8,22 @@
 
 @Overview
 
-  Billboards are 3D planes (composed of 2 triangles) which always face the @LibraryLink "camera" "camera".
-  Billboards are useful to quickly render a high number of @LibraryLink "particle" "elements", such as rain, snow,
-  trees, vegetation or any particle-based effects. @@InitEngine3D
+  A billboard is a flat rectangle showing a picture, which turns by itself to face the @LibraryLink "camera" "camera".
+  As the picture is always seen from the front, it looks like a 3D object from any side, for the cost of only
+  2 triangles. Billboards are useful to quickly draw a large number of small or distant things, such as
+  trees, grass, clouds, rain, snow, sparks, markers or labels (for effects which create and move their
+  elements by themselves, see also the @LibraryLink "particle" "particles"). @@InitEngine3D
   must be called successfully before using any billboard functions.
 @LineBreak
 @LineBreak
-  Billboards are added to billboard groups, which are collections of similarly
-  sized and positioned billboards, so that they may be displayed.
+  Billboards are added to billboard groups. All the billboards of a group share the same material, a default size
+  and the way they turn to face the camera, and the whole group is drawn at once, which is much faster than
+  one @LibraryLink "entity" "entity" per object. A group has a position and an orientation in the world
+  (@@MoveBillboardGroup, @@RotateBillboardGroup), and the position of each billboard is given relative to its group.
+@LineBreak
+@LineBreak
+  A billboard isn't a numbered object: it's identified by the value returned by @@AddBillboard, which is passed as the
+  '#Billboard' parameter of the other commands, together with its '#BillboardGroup'.
 @CommandList
 
 @ExampleFile All Billboard.pb
@@ -39,8 +47,43 @@
   The coordinates to create billboard at, relative to the coordinates of the billboard group.
 
 @ReturnValue
-  The new billboard index. This value can be used to manipulate this specific billboard with
-  the commands which needs one.
+  The new billboard, to pass as the '#Billboard' parameter of the commands which need one. It isn't an
+  index (the first billboard isn't 0): store it in an integer variable.
+
+@Remarks
+  The billboard gets the default size of the group (see @@CreateBillboardGroup), a white color
+  and the cell 0 of the texture atlas. After @@RemoveBillboard or @@ClearBillboards, the value of a removed billboard
+  must not be used anymore: it isn't checked, and it can be given again to a new billboard by @@AddBillboard.
+
+@SeeAlso
+  @@RemoveBillboard, @@ClearBillboards, @@CountBillboards
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function BillboardColor(#Billboard, #BillboardGroup, Color)
+
+@Description
+  Changes the color of a billboard. The color multiplies the texture of the material of the billboard
+  group, so the billboards of a group can have different colors: health bars, markers, lights. The
+  material must not be lit (see @@DisableMaterialLighting). A white texture shows the color as it is.
+  The default color is white.
+
+@Parameter "#Billboard"
+  The billboard to use, as returned by @@AddBillboard.
+
+@Parameter "#BillboardGroup"
+  The billboard group which contains the billboard.
+
+@Parameter "Color"
+  The new color of the billboard. To get a valid color, use @@RGBA (with an alpha blended material, the
+  alpha value is the opacity: an @@RGB color, with an alpha of 0, would be invisible).
+
+@NoReturnValue
+
+@SeeAlso
+  @@AddBillboard, @@ResizeBillboard
 
 @SupportedOS
 
@@ -65,9 +108,9 @@
 @Function BillboardGroupMaterial(#BillboardGroup, MaterialID)
 
 @Description
-  Assigns a material to the specified billboard group. This material will be
-  used by all the billboards added to this group. A group can only have one material
-  assigned at any point in time.
+  Assigns a material to the specified billboard group. This material is
+  used by all the billboards of this group, the ones already added included. A group can only have one material
+  at a time: to show different pictures in the same group, use a texture atlas (@@BillboardGroupTextureAtlas).
 
 @Parameter "#BillboardGroup"
   The number of the billboard group to assign a new material to.
@@ -82,23 +125,55 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function BillboardGroupTextureAtlas(#BillboardGroup, Columns, Rows)
+
+@Description
+  Splits the texture of the material of the #BillboardGroup into cells of the same size (a texture atlas),
+  so each billboard of the group can show a different picture with @@BillboardTextureIndex, while the whole
+  group is still drawn at once. For example the digits of damage numbers, the frames of an animated effect
+  or several kinds of leaves.
+
+@Parameter "#BillboardGroup"
+  The billboard group to use.
+
+@Parameter "Columns, Rows"
+  The number of cells across and down the texture, from 1 to 255. 1 x 1 is the whole texture (the default).
+  The cells are numbered from 0, line by line, starting at the top-left of the texture.
+
+@NoReturnValue
+
+@Remarks
+  The billboards show the cell 0 until @@BillboardTextureIndex changes it. To avoid seeing a bit of the
+  neighbour cells on the edges, leave a small empty border in each cell, or disable the texture filtering
+  of the material with @@MaterialFilteringMode.
+
+@SeeAlso
+  @@BillboardTextureIndex, @@BillboardRotation
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function Result = BillboardGroupX(#BillboardGroup [, Mode])
 
 @Description
-  Determines the absolute position of the billboard group in the world.
+  Returns the 'x' position of the billboard group.
 
 @Parameter "#BillboardGroup"
-  The number of the billboard group to get the position of.
+  The billboard group to use.
 
 @OptionalParameter "Mode"
-  The mode to get the 'x' position. It can be one of the following value:
+  The mode to get the 'x' position. It can be one of the following values:
 @FixedFont
-  @#PB_Absolute: get the absolute 'x' position of the billboard group in the world (default).
-  @#PB_Relative: get the 'x' position of the billboard group relative to its parent.
-@EndFixedFont  
+  @#PB_Absolute: get the position of the billboard group in the world (default).
+  @#PB_Relative: get the position of the billboard group relative to its parent.
+@EndFixedFont
 
 @ReturnValue
-  The absolute 'x' position of the billboard group.
+  The 'x' position of the billboard group.
+
+@SeeAlso
+  @@BillboardGroupX, @@BillboardGroupY, @@BillboardGroupZ, @@MoveBillboardGroup
 
 @SupportedOS
 
@@ -107,20 +182,23 @@
 @Function Result = BillboardGroupY(#BillboardGroup [, Mode])
 
 @Description
-  Determines the absolute position of the billboard group in the world.
+  Returns the 'y' position of the billboard group.
 
 @Parameter "#BillboardGroup"
-  The number of the billboard group to get the position of.
+  The billboard group to use.
 
 @OptionalParameter "Mode"
-  The mode to get the 'y' position. It can be one of the following value:
+  The mode to get the 'y' position. It can be one of the following values:
 @FixedFont
-  @#PB_Absolute: get the absolute 'y' position of the billboard group in the world (default).
-  @#PB_Relative: get the 'y' position of the billboard group relative to its parent.
-@EndFixedFont  
+  @#PB_Absolute: get the position of the billboard group in the world (default).
+  @#PB_Relative: get the position of the billboard group relative to its parent.
+@EndFixedFont
 
 @ReturnValue
-  The absolute 'y' position of the billboard group.
+  The 'y' position of the billboard group.
+
+@SeeAlso
+  @@BillboardGroupX, @@BillboardGroupY, @@BillboardGroupZ, @@MoveBillboardGroup
 
 @SupportedOS
 
@@ -129,20 +207,23 @@
 @Function Result = BillboardGroupZ(#BillboardGroup [, Mode])
 
 @Description
-  Determines the absolute position of the billboard group in the world.
+  Returns the 'z' position of the billboard group.
 
 @Parameter "#BillboardGroup"
-  The number of the billboard group to get the position of.
+  The billboard group to use.
 
 @OptionalParameter "Mode"
-  The mode to get the 'z' position. It can be one of the following value:
+  The mode to get the 'z' position. It can be one of the following values:
 @FixedFont
-  @#PB_Absolute: get the absolute 'z' position of the billboard group in the world (default).
-  @#PB_Relative: get the 'z' position of the billboard group relative to its parent.
-@EndFixedFont  
+  @#PB_Absolute: get the position of the billboard group in the world (default).
+  @#PB_Relative: get the position of the billboard group relative to its parent.
+@EndFixedFont
 
 @ReturnValue
-  The absolute 'z' position of the billboard group.
+  The 'z' position of the billboard group.
+
+@SeeAlso
+  @@BillboardGroupX, @@BillboardGroupY, @@BillboardGroupZ, @@MoveBillboardGroup
 
 @SupportedOS
 
@@ -155,10 +236,10 @@
   The height is measured in the units used by the world.
   
 @Parameter "#Billboard"
-  The number of the billboard to get the height of.
+  The billboard to use, as returned by @@AddBillboard.
 
 @Parameter "#BillboardGroup"
-  The number of the billboard group which contains the billboard.
+  The billboard group which contains the billboard.
 
 @ReturnValue
   The height of the billboard, in world units.
@@ -175,16 +256,115 @@
   @@MoveBillboard function to move a billboard relative to its own coordinates.
 
 @Parameter "#Billboard"
-  The number of the billboard to move.
+  The billboard to move, as returned by @@AddBillboard.
 
 @Parameter "#BillboardGroup"
-   The number of the billboard group which contains the billboard.
+  The billboard group which contains the billboard.
 
 @Parameter "x, y, z"
   The new position for the billboard.
 
 @NoReturnValue
   
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function BillboardRotation(#Billboard, #BillboardGroup, Angle)
+
+@Description
+  Turns a billboard in its own plane (around the direction it faces), for example to make a spark or a leaf
+  spin. The other billboards of the group are not affected.
+
+@Parameter "#Billboard"
+  The billboard to turn, as returned by @@AddBillboard.
+
+@Parameter "#BillboardGroup"
+  The billboard group which contains the billboard.
+
+@Parameter "Angle"
+  The angle, in degrees (absolute: 0 is the billboard without rotation).
+
+@NoReturnValue
+
+@Remarks
+  With a texture atlas (@@BillboardGroupTextureAtlas), the billboard still only shows its own cell.
+
+@SeeAlso
+  @@BillboardTextureIndex, @@ResizeBillboard
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function BillboardTextureIndex(#Billboard, #BillboardGroup, Index)
+
+@Description
+  Changes the cell of the texture atlas shown by a billboard (see @@BillboardGroupTextureAtlas).
+
+@Parameter "#Billboard"
+  The billboard to use, as returned by @@AddBillboard.
+
+@Parameter "#BillboardGroup"
+  The billboard group which contains the billboard.
+
+@Parameter "Index"
+  The cell to show, from 0 to Columns * Rows - 1: the cells are numbered line by line, starting at the top-left
+  of the texture. An index out of the atlas is ignored.
+
+@NoReturnValue
+
+@Example
+@Code
+  ; A texture of 4 x 4 cells, numbered from 0 to 15: each billboard shows one of the cells
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 640, 480, "BillboardTextureIndex - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 640, 480)
+
+  ; The atlas: a 256 x 256 texture with a number in each cell of 64 x 64 pixels
+  CreateTexture(0, 256, 256)
+  If StartDrawing(TextureOutput(0))
+    DrawingMode(#PB_2DDrawing_Transparent)
+    For i = 0 To 15
+      x = (i % 4) * 64
+      y = (i / 4) * 64
+      Box(x + 2, y + 2, 60, 60, RGB(40 + i * 12, 80, 200 - i * 10))
+      DrawText(x + 26, y + 24, Str(i), RGB(255, 255, 255))
+    Next
+    StopDrawing()
+  EndIf
+
+  CreateMaterial(0, TextureID(0))
+  DisableMaterialLighting(0, #True)
+
+  ; 16 billboards in a square, each one showing its own cell
+  CreateBillboardGroup(0, MaterialID(0), 1.8, 1.8)
+  BillboardGroupTextureAtlas(0, 4, 4)
+  For i = 0 To 15
+    Column = i % 4
+    Row = i / 4
+    Billboard = AddBillboard(0, Column * 2 - 3, 3 - Row * 2, 0)
+    BillboardTextureIndex(Billboard, 0, i)
+  Next
+
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 0, 12, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
+
+@SeeAlso
+  @@BillboardGroupTextureAtlas, @@BillboardRotation
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -196,10 +376,10 @@
   The width is measured in the units used by the world.
   
 @Parameter "#Billboard"
-  The billboard to use.
-  
+  The billboard to use, as returned by @@AddBillboard.
+
 @Parameter "#BillboardGroup"
-  The number of the billboard group which contains the billboard.
+  The billboard group which contains the billboard.
 
 @ReturnValue
   The width of the billboard, in world units.
@@ -211,17 +391,20 @@
 @Function Result = BillboardX(#Billboard, #BillboardGroup)
 
 @Description
-  Returns the position of the billboard, relative to the position
-  of the group which it is in.
+  Returns the 'x' position of the billboard, relative to the position
+  of the group which contains it.
 
 @Parameter "#Billboard"
-  The billboard to use.
+  The billboard to use, as returned by @@AddBillboard.
 
 @Parameter "#BillboardGroup"
-  The number of the billboard group which contains the billboard.
+  The billboard group which contains the billboard.
 
 @ReturnValue
-  The X position of the billboard.
+  The 'x' position of the billboard, relative to its group.
+
+@SeeAlso
+  @@BillboardX, @@BillboardY, @@BillboardZ, @@BillboardLocate, @@MoveBillboard
 
 @SupportedOS
 
@@ -230,17 +413,20 @@
 @Function Result = BillboardY(#Billboard, #BillboardGroup)
 
 @Description
-  Returns the position of the billboard, relative to the position
-  of the group which it is in.
+  Returns the 'y' position of the billboard, relative to the position
+  of the group which contains it.
 
 @Parameter "#Billboard"
-  The billboard to use.
+  The billboard to use, as returned by @@AddBillboard.
 
 @Parameter "#BillboardGroup"
-  The number of the billboard group which contains the billboard.
+  The billboard group which contains the billboard.
 
 @ReturnValue
-  The Y position of the billboard.
+  The 'y' position of the billboard, relative to its group.
+
+@SeeAlso
+  @@BillboardX, @@BillboardY, @@BillboardZ, @@BillboardLocate, @@MoveBillboard
 
 @SupportedOS
 
@@ -249,17 +435,20 @@
 @Function Result = BillboardZ(#Billboard, #BillboardGroup)
 
 @Description
-  Returns the position of the billboard, relative to the position
-  of the group which it is in.
+  Returns the 'z' position of the billboard, relative to the position
+  of the group which contains it.
 
 @Parameter "#Billboard"
-  The billboard to use.
+  The billboard to use, as returned by @@AddBillboard.
 
 @Parameter "#BillboardGroup"
-  The number of the billboard group which contains the billboard.
+  The billboard group which contains the billboard.
 
 @ReturnValue
-  The Z position of the billboard.
+  The 'z' position of the billboard, relative to its group.
+
+@SeeAlso
+  @@BillboardX, @@BillboardY, @@BillboardZ, @@BillboardLocate, @@MoveBillboard
 
 @SupportedOS
 
@@ -268,7 +457,8 @@
 @Function ClearBillboards(#BillboardGroup) 
 
 @Description
-  Removes and destroys all billboards in the specified billboard group.
+  Removes all the billboards of the specified billboard group. The group itself remains: new billboards
+  can be added with @@AddBillboard. The values of the removed billboards must not be used anymore.
 
 @Parameter "#BillboardGroup"
   The billboard group to clear.
@@ -297,52 +487,63 @@
 @Function Result = CreateBillboardGroup(#BillboardGroup, MaterialID, DefaultBillboardWidth, DefaultBillboardHeight [, x, y, z [, VisibilityMask [, Type]]])
 
 @Description
-  Creates a new empty billboard group.
+  Creates a new empty billboard group. Billboards are then added to it with @@AddBillboard.
 
 @Parameter "#BillboardGroup"
   The number to identify the new billboard group. @ReferenceLink "purebasic_objects" "#PB_Any" can
   be used to auto-generate this number.
 
 @Parameter "MaterialID"
-  The material to use for all billboards added to this group, using the
-  @@AddBillboard function. To get a valid material id use @@MaterialID.
+  The material used by all the billboards of this group. To get a valid material ID, use @@MaterialID.
+  It can be changed later with @@BillboardGroupMaterial.
 
 @Parameter "DefaultBillboardWidth"
-  The default width (in world units) of billboards added to this group.
-  Although the size of each billboard can be set separately with the @@ResizeBillboard
-  function, it is important to keep in mind that it will have a negative impact on performance
-  if all billboards are not the same size.
+  The width (in world units) of the billboards added to this group.
+  The size of each billboard can be changed with @@ResizeBillboard, but it's a bit slower to draw
+  billboards which don't have the same size.
 
 @Parameter "DefaultBillboardHeight"
-  The default height (in world units) of billboards added to this group.
-  Although the size of each billboard can be set separately with the @@ResizeBillboard
-  function, it is important to keep in mind that it will have a negative impact on performance
-  if all billboards are not the same size.
-  
+  The height (in world units) of the billboards added to this group.
+
 @OptionalParameter "x, y, z"
-  The absolute position of the new billboard group in the world.
+  The position of the new billboard group in the world (default: 0, 0, 0).
 
 @OptionalParameter "VisibilityMask"
-  A mask to select on which @LibraryLink "camera" "camera" the billboard group should be displayed. If this mask match the mask specified in
-  @@CreateCamera, the billboard group will be displayed on the camera. See @@CreateEntity to build correct masks.
-  If this parameter is omitted or set to @#PB_All, then the billboard group will be visible on all cameras.
+  A mask to select by which @LibraryLink "camera" "cameras" the billboard group is displayed: the group is
+  displayed by a camera when its mask and the camera's mask (see @@CreateCamera) have at least one bit in common.
+  For example, a group with a mask of %10 is only displayed by the cameras whose mask includes %10.
+  If this parameter is omitted or set to -1 (all the bits), the billboard group is visible on all cameras.
 
 @OptionalParameter "Type"
-  The billboard type. It can be one of the following values:
-@FixedFont  
-  @#PB_Billboard_Point: standard point billboard, always faces the camera completely and is always upright (default).
-  @#PB_Billboard_Oriented: billboards are oriented around a shared direction vector (used as Y axis) and only rotate around this to face the camera.
-  @#PB_Billboard_SelfOriented: billboards are oriented around their own direction vector (their own Y axis) and only rotate around this to face the camera.
-  @#PB_Billboard_Perpendicular: billboards are perpendicular to a shared direction vector (used as Z axis, the facing direction) and X, Y axis are determined by a shared up-vector.
-  @#PB_Billboard_SelfPerpendicular: billboards are perpendicular to their own direction vector (their own Z axis, the facing direction) and X, Y axis are determined by a shared up-vector.
+  How the billboards turn to face the camera. It can be one of the following values:
+@FixedFont
+  @#PB_Billboard_Point        : the billboards always face the camera completely, like a picture
+                               drawn on the screen (default). Useful for particles, clouds, sparks,
+                               markers or labels.
+  @#PB_Billboard_Oriented     : the billboards only turn around the common direction (their vertical
+                               edges follow it) to face the camera as well as they can. With a
+                               common direction of 0, 1, 0 they stay upright, like trees or grass
+                               which don't lean when the camera looks down at them.
+  @#PB_Billboard_Perpendicular: the billboards don't turn with the camera: they face the common
+                               direction, and their top is towards the common up vector. Useful
+                               for flat things with a fixed orientation, like a shadow on the
+                               ground or a ripple on the water.
 @EndFixedFont
+  The common direction and the common up vector are set with @@BillboardGroupCommonDirection and
+  @@BillboardGroupCommonUpVector. The default common direction is 0, 0, 1 (the 'z' axis): with
+  @#PB_Billboard_Oriented, set it, as the billboards are invisible when the camera looks along it.
+@LineBreak
+@LineBreak
+  @#PB_Billboard_SelfOriented and @#PB_Billboard_SelfPerpendicular are like @#PB_Billboard_Oriented and
+  @#PB_Billboard_Perpendicular with a direction per billboard instead of a common direction. As there is no
+  command to set the direction of a billboard, the billboards of these types aren't visible.
 
 @ReturnValue
-  Returns zero if the billboard group can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used 
+  Returns zero if the billboard group can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used
   as '#BillboardGroup' parameter, the new billboard group number is returned.
-  
+
 @SeeAlso
-  @@FreeBillboardGroup, @@AddBillboard, @@BillboardGroupCommonDirection, @@BillboardGroupCommonDirection
+  @@FreeBillboardGroup, @@AddBillboard, @@BillboardGroupCommonDirection, @@BillboardGroupCommonUpVector
 
 @SupportedOS
 
@@ -351,19 +552,28 @@
 @Function BillboardGroupCommonDirection(#BillboardGroup, x, y, z)
 
 @Description
-  Changes the billboard common direction.
+  Changes the common direction of the billboards of the group. It's only used by the
+  @#PB_Billboard_Oriented and @#PB_Billboard_Perpendicular types (see @@CreateBillboardGroup):
+@FixedFont
+  @#PB_Billboard_Oriented     : the billboards only turn around this direction to face the camera
+                               (0, 1, 0 keeps them upright).
+  @#PB_Billboard_Perpendicular: the billboards face this direction (0, 1, 0 lays them flat, facing up,
+                               with a common up vector which isn't vertical, like 0, 0, -1).
+@EndFixedFont
 
 @Parameter "#BillboardGroup"
   The billboard group to use.
 
 @Parameter "x, y, z"
-  The common direction vector (usually values between -1.0 and 1.0, if not it will be automatically normalized).
+  The common direction (default: 0, 0, 1). It should have a length of 1 (for example 0, 1, 0): it isn't
+  normalized, so a longer vector stretches the billboards. The direction is given in the axes of the group,
+  so it turns with it (see @@RotateBillboardGroup).
 
 @NoReturnValue
 
 @SeeAlso
-  @@CreateBillboardGroup
-  
+  @@CreateBillboardGroup, @@BillboardGroupCommonUpVector
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -371,19 +581,22 @@
 @Function BillboardGroupCommonUpVector(#BillboardGroup, x, y, z)
 
 @Description
-  Changes the billboard common up vector.
+  Changes the common up vector of the billboards of the group: with the @#PB_Billboard_Perpendicular type (see
+  @@CreateBillboardGroup), the top of each billboard is turned towards this direction. The other types don't use it.
 
 @Parameter "#BillboardGroup"
   The billboard group to use.
 
 @Parameter "x, y, z"
-  The common up vector (usually values between -1.0 and 1.0, if not it will be automatically normalized).
+  The common up vector (default: 0, 1, 0). It must not be parallel to the common direction
+  (see @@BillboardGroupCommonDirection), or the billboards aren't visible. It should have a length of 1: it isn't
+  normalized, so a longer vector stretches the billboards. It's given in the axes of the group, so it turns with it.
 
 @NoReturnValue
 
 @SeeAlso
-  @@CreateBillboardGroup
-  
+  @@CreateBillboardGroup, @@BillboardGroupCommonDirection
+
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
@@ -391,9 +604,9 @@
 @Function FreeBillboardGroup(#BillboardGroup)
 
 @Description
-  Frees the specified billboard group and any billboards contained within it.
+  Frees the specified billboard group and all the billboards it contains.
   All its associated memory is released and this object cannot be used
-  anymore. 
+  anymore.
 
 @Parameter "#BillboardGroup"
   The billboard group to free. If @#PB_All is specified, all the remaining billboard groups are freed.
@@ -451,15 +664,14 @@
 
 @Description
   Moves a billboard which is contained in a billboard group by the specified
-  x, y and z values. This is a relative move based on the current location of the
-  billboard. To perform an absolute move (actually, relative to the coordinates of the 
-  billboard group) use @@BillboardLocate.
+  x, y and z values, from its current position. To move it to a given position
+  (relative to the position of the billboard group), use @@BillboardLocate.
 
 @Parameter "#Billboard"
-  The billboard to move.
+  The billboard to move, as returned by @@AddBillboard.
 
 @Parameter "#BillboardGroup"
-   The billboard group which contains the billboard.
+  The billboard group which contains the billboard.
 
 @Parameter "x, y, z"
   The offset to add to the current position of the billboard.
@@ -473,15 +685,15 @@
 @Function MoveBillboardGroup(#BillboardGroup, x, y, z [, Mode])
 
 @Description
-  Moves a billboard group by the specified x, y and z values. This is by default a relative move,
-  based on the current location of the billboard group.
+  Moves a billboard group, with all its billboards. By default, it's a relative move: the x, y and z values
+  are added to the current position of the billboard group.
 
-@Parameter "#BillboardGroup" 
+@Parameter "#BillboardGroup"
   The billboard group to move.
 
 @Parameter "x, y, z"
-  The new position of the billboard group.
-  
+  The distance to move by (@#PB_Relative), or the new position of the billboard group (@#PB_Absolute).
+
 @OptionalParameter "Mode"
   It can be one of the following values:
 @FixedFont
@@ -490,12 +702,18 @@
 @EndFixedFont
   combined with one of the following values:
 @FixedFont
-  @#PB_Local : local move.
-  @#PB_Parent: move relative to the parent position.
-  @#PB_World : move relative to the world.
+  @#PB_Local : move along the axes of the billboard group, which turn with it (see @@RotateBillboardGroup).
+  @#PB_Parent: move along the axes of its parent (default).
+  @#PB_World : move along the axes of the world.
 @EndFixedFont
+  A billboard group has no parent unless it has been attached to a node or an entity (see @@AttachNodeObject):
+  @#PB_Parent and @#PB_World are then the same. With @#PB_Absolute, @#PB_World gives a position in the world,
+  and the other values a position relative to the parent.
 
 @NoReturnValue
+
+@SeeAlso
+  @@RotateBillboardGroup, @@BillboardGroupX, @@BillboardGroupY, @@BillboardGroupZ
 
 @SupportedOS
 
@@ -504,13 +722,14 @@
 @Function RemoveBillboard(#Billboard, #BillboardGroup)
 
 @Description
-  Removes a billboard from the specified billboard group. 
+  Removes a billboard from the specified billboard group. Its value (returned by @@AddBillboard)
+  must not be used anymore: it can be given again to a new billboard.
 
 @Parameter "#Billboard"
-  The billboard to remove.
+  The billboard to remove, as returned by @@AddBillboard.
 
 @Parameter "#BillboardGroup"
-   The billboard group which currently contains the billboard.
+  The billboard group which contains the billboard.
 
 @NoReturnValue
 
@@ -521,16 +740,14 @@
 @Function ResizeBillboard(#Billboard, #BillboardGroup, Width, Height)
 
 @Description
-  Resizes a billboard, which is currently contained in a billboard group, to
-  a new width and height, specified in world units. Note that although you can
-  resize billboards independently with this function there will be some performance
-  lost if the billboards within a billboard group are all different sizes.
-  
+  Resizes a billboard to a new width and height, in world units. Each billboard can have its
+  own size, but the billboards of a group which don't all have the same size are a bit slower to draw.
+
 @Parameter "#Billboard"
-  The billboard to resize.
+  The billboard to resize, as returned by @@AddBillboard.
 
 @Parameter "#BillboardGroup"
-  The billboard group which currently contains the billboard.
+  The billboard group which contains the billboard.
 
 @Parameter "Width, Height"
   The new size of the billboard, in world units.
@@ -544,21 +761,33 @@
 @Function RotateBillboardGroup(#BillboardGroup, x, y, z [, Mode])
 
 @Description
-  Rotates the #BillboardGroup according to the specified x, y, z angle values.
+  Rotates the billboard group: the positions of its billboards turn around the position of the group.
+  The billboards still turn by themselves to face the camera (see the 'Type' of @@CreateBillboardGroup),
+  but the common direction and common up vector of the group turn with it.
 
 @Parameter "#BillboardGroup"
   The billboard group to rotate.
 
 @Parameter "x, y, z"
-  The new rotation to apply to the billboard group. The value are in degree, ranging from 0 to 360. 
+  The angles, in degrees, around the 'x' axis (pitch: tilts it up or down), the 'y' axis (yaw: turns it
+  left or right) and the 'z' axis (roll). The yaw is applied first, then the pitch and the roll.
 
 @OptionalParameter "Mode"
-  It can be one of the following value:
+  It can be one of the following values:
 @FixedFont
-  @#PB_Absolute: absolute rotation (default).
-  @#PB_Relative: relative rotation based on the previous billboard rotation.  
+  @#PB_Absolute: absolute rotation, from the original orientation of the group (default).
+  @#PB_Relative: relative rotation, added to the current orientation of the group.
+@EndFixedFont
+  combined with one of the following values:
+@FixedFont
+  @#PB_Local : turn around the axes of the billboard group (default).
+  @#PB_Parent: turn around the axes of its parent.
+  @#PB_World : turn around the axes of the world.
 @EndFixedFont
 
 @NoReturnValue
-  
+
+@SeeAlso
+  @@MoveBillboardGroup, @@BillboardGroupCommonDirection
+
 @SupportedOS

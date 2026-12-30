@@ -758,6 +758,29 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function Result = IsWindowVisible(#Window)
+
+@Description
+  Tests if the specified window is shown, i.e. not hidden with @@HideWindow or with the @#PB_Window_Invisible
+  flag of @@OpenWindow.
+
+@Parameter "#Window"
+  The window to use.
+
+@ReturnValue
+  Returns nonzero if the window is shown and zero if it is hidden.
+
+@Remarks
+  A window which is minimized, or covered by other windows, isn't hidden: the result is nonzero.
+  @@GetWindowState can be used to check if the window is minimized.
+
+@SeeAlso
+  @@HideWindow, @@GetWindowState, @@IsWindow
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function Result = OpenWindow(#Window, x, y, InnerWidth, InnerHeight, Title$ [, Flags [, ParentID]])
 
 @Description
@@ -1263,6 +1286,7 @@
   @#PB_Event_LeftClick       : a left mouse button click has occurred on the window
   @#PB_Event_LeftDoubleClick : a left mouse button double-click has occurred on the window
   @#PB_Event_WindowResolutionChanged : the window has been moved to a screen with a different DPI, and it (and its gadgets) have been rescaled. The new scale factor is available from @@WindowResolutionX / @@WindowResolutionY. Only fired on Windows, for executables compiled with the @ReferenceLink "ide_compiler" "'DPI Aware' switch" set to 'Per-Monitor'.
+  @#PB_Event_ThemeChanged    : the light or dark mode of the system or of the program changed. The event isn't linked to a window. See @@IsDarkMode and @@WindowTheme
 
 @EndFixedFont
   A basic example for event handling can be found in the @@WaitWindowEvent description.
@@ -1874,6 +1898,75 @@
 
 @SeeAlso
   @@WindowScaledX, @@WindowUnscaledY, @@WindowResolutionY, @@DesktopScaledY
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function WindowTheme(Theme)
+
+@Description
+  Changes the theme (light or dark) of all the windows and gadgets of the program, the ones which are already open
+  as well as the ones opened later.
+
+@Parameter "Theme"
+  The theme to use. It can be one of the following values:
+@FixedFont
+  @#PB_Theme_System: follow the light or dark mode of the system
+  @#PB_Theme_Light : always use the light theme
+  @#PB_Theme_Dark  : always use the dark theme
+@EndFixedFont
+
+@NoReturnValue
+
+@Remarks
+  On Windows, a program stays in light mode until this command is called, so existing programs don't change.
+  On Linux and OS X, the windows follow the system by default.
+@LineBreak
+@LineBreak
+  The colors set with @@SetWindowColor and @@SetGadgetColor are not changed. They have to be adjusted by the program if needed.
+@LineBreak
+@LineBreak
+  With @#PB_Theme_System, the windows are updated automatically when the system mode changes. The event
+  @#PB_Event_ThemeChanged is sent as well, so the program can update its own colors and images. It isn't sent
+  when the system mode changes while a theme is forced, nor on Windows before this command has been used with
+  @#PB_Theme_System.
+@LineBreak
+@LineBreak
+  The event is also sent when this command changes the light or dark mode of the program (see @@IsDarkMode with
+  @#PB_Theme_Program). On Linux, it's received a short time after the call.
+@LineBreak
+@LineBreak
+  The dark theme requires Windows 10 version 1809 or OS X 10.14, or newer. This command has no effect on older versions,
+  nor for the dark theme of the Linux GTK2 subsystem.
+  With GTK3, the theme set by the GTK_THEME environment variable can't be changed: GTK ignores the theme settings when it is set.
+
+@Example
+@Code
+  If OpenWindow(0, 0, 0, 320, 160, "WindowTheme", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    ComboBoxGadget(0, 10, 10, 300, 30)
+    AddGadgetItem(0, -1, "System")
+    AddGadgetItem(0, -1, "Light")
+    AddGadgetItem(0, -1, "Dark")
+    SetGadgetState(0, #PB_Theme_System)
+
+    StringGadget(1, 10, 50, 300, 30, "Some text")
+    ButtonGadget(2, 10, 90, 300, 30, "A button")
+
+    WindowTheme(#PB_Theme_System)
+
+    Repeat
+      Event = WaitWindowEvent()
+
+      If Event = #PB_Event_Gadget And EventGadget() = 0
+        WindowTheme(GetGadgetState(0)) ; The items are in the same order as the constants
+      EndIf
+    Until Event = #PB_Event_CloseWindow
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@IsDarkMode, @@SetWindowColor, @@SetGadgetColor
 
 @SupportedOS
 

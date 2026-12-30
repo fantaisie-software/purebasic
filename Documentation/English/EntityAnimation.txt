@@ -8,9 +8,18 @@
 
 @Overview
 
-@LibraryLink "entity" "Entities" are objects composed of one @LibraryLink "mesh" "mesh object" and one @LibraryLink "material" "material" which can
-be freely moved and transformed in real-time. This library is provided to control the entity animation. The mesh
-associated to the entity needs to have a skeleton with some predefined animations.
+This library plays the animations of an @LibraryLink "entity" "entity": the moves of a character (walk, run, jump...)
+made in a modeling tool and saved with its mesh. The mesh needs to have a skeleton: a set of bones which move the
+parts of the mesh, like the bones of a body move its skin. Each animation has a name ("Walk", "Idle"...): @@MeshAnimationList
+gives the names of the animations of a mesh.
+@LineBreak
+@LineBreak
+An animation is played automatically by @@RenderWorld (its time goes on with the time given to @@RenderWorld), or
+manually, advanced by the program with @@AddEntityAnimationTime. Several animations can be blended together, with
+a weight for each one (see @@SetEntityAnimationWeight and @@EntityAnimationCrossFade).
+@LineBreak
+@LineBreak
+An entity is only animated while it's seen by a camera: an entity out of view keeps its last pose.
 @LineBreak
 @LineBreak
 @@InitEngine3D should be called successfully before using the entity animation functions.
@@ -28,7 +37,6 @@ associated to the entity needs to have a skeleton with some predefined animation
 @Function AddEntityAnimationTime(#Entity, Animation$, Time)
 
 @Description
-
   Add time to the specified #Entity animation.
 
 @Parameter "#Entity"
@@ -40,7 +48,9 @@ associated to the entity needs to have a skeleton with some predefined animation
   found or the mesh doesn't have a skeleton, this function will have no effect.
 
 @Parameter "Time"
-  The time to add (in milliseconds) to the specified animation, relative to the current animation time.
+  The time to add (in milliseconds) to the specified animation, relative to the current animation time. A negative
+  time plays the animation backwards. A looping animation goes around: from its end to its beginning, and the
+  other way.
 
 @NoReturnValue
 
@@ -54,8 +64,7 @@ associated to the entity needs to have a skeleton with some predefined animation
 @Function StartEntityAnimation(#Entity, Animation$ [, Flags])
 
 @Description
-
-  Start the specified #Entity animation. The animation is always started from the beginning.
+  Starts the specified #Entity animation, from its beginning (unless @#PB_EntityAnimation_Continue is used).
 
 @Parameter "#Entity"
   The entity to use.
@@ -65,19 +74,26 @@ associated to the entity needs to have a skeleton with some predefined animation
   (ie: "Walk" will be a different animation than "walk"). If the animation isn't
   found or the mesh doesn't have a skeleton, this function will have no effect.
 
-@Parameter "Flag"
+@OptionalParameter "Flags"
   Flags can be a combination of the following values:
 @FixedFont
-  @#PB_EntityAnimation_Once:   Play the animation only once. By default the animation loops automatically when its end is reached.
-                              @@EntityAnimationStatus can be used to detect the animation end.
-  @#PB_EntityAnimation_Manual: Start the animation in manual mode, the time won't be automatically added after each @@RenderWorld.
-                              @@AddEntityAnimationTime needs to be called to update the animation time manually.
+  @#PB_EntityAnimation_Once:     Play the animation only once. By default the animation loops automatically when its end is reached.
+                                @@EntityAnimationStatus can be used to detect the animation end.
+  @#PB_EntityAnimation_Manual:   Start the animation in manual mode, the time won't be automatically added after each @@RenderWorld.
+                                @@AddEntityAnimationTime needs to be called to update the animation time manually.
+  @#PB_EntityAnimation_Continue: Continue the animation from its current time, instead of starting it from the beginning.
 @EndFixedFont
 
 @NoReturnValue
 
+@Remarks
+  Without @#PB_EntityAnimation_Manual, an entity plays one animation at a time: starting another one stops the
+  previous one. To play several animations at once (to blend them with @@SetEntityAnimationWeight, or an animation of
+  the legs with an animation of the arms), start them all with @#PB_EntityAnimation_Manual and advance them with
+  @@AddEntityAnimationTime. To go smoothly from one animation to another, use @@EntityAnimationCrossFade.
+
 @SeeAlso
-  @@StopEntityAnimation, @@EntityAnimationStatus, @@AddEntityAnimationTime
+  @@StopEntityAnimation, @@EntityAnimationCrossFade, @@EntityAnimationStatus, @@AddEntityAnimationTime
 
 @SupportedOS
 
@@ -86,8 +102,8 @@ associated to the entity needs to have a skeleton with some predefined animation
 @Function StopEntityAnimation(#Entity, Animation$)
 
 @Description
-
-  Stop the specified #Entity animation.
+  Stops the specified #Entity animation: it doesn't move the entity anymore. Its time is kept (see
+  @@GetEntityAnimationTime).
 
 @Parameter "#Entity"
   The entity to use.
@@ -106,11 +122,159 @@ associated to the entity needs to have a skeleton with some predefined animation
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function EntityAnimationCrossFade(#Entity, Animation$, Duration [, Flags])
+
+@Description
+  Start the specified #Entity animation and blend it smoothly with the animations already playing: over the given
+  duration, the new animation fades in while every other automatic animation of the entity fades out, then stops.
+  Use it to go from one animation to the next without a jump (from walking to running, from an attack to the next
+  one).
+
+@Parameter "#Entity"
+  The entity to use.
+
+@Parameter "Animation$"
+  The animation name (case-sensitive). If the animation isn't found or the mesh doesn't have a skeleton, this
+  function has no effect.
+
+@Parameter "Duration"
+  The duration of the fade, in milliseconds. 0 starts the animation at once, like @@StartEntityAnimation.
+
+@OptionalParameter "Flags"
+  Flags can be a combination of the following values:
+@FixedFont
+  @#PB_EntityAnimation_Once:     Play the animation only once. By default the animation loops automatically when its end is reached.
+                                @@EntityAnimationStatus can be used to detect the animation end.
+  @#PB_EntityAnimation_Continue: Continue the animation from its current time, instead of starting it from the beginning.
+@EndFixedFont
+
+@NoReturnValue
+
+@Remarks
+  The fade is advanced by @@RenderWorld, with the elapsed time it is given. An animation which is already fading out
+  fades in again from its current weight. Calling @@StartEntityAnimation (without @#PB_EntityAnimation_Manual)
+  stops all the faded animations at once. Animations started with @#PB_EntityAnimation_Manual aren't affected.
+
+@Example
+@Code
+  ; The robot walks while [Space] is pressed, and goes back to its idle animation: the animations are blended
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "EntityAnimationCrossFade - [Space] walk, [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+  Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Models", #PB_3DArchive_FileSystem)
+
+  CreateLight(0, RGB(255, 255, 255), 100, 200, 100)
+  AmbientColor(RGB(90, 90, 90))
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 150, 80, 150, #PB_Absolute)
+  CameraLookAt(0, 0, 40, 0)
+
+  LoadMesh(0, "robot.mesh")
+  CreateEntity(0, MeshID(0), #PB_Material_None)
+  StartEntityAnimation(0, "Idle")
+
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+
+    Moving = KeyboardPushed(#PB_Key_Space)
+    If Walking And Moving = #False
+      EntityAnimationCrossFade(0, "Idle", 300)
+      Walking = #False
+    ElseIf Walking = #False And Moving
+      EntityAnimationCrossFade(0, "Walk", 300)
+      Walking = #True
+    EndIf
+
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
+
+@SeeAlso
+  @@StartEntityAnimation, @@EntityAnimationSpeed, @@GetEntityAnimationWeight, @@EntityAnimationStatus
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function EntityAnimationSpeed(#Entity, Animation$, Speed)
+
+@Description
+  Change the speed of the specified #Entity animation: how fast it's played when it's advanced by @@RenderWorld.
+
+@Parameter "#Entity"
+  The entity to use.
+
+@Parameter "Animation$"
+  The animation name (case-sensitive). If the animation isn't found or the mesh doesn't have a skeleton, this
+  function has no effect.
+
+@Parameter "Speed"
+  The speed factor: 1 is the normal speed, 2 plays the animation twice as fast, 0.5 at half speed, 0 holds its
+  current pose.
+
+@NoReturnValue
+
+@Remarks
+  The speed is kept for this animation, also when it's started later with @@StartEntityAnimation or
+  @@EntityAnimationCrossFade. It only applies to the animations advanced automatically: an animation started with
+  @#PB_EntityAnimation_Manual is advanced by @@AddEntityAnimationTime, at the pace the program chooses. The fades of
+  @@EntityAnimationCrossFade aren't changed by the speed.
+
+@Example
+@Code
+  ; [Up] and [Down] change the speed of the walk animation
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "EntityAnimationSpeed - [Up]/[Down] speed, [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+  Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Models", #PB_3DArchive_FileSystem)
+
+  CreateLight(0, RGB(255, 255, 255), 100, 200, 100)
+  AmbientColor(RGB(90, 90, 90))
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 150, 80, 150, #PB_Absolute)
+  CameraLookAt(0, 0, 40, 0)
+
+  LoadMesh(0, "robot.mesh")
+  CreateEntity(0, MeshID(0), #PB_Material_None)
+  StartEntityAnimation(0, "Walk")
+
+  Speed.f = 1
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+
+    If KeyboardReleased(#PB_Key_Up)
+      Speed + 0.25
+    ElseIf KeyboardReleased(#PB_Key_Down) And Speed > 0
+      Speed - 0.25
+    EndIf
+    EntityAnimationSpeed(0, "Walk", Speed) ; 0 holds the current pose
+    SetWindowTitle(0, "EntityAnimationSpeed - Speed: " + StrF(Speed, 2) + " - [Up]/[Down] speed, [Esc] quit")
+
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
+
+@SeeAlso
+  @@StartEntityAnimation, @@EntityAnimationCrossFade, @@GetEntityAnimationLength
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function Result = EntityAnimationStatus(#Entity, Animation$)
 
 @Description
-
-  Return the specified #Entity animation status.
+  Returns the status of the specified #Entity animation: is it playing?
 
 @Parameter "#Entity"
   The entity to use.
@@ -125,7 +289,7 @@ associated to the entity needs to have a skeleton with some predefined animation
 @FixedFont
   @#PB_EntityAnimation_Stopped: The animation is stopped (or has ended).
   @#PB_EntityAnimation_Started: The animation is running.
-  @#PB_EntityAnimation_Unknown: The animation doesn't exist in the mesh object.
+  @#PB_EntityAnimation_Unknown: The animation doesn't exist in the mesh object (or the mesh has no skeleton).
 @EndFixedFont
 
 @SeeAlso
@@ -138,8 +302,7 @@ associated to the entity needs to have a skeleton with some predefined animation
 @Function EntityAnimationBlendMode(#Entity, Mode)
 
 @Description
-
-  Changes the #Entity animation blendmode.
+  Changes how the animations of the #Entity which play at the same time are combined (see @@SetEntityAnimationWeight).
 
 @Parameter "#Entity"
   The entity to use.
@@ -159,8 +322,8 @@ associated to the entity needs to have a skeleton with some predefined animation
 @NoReturnValue
 
 @Remarks
-  When switching from an animation to another with @@SetEntityAnimationWeight,
-  a blend is applied to have a smooth transition between the animations.
+  The weights of the animations are applied in both modes: with @#PB_EntityAnimation_Average, an animation of weight 0.25
+  played with another one of weight 0.75 moves the arm by (40 * 0.25 + 90 * 0.75) = 77.5 degrees.
 
 @SeeAlso
   @@StartEntityAnimation, @@SetEntityAnimationWeight
@@ -172,8 +335,8 @@ associated to the entity needs to have a skeleton with some predefined animation
 @Function Result = GetEntityAnimationTime(#Entity, Animation$)
 
 @Description
-
-  Returns the current #Entity animation time.
+  Returns the current time of the #Entity animation: the position in the animation, from 0 to its length (see
+  @@GetEntityAnimationLength).
 
 @Parameter "#Entity"
   The entity to use.
@@ -184,7 +347,8 @@ associated to the entity needs to have a skeleton with some predefined animation
   found or the mesh doesn't have a skeleton, this function will have no effect.
 
 @ReturnValue
-  The current entity animation time (in milliseconds) or 0 if the animation isn't running.
+  The current entity animation time (in milliseconds), also when the animation is stopped. 0 if the animation isn't
+  found.
 
 @SeeAlso
   @@StartEntityAnimation, @@AddEntityAnimationTime, @@SetEntityAnimationTime
@@ -196,9 +360,9 @@ associated to the entity needs to have a skeleton with some predefined animation
 @Function SetEntityAnimationTime(#Entity, Animation$, Time)
 
 @Description
-
-  Changes the current #Entity animation time. This is an absolute time position. To change the
-  time relative to the current time, use @@AddEntityAnimationTime.
+  Changes the current #Entity animation time: the entity takes the pose of the animation at this time (once it's
+  started). This is an absolute time position. To change the time relative to the current time, use
+  @@AddEntityAnimationTime.
 
 @Parameter "#Entity"
   The entity to use.
@@ -223,8 +387,7 @@ associated to the entity needs to have a skeleton with some predefined animation
 @Function Result = GetEntityAnimationLength(#Entity, Animation$)
 
 @Description
-
-  Returns the #Entity animation length.
+  Returns the #Entity animation length: its duration at normal speed.
 
 @Parameter "#Entity"
   The entity to use.
@@ -247,8 +410,7 @@ associated to the entity needs to have a skeleton with some predefined animation
 @Function SetEntityAnimationLength(#Entity, Animation$, Length)
 
 @Description
-
-  Change the #Entity animation length.
+  Changes the #Entity animation length.
 
 @Parameter "#Entity"
   The entity to use.
@@ -261,8 +423,14 @@ associated to the entity needs to have a skeleton with some predefined animation
 @Parameter "Length"
   The new entity animation length (in milliseconds).
 
+@NoReturnValue
+
+@Remarks
+  The keyframes keep their times: a shorter length cuts the end of the animation, it doesn't play it faster. To change
+  the speed of an animation, use @@EntityAnimationSpeed.
+
 @SeeAlso
-  @@StartEntityAnimation, @@GetEntityAnimationLength
+  @@StartEntityAnimation, @@GetEntityAnimationLength, @@EntityAnimationSpeed
 
 @SupportedOS
 
@@ -271,7 +439,6 @@ associated to the entity needs to have a skeleton with some predefined animation
 @Function Result = GetEntityAnimationWeight(#Entity, Animation$)
 
 @Description
-
   Returns the #Entity animation weight. The weight is useful when playing several animations at once.
   For example to do a smooth transition from one animation to another, it is possible to reduce 
   progressively the weight of the first animation and increase the weight of the second animation.
@@ -301,7 +468,6 @@ associated to the entity needs to have a skeleton with some predefined animation
 @Function SetEntityAnimationWeight(#Entity, Animation$, Weight)
 
 @Description
-
   Changes the #Entity animation weight. The weight is useful when playing several animations at once.
   For example to do a smooth transition from one animation to another, it is possible to reduce 
   progressively the weight of the first animation and increase the weight of the second animation.
@@ -333,9 +499,8 @@ associated to the entity needs to have a skeleton with some predefined animation
 @Function UpdateEntityAnimation(#Entity, Animation$)
 
 @Description
-
-  Update the #Entity animation. For example, if the vertices of the mesh have been modified
-  the animation cache needs to be recalculated.
+  Forces the pose of the #Entity to be computed again from its animations. It's only needed in rare cases, for
+  example when the vertices of the mesh have been modified.
     
 @Parameter "#Entity"
   The entity to use.

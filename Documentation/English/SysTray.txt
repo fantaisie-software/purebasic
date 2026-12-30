@@ -50,9 +50,10 @@
   All SysTray icons are automatically removed when the program ends. The icons of a window are also
   removed when this window is closed. @LineBreak
   With the QT subsystem, the left-click returns a double-left-click event and the middle-click returns a left-click event. @LineBreak
-  With the GTK subsystem (Linux), the SysTray icon is handled by the AppIndicator library which doesn't report any click
-  to the program: no @#PB_Event_SysTray event is sent, and the associated menu is opened by the desktop on any click (left or right).
-  It's therefore not possible to distinguish between a left-click and a right-click on this subsystem. @LineBreak
+  On Linux with the default GTK3 subsystem, the SysTray icon is handled by the AppIndicator library, which has no
+  click notification at all: the desktop (the tray host) opens the associated menu itself on any click (left or right), without telling
+  the program. No @#PB_Event_SysTray event is ever sent, so it's not possible to distinguish between a left-click and a right-click, and
+  an icon without a menu (see @@SysTrayIconMenu) can't react to a click. @LineBreak
   For normal operation, a systray event must always be associated with a @LibraryLink "menu" "menu".
 @Example
 @Code
@@ -183,7 +184,10 @@
 
 @Description
   Associates the specified popup menu with the SysTray icon. It's the best way to associate a popup menu with a SysTray icon as it will display the
-  popup menu at the correct position on all OS when the user click on the icon.
+  popup menu at the correct position on all OS when the user click on the icon. @LineBreak
+  @LineBreak
+  On Linux with the default GTK3 subsystem, the menu is opened by the desktop on any click (left or right) and
+  no @#PB_Event_SysTray event is sent (see @@AddSysTrayIcon).
 
 @Parameter "#SysTrayIcon"
   The systray icon to use.

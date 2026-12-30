@@ -1,0 +1,662 @@
+﻿;
+;     WebSocket library documentation
+;
+;      (c) 2026 - Fantaisie Software
+;
+
+@Library WebSocket
+
+@Overview
+
+@InternetLink "https://en.wikipedia.org/wiki/WebSocket" "WebSocket" is a protocol to exchange messages in both
+directions over a single, permanent connection between a client and a server. It is used by web browsers and
+many web services (chats, live data, remote control, games, etc.). It starts as an HTTP request, so it goes
+through most proxies and firewalls.
+@LineBreak
+@LineBreak
+This library can be used to write clients and servers. Unlike a raw @LibraryLink "network" "network"
+connection, which is a stream of bytes, a WebSocket always delivers whole messages: a message is received
+exactly as it was sent, either as a text or as binary data. Encrypted connections ('wss://') are supported
+through @@UseNetworkTLS.
+@LineBreak
+@LineBreak
+The library doesn't create any thread: the activity of a client is monitored with @@WebSocketEvent and the
+activity of a server with @@WebSocketServerEvent. These commands also perform the pending network work (sending
+queued messages, answering the 'ping' messages of the peer, etc.), so they have to be called regularly.
+@LineBreak
+@LineBreak
+The messages can be compressed (@InternetLink "https://www.rfc-editor.org/rfc/rfc7692" "permessage-deflate" extension)
+with the @#PB_WebSocket_Compression flag. It is only used if both sides support it, otherwise the connection works
+without compression. It isn't enabled by default, as it uses about 300 KB of memory for each connection, and because
+compressing secret data together with data chosen by someone else can allow to guess the secrets from the size of
+the messages.
+
+@CommandList
+
+@ExampleFile All WebSocketClient.pb
+@ExampleFile All WebSocketServer.pb
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = OpenWebSocket(#WebSocket, URL$ [, Flags [, TimeOut [, Headers()]]])
+
+@Description
+  Opens a client connection to a WebSocket server. The command returns once the connection is established, or
+  when it has failed. To connect to a 'wss://' address, @@UseNetworkTLS has to be called before this command.
+
+@Parameter "#WebSocket"
+  A number to identify the new WebSocket.
+  @ReferenceLink "purebasic_objects" "#PB_Any" can be used to auto-generate this number.
+
+@Parameter "URL$"
+  The address of the server, for example "ws://127.0.0.1:8080/" or "wss://www.example.com:443/chat". It has to
+  start with "ws://" (not encrypted) or "wss://" (encrypted). The default ports are 80 and 443.
+
+@OptionalParameter "Flags"
+  Can be one of the following values:
+@FixedFont
+  @#PB_WebSocket_IPv4: connect using IPv4 (default)
+  @#PB_WebSocket_IPv6: connect using IPv6
+@EndFixedFont
+  combined with the following value (using the '|' operand):
+@FixedFont
+  @#PB_WebSocket_Compression: compress the messages, if the server supports it
+@EndFixedFont
+
+@OptionalParameter "TimeOut"
+  The maximum time (in milliseconds) to establish the connection. The default value is 10000.
+
+@OptionalParameter "Headers()"
+  A @LibraryLink "map" "map" of strings with additional HTTP headers to send to the server, for example
+  "Authorization", "Origin" or "Sec-WebSocket-Protocol". The map key is the header name and the map element is
+  its value. The headers of the connection itself ('Upgrade', 'Connection' and the 'Sec-WebSocket-' ones, except
+  'Sec-WebSocket-Protocol') are set by the command and ignored here. The connection fails if a name or a value isn't
+  valid, for example if it contains a line break.
+
+@ReturnValue
+  Returns nonzero if the connection is established, zero otherwise. If #PB_Any was used as the #WebSocket
+  parameter then the generated number is returned on success.
+
+@Remarks
+  Like with @@OpenNetworkConnection, the certificate of the server is only verified if a root certificate has been
+  specified with @@UseNetworkTLS.
+@LineBreak
+@LineBreak
+  All remaining WebSockets are automatically closed when the program ends.
+
+@Example Send a string and wait for the answer
+@Code
+  If OpenWebSocket(0, "ws://127.0.0.1:8080/")
+    SendWebSocketString(0, "Hello !")
+
+    Timeout = 5000
+    Repeat
+      Select WebSocketEvent(0, 100)
+        Case #PB_WebSocketEvent_String
+          Debug "Received: " + EventWebSocketString()
+          Break
+
+        Case #PB_WebSocketEvent_Disconnect
+          Debug "Disconnected"
+          Break
+
+        Case #PB_WebSocketEvent_None
+          Timeout - 100
+      EndSelect
+    Until Timeout <= 0
+
+    CloseWebSocket(0)
+  Else
+    Debug "Can't connect to the server"
+  EndIf
+@EndCode
+
+@Example Encrypted connection with an additional header
+@Code
+  UseNetworkTLS()
+
+  NewMap Headers.s()
+  Headers("Authorization") = "Bearer MyToken"
+
+  If OpenWebSocket(0, "wss://www.example.com/chat", #PB_WebSocket_IPv4, 5000, Headers())
+    Debug "Connected"
+    CloseWebSocket(0)
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@CloseWebSocket, @@WebSocketEvent, @@SendWebSocketString, @@SendWebSocketData, @@UseNetworkTLS
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function CloseWebSocket(#WebSocket [, Code [, Reason$]])
+
+@Description
+  Closes a WebSocket. The pending messages and a closing message are sent to the peer, and the WebSocket can't be
+  used anymore.
+
+@Parameter "#WebSocket"
+  The WebSocket to close. It can be a client opened with @@OpenWebSocket, or a client of a server, as returned
+  by @@EventWebSocket. @#PB_All can be used to close all the WebSockets.
+
+@OptionalParameter "Code"
+  The @InternetLink "https://www.rfc-editor.org/rfc/rfc6455#section-7.4" "closing code" sent to the peer. The
+  default value is 1000 (normal closure). Values from 4000 to 4999 can be freely used by applications.
+
+@OptionalParameter "Reason$"
+  A short text sent to the peer with the closing code. It is limited to 123 bytes in UTF-8.
+
+@NoReturnValue
+
+@Remarks
+  No @#PB_WebSocketEvent_Disconnect event is reported for a WebSocket closed with this command, and the events it
+  had not delivered yet are discarded.
+@LineBreak
+@LineBreak
+  For a client opened with @@OpenWebSocket, the command waits for the answer of the server, at most one second.
+  With @#PB_All, all these clients are closed at the same time, so it also takes at most one second. For a client of
+  a server, it returns immediately and the closing is completed during the next calls to @@WebSocketServerEvent.
+  The other threads can use the library while the command waits.
+@LineBreak
+@LineBreak
+  A client opened with @@OpenWebSocket has to be closed with this command, even after a
+  @#PB_WebSocketEvent_Disconnect event. The clients of a server are automatically freed after this event.
+
+@SeeAlso
+  @@OpenWebSocket, @@EventWebSocketCloseCode
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = IsWebSocket(#WebSocket)
+
+@Description
+  Tests if the given WebSocket number is a valid and correctly initialized WebSocket.
+
+@Parameter "#WebSocket"
+  The WebSocket to test.
+
+@ReturnValue
+  Returns nonzero if #WebSocket is a valid WebSocket and zero otherwise.
+
+@Remarks
+  This function is bulletproof and can be used with any value. A valid WebSocket is not necessarily still
+  connected: the disconnection is reported by @@WebSocketEvent or @@WebSocketServerEvent.
+
+@SeeAlso
+  @@OpenWebSocket, @@IsWebSocketServer
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Event = WebSocketEvent(#WebSocket [, TimeOut])
+
+@Description
+  Checks if something happened on a client opened with @@OpenWebSocket.
+
+@Parameter "#WebSocket"
+  The WebSocket to check.
+
+@OptionalParameter "TimeOut"
+  The maximum time (in milliseconds) to wait for an event. The default value is 0: the command returns
+  immediately.
+
+@ReturnValue
+  Returns one of the following values:
+@FixedFont
+  @#PB_WebSocketEvent_None      : nothing happened
+  @#PB_WebSocketEvent_String    : a text message has been received, use @@EventWebSocketString
+  @#PB_WebSocketEvent_Data      : a binary message has been received, use @@EventWebSocketData and @@EventWebSocketDataSize
+  @#PB_WebSocketEvent_Pong      : the answer to @@SendWebSocketPing has been received
+  @#PB_WebSocketEvent_Disconnect: the connection is closed, see @@EventWebSocketCloseCode
+@EndFixedFont
+
+@Remarks
+  When a program only waits for network messages, a TimeOut should be used (or @@Delay called when there is no
+  event) to avoid using all the CPU time.
+@LineBreak
+@LineBreak
+  In a program with a window, call this command without TimeOut in the event loop, for example each time a
+  window timer (see @@AddWindowTimer) occurs.
+
+@SeeAlso
+  @@OpenWebSocket, @@WebSocketServerEvent
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = SendWebSocketString(#WebSocket, String$)
+
+@Description
+  Sends a text message. The string is sent in UTF-8 format, as required by the WebSocket protocol.
+
+@Parameter "#WebSocket"
+  The WebSocket to use: a client opened with @@OpenWebSocket, or a client of a server.
+
+@Parameter "String$"
+  The string to send.
+
+@ReturnValue
+  Returns nonzero if the message has been accepted for sending, zero if the connection is closed.
+
+@Remarks
+  The command doesn't block. If the whole message can't be sent immediately, the remaining part is sent during
+  the next calls to @@WebSocketEvent or @@WebSocketServerEvent.
+
+@SeeAlso
+  @@SendWebSocketData, @@EventWebSocketString
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = SendWebSocketData(#WebSocket, *Buffer, Size)
+
+@Description
+  Sends a binary message.
+
+@Parameter "#WebSocket"
+  The WebSocket to use: a client opened with @@OpenWebSocket, or a client of a server.
+
+@Parameter "*Buffer"
+  The memory address of the data to send. The data is copied, so the buffer can be reused or freed as soon as
+  the command returns.
+
+@Parameter "Size"
+  The number of bytes to send.
+
+@ReturnValue
+  Returns nonzero if the message has been accepted for sending, zero if the connection is closed.
+
+@Remarks
+  The command doesn't block. If the whole message can't be sent immediately, the remaining part is sent during
+  the next calls to @@WebSocketEvent or @@WebSocketServerEvent.
+
+@Example Send binary data
+@Code
+  If OpenWebSocket(0, "ws://127.0.0.1:8080/")
+    Dim Values.l(99)
+    SendWebSocketData(0, @Values(), 100 * SizeOf(Long))
+    WebSocketEvent(0, 1000)
+    CloseWebSocket(0)
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@SendWebSocketString, @@EventWebSocketData
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = SendWebSocketPing(#WebSocket)
+
+@Description
+  Sends a 'ping' message. The peer answers with a 'pong' message, which is reported as a
+  @#PB_WebSocketEvent_Pong event. It can be used to keep an idle connection open, or to detect a connection
+  which doesn't answer anymore.
+
+@Parameter "#WebSocket"
+  The WebSocket to use.
+
+@ReturnValue
+  Returns nonzero if the message has been accepted for sending, zero if the connection is closed.
+
+@Remarks
+  The 'ping' messages received from the peer are automatically answered.
+
+@SeeAlso
+  @@WebSocketEvent, @@WebSocketServerEvent
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function String$ = EventWebSocketString()
+
+@Description
+  Returns the text of the last event.
+
+@ReturnValue
+  After a @#PB_WebSocketEvent_String event, returns the received message. After a
+  @#PB_WebSocketEvent_Disconnect event, returns the reason given by the peer, which can be empty.
+
+@SeeAlso
+  @@WebSocketEvent, @@WebSocketServerEvent, @@EventWebSocketData
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function *Buffer = EventWebSocketData()
+
+@Description
+  Returns the data of the binary message received with the last @#PB_WebSocketEvent_Data event.
+
+@ReturnValue
+  The memory address of the data, or zero if the message is empty.
+
+@Remarks
+  The buffer belongs to the library: it must not be freed, and it is only valid until the next call to
+  @@WebSocketEvent or @@WebSocketServerEvent. Copy the data if it has to be kept.
+
+@SeeAlso
+  @@EventWebSocketDataSize, @@SendWebSocketData
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Size = EventWebSocketDataSize()
+
+@Description
+  Returns the size of the binary message received with the last @#PB_WebSocketEvent_Data event.
+
+@ReturnValue
+  The size of the message, in bytes.
+
+@SeeAlso
+  @@EventWebSocketData
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Code = EventWebSocketCloseCode()
+
+@Description
+  Returns why the connection has been closed, after a @#PB_WebSocketEvent_Disconnect event.
+
+@ReturnValue
+  The @InternetLink "https://www.rfc-editor.org/rfc/rfc6455#section-7.4" "closing code". The most common values
+  are:
+@FixedFont
+  1000: normal closure
+  1001: the peer is going away (server shutting down, web page closed, etc.)
+  1002: protocol error
+  1005: the peer closed the connection without giving a code
+  1006: the connection has been lost
+  1007: a text message which isn't valid UTF-8 has been received
+  1009: a message bigger than the allowed size has been received
+@EndFixedFont
+
+@SeeAlso
+  @@CloseWebSocket, @@EventWebSocketString, @@SetWebSocketMaxMessageSize
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function #WebSocket = EventWebSocket()
+
+@Description
+  Returns on which WebSocket the last event occurred. On a server, it identifies the client: this number can be
+  used with @@SendWebSocketString, @@SendWebSocketData, @@WebSocketInfo, @@CloseWebSocket, etc.
+
+@ReturnValue
+  The WebSocket number.
+
+@SeeAlso
+  @@WebSocketServerEvent, @@EventWebSocketServer
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result$ = WebSocketInfo(#WebSocket, Type [, Name$])
+
+@Description
+  Returns information about a connection. It is mostly used on a server, to know who is connecting and what is
+  requested.
+
+@Parameter "#WebSocket"
+  The WebSocket to use.
+
+@Parameter "Type"
+  Can be one of the following values:
+@FixedFont
+  @#PB_WebSocket_IP      : the IP address of the peer
+  @#PB_WebSocket_Path    : the path of the requested URL, with its query string (ie: "/chat?room=1")
+  @#PB_WebSocket_Header  : the value of the HTTP header 'Name$', sent by the peer when the connection was opened
+  @#PB_WebSocket_Protocol: the subprotocol selected by the server (see @@CreateWebSocketServer), or an empty string.
+                          The subprotocols asked by a client are in its 'Sec-WebSocket-Protocol' header
+@EndFixedFont
+
+@OptionalParameter "Name$"
+  The name of the header, only used with @#PB_WebSocket_Header. The case doesn't matter.
+
+@ReturnValue
+  Returns the requested information, or an empty string if it isn't available.
+
+@Example Refuse the clients without the expected path
+@Code
+  If CreateWebSocketServer(0, 8080)
+    Repeat
+      If WebSocketServerEvent(0, 100) = #PB_WebSocketEvent_Connect
+        Client = EventWebSocket()
+        If WebSocketInfo(Client, #PB_WebSocket_Path) <> "/chat"
+          CloseWebSocket(Client, 1008, "Unknown path")
+        EndIf
+      EndIf
+    ForEver
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@WebSocketServerEvent, @@OpenWebSocket
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function SetWebSocketMaxMessageSize(Size)
+
+@Description
+  Changes the maximum size of a received message. A connection which receives a bigger message is closed with
+  the code 1009. This avoids that a peer makes the program use all the memory. For a compressed
+  message, it is the size of the message once decompressed.
+
+@Parameter "Size"
+  The maximum size, in bytes. The default value is 16 MB. The new value applies to the WebSockets opened or
+  accepted after this command.
+
+@NoReturnValue
+
+@SeeAlso
+  @@EventWebSocketCloseCode
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = CreateWebSocketServer(#WebSocketServer, Port [, Flags [, BoundIP$ [, Protocols$]]])
+
+@Description
+  Creates a WebSocket server on the local computer, using the specified port. To create an encrypted ('wss://')
+  server, @@UseNetworkTLS has to be called before this command, with a private key and a certificate.
+
+@Parameter "#WebSocketServer"
+  A number to identify the new server.
+  @ReferenceLink "purebasic_objects" "#PB_Any" can be used to auto-generate this number.
+
+@Parameter "Port"
+  The port to use for the server.
+
+@OptionalParameter "Flags"
+  Can be one of the following values:
+@FixedFont
+  @#PB_WebSocket_IPv4: create a server using IPv4 (default)
+  @#PB_WebSocket_IPv6: create a server using IPv6
+@EndFixedFont
+  combined with one or both of the following values (using the '|' operand):
+@FixedFont
+  @#PB_WebSocket_TLS        : the connections are encrypted (TLS 1.2 and 1.3)
+  @#PB_WebSocket_Compression: compress the messages exchanged with the clients which support it
+@EndFixedFont
+
+@OptionalParameter "BoundIP$"
+  The local IP address to bind the server. By default, the server accepts connections from all available local
+  interfaces. Use "127.0.0.1" to only accept connections from the local computer.
+
+@OptionalParameter "Protocols$"
+  The subprotocols accepted by the server, separated by commas, in order of preference (for example "json, chat").
+  When a client asks for subprotocols (with its 'Sec-WebSocket-Protocol' header), the server selects the first one
+  of this list which the client supports, and @@WebSocketInfo with @#PB_WebSocket_Protocol returns it. If the client
+  supports none of them, the connection is accepted without subprotocol, and it's up to the client to go on or not.
+@LineBreak
+@LineBreak
+  Note: browsers based on Chromium (Chrome, Edge...) refuse a connection which asked for subprotocols if the server
+  doesn't select one of them. A server used by such clients has to list the subprotocols they use.
+
+@ReturnValue
+  Returns nonzero if the server was created successfully and zero if creation failed, for example, due to the
+  port being already in use. If #PB_Any was used as the #WebSocketServer parameter then the generated number is
+  returned on success.
+
+@Remarks
+  The server only accepts WebSocket connections, it isn't a web server.
+@LineBreak
+@LineBreak
+  A browser allows any web page to open a WebSocket connection to any server, including one running on the local
+  computer or network, and it sends the cookies of the server with the request. A server which must only be used
+  by its own web pages should check the 'Origin' header of each new client with @@WebSocketInfo, and close the
+  connections coming from other sites with @@CloseWebSocket:
+@Code
+  If WebSocketServerEvent(0, 100) = #PB_WebSocketEvent_Connect
+    If WebSocketInfo(EventWebSocket(), #PB_WebSocket_Header, "Origin") <> "https://www.example.com"
+      CloseWebSocket(EventWebSocket(), 1008, "Origin not allowed")
+    EndIf
+  EndIf
+@EndCode
+
+@Example Echo server
+@Code
+  If CreateWebSocketServer(0, 8080)
+    Repeat
+      Select WebSocketServerEvent(0, 100)
+        Case #PB_WebSocketEvent_Connect
+          Debug "New client: " + WebSocketInfo(EventWebSocket(), #PB_WebSocket_IP)
+
+        Case #PB_WebSocketEvent_String
+          SendWebSocketString(EventWebSocket(), EventWebSocketString())
+
+        Case #PB_WebSocketEvent_Data
+          SendWebSocketData(EventWebSocket(), EventWebSocketData(), EventWebSocketDataSize())
+
+        Case #PB_WebSocketEvent_Disconnect
+          Debug "Client disconnected"
+      EndSelect
+    ForEver
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@WebSocketServerEvent, @@CloseWebSocketServer, @@UseNetworkTLS
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function CloseWebSocketServer(#WebSocketServer)
+
+@Description
+  Shuts down a server. All its clients are closed (with the code 1001) and the port can be used again. The command
+  waits for the answers of the clients, at most one second (also with @#PB_All: all the servers are closed at the
+  same time). The other threads can use the library while the command waits.
+
+@Parameter "#WebSocketServer"
+  The server to close. @#PB_All can be used to close all the servers.
+
+@NoReturnValue
+
+@Remarks
+  All remaining servers are automatically closed when the program ends.
+
+@SeeAlso
+  @@CreateWebSocketServer, @@CloseWebSocket
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = IsWebSocketServer(#WebSocketServer)
+
+@Description
+  Tests if the given number is a valid and correctly initialized WebSocket server.
+
+@Parameter "#WebSocketServer"
+  The server to test.
+
+@ReturnValue
+  Returns nonzero if #WebSocketServer is a valid server and zero otherwise.
+
+@Remarks
+  This function is bulletproof and can be used with any value.
+
+@SeeAlso
+  @@CreateWebSocketServer, @@IsWebSocket
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Event = WebSocketServerEvent([#WebSocketServer [, TimeOut]])
+
+@Description
+  Checks if something happened on a server.
+
+@OptionalParameter "#WebSocketServer"
+  The server to check. If not specified, or if @#PB_Any is used, all the servers are checked.
+
+@OptionalParameter "TimeOut"
+  The maximum time (in milliseconds) to wait for an event. The default value is 0: the command returns
+  immediately.
+
+@ReturnValue
+  Returns one of the following values:
+@FixedFont
+  @#PB_WebSocketEvent_None      : nothing happened
+  @#PB_WebSocketEvent_Connect   : a new client is connected
+  @#PB_WebSocketEvent_String    : a text message has been received, use @@EventWebSocketString
+  @#PB_WebSocketEvent_Data      : a binary message has been received, use @@EventWebSocketData and @@EventWebSocketDataSize
+  @#PB_WebSocketEvent_Pong      : the answer to @@SendWebSocketPing has been received
+  @#PB_WebSocketEvent_Disconnect: a client is disconnected, see @@EventWebSocketCloseCode
+@EndFixedFont
+  @@EventWebSocket returns the client concerned by the event, and @@EventWebSocketServer its server.
+
+@Remarks
+  After a @#PB_WebSocketEvent_Disconnect event, the client is only valid until the next call to this command,
+  which frees it. @@CloseWebSocket doesn't need to be called (and can't be called anymore after the next call). When
+  several threads monitor the same server, this call can be made by another thread: the client has to be used by the
+  thread which received the event before any other thread calls this command for this server (or with no server).
+@LineBreak
+@LineBreak
+  When a program only waits for network messages, a TimeOut should be used (or @@Delay called when there is no
+  event) to avoid using all the CPU time.
+
+@SeeAlso
+  @@CreateWebSocketServer, @@WebSocketEvent, @@EventWebSocket
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function #WebSocketServer = EventWebSocketServer()
+
+@Description
+  Returns on which server the last event occurred.
+
+@ReturnValue
+  The server number.
+
+@SeeAlso
+  @@WebSocketServerEvent, @@EventWebSocket
+
+@SupportedOS

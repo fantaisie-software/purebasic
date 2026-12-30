@@ -7,8 +7,12 @@
 @Library Skeleton
 
 @Overview
-  Skeleton are composed of bones and can associated to a @LibraryLink "Mesh" "mesh" to animate it
-  in a realistic manner.
+  A skeleton is a set of bones, linked to each other like the bones of a body (each bone has a parent bone and
+  follows it), which move the vertices of a @LibraryLink "Mesh" "mesh": each vertex is assigned to one or several bones
+  and follows them, like the skin follows the bones. Animating the bones animates the mesh in a realistic manner.
+  Most models made with a modeling tool come with their skeleton and animations (see @@LoadMesh): this library builds
+  a skeleton and its animations by program, for a mesh made with @@CreateMesh for example. The animations are then
+  played on an entity with the @LibraryLink "EntityAnimation" "entity animation" commands.
 @LineBreak
 @LineBreak
   @@InitEngine3D must be called successfully before using the Skeleton functions.
@@ -21,16 +25,16 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function CreateSkeleton(#Mesh)
+@Function Result = CreateSkeleton(#Mesh)
 
 @Description
-  Creates or replaces the skeleton of the #Mesh.
+  Creates or replaces the skeleton of the #Mesh. The bones are then added with @@CreateBone.
 
 @Parameter "#Mesh"
-  The number to identify the new mesh. @ReferenceLink "purebasic_objects" "#PB_Any" can be used to
-  auto-generate this number.
+  The mesh to use.
 
-@NoReturnValue
+@ReturnValue
+  Nonzero if the skeleton has been created, zero otherwise.
 
 @SupportedOS
 
@@ -45,21 +49,22 @@
   The mesh to use.
 
 @Parameter "Bone$"
-  The new bone name.
+  The new bone name. The bones are numbered in creation order, from 0 (see @@VertexBoneAssignment).
 
 @Parameter "ParentBone$"
   The parent bone name. If this string value is empty, the bone is created at the root of the skeleton.
   
 @Parameter "x, y, z"
-  The new bone coordinate, in world unit.
-  
+  The position of the bone, relative to its parent bone (in the coordinates of the mesh for a root bone).
+
 @Parameter "RotationX, RotationY, RotationZ, RotationW"
-  The new bone rotation.
+  The orientation of the bone, relative to its parent bone. This position and orientation are the binding pose of
+  the bone: its place when the mesh isn't animated.
 
 @Parameter "Mode"
   The mode to use for the bone rotation. It can be one of the following value:
 @FixedFont
-  @#PB_Orientation_PitchYawRoll  : 'RotationX' (pitch), 'RotationY' (yaw), 'RotationZ' (roll), applied in this order (default).
+  @#PB_Orientation_PitchYawRoll  : 'RotationX' (pitch), 'RotationY' (yaw), 'RotationZ' (roll), in degrees, applied in this order.
   @#PB_Orientation_Quaternion    : 'RotationX', 'RotationY', 'RotationZ', 'RotationW' for quaternion values
   @#PB_Orientation_AngleAxis     : 'RotationX', 'RotationY', 'RotationZ' for rotation axis, and 'RotationW' for the angle (in degree).
   @#PB_Orientation_Direction     : alias for @#PB_Orientation_DirectionLDVZN
@@ -80,8 +85,9 @@
 @Function VertexBoneAssignment(#Mesh, SubMesh, VertexIndex, BoneIndex, Weight.f)
 
 @Description
-  Assign a vertex to a bone (the same vertex can be assigned to several bones: the sum of
-  bone weight must be equals to 1). Once the vertex assignment is finished, @@FinishBoneAssignment has to be called.
+  Assign a vertex to a bone: the vertex then follows the bone when it moves. The same vertex can be assigned to
+  several bones (a vertex at an elbow follows the arm and the forearm): the sum of the weights must be equal to 1.
+  Once the vertex assignment is finished, @@FinishBoneAssignment has to be called.
 
 @Parameter "#Mesh"
   The mesh to use.
@@ -96,7 +102,7 @@
   The bone index, in creation order. The first index is 0.
 
 @Parameter "Weight"
-  The bone weight, must be between 0 and 1.
+  How much the vertex follows this bone, between 0 and 1.
   
 @NoReturnValue
   
@@ -127,7 +133,7 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function CreateSkeletonAnimation(#Mesh, AnimationName$, Length)
+@Function Result = CreateSkeletonAnimation(#Mesh, AnimationName$, Length)
 
 @Description
   Creates a new skeleton animation. A skeleton has to be created for this mesh with @@CreateSkeleton.
@@ -142,7 +148,8 @@
 @Parameter "Length"
   The length of the animation (in milliseconds).
 
-@NoReturnValue
+@ReturnValue
+  Nonzero if the animation has been created, zero otherwise (for example when the mesh has no skeleton).
 
 @SeeAlso
   @@AddSkeletonAnimationKeyFrame, @@CreateSkeleton
@@ -151,10 +158,11 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function AddSkeletonAnimationKeyFrame(#Mesh, AnimationName$, Bone$, Time, RotationX, RotationY, RotationZ, RotationW, Mode [, TranslateX, TranslateY, TranslateZ [, ScaleX, ScaleY, ScaleZ]])
+@Function Result = AddSkeletonAnimationKeyFrame(#Mesh, AnimationName$, Bone$, Time, RotationX, RotationY, RotationZ, RotationW, Mode [, TranslateX, TranslateY, TranslateZ [, ScaleX, ScaleY, ScaleZ]])
 
 @Description
-  Creates a new step for the specified animation. A skeleton animation can be created with @@CreateSkeletonAnimation.
+  Creates a new step (a keyframe) for the specified animation: the pose of a bone at a given time. Between the
+  keyframes, the bone is moved smoothly. A skeleton animation can be created with @@CreateSkeletonAnimation.
 
 @Parameter "#Mesh"
   The mesh to use.
@@ -170,12 +178,13 @@
   defined in @@CreateSkeletonAnimation.
   
 @Parameter "RotationX, RotationY, RotationZ, RotationW"
-  The bone rotation for this step.
+  The bone rotation for this step, relative to its binding pose (see @@CreateBone): no rotation keeps the bone as
+  it was created.
 
 @Parameter "Mode"
   The mode to use for the bone rotation. It can be one of the following value:
 @FixedFont
-  @#PB_Orientation_PitchYawRoll  : 'RotationX' (pitch), 'RotationY' (yaw), 'RotationZ' (roll), applied in this order (default).
+  @#PB_Orientation_PitchYawRoll  : 'RotationX' (pitch), 'RotationY' (yaw), 'RotationZ' (roll), in degrees, applied in this order.
   @#PB_Orientation_Quaternion    : 'RotationX', 'RotationY', 'RotationZ', 'RotationW' for quaternion values
   @#PB_Orientation_AngleAxis     : 'RotationX', 'RotationY', 'RotationZ' for rotation axis, and 'RotationW' for the angle (in degree).
   @#PB_Orientation_Direction     : alias for @#PB_Orientation_DirectionLDVZN
@@ -188,12 +197,13 @@
 @EndFixedFont
 
 @OptionalParameter "TranslateX, TranslateY, TranslateZ"
-  The bone translation for this step.
+  The bone translation for this step, relative to its binding pose (default: 0, 0, 0).
 
 @OptionalParameter "ScaleX, ScaleY, ScaleZ"
-  The bone scale for this step.
+  The bone scale for this step (default: 1, 1, 1).
 
-@NoReturnValue
+@ReturnValue
+  Nonzero if the keyframe has been added, zero otherwise.
 
 @SeeAlso
   @@CreateSkeletonAnimation

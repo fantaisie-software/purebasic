@@ -12,8 +12,11 @@
   @LibraryLink "billboard" "billboards" and @LibraryLink "particle" "particles" to give them a skin.
 @LineBreak
 @LineBreak
-  Each material has a lot a properties like the shading, ambient and specular
-  color, etc. to allow realistic looking materials like wood, water, glass and more.
+  Each material has a lot of properties like the colors, the shininess, the transparency, etc. to allow realistic
+  looking materials like wood, water, glass and more. By default, a material is lit by the
+  @LibraryLink "light" "lights" and the ambient color (see @@AmbientColor): its texture is darker on the sides
+  which don't face a light. A material can also use a shader (see @@CreateShader), a small program run by the graphic
+  card, for effects like water, bumps or reflections.
 @LineBreak
 @LineBreak
   @@InitEngine3D must be called successfully before using the Material functions.
@@ -37,7 +40,9 @@
 @Function AddMaterialLayer(#Material, TextureID [, Mode [, TextureCoordinateIndex]])
 
 @Description
-  Adds a new layer to the material and put the specified texture in it.
+  Adds a new layer to the material and puts the specified texture in it. The layers are combined from the first one to
+  the last one, each one with the result of the layers below it, according to its 'Mode'. For example a dirt
+  texture can be added over a wall with @#PB_Material_Modulate.
 
 @Parameter "#Material"
   The material to use.
@@ -49,9 +54,11 @@
   It can be one of the following values:
 @FixedFont
   @#PB_Material_Add        : Performs a pixel 'Add' operation over previous layer (black color is like transparent)
-  @#PB_Material_AddSigned  : Performs a pixel signed 'Add' operation over previous layer (black color is like transparent)
+  @#PB_Material_AddSigned  : Performs a pixel signed 'Add' operation over previous layer: the darker parts darken it,
+                             the lighter parts lighten it (a mid gray is like transparent)
   @#PB_Material_Substract  : Performs a pixel 'Substract' operation over previous layer (black color is like transparent)
-  @#PB_Material_Replace    : Performs a pixel 'Replace' operation over previous layer
+  @#PB_Material_Replace    : The layer replaces the layers below it, and the lighting: the texture is shown with its
+                             own colors, unlit (default)
   @#PB_Material_AlphaBlend : Use the AlphaChannel layer of the texture (should be a TGA or PNG one) and blend it with the previous layer
   @#PB_Material_Modulate   : Performs a pixel 'Multiply' operation over previous layer
   @#PB_Material_ModulateX2 : Performs a pixel 'Multiply' operation over previous layer and brighten afterwards (x2)
@@ -61,7 +68,8 @@
 @EndFixedFont
 
 @OptionalParameter "TextureCoordinateIndex"
-  Texture coordinate index (default value is 0).
+  The set of texture coordinates of the mesh to use for this layer (default value is 0). A mesh can have several
+  sets, for example one for the color texture and one for a light map.
 
 @NoReturnValue
 
@@ -75,7 +83,8 @@
 @Function Result = CopyMaterial(#Material, #NewMaterial)
 
 @Description
-  Creates a new material which is the exact copy of the specified material.
+  Creates a new material which is the exact copy of the specified material. The copy can then be changed without
+  changing the original one, for example to give a different color to some entities.
 
 @Parameter "#Material"
   The material to copy.
@@ -120,7 +129,8 @@
   The texture to use or @#Null if no texture is needed. A valid 'TextureID' can be easily obtained with @@TextureID.
 
 @OptionalParameter "Color"
-  The color to use for ambiant and diffuse. A valid RGB color can be created with @@RGB.
+  The color of the material, used for the ambient and diffuse colors (see @@SetMaterialColor). A valid RGB color can
+  be created with @@RGB. With a texture, the texture is tinted by this color. The default is white.
 
 @ReturnValue
   Nonzero if the material was successfully created, zero otherwise. If @#PB_Any was used
@@ -153,18 +163,42 @@
 
 @Example
 @Code
-  CreateTexture(0, 256, 256)
-  CreateTexture(1, 256, 256)
-  CreateTexture(2, 256, 256)
+  ; An animated material: 3 textures shown one after the other, the whole animation lasting 1.5 seconds
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "CreateAnimatedMaterial - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 2, 4, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
 
   Dim Textures(2)
-  Textures(0) = TextureID(0)
-  Textures(1) = TextureID(1)
-  Textures(2) = TextureID(2)
+  For i = 0 To 2
+    CreateTexture(i, 64, 64)
+    If StartDrawing(TextureOutput(i))
+      Box(0, 0, 64, 64, RGB(255, 255, 255))
+      Circle(32, 32, 10 + i * 10, RGB(200, 50 + i * 80, 50))
+      StopDrawing()
+    EndIf
+    Textures(i) = TextureID(i)
+  Next
 
-  ; Creates an animated material with 3 textures, which will play for 500ms
-  ;
-  CreateAnimatedMaterial(0, Textures(), 0.5)
+  CreateAnimatedMaterial(0, Textures(), 1.5)
+  DisableMaterialLighting(0, #True)
+
+  CreateCube(0, 1)
+  CreateEntity(0, MeshID(0), MaterialID(0))
+
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+    RotateEntity(0, 0, 0.3, 0, #PB_Relative)
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
 @EndCode
 
 @SupportedOS
@@ -177,7 +211,7 @@
   Creates a new shader using the specified vertex and fragment programs.
 
 @Parameter "ShaderID"
-  A number between 0 and 65536 to identify the new shader. To select
+  A number between 0 and 65535 to identify the new shader. To select
   one of the predefined shader, use one of the following values as 'ShaderID' (VertexProgram$
   and FragmentProgram$ values will be ignored):
 @FixedFont
@@ -209,8 +243,8 @@
   - one or more values (separated by a space) corresponding to the shader parameter (@@MaterialShaderParameter).@LineBreak
 @LineBreak
   Example:@LineBreak
-  uniform vec4 camera_pos;//+76 <- automatic parameter @#PB_Shader_CameraPosition@LineBreak
-  uniform vec4 fog_params;//+31 <- automatic parameter @#PB_Shader_FogParams@LineBreak
+  uniform vec4 camera_pos;//+79 <- automatic parameter @#PB_Shader_CameraPosition@LineBreak
+  uniform vec4 fog_params;//+32 <- automatic parameter @#PB_Shader_FogParams@LineBreak
   uniform vec3 speed;//0.5 1 0 <- shader parameter 'speed'@LineBreak
   uniform sampler2D diffuseMap;//1 <- shader parameter texture number@LineBreak
   
@@ -246,6 +280,8 @@
   @#PB_Material_PointSpriteSphereShader
   @#PB_Material_CubicEnvShader
   @#PB_Material_CubicEnvBumpShader
+  @#PB_Material_ToonShader
+  @#PB_Material_PBRShader
 @EndFixedFont
 
 
@@ -318,10 +354,11 @@
   
   MaterialShaderParameter :
   @#PB_Shader_Fragment
-  - vec3 speed - default value: 10 0 0 (speed of clouds (X Z))
-  - float height - default value: 200 (height of the 1st cloud layer)
-  - int layer - default value: 2 (number of additional cloud layers)
-  - float scale - default value: 4000 (texture scale)
+  - vec3 speed - default value: 2 0 0 (speed of clouds (X Z))
+  - float height - default value: 1500 (height of the 1st cloud layer)
+  - int layer - default value: 1 (number of additional cloud layers)
+  - float scale - default value: 10000 (texture scale)
+  - float stars - default value: 0 (intensity of the stars)
   
   Taking into account of :
   - SetMaterialColor(@#Material, @#PB_Material_AmbientColor, color): color of the sun sky at the zenith
@@ -372,11 +409,11 @@
   
   MaterialShaderParameter :
   @#PB_Shader_Vertex
-  - float wavebig - default value: 0.5 (wave amplitude)
-  - float swell - default value: 0.5 (swell amplitude)
+  - float wavebig - default value: 1.5 (wave amplitude)
+  - float swell - default value: 0.4 (swell amplitude)
   @#PB_Shader_Fragment
-  - float wavelittle - default value: 0.5 (amplitude of "small" waves)
-  - float foam - default value: 0.5 (foam)
+  - float wavelittle - default value: 1.5 (amplitude of "small" waves)
+  - float foam - default value: 0.6 (foam)
   
   Taking into account of :
   - SetMaterialColor(@#Material, @#PB_Material_AmbientColor, color): water color
@@ -456,6 +493,71 @@
   - cubic textures must be 'clamped' : SetMaterialAttribute(@#texture, @#PB_Material_TAM, @#PB_Material_ClampTAM)
   - the tangents must be defined (use 'BuildMeshTangent')
 
+  ___________________________________________________________________________________________
+  @#PB_Material_ToonShader
+  
+  Effect: cel shading (cartoon): the light is cut in a few flat tones
+  
+  texture(s) :
+  - 0: sampler2D color
+  
+  MaterialShaderParameter :
+  @#PB_Shader_Fragment
+  - float steps - default value : 3 (number of tones)
+  - float softness - default value : 0.08 (width of the edge between 2 tones, from 0 to 1)
+  - float rim - default value : 0 (brightness added on the edges of the object)
+  - float glow - default value : 0 (if 1, the parts of the texture whose alpha is 0 are shown in their own
+    color, whatever the light: windows at night, lamps...)
+  - int nblight - default value : 4 (maximum number of lights, up to 8)
+  
+  Taking into account of :
+  - SetMaterialColor(@#Material, @#PB_Material_AmbientColor|@#PB_Material_DiffuseColor, color)
+  - MaterialShininess(@#Material, Shininess, SpecularColor)
+  - LightAttenuation
+  - AmbiantColor
+  - Fog
+  - ScaleMaterial / ScrollMaterial / RotateMaterial
+  
+  remark(s) :
+  - to draw the outline of the object, see @#PB_Material_OutlineWidth in 'SetMaterialAttribute'
+
+  ___________________________________________________________________________________________
+  @#PB_Material_PBRShader
+  
+  Effect: realistic surfaces (PBR, physically based rendering): metal, wood, stone, plastic... described by how
+  rough and how metallic they are
+  
+  texture(s), all optional (#Null: not used) :
+  - 0: sampler2D color
+  - 1: sampler2D normal (the relief, in the OpenGL format, as in the glTF files: green is up)
+  - 2: sampler2D surface: red = ambient occlusion, green = roughness, blue = metal (as in the glTF files, often
+    named 'ARM' or 'ORM')
+  - 3: sampler2D glow: what shines by itself (the lights of a dashboard), multiplied by the self illumination color.
+    This color becomes white if it was black.
+  
+  MaterialShaderParameter :
+  @#PB_Shader_Fragment
+  - float roughness - default value : 0.5, 1 with a surface texture, which it multiplies (0: a mirror, 1: matt)
+  - float metalness - default value : 0, 1 with a surface texture, which it multiplies (0: not metal, 1: metal)
+  - float bumpy - default value : 1 (strength of the relief)
+  - float occlusion - default value : 1 (strength of the red of the surface texture, 0: not used)
+  - float reflection - default value : 1 (strength of the reflections)
+  - int nblight - default value : 4 (maximum number of lights, up to 8)
+  
+  Taking into account of :
+  - WorldEnvironment (else the ambient color is used, and a metal looks flat)
+  - CameraToneMapping
+  - SetMaterialColor(@#Material, @#PB_Material_DiffuseColor|@#PB_Material_SelfIlluminationColor, color)
+  - LightAttenuation, SpotLightRange
+  - AmbiantColor
+  - Fog
+  - ScaleMaterial / ScrollMaterial / RotateMaterial
+  
+  remark(s) :
+  - the tangents aren't needed ('BuildMeshTangents')
+  - 'LoadMesh' uses it for the models which need it
+  - see 'WorldEnvironment' for an example
+
 @EndFixedFont
 
 @ReturnValue
@@ -469,7 +571,8 @@
 @Function MaterialShaderAutoParameter(#Material, ProgramType, ParameterName$, ParameterType, ExtraValue.f)
 
 @Description
-  Set a parameter value for the shader based material previous created with @@CreateShaderMaterial.
+  Links a 'uniform' variable of the shader of a material (created with @@CreateShaderMaterial) to a value computed by
+  the 3D engine at each frame: the matrices of the object, the camera position, the colors of the lights, the time...
 
 @Parameter "#Material"
   The material to use.
@@ -482,7 +585,7 @@
 @EndFixedFont
 
 @Parameter "ParameterName$"
-  Name of the parameter with the GLSL program to use.
+  The name of the 'uniform' variable in the GLSL program.
 
 @Parameter "ParameterType"
   Parameter type. It can be one of the following values:
@@ -504,8 +607,6 @@
   @#PB_Shader_FogColour
   @#PB_Shader_Fov
   @#PB_Shader_Fps
-  @#PB_Shader_Fragment
-  @#PB_Shader_Integer
   @#PB_Shader_InverseProjectionMatrix
   @#PB_Shader_InverseTextureSize
   @#PB_Shader_InverseTransposeProjectionMatrix
@@ -597,9 +698,6 @@
   @#PB_Shader_TransposeWorldMatrix
   @#PB_Shader_TransposeWorldviewMatrix
   @#PB_Shader_TransposeWorldviewprojMatrix
-  @#PB_Shader_Vector3
-  @#PB_Shader_Vector4
-  @#PB_Shader_Vertex
   @#PB_Shader_VertexWinding
   @#PB_Shader_ViewDirection
   @#PB_Shader_ViewMatrix
@@ -618,7 +716,8 @@
 @EndFixedFont
 
 @Parameter "ExtraValue"
-  Extra value passed to the program parameter.
+  An extra value for the parameters which need one, like the index of the light for the light parameters (0 is the
+  nearest light), or the custom parameter index for @#PB_Shader_Custom (see @@EntityCustomParameter). 0 otherwise.
 
 @NoReturnValue
 
@@ -628,7 +727,42 @@
 
 @Example
 @Code
-  MaterialShaderAutoParameter(#Material, #PB_Shader_Fragment, #PB_Shader_CameraPosition, "camerapos", 0)
+  ; A shader which draws a cube in a color given by the program
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "Shader parameters - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 2, 4, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+
+  ; '%' is a new line in the shader programs
+  Vertex$   = "#version 120%uniform mat4 wvp;%void main()%{%gl_Position = wvp * gl_Vertex;%}%"
+  Fragment$ = "#version 120%uniform vec4 color;%void main()%{%gl_FragColor = color;%}%"
+  CreateShader(0, Vertex$, Fragment$)
+  CreateShaderMaterial(0, 0)
+
+  ; 'wvp' gets the matrix of the object, computed by the 3D engine at each frame
+  MaterialShaderAutoParameter(0, #PB_Shader_Vertex, "wvp", #PB_Shader_WorldviewprojMatrix, 0)
+
+  CreateCube(0, 1)
+  CreateEntity(0, MeshID(0), MaterialID(0))
+
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+
+    ; 'color' is set by the program: red, green, blue and alpha, from 0 to 1
+    Time.f = ElapsedMilliseconds() / 1000
+    MaterialShaderParameter(0, #PB_Shader_Fragment, "color", #PB_Shader_Vector4, (Sin(Time) + 1) / 2, 0.5, 1, 1)
+
+    RotateEntity(0, 0.3, 0.5, 0, #PB_Relative)
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
 @EndCode
  
 @SeeAlso
@@ -641,7 +775,8 @@
 @Function MaterialShaderParameter(#Material, ProgramType, ParameterName$, ParameterType, v1.f, v2.f, v3.f, v4.f)
 
 @Description
-  Set specific parameters to the shader.
+  Sets the value of a 'uniform' variable of the shader of a material (created with @@CreateShaderMaterial). The value
+  is kept until it's changed: it can be changed at each frame to animate an effect.
 
 @Parameter "#Material"
   The material to use.
@@ -654,7 +789,7 @@
 @EndFixedFont
 
 @Parameter "ParameterName$"
-  Name of the parameter with the GLSL program to set the new value.
+  The name of the 'uniform' variable in the GLSL program.
 
 @Parameter "ParameterType"
   Parameter type. It can be one of the following values:
@@ -680,10 +815,44 @@
 @NoReturnValue
 
 @Remarks
-  GLSL shaders uses vec4 type to pass a color. Example:
+  GLSL shaders use the vec4 type to pass a color, with its components from 0 to 1: Red(Color) / 255, Green(Color) / 255...
 @Code
-  MaterialShaderParameter(0, #PB_Shader_Fragment, 4, Red(Color)/255, Green(Color)/255, Blue(Color)/255, Alpha(Color)/255)
-  MaterialShaderParameter(#Material, #PB_Shader_Fragment, "bumpy", #PB_Shader_Float, 0.5,0,0,0)
+  ; A shader which draws a cube in a color given by the program
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "Shader parameters - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 2, 4, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+
+  ; '%' is a new line in the shader programs
+  Vertex$   = "#version 120%uniform mat4 wvp;%void main()%{%gl_Position = wvp * gl_Vertex;%}%"
+  Fragment$ = "#version 120%uniform vec4 color;%void main()%{%gl_FragColor = color;%}%"
+  CreateShader(0, Vertex$, Fragment$)
+  CreateShaderMaterial(0, 0)
+
+  ; 'wvp' gets the matrix of the object, computed by the 3D engine at each frame
+  MaterialShaderAutoParameter(0, #PB_Shader_Vertex, "wvp", #PB_Shader_WorldviewprojMatrix, 0)
+
+  CreateCube(0, 1)
+  CreateEntity(0, MeshID(0), MaterialID(0))
+
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+
+    ; 'color' is set by the program: red, green, blue and alpha, from 0 to 1
+    Time.f = ElapsedMilliseconds() / 1000
+    MaterialShaderParameter(0, #PB_Shader_Fragment, "color", #PB_Shader_Vector4, (Sin(Time) + 1) / 2, 0.5, 1, 1)
+
+    RotateEntity(0, 0.3, 0.5, 0, #PB_Relative)
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
 @EndCode
 
 @SupportedOS
@@ -694,6 +863,8 @@
 
 @Description
   Sets the textures to use for the shader based material previous created with @@CreateShaderMaterial.
+  For the @#PB_Material_PBRShader shader, #Null keeps the place of a texture which isn't used, and calling this
+  command again replaces the textures. For the other shaders, the textures are added one after the other.
 
 @Parameter "#Material"
   The shader material to use.
@@ -719,9 +890,9 @@
 @Function DisableMaterialLighting(#Material, State)
 
 @Description
-  Enables or disables the dynamic #Material lighting. The object which will use
-  this material will be not affected by a dynamic light, created with the @@CreateLight
-  function. Dynamic lighting is enabled by default when a material is created.
+  Enables or disables the lighting of the #Material. An unlit material shows its texture and colors as they are, at
+  full brightness, whatever the lights (see @@CreateLight) and the ambient color: useful for a sky, a screen, a
+  light bulb or a 2D-looking object. The lighting is enabled by default when a material is created.
 
 @Parameter "#Material"
   The material to use.
@@ -800,6 +971,10 @@
   @#PB_Material_Lighting      : get the material lightning value, as set with @@DisableMaterialLighting.
   @#PB_Material_ShadingMode   : get the material shading mode value, as set with @@MaterialShadingMode.
   @#PB_Material_CullingMode   : get the material culling mode value, as set with @@MaterialCullingMode.
+  @#PB_Material_ReceiveShadows: get the material shadow receiving state (#True or #False).
+  @#PB_Material_OutlineWidth  : get the width of the outline, as set with @@SetMaterialAttribute (0 if there is none).
+  @#PB_Material_OutlineDistance: get the maximum distance of the outline, as set with @@SetMaterialAttribute.
+  @#PB_Material_DepthPrePass  : 1 if the depth is drawn first, 0 if not, as set with @@SetMaterialAttribute.
 @EndFixedFont
 
 @ReturnValue
@@ -820,18 +995,18 @@
 @Parameter "Type"
   The color type to get. It can be one of the following values:
 @FixedFont
-  @#PB_Material_AmbientColor:  the color used by default, without other lighting.
+  @#PB_Material_AmbientColor:  the color of the material under the ambient light (see @@AmbientColor): the color of
+                               its sides which don't face a light.
   @#PB_Material_DiffuseColor:  the color the material will reflect when it will be dynamically lighted.
                                For example, using a full white color will result at normal lighting (all colors
                                are reflected). If you use a red, then only the red colors of the material will be
                                reflected, resulting as a full red material (or black one, if the material doesn't
                                contain any red color).
-  @#PB_Material_SpecularColor: the color the material will reflect when it will be dynamically lighted by a light
-                               which has a specular color value. For example, using a full white color will result at
-                               normal lighting (all colors are reflected). If you use a red, then only the red colors
-                               of the material will be reflected, resulting as a full red material (or black one, if
-                               the material doesn't contain any red color).
+  @#PB_Material_SpecularColor: the color of the shiny highlights made by the lights on the material (see
+                               @@MaterialShininess). Black by default: no highlight.
   @#PB_Material_SelfIlluminationColor: the color the material will emit even if no light reaches it.
+  @#PB_Material_OutlineColor: the color of the outline drawn around the objects (see @#PB_Material_OutlineWidth in
+                               @@SetMaterialAttribute). Black by default.
 @EndFixedFont
 
 @ReturnValue
@@ -839,6 +1014,30 @@
 
 @SeeAlso
   @@SetMaterialColor
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Name$ = MaterialName(#Material)
+
+@Description
+  Returns the name of the material in the 3D engine.
+
+@Parameter "#Material"
+  The material to use.
+
+@ReturnValue
+  The name of the material. A material made by the program (@@CreateMaterial, @@CopyMaterial, @@GetScriptMaterial
+  which copies the material of the script) has a name made by PureBasic. A material of a loaded model (see
+  @@FetchEntityMaterial) has the name its loader gave it: for the formats read by Assimp (.obj, .gltf, .fbx...),
+  the name of the mesh file followed by the name of the material in the model file, for example "ship.objmetal" for the
+  material 'metal' of ship.obj. So the materials of a model can be told apart by the names they have in the model
+  file, with @@FindString for example, to change the color of some of them only.
+  If the material isn't valid, an empty string is returned.
+
+@SeeAlso
+  @@FetchEntityMaterial, @@GetScriptMaterial, @@GetMaterialColor
 
 @SupportedOS
 
@@ -855,18 +1054,18 @@
 @Parameter "Type"
   The color type to set. It can be a combination of the following values:
 @FixedFont
-  @#PB_Material_AmbientColor:  the color used by default, without other lighting.
+  @#PB_Material_AmbientColor:  the color of the material under the ambient light (see @@AmbientColor): the color of
+                               its sides which don't face a light.
   @#PB_Material_DiffuseColor:  the color the material will reflect when it will be dynamically lighted.
                                For example, using a full white color will result at normal lighting (all colors
                                are reflected). If you use a red, then only the red colors of the material will be
                                reflected, resulting as a full red material (or black one, if the material doesn't
                                contain any red color).
-  @#PB_Material_SpecularColor: the color the material will reflect when it will be dynamically lighted by a light
-                               which has a specular color value. For example, using a full white color will result at
-                               normal lighting (all colors are reflected). If you use a red, then only the red colors
-                               of the material will be reflected, resulting as a full red material (or black one, if
-                               the material doesn't contain any red color).
+  @#PB_Material_SpecularColor: the color of the shiny highlights made by the lights on the material (see
+                               @@MaterialShininess). Black by default: no highlight.
   @#PB_Material_SelfIlluminationColor: the color the material will emit even if no light reaches it.
+  @#PB_Material_OutlineColor: the color of the outline drawn around the objects (see @#PB_Material_OutlineWidth in
+                               @@SetMaterialAttribute). Black by default.
 @EndFixedFont
 
 @Parameter "Color"
@@ -885,7 +1084,8 @@
 @Function MaterialBlendingMode(#Material, Mode)
 
 @Description
-  Changes the way the material will be blended with the scene (screen background).
+  Changes the way the material will be blended with what is behind it: it's the way to make transparent materials
+  like glass, water, smoke or flames.
 
 @Parameter "#Material"
   The material to use.
@@ -893,20 +1093,53 @@
 @Parameter "Mode"
   It can be one of the following values:
 @FixedFont
-  @#PB_Material_Replace          : Replaces the scene with the material (no blending, default).
-  @#PB_Material_Add              : Performs a pixel 'Add' operation over the scene (black color is like transparent).
-  @#PB_Material_AddSigned        : Performs a pixel signed 'Add' operation over the scene.
-  @#PB_Material_Substract        : Performs a pixel 'Substract' operation over the scene.
-  @#PB_Material_Modulate         : Performs a pixel 'Multiply' operation over the scene.
-  @#PB_Material_ModulateX2       : Performs a pixel 'Multiply' operation over the scene and brighten afterwards (x2).
-  @#PB_Material_ModulateX4       : Performs a pixel 'Multiply' operation over the scene and brighten afterwards (x4).
-  @#PB_Material_AlphaBlend       : Uses the AlphaChannel layer of the texture (should be a TGA or PNG one) to blend it with the scene.
-  @#PB_Material_BlendDiffuseAlpha: Uses the diffuse alpha value to blend the material with the scene.
-  @#PB_Material_BlendCurrentAlpha: Uses the alpha value of the current stage to blend the material with the scene.
-  @#PB_Material_Color            : Uses the texture transparent color value when blending the material with the scene.
+  @#PB_Material_Replace          : The material hides what is behind it (no blending, default).
+  @#PB_Material_Add              : The colors of the material are added to the scene behind it: it brightens it, and
+                                   black is like transparent. Useful for flames, sparks and lights.
+  @#PB_Material_Substract        : The colors of the material are subtracted from the scene behind it: it darkens it
+                                   (black is like transparent).
+  @#PB_Material_Modulate         : The scene behind is multiplied by the colors of the material: it darkens it, and
+                                   white is like transparent. Useful for shadows and stains.
+  @#PB_Material_ModulateX2       : Like @#PB_Material_Modulate, then brightened (x2): a mid gray is like transparent.
+  @#PB_Material_AlphaBlend       : The alpha channel of the texture (a PNG or TGA file with transparency) or of the
+                                   material colors is the opacity: the usual transparency.
+  @#PB_Material_BlendDiffuseAlpha: Same as @#PB_Material_AlphaBlend.
+  @#PB_Material_BlendCurrentAlpha: Same as @#PB_Material_AlphaBlend.
+  @#PB_Material_Color            : The brightness of the texture is the opacity: black is transparent, white is opaque.
 @EndFixedFont
 
 @NoReturnValue
+
+@Remarks
+  Except @#PB_Material_Replace, these modes disable the depth write of the material (see @@MaterialDepthWrite), as
+  a transparent object must not hide the objects drawn after it.
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function MaterialDepthWrite(#Material, Enable)
+
+@Description
+  Enables or disables the depth write of the material. When it's enabled (the default), each pixel drawn with this
+  material records its distance to the camera, so the objects drawn later behind it are hidden. A transparent material
+  usually doesn't write the depth, so it doesn't hide what is behind it (@@MaterialBlendingMode disables it for the
+  transparent modes).
+
+@Parameter "#Material"
+  The material to use.
+
+@Parameter "Enable"
+  @#True to enable the depth write, @#False to disable it.
+
+@NoReturnValue
+
+@Remarks
+  To get the current state, use @@GetMaterialAttribute with @#PB_Material_DepthWrite. The same can be done with
+  @@SetMaterialAttribute and @#PB_Material_DepthWrite.
+
+@SeeAlso
+  @@MaterialBlendingMode, @@SetMaterialAttribute, @@GetMaterialAttribute
 
 @SupportedOS
 
@@ -915,7 +1148,8 @@
 @Function MaterialFilteringMode(#Material, Mode [, MaxAnisotropicValue])
 
 @Description
-  Changes the material filtering mode.
+  Changes the material filtering mode: how the texture is smoothed when its pixels are larger or smaller than the
+  pixels of the screen.
 
 @Parameter "#Material"
   The material to use. If this parameter value is set to @#PB_Default, the filtering mode
@@ -927,13 +1161,15 @@
   @#PB_Material_None       : Don't filter the material which becomes very pixelated when the camera gets close.
   @#PB_Material_Bilinear   : Performs a bilinear filtering when the camera gets close, resulting to a smooth, a bit blurred picture.
   @#PB_Material_Trilinear  : Performs a trilinear filtering when the camera gets close, resulting in the best picture quality possible.
-  @#PB_Material_Anisotropic: Set the maximum anisotropic value.
+  @#PB_Material_Anisotropic: Like the trilinear filtering, and keeps the texture sharp when it's seen at a grazing
+                            angle (a road or a floor in the distance), up to 'MaxAnisotropicValue'.
 @EndFixedFont
   When a material is created, the bilinear filtering is used by default. Using a filter doesn't have a big
   performance impact on the rendering, as many graphics cards do it using the hardware.
 
 @OptionalParameter "MaxAnisotropicValue"
-  The maximum anisotropic value, if the mode @#PB_Material_Anisotropic is set. This value is usually between 1 and 8.
+  The maximum anisotropic value, if the mode @#PB_Material_Anisotropic is set (default: 1). This value is usually
+  between 1 and 16: the higher, the sharper (and the slower).
 
 @NoReturnValue
 
@@ -967,16 +1203,13 @@
 @Parameter "Mode"
   It can be one of the following values:
 @FixedFont
-  @#PB_Material_Flat     : The material uses the flat mode, the lighting is done face by face.
-  @#PB_Material_Gouraud  : Performs a shading using the Gouraud algorithm (default).
-  @#PB_Material_Phong    : Performs a shading using the Phong algorithm.
+  @#PB_Material_Flat     : the lighting is computed once per triangle: the faces are visible, like facets.
+  @#PB_Material_Gouraud  : the lighting is computed at the corners of the triangles and blended over them: the
+                           surface looks smooth (default).
+  @#PB_Material_Phong    : the same as @#PB_Material_Gouraud with the OpenGL renderer. For a lighting computed
+                           for each pixel, use the shader @#PB_Material_PerpixelShader (see @@CreateShaderMaterial).
 @EndFixedFont
-  combined with one of the following values:
-@FixedFont
-  @#PB_Material_Solid    : The material will be rendered in solid, textured mode (default).
-  @#PB_Material_Wireframe: The material will be rendered in wireframe mode.
-  @#PB_Material_Point    : The material will be rendered using only edge points.
-@EndFixedFont
+  which can be combined with @#PB_Material_Wireframe: only the edges of the triangles are drawn, as lines.
 
 @NoReturnValue
 
@@ -993,7 +1226,8 @@
 @Function MaterialCullingMode(#Material, Mode)
 
 @Description
-  Set the culling mode for the material.
+  Sets which sides of the triangles of the material are drawn. By default, only the front side is drawn (the side
+  seen from outside of a closed object): the back side is hidden ('culled'), which is faster.
 
 @Parameter "#Material"
   The material to use.
@@ -1001,9 +1235,11 @@
 @Parameter "Mode"
   It can be one of the following values:
 @FixedFont
-  @#PB_Material_NoCulling        : no culling.
-  @#PB_Material_ClockWiseCull    : clockwise culling.
-  @#PB_Material_AntiClockWiseCull: anticlockwise culling.
+  @#PB_Material_NoCulling        : both sides are drawn: for thin objects seen from both sides, like leaves, a
+                                   flag or a single plane.
+  @#PB_Material_ClockWiseCull    : the back side is hidden (default).
+  @#PB_Material_AntiClockWiseCull: the front side is hidden, only the back side is drawn: to see the inside of
+                                   an object, like a room or a sky sphere seen from inside.
 @EndFixedFont
 
 @NoReturnValue
@@ -1021,16 +1257,18 @@
 @Function MaterialShininess(#Material, Shininess [, SpecularColor])
 
 @Description
-  Changes the shininess of the #Material (the size of the specular highlights).
+  Changes the shininess of the #Material: the shiny highlights the lights make on it, like on plastic or metal.
+  The highlights are only visible when the material has a specular color (black by default: no highlight).
 
 @Parameter "#Material"
   The material to use.
 
 @Parameter "Shininess"
-  The new shininess value.
+  The new shininess value, usually from 1 to 128: the higher, the smaller and sharper the highlights (a polished
+  surface), the lower, the larger and softer.
 
 @OptionalParameter "SpecularColor"
-  The specular color to use. A valid RGB color can be created with @@RGB.
+  The color of the highlights. A valid RGB color can be created with @@RGB. White gives white highlights.
 
 @NoReturnValue
 
@@ -1102,7 +1340,7 @@
 @Function MaterialFog(#Material, Color, Intensity, StartDistance, EndDistance)
 
 @Description
-  Adds a fog effect on the specified material.
+  Adds a fog effect on the specified material, instead of the fog of the world (see @@Fog).
 
 @Parameter "#Material"
   The material to use.
@@ -1111,13 +1349,14 @@
   The color of the fog effect. @@RGB can be used to get a valid color value.
 
 @Parameter "Intensity"
-  The fog intensity. If set to zero, the fog effect is removed.
+  If zero, the fog of the material is removed (the world fog is used again). Any other value enables the fog: it's
+  linear, from 'StartDistance' to 'EndDistance'.
 
 @Parameter "StartDistance"
-  The distance from (in world units) where the fog should start.
+  The distance from the camera (in world units) where the fog starts.
 
 @Parameter "EndDistance"
-  The distance from (in world units) where the fog is fully opaque.
+  The distance from the camera (in world units) where the fog is fully opaque.
 
 @NoReturnValue
 
@@ -1151,7 +1390,8 @@
 @Function ResetMaterial(ObjectType)
 
 @Description
-  Resets all materials for the specified object types.
+  Gives all the objects of the specified type their materials again, for example after their material scripts have
+  been changed with @@ReloadMaterial.
 
 @Parameter "ObjectType"
   It can be one of the following values:
@@ -1182,8 +1422,11 @@
                             Value can be @#True (depth check enabled) or @#False (depth check disabled).
   @#PB_Material_DepthWrite : Enables or disables the depth write for the material.
                             Value can be @#True (depth write enabled) or @#False (depth write disabled).
-  @#PB_Material_AlphaReject: Enables alpha reject on the texture (useful for semi transparent textures like
-                            trees, window, etc).
+  @#PB_Material_AlphaReject: the pixels of the texture whose alpha is lower than or equal to the value (0 to 255)
+                            aren't drawn at all, the others are opaque: for textures with holes like leaves,
+                            grass or fences, it's faster than a transparent material and the depth stays right.
+                            With a negative value, the pixels whose alpha is higher than or equal to the
+                            opposite value aren't drawn.
   @#PB_Material_TAM        : Changes the 'Texture Addressing Mode' (TAM). It can be one of the following values:
                             @#PB_Material_WrapTAM  : wrap mode
                             @#PB_Material_MirrorTAM: mirror mode
@@ -1200,6 +1443,24 @@
                             If greater than zero, the value is the point size / 1000. If zero, point size is disabled.
  @#PB_Material_DepthBias   : Enables or disables the depth bias for the material.
                             If greater than zero, the value is the depth bias / 1000. If zero, depth bias is disabled.
+ @#PB_Material_ReceiveShadows: #True (the default) if the objects using this material receive the texture shadows
+                            (see @@WorldShadows), #False if not. The modulative texture shadows draw all the
+                            receivers in view a second time: an object which neither casts shadows
+                            (see @@EntityRenderMode) nor receives them costs nothing there.
+                            Note: the objects which don't receive the shadows are drawn after all the others. A
+                            large object which hides many others (a cliff, a wall) should then be moved to an
+                            earlier render queue (see @@SetRenderQueue), else the objects behind it are drawn
+                            in full before being hidden.
+ @#PB_Material_OutlineWidth: Draws an outline around the objects using this material, for a cartoon look. The value is
+                            the width / 1000, in percent of the height of the view: 500 is 0.5%, about 5 pixels in
+                            a view of 1000 pixels. If zero (the default), there is no outline.
+                            The color is set with @@SetMaterialColor and @#PB_Material_OutlineColor.
+ @#PB_Material_OutlineDistance: The distance from the camera / 1000 (in world units) up to which the outline keeps the
+                            same width. Farther, it gets thinner with the object, so the small objects in the distance
+                            don't become dark spots. If zero (the default), the width is the same at every distance.
+ @#PB_Material_DepthPrePass: #True to draw the objects using this material twice: only their depth first, then their
+                            colors where they are the nearest. A transparent object then only shows its nearest
+                            surface, whatever the order of its triangles: see the remarks. #False by default.
 
 @EndFixedFont
 @Parameter "Value"
@@ -1210,8 +1471,74 @@
 
 @NoReturnValue
 
+@Remarks
+  The outline is made of the back faces of the object, enlarged along its normals: the mesh has to be closed, and each
+  object is drawn a second time. It works with any material, but goes best with the @#PB_Material_ToonShader shader
+  (see @@CreateShaderMaterial). If the faces of the mesh have their own normals (a cube for example), use
+  @@BuildMeshTangents with the @#PB_Mesh_Outline flag to avoid gaps in the corners of the outline. These directions
+  aren't used on an animated mesh (skeleton or vertex animation), nor on an instance entity (see @@CreateInstanceEntity)
+  whose mesh has more than one set of texture coordinates: the outline then follows the normals.
+@LineBreak
+@LineBreak
+  @#PB_Material_DepthPrePass is made for a transparent object which has several surfaces one behind the other (a character
+  which fades out, a water with waves seen from a low angle): without it, they are blended in the order of the triangles in
+  the mesh, which is often wrong. The objects behind are still seen through it, but not the back of the object itself (the
+  back of a glass for example). As it's in the depth buffer, a transparent object drawn after it isn't seen through it: it
+  can happen when it's behind it but its center is nearer to the camera. For the water of @@CreateWaterEntity, get its
+  material with @@FetchEntityMaterial.
+
+@Example
+@Code
+  InitEngine3D()
+  InitSprite()
+
+  OpenWindow(0, 0, 0, 640, 480, "Cel shading example", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 640, 480, 0, 0, 0)
+
+  ; Light
+  AmbientColor(RGB(90, 90, 110))
+  CreateLight(0, RGB(255, 250, 235), 60, 80, 100)
+
+  ; Camera
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 3, 8, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+  CameraBackColor(0, RGB(150, 210, 250))
+
+  ; The toon shader needs a texture: a plain white one
+  CreateTexture(0, 16, 16)
+  StartDrawing(TextureOutput(0))
+    Box(0, 0, 16, 16, RGB(255, 255, 255))
+  StopDrawing()
+
+  ; Cel shading: 3 flat tones and a dark outline
+  CreateShaderMaterial(0, #PB_Material_ToonShader)
+  MaterialShaderTexture(0, TextureID(0), 0, 0, 0)
+  SetMaterialColor(0, #PB_Material_AmbientColor | #PB_Material_DiffuseColor, RGB(240, 90, 60))
+  MaterialShaderParameter(0, #PB_Shader_Fragment, "rim", #PB_Shader_Float, 0.15, 0, 0, 0)
+  SetMaterialColor(0, #PB_Material_OutlineColor, RGB(40, 25, 50))
+  SetMaterialAttribute(0, #PB_Material_OutlineWidth, 800)  ; 0.8 % of the height of the view
+
+  ; The faces of the cube have their own normals: without #PB_Mesh_Outline its outline has gaps
+  CreateCube(0, 2)
+  BuildMeshTangents(0, #PB_Mesh_Outline)
+  CreateEntity(0, MeshID(0), MaterialID(0), -1.8, 0, 0)
+
+  CreateTorus(1, 1.2, 0.5, 40, 40)
+  BuildMeshTangents(1, #PB_Mesh_Outline)
+  CreateEntity(1, MeshID(1), MaterialID(0), 1.8, 0, 0)
+
+  Repeat
+    RotateEntity(0, 0.3, 0.6, 0, #PB_Relative)
+    RotateEntity(1, 0.5, 0.4, 0, #PB_Relative)
+
+    RenderWorld()
+    FlipBuffers()
+  Until WaitWindowEvent(1) = #PB_Event_CloseWindow
+@EndCode
+
 @SeeAlso
-  @@GetMaterialAttribute
+  @@GetMaterialAttribute, @@SetMaterialColor, @@CreateShaderMaterial, @@BuildMeshTangents
 
 @SupportedOS
 
@@ -1220,19 +1547,21 @@
 @Function ScrollMaterial(#Material, x, y, Mode [, Layer])
 
 @Description
-  Scrolls the material layer according to x,y values.
+  Scrolls the texture of a material layer, once or continuously (for example a river, a conveyor belt or clouds).
 
 @Parameter "#Material"
   The material to use.
 
 @Parameter "x, y"
-  The texture scroll offset, in pixels.
+  With @#PB_Material_Fixed, the scroll offset, in texture widths and heights: 0.5 moves the texture by half its size.
+  With @#PB_Material_Animated, the scroll speed, in texture widths and heights per second.
 
 @Parameter "Mode"
   It can be one of the following values:
 @FixedFont
-  @#PB_Material_Fixed   : The material is scrolled of the specified x,y offset, without regards of the previous scroll function.
-  @#PB_Material_Animated: Each frame is the material is scrolled of the specified x,y offset automatically.
+  @#PB_Material_Fixed   : The texture is moved by the specified x, y offset, from its original place.
+  @#PB_Material_Animated: The texture scrolls continuously, at the specified speed. The speed follows the time
+                          given to @@RenderWorld.
 @EndFixedFont
 
 @OptionalParameter "Layer"
@@ -1299,19 +1628,21 @@
 @Function RotateMaterial(#Material, Angle, Mode [, Layer])
 
 @Description
-  Rotates the material layer according to the angle value.
+  Rotates the texture of a material layer, once or continuously (for example a whirlpool or a fan).
 
 @Parameter "#Material"
   The material to use.
 
 @Parameter "Angle"
-  The rotation angle, in degree.
+  With @#PB_Material_Fixed, the rotation angle, in degrees. With @#PB_Material_Animated, the rotation speed, in turns
+  per second (a negative value turns the other way).
 
 @Parameter "Mode"
   It can be one of the following values:
 @FixedFont
-  @#PB_Material_Fixed   : The material is rotated of the specified 'Angle', without regards of the previous rotate function.
-  @#PB_Material_Animated: Each frame is the material is rotated of the specified 'Angle' automatically.
+  @#PB_Material_Fixed   : The texture is rotated by the specified angle, from its original orientation.
+  @#PB_Material_Animated: The texture turns continuously, at the specified speed. The speed follows the time given
+                          to @@RenderWorld.
 @EndFixedFont
 
 @OptionalParameter "Layer"
@@ -1332,8 +1663,9 @@
 @Function MaterialAnimation(#Material, Texture$, NbFrames, Time.f)
 
 @Description
-  Add an animated texture to the material. An animated texture is composed of any number of textures, all
-  the same size, with the frame number appended before the extension in their filename.
+  Replaces the textures of the material by an animated texture (like a flipbook). An animated texture is composed of
+  any number of textures, all the same size, with the frame number appended before the extension in their filename.
+  The material must have a texture layer already (see @@CreateMaterial).
   For example, if "test.jpg" is specified as 'Texture$' and 'NbFrames' is set to 3, the textures
   "test_0.jpg", "test_1.jpg" and "test_2.jpg" will be loaded and used for the material.
 
@@ -1347,7 +1679,7 @@
   Number of frames of the animated texture.
 
 @Parameter "Time"
-  Time (in milliseconds) to play the whole animation. Once fully played, it will loop again from the start.
+  Time (in seconds) to play the whole animation. Once fully played, it will loop again from the start.
 
 @NoReturnValue
 

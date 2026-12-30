@@ -7,11 +7,17 @@
 @Library Joint
 
 @Overview
-  Joints are used to define a link between two @LibraryLink "Entity" "entities", to have an automatic
-  behavior when one of the entity is moved. It can be used to simulate real life interaction between
-  two objects, like for example: a door, a train and so on.
-  @@InitEngine3D must be called successfully before using the
-  joint functions.
+  Joints link two @LibraryLink "Entity" "entities" which have a body (see @@CreateEntityBody), so the physics engine
+  moves them together, while letting them move in some ways: a door turns on its hinges, a drawer slides, a pendulum
+  swings, an arm turns at the shoulder. With only one entity, the entity is linked to the world, at the place where it
+  is: a door attached to an invisible frame, a lamp hanging from the ceiling.
+@LineBreak
+@LineBreak
+  The joints are made at the place the entities are when the joint is created: the joint points of both entities must
+  be the same point of the world. A joint doesn't move the entities, the physics engine only keeps them linked.
+@LineBreak
+@LineBreak
+  @@InitEngine3D must be called successfully before using the joint functions.
 
 @CommandList
 
@@ -30,7 +36,8 @@
 @Function EnableHingeJointAngularMotor(#Joint, Enable, TargetVelocity, MaxMotorImpulse)
 
 @Description
-  Enables the angular motor on the specified hinge joint.
+  Enables the motor of the specified hinge joint: the hinge turns by itself at the given speed, like a wheel or a
+  fan driven by a motor.
 
 @Parameter "#Joint"
   The joint to use. The joint has to be created with @@HingeJoint.
@@ -40,10 +47,13 @@
   if set to @#False, the motor is disabled.
   
 @Parameter "TargetVelocity"
-  The velocity the motor should produce.
+  The velocity the motor should produce, in radians per second (use @@Radian to give it in degrees).
+  A positive velocity increases the hinge's angle (towards its upper limit).
 
 @Parameter "MaxMotorImpulse"
-  The maximum impulse the motor can set.
+  The maximum impulse the motor can set during 1/60 second (the default time step of the physics engine): the higher
+  it is, the heavier the load the motor can turn. Its strength doesn't change with @#PB_World_PhysicsStep (see
+  @@SetWorldAttribute). A motor turning against the hinge's limits holds the entity there.
 
 @NoReturnValue
 
@@ -54,19 +64,22 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function HingeJointMotorTarget(#Joint, Angle, Velocity)
+@Function HingeJointMotorTarget(#Joint, Angle, Time)
 
 @Description
-  Sets the specified hinge joint motor target.
+  Makes the motor of the specified hinge joint turn the hinge towards the given angle: the motor speed is set to reach
+  this angle in the given time. The speed is only computed once: call this function at each frame until the angle is
+  reached, like a servo motor. The motor must be enabled with @@EnableHingeJointAngularMotor, whose 'MaxMotorImpulse'
+  limits the strength of the motor.
 
 @Parameter "#Joint"
   The joint to use. The joint has to be created with @@HingeJoint.
 
 @Parameter "Angle"
-  The angle (in degree) of the motor to reach.
+  The angle of the hinge to reach, in degrees.
 
-@Parameter "Velocity"
-  The velocity the motor should produce.
+@Parameter "Time"
+  The time to reach the angle, in seconds (for example 0.5). The smaller it is, the faster the motor turns.
 
 @NoReturnValue
 
@@ -116,10 +129,12 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = GenericJoint(#Joint, EntityID, TransformX, TransformY, TransformZ, EntityID2, TransformX2, TransformY2, TransformZ2)
+@Function Result = GenericJoint(#Joint, EntityID, TransformX, TransformY, TransformZ [, EntityID2, TransformX2, TransformY2, TransformZ2])
 
 @Description
-  Creates a new joint, based on one or two points.
+  Creates a new generic joint: by default it locks the two entities together, and each of its 6 axes (3 moves and 3
+  rotations) can then be freed, limited, or given a spring with @@SetJointAttribute. It can make any joint: a
+  suspension (a move along one axis with a spring), a ball joint with limits, a joystick...
 
 @Parameter "#Joint"
   The number to identify the new joint. @ReferenceLink "purebasic_objects" "#PB_Any" can
@@ -129,31 +144,38 @@
   The entity id associated to the joint. To get a valid entity id, use @@EntityID.
 
 @Parameter "TransformX, TransformY, TransformZ"
-  The transformation to apply for the first entity.
+  The joint point, relative to the center of the first entity.
 
 @OptionalParameter "EntityID2"
-  The second entity associated to the joint. If this parameter isn't specified, a single
-  joint is created between the pivot point and the entity. If this parameter is specified,
-  the first entity is anchored to the second entity. To get a valid entity id, use @@EntityID.
+  The second entity associated to the joint. If this parameter isn't specified, the first entity is linked to
+  the world. To get a valid entity id, use @@EntityID.
 
 @OptionalParameter "TransformX2, TransformY2, TransformZ2"
-  The transformation to apply for the second entity.
+  The joint point, relative to the center of the second entity: the same point as the first one, seen from the second entity.
 
 @ReturnValue
   Returns zero if the joint can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used 
   as '#Joint' parameter, the new joint number will be returned as 'Result'.
 
 @Remarks
+  The joint takes the axes of the first entity when it is created: turn the first entity before creating the joint
+  to orient it. The entities can have any orientation when the joint is created, it doesn't move them.
+  The axes 0, 1 and 2 of @@SetJointAttribute are the translations along these x, y and z axes, the axes 3, 4 and 5
+  the rotations around them.
+
   @@GetJointAttribute and @@SetJointAttribute can be used with the following attribute to change the joint behavior:
 @FixedFont
-  @#PB_Joint_EnableSpring: sets to @#True to enable spring, @#False to disable it (default)
-  @#PB_Joint_Stiffness   : sets the stiffness. Values should be between 1 and 10000
-  @#PB_Joint_Damping     : sets the damping. Values should be between 0 and 1 (0 means a very strong damping).
-  @#PB_Joint_Position    : sets the position on the axis
-  @#PB_Joint_NoLimit     : free axis position
-  @#PB_Joint_LowerLimit  : lower limit
-  @#PB_Joint_UpperLimit  : upper limit
+  @#PB_Joint_EnableSpring: @#True gives a spring to the axis (it frees the axis), @#False removes it (default)
+  @#PB_Joint_Stiffness   : the stiffness of the spring: how hard it pulls back. Values should be between 1 and 10000
+  @#PB_Joint_Damping     : the damping of the spring, between 0 and 1: 1 doesn't slow it down (it bounces for a
+                           long time), smaller values make it stop sooner (0 means a very strong damping).
+  @#PB_Joint_Position    : locks the axis at this position (or angle, in degrees)
+  @#PB_Joint_NoLimit     : frees the axis completely (the value isn't used)
+  @#PB_Joint_LowerLimit  : the lowest position (or angle, in degrees) allowed on the axis
+  @#PB_Joint_UpperLimit  : the highest position (or angle, in degrees) allowed on the axis
 @EndFixedFont
+  Each of them applies to the axis given in the 'Axis' parameter of @@SetJointAttribute. These attributes can't be read
+  back with @@GetJointAttribute.
 
 @SeeAlso
   @@FreeJoint, @@GetJointAttribute, @@SetJointAttribute
@@ -165,7 +187,8 @@
 @Function Result = PointJoint(#Joint, EntityID, PivotX, PivotY, PivotZ [, EntityID2, PivotX2, PivotY2, PivotZ2])
 
 @Description
-  Creates a new joint, based on one or two points.
+  Creates a new point joint (a ball joint): the two entities are linked at one point, around which they can turn freely
+  in every direction, like the links of a chain or a ball and socket.
 
 @Parameter "#Joint"
   The number to identify the new joint. @ReferenceLink "purebasic_objects" "#PB_Any" can
@@ -175,15 +198,16 @@
   The entity id associated to the joint. To get a valid entity id, use @@EntityID.
 
 @Parameter "PivotX, PivotY, PivotZ"
-  The coordinates of the first pivot point for the joint. Relative to the center of the first entity.
+  The joint point, relative to the center of the first entity, in its axes.
 
 @OptionalParameter "EntityID2"
-  The second entity associated to the joint. If this parameter isn't specified, a single
-  joint is created between the pivot point and the entity. If this parameter is specified,
-  the first entity is anchored to the second entity. To get a valid entity id, use @@EntityID.
+  The second entity associated to the joint. If this parameter isn't specified, the joint point of the first entity
+  is pinned at its current place in the world: the entity can only turn around it, like a pendulum. To get a valid
+  entity id, use @@EntityID.
 
-@Parameter "PivotX2, PivotY2, PivotZ2"
-  The coordinates of the second pivot point for the joint. Relative to the center of the second entity.
+@OptionalParameter "PivotX2, PivotY2, PivotZ2"
+  The joint point, relative to the center of the second entity: the same point as the first one, seen from the second
+  entity.
 
 @ReturnValue
   Returns zero if the joint can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used 
@@ -192,8 +216,9 @@
 @Remarks
   @@GetJointAttribute and @@SetJointAttribute can be used with the following attribute to change the joint behavior:
 @FixedFont
-  @#PB_PointJoint_Tau : Tau value of the joint
-  @#PB_PointJoint_Damping: Damping value of the joint
+  @#PB_PointJoint_Tau    : how fast the joint brings back together the two points when they drift apart (default:
+                           0.3). A higher value is stiffer, but can make the joint shake.
+  @#PB_PointJoint_Damping: how much the joint slows down the relative movement of the entities (default: 1).
 @EndFixedFont
 
 @SeeAlso
@@ -203,10 +228,12 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = HingeJoint(#Joint, EntityID, PivotX, PivotY, PivotZ, AxisX, AxisY, AxisZ, EntityID2, PivotX2, PivotY2, PivotZ2, AxisX2, AxisY2, AxisZ2)
+@Function Result = HingeJoint(#Joint, EntityID, PivotX, PivotY, PivotZ, AxisX, AxisY, AxisZ [, EntityID2, PivotX2, PivotY2, PivotZ2, AxisX2, AxisY2, AxisZ2])
 
 @Description
-  Creates a new hinge joint between the two given entities. Hinge can be used to simulate door, moving bridge etc.
+  Creates a new hinge joint between the two given entities: they can only turn around one axis, like a door on its
+  hinges, a wheel on its axle or a drawbridge. Without second entity, the first entity turns around an axis fixed in the
+  world.
 
 @Parameter "#Joint"
   The number to identify the new joint. @ReferenceLink "purebasic_objects" "#PB_Any" can
@@ -219,16 +246,18 @@
   The coordinates of the first pivot point for the joint. Relative to the center of the first entity.
 
 @Parameter "AxisX, AxisY, AxisZ"
-  The orientation of the axis for the joint.
+  The direction of the hinge axis, in the axes of the first entity (for example 0, 1, 0 for a door turning around
+  its vertical edge).
 
-@Parameter "EntityID2"
+@OptionalParameter "EntityID2"
   The second entity id associated to the joint. To get a valid entity id, use @@EntityID.
 
-@Parameter "PivotX2, PivotY2, PivotZ2"
-  The coordinates of the second pivot point for the joint. Relative to the center of the second entity.
+@OptionalParameter "PivotX2, PivotY2, PivotZ2"
+  The coordinates of the second pivot point for the joint. Relative to the center of the second entity: the same point
+  as the first one, seen from the second entity.
 
-@Parameter "AxisX2, AxisY2, AxisZ2"
-  The orientation of the axis for the joint.
+@OptionalParameter "AxisX2, AxisY2, AxisZ2"
+  The direction of the same hinge axis, in the axes of the second entity.
 
 @ReturnValue
   Returns zero if the joint can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used 
@@ -237,8 +266,8 @@
 @Remarks
   @@GetJointAttribute and @@SetJointAttribute can be used with the following attribute to change the joint behavior:
 @FixedFont
-  @#PB_HingeJoint_LowerLimit : Lower limit of the joint
-  @#PB_HingeJoint_UpperLimit : Upper limit of the joint
+  @#PB_HingeJoint_LowerLimit : Lower limit of the angle of the joint, in degrees (a door which only opens on one side)
+  @#PB_HingeJoint_UpperLimit : Upper limit of the angle of the joint, in degrees
 @EndFixedFont
 
 @SeeAlso
@@ -248,10 +277,12 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = ConeTwistJoint(#Joint, EntityID, TransformX, TransformY, TransformZ, EntityID2, TransformX2, TransformY2, TransformZ2)
+@Function Result = ConeTwistJoint(#Joint, EntityID, TransformX, TransformY, TransformZ [, EntityID2, TransformX2, TransformY2, TransformZ2 [, AxisX, AxisY, AxisZ]])
 
 @Description
-  Creates a new cone twist joint between the two given entities. Cone twist can be used to attach arm or legs to body, etc.
+  Creates a new cone twist joint between the two given entities: like a shoulder or a hip, the second entity can turn
+  in every direction inside a cone (the swing), and twist around its own axis, within limits. It's used to attach
+  arms or legs to a body (a ragdoll), or for a rope made of segments.
 
 @Parameter "#Joint"
   The number to identify the new joint. @ReferenceLink "purebasic_objects" "#PB_Any" can
@@ -261,24 +292,31 @@
   The first entity id associated to the joint. To get a valid entity id, use @@EntityID.
 
 @Parameter "TransformX, TransformY, TransformZ"
-  The transformation to apply for the first entity.
+  The joint point, relative to the center of the first entity.
 
-@Parameter "EntityID2"
+@OptionalParameter "EntityID2"
   The second entity id used to create the joint. To get a valid entity id, use @@EntityID.
 
-@Parameter "TransformX2, TransformY2, TransformZ2"
-  The transformation to apply for the second entity.
+@OptionalParameter "TransformX2, TransformY2, TransformZ2"
+  The joint point, relative to the center of the second entity: the same point as the first one, seen from the second entity.
+
+@OptionalParameter "AxisX, AxisY, AxisZ"
+  The twist axis, in the space of the first entity (by default its x axis). For an arm or a leg, give the direction
+  of the limb: the swing spans are then the cone around the limb, and the twist span the rotation around it.
 
 @ReturnValue
   Returns zero if the joint can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used 
   as '#Joint' parameter, the new joint number will be returned as 'Result'.
 
 @Remarks
+  The joint takes the axes of the first entity when it is created (unless an axis is given, its x axis is the twist axis, the swing spans turn around its y and z axes): turn the first entity before creating the joint
+  to orient it. The entities can have any orientation when the joint is created, it doesn't move them.
+
   @@GetJointAttribute and @@SetJointAttribute can be used with the following attribute to change the joint behavior:
 @FixedFont
-  @#PB_ConeTwistJoint_SwingSpan  : First swing span of the joint
-  @#PB_ConeTwistJoint_SwingSpan2 : Second swing span of the joint
-  @#PB_ConeTwistJoint_TwistSpan  : Twist span of the joint
+  @#PB_ConeTwistJoint_SwingSpan  : First swing span of the joint, in degrees
+  @#PB_ConeTwistJoint_SwingSpan2 : Second swing span of the joint, in degrees
+  @#PB_ConeTwistJoint_TwistSpan  : Twist span of the joint, in degrees
 @EndFixedFont
 
 @SeeAlso
@@ -288,11 +326,12 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = SliderJoint(#Joint, EntityID, TransformX, TransformY, TransformZ, EntityID2, TransformX2, TransformY2, TransformZ2)
+@Function Result = SliderJoint(#Joint, EntityID, TransformX, TransformY, TransformZ [, EntityID2, TransformX2, TransformY2, TransformZ2])
 
 @Description
-  Create a new slider joint between the two given entities. Slider can be used to move an entity with constraint on
-  a plane surface, etc.
+  Creates a new slider joint between the two given entities: the second entity can only slide along one axis (and
+  turn around it), like a drawer, a piston or an elevator. Without second entity, the first entity slides along an
+  axis fixed in the world.
 
 @Parameter "#Joint"
   The number to identify the new joint. @ReferenceLink "purebasic_objects" "#PB_Any" can
@@ -301,36 +340,27 @@
 @Parameter "EntityID"
   The first entity id associated to the joint. To get a valid entity id, use @@EntityID. 
   
-@Parameter "TransformX"
-  The X value of the transformation for the first entity.
+@Parameter "TransformX, TransformY, TransformZ"
+  The joint point, relative to the center of the first entity.
 
-@Parameter "TransformY"
-  The Y value of the transformation for the first entity.
-
-@Parameter "TransformZ"
-  The Z value of the transformation for the first entity.
-
-@Parameter "EntityID2"
+@OptionalParameter "EntityID2"
   The second entity used to create the joint. To get a valid entity id, use @@EntityID.
 
-@Parameter "TransformX2"
-  The X value of the transformation for the second entity.
-
-@Parameter "TransformY2"
-  The Y value of the transformation for the second entity.
-
-@Parameter "TransformZ2"
-  The Z value of the transformation for the second entity.
+@OptionalParameter "TransformX2, TransformY2, TransformZ2"
+  The joint point, relative to the center of the second entity: the same point as the first one, seen from the second entity.
 
 @ReturnValue
-  Returns zero if the joint can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used 
+  Returns zero if the joint can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used
   as '#Joint' parameter, the new joint number will be returned as 'Result'.
 
 @Remarks
+  The joint takes the axes of the first entity when it is created (the second entity slides along its x axis): turn the first entity before creating the joint
+  to orient it. The entities can have any orientation when the joint is created, it doesn't move them.
+
   @@GetJointAttribute and @@SetJointAttribute can be used with the following attribute to change the joint behavior:
 @FixedFont
-  @#PB_SliderJoint_LowerLimit : Lower limit of the joint
-  @#PB_SliderJoint_UpperLimit : Upper limit of the joint
+  @#PB_SliderJoint_LowerLimit : Lower limit of the slide, in world units from the joint point
+  @#PB_SliderJoint_UpperLimit : Upper limit of the slide, in world units from the joint point
 @EndFixedFont
 
 @SeeAlso
@@ -343,7 +373,7 @@
 @Function Result = GetJointAttribute(#Joint, Attribute)
 
 @Description
-  Get the specified attribute value of the given joint and its associated entities.
+  Gets the specified attribute value of the given joint: its limits, springs... (see the joint commands).
 
 @Parameter "#Joint"
   The joint to use.
@@ -374,7 +404,7 @@
 @Function SetJointAttribute(#Joint, Attribute, Value [, Axis])
 
 @Description
-  Set the specified attribute value of the given joint and its associated entities.
+  Sets the specified attribute value of the given joint: its limits, springs... (see the joint commands).
 
 @Parameter "#Joint"
   The joint to use.

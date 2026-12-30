@@ -8,11 +8,32 @@
 
 @Overview
 
-  Terrains are outdoor 3D scenes which simulate a realistic natural environment
-  based on pre-calculated 2D maps. They are useful in many cases, for example 3D representations
-  of land, simulation games and more. @@InitEngine3D must be called
-  successfully before using the terrain functions. Multiple terrains are supported, with multiple
-  tiles for each terrain, to create really huge landscapes.
+  A terrain is a large landscape (hills, valleys, plains) made from a height map: a grayscale image where each
+  pixel gives the height of the ground, black for the lowest and white for the highest. The terrain is then
+  covered by up to several textures (rock, grass, sand...), mixed by blend maps which say where each texture
+  is visible. The far parts of a terrain are automatically drawn with fewer details, so a terrain can be very
+  large and still fast to render.
+@LineBreak
+@LineBreak
+  A terrain is a grid of square tiles, each one made from its own height map, to build really huge
+  landscapes. The tile 0,0 is centered on the terrain position (0,0,0 by default, see @@TerrainLocate), the
+  tile 1,0 is next to it towards the higher 'x', the tile 0,1 towards the lower 'z'. Several terrains can be created.
+@LineBreak
+@LineBreak
+  The steps to create a terrain are:
+@LineBreak
+  - @@SetupTerrains, once, to set the light and options used by the terrains,
+@LineBreak
+  - @@CreateTerrain, to set the size of the tiles and the number of texture layers,
+@LineBreak
+  - @@AddTerrainTexture for each layer, then @@DefineTerrainTile for each tile,
+@LineBreak
+  - @@BuildTerrain, which computes the terrain.
+@LineBreak
+@LineBreak
+  Inside a tile, a point is located by its column and row in the tile's vertices (see @@GetTerrainTileHeightAtPoint),
+  or by its column and row in the blend maps (see @@SetTerrainTileLayerBlend). @@InitEngine3D must be called
+  successfully before using the terrain functions.
 
 @CommandList
 
@@ -51,7 +72,8 @@
 @Function FreeTerrainBody(#Terrain)
 
 @Description
-  Free the body associated with the terrain.
+  Frees the physic body of the terrain, created with @@CreateTerrainBody. The entities don't collide with the
+  terrain anymore.
   
 @Parameter "#Terrain"
   The terrain to use.
@@ -65,24 +87,38 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function SetupTerrains(LightID, CompositeMapDistance.f, Flags)
+@Function SetupTerrains(LightID, CompositeMapDistance.f, Flags [, MaxPixelError.f])
 
 @Description
-  Setup the default parameters for all the future created terrains.
+  Sets the options used by the terrains. It has to be called before @@CreateTerrain, which fails otherwise.
 
 @Parameter "LightID"
-  The light to use for the terrain rendering. To get a valid light id, use @@LightID.
+  The main light of the terrains, usually the sun (a directional light). To get a valid light id, use @@LightID.
+  If it isn't a valid light, nothing is changed. Its direction (from its position for a point light) gives the
+  shadows of the light map. Its diffuse color, and the ambient color of the world
+  (see @@AmbientColor) at the time of this call, are used to draw the far parts of the terrains (the composite
+  map, see below).
 
 @Parameter "CompositeMapDistance"
-  The distance at which to start using a composite map if present, in world unit.
+  The distance from the camera (in world units) beyond which the terrain is drawn with a single texture computed
+  in advance (the composite map), instead of mixing all its texture layers: it's faster, but less detailed and
+  without the dynamic shadows (see @@TerrainRenderMode).
 
 @Parameter "Flags"
-  Can be a combination of the following values:
+  Can be 0 or a combination of the following values:
 @FixedFont
-  @#PB_Terrain_Lightmap:      enable the light map for the terrains (a texture with static shadows).
-  @#PB_Terrain_NormalMapping: enable the normal mapping for the terrains. This is a special texture
-                             which simulate relief like small rocks, etc.
+  @#PB_Terrain_Lightmap:      computes a light map: a texture with the static shadows of the hills (the
+                             shadow of a hill on the ground behind it).
+  @#PB_Terrain_NormalMapping: uses the normal maps of the textures (see @@AddTerrainTexture), which make the
+                             texture look like it has some relief (small rocks, cracks...).
 @EndFixedFont
+
+@OptionalParameter "MaxPixelError.f"
+  The terrains are simplified at a distance as long as the error on the screen stays below this number of pixels
+  (8 by default). The error is measured on the height of the camera viewport: in a small viewport (split screen),
+  a terrain is simplified closer to the camera, and can then cover a road or objects laid on it. A lower value
+  (2 for example) keeps more details, with more triangles to render. It's used at each rendering, also for the
+  terrains already created.
 
 @NoReturnValue
 
@@ -96,37 +132,46 @@
 @Function Result = CreateTerrain(#Terrain, Size, WorldSize, Scale, NbLayers, Filename$, Extension$)
 
 @Description
-  Creates a new terrain. @@SetupTerrains has to be called before to set the default parameter
-  for the new terrain. After the terrain creation, new tiles can be defined with
-  @@DefineTerrainTile and textures applied with @@AddTerrainTexture. Once the terrain definition
-  is finished, @@BuildTerrain needs to be called to build the final terrain.
+  Creates a new terrain. @@SetupTerrains has to be called before. Then the textures are set with
+  @@AddTerrainTexture, the tiles are defined with @@DefineTerrainTile, and @@BuildTerrain builds the terrain.
 
 @Parameter "#Terrain"
   The number to identify the new terrain. @ReferenceLink "purebasic_objects" "#PB_Any" can
   be used to auto-generate this number.
   
 @Parameter "Size"
-  The size of the new terrain down one edge in vertices.
+  The number of vertices (points) along one edge of a tile. It has to be a power of 2 plus 1, such as 129, 257,
+  513 or 1025: more vertices give more details, but are slower to build and to render. The height maps are
+  resized to this size if needed.
 
 @Parameter "WorldSize"
-  The world size of the new terrain.
+  The length of one edge of a tile, in world units. The tiles are square.
 
 @Parameter "Scale"
-  The scale factor to apply to the new terrain.
+  The height of the terrain, in world units, where the height map is white. A black pixel is at height 0, a
+  middle gray at half this height.
 
 @Parameter "NbLayers"
-  The number of texture layers the new terrain will have. To add a texture layer, use @@AddTerrainTexture.
+  The number of texture layers of the terrain (1 or more). Each layer, from 0 to NbLayers-1, has to get a
+  texture with @@AddTerrainTexture: a layer without a texture is left out when the terrain is built.
 
 @Parameter "Filename$"
-  The filename (without the extension) to store the precomputed terrain data. As the terrain can be complex
-  and take a lot of time to create, a cache will be written to disk and reloaded automatically if present (and not outdated).
+  The beginning of the names of the files where @@SaveTerrain saves the tiles, without path. The name of a file
+  is made of this name, '_', the tile index on 8 hexadecimal digits, '.' and Extension$, for example
+  'MyTerrain_00000000.dat' for the tile 0,0.
+@LineBreak
+@LineBreak
+  Building a terrain takes time: once saved, a tile is loaded from its file by @@DefineTerrainTile, instead of
+  being computed again from its height map, if the file is in a directory added with @@Add3DArchive. The file
+  is always used when it's found, even if the height map has changed since: delete it to build the tile again.
 
 @Parameter "Extension$"
-  The extension used by the data files.
+  The extension of the saved files, without the dot.
 
 @ReturnValue
-  Returns zero if the #Terrain can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used 
-  as '#Terrain' parameter, the new terrain number is returned.
+  Returns nonzero if the terrain was created, and zero otherwise (@@SetupTerrains not called, or 'NbLayers'
+  is 0). If @ReferenceLink "purebasic_objects" "#PB_Any" is used as '#Terrain' parameter, the new terrain number
+  is returned.
 
 @SeeAlso
   @@FreeTerrain, @@SetupTerrains, @@BuildTerrain, @@DefineTerrainTile, @@AddTerrainTexture
@@ -138,22 +183,25 @@
 @Function CreateTerrainBody(#Terrain, Restitution, Friction)
 
 @Description
-  Adds a static physic body to the terrain. This enable physic objects to collide with the
+  Adds a static physic body to the terrain, so the entities with a physic body (see @@CreateEntityBody) collide
+  with it: they fall on the ground and roll down the hills. The body is made from all the tiles of the terrain,
+  so @@BuildTerrain has to be called before.
+@LineBreak
+@LineBreak
+  The body copies the heights of the terrain: after a change of the terrain (@@SetTerrainTileHeightAtPoint),
+  call CreateTerrainBody() again, which replaces the previous body. @@TerrainLocate moves the body with the
   terrain.
 
 @Parameter "#Terrain"
   The terrain to use.
 
 @Parameter "Restitution"
-  The restitution factor. If set to 0.0, the terrain will not restitute any force, which means than
-  the colliding object will not bounce on the terrain. If sets to a value above 0.0, it will
-  restitute some force so the colliding object will bounce when colliding to the terrain
-  (the higher is the value, the more the bouncing will be).
+  How much the entities bounce on the terrain. At 0.0, they don't bounce at all. The higher the value, the more
+  they bounce (1.0: nearly without losing speed).
   
 @Parameter "Friction"
-  The friction factor. If set to 0.0, the colliding object will slide on the terrain without
-  losing force. If sets to a value above 0.0, the colliding object will loose speed when
-  colliding to the terrain (the higher is the value, the more the speed will decrease).
+  How much the entities are slowed down when they slide on the terrain. At 0.0, they slide without losing speed,
+  like on ice. The higher the value, the more they are slowed down.
 
 @NoReturnValue
 
@@ -167,28 +215,47 @@
 @Function Result = DefineTerrainTile(#Terrain, TileX, TileY, HeightMap$, FlipX, FlipY)
 
 @Description
-   Defines the content of a tile in the terrain grid.
+  Defines a tile of the terrain, from a height map image. The tile is built by @@BuildTerrain. The textures have
+  to be set with @@AddTerrainTexture before: a tile takes the textures set at the time it's defined.
+@LineBreak
+@LineBreak
+  If the tile was saved before with @@SaveTerrain, and its file is found in a directory added with
+  @@Add3DArchive, the tile is loaded from this file instead (with its heights and blend maps), and the height
+  map isn't used.
 
 @Parameter "#Terrain"
   The terrain to use.
 
 @Parameter "TileX"
-  The tile x index, relative to the center tile of the terrain. The center tile starts to 0,0. The value can be negative.
+  The column of the tile in the grid of the terrain: 0 is the center tile, 1 the next one towards the higher
+  'x', -1 the next one towards the lower 'x', and so on.
   
 @Parameter "TileY"
-  The tile y index, relative to the center tile of the terrain. The center tile starts to 0,0. The value can be negative.
+  The row of the tile in the grid of the terrain: 0 is the center tile, 1 the next one towards the lower 'z',
+  -1 the next one towards the higher 'z', and so on.
 
 @Parameter "HeightMap$"
-  The name of the height map image to apply to this tile.
+  The name of the height map image, a grayscale image: black is the lowest ground (height 0), white the highest
+  (the 'Scale' of @@CreateTerrain). The file is searched in the directories and archives added with
+  @@Add3DArchive. If it's empty or not found, the tile is flat, at height 0.
+@LineBreak
+@LineBreak
+  The top of the image is the far side of the tile along 'z' (the lowest 'z'), and its left side is the lowest 'x'.
   
 @Parameter "FlipX"
-  If sets to @#True, the image will be flipped on horizontally. If sets to @#False, no horizontal flip will be performed.
+  If set to @#True, the image is turned upside down (its top and bottom are swapped). With @#False, it's used as it is.
 
 @Parameter "FlipY"
-  If sets to @#True, the image will be flipped on vertically. If sets to @#False, no vertical flip will be performed.
+  If set to @#True, the image is mirrored from left to right. With @#False, it's used as it is.
 
 @ReturnValue
-  Returns zero if the #Terrain can't be created.
+  Returns nonzero if the tile is computed from the height map (or flat), and zero if it is loaded from a file
+  saved with @@SaveTerrain (or if the terrain doesn't exist). After @@BuildTerrain, a computed tile still needs its
+  blend maps to be set (see @@SetTerrainTileLayerBlend), while a loaded one already has them.
+
+@Remarks
+  Flipping every other tile is a way to use one height map for several tiles which join without a step: the
+  edge of a tile is then the same as the edge of the next one.
 
 @SeeAlso
   @@CreateTerrain
@@ -200,23 +267,31 @@
 @Function AddTerrainTexture(#Terrain, Layer, WorldSize, DiffuseSpecular$, NormalHeight$)
 
 @Description
-   Adds a texture to the #Terrain.
+  Sets the texture of a layer of the terrain. The layer 0 covers the whole terrain. The next layers are drawn
+  over it, where their blend map says so (see @@SetTerrainTileLayerBlend): for example, grass on the flat parts
+  and sand at the bottom of the valleys.
+@LineBreak
+@LineBreak
+  It has to be called before @@DefineTerrainTile: the tiles already defined keep the textures they had. Each
+  layer from 0 to 'NbLayers'-1 (see @@CreateTerrain) has to get a texture.
 
 @Parameter "#Terrain"
   The terrain to use.
 
 @Parameter "Layer"
-  The layer index to apply the texture. The first layer index starts from 0. The maximum number of layers is defined
-  when creating the terrain, see @@CreateTerrain.
+  The layer, from 0 to 'NbLayers'-1 (see @@CreateTerrain).
   
 @Parameter "WorldSize"
-  The world size of the applied texture.
+  The size (in world units) of the ground covered by one copy of the texture: the texture is repeated over the
+  terrain. A small value gives a fine texture repeated many times.
 
 @Parameter "DiffuseSpecular$"
-  The name of the diffuse specular map image to apply to this layer.
+  The name of the texture image: its colors are the colors of the ground, and its alpha channel (if any) how
+  shiny the ground is (specular).
   
 @Parameter "NormalHeight$"
-  The name of the normal height map image to apply to this layer.
+  The name of the normal map image of the texture, used with @#PB_Terrain_NormalMapping (see @@SetupTerrains):
+  its colors give the direction of the small reliefs of the texture, and its alpha channel their height.
 
 @NoReturnValue
 
@@ -230,8 +305,8 @@
 @Function BuildTerrain(#Terrain)
 
 @Description
-   Builds the terrain. Before building a terrain, tiles have to be defined with @@DefineTerrainTile, and textures
-   added with @@AddTerrainTexture.
+  Builds the tiles of the terrain, defined with @@DefineTerrainTile, and waits until they are ready. It can take a
+  while for big tiles, unless they are loaded from files saved with @@SaveTerrain.
 
 @Parameter "#Terrain"
   The terrain to build.
@@ -248,13 +323,14 @@
 @Function TerrainLocate(#Terrain, x, y, z)
 
 @Description
-  Changes the terrain absolute location in the world.
+  Moves the terrain in the world. A physic body of the terrain (see @@CreateTerrainBody) is moved with it.
 
 @Parameter "#Terrain"
   The terrain to use.
 
 @Parameter "x, y, z"
-  The new absolute location in the world (in world unit).
+  The new position of the center of the tile 0,0, in world units. It's 0,0,0 by default. 'y' is the height of
+  the black parts of the height maps.
 
 @NoReturnValue
 
@@ -277,8 +353,8 @@
   The position in the world (in world unit) to get the terrain height.
 
 @ReturnValue
-  Returns the terrain height (in world unit) at the specified position. If the terrain is not found at the specified position,
-  the result will be zero.
+  Returns the height of the ground (its 'y' in the world, in world units) at this position. It's 0 where the
+  terrain has no tile. A typical use is to keep a camera or an entity on the ground.
 
 @SeeAlso
   @@CreateTerrain
@@ -290,7 +366,9 @@
 @Function Result = TerrainTileHeightAtPosition(#Terrain, TileX, TileY, Layer, x, y)
 
 @Description
-  Returns the height of the terrain tile at the specified coordinates.
+  Returns the height of the ground at a point of the blend maps of a tile. It's useful to set the blend maps
+  from the height of the ground (see @@SetTerrainTileLayerBlend), for example grass on the low parts and rock on
+  the high ones.
 
 @Parameter "#Terrain"
   The terrain to use.
@@ -302,17 +380,18 @@
   The tile 'y' index.
 
 @Parameter "Layer"
-  The layer index. The first layer index starts from 0. The maximum number of layers is defined
-  when creating the terrain, see @@CreateTerrain.
+  A layer from 1 to 'NbLayers'-1 (see @@CreateTerrain): the layer 0 has no blend map, the result is then 0.
+  All the blend maps have the same size, so any of them gives the same result.
 
 @Parameter "x, y"
-  The position in the tile (in pixels) to get the terrain height.
+  The point in the blend map, in pixels, from 0 to @@TerrainTileLayerMapSize - 1. 0,0 is the top left corner
+  of the tile (the lowest 'x' and 'z'), like in @@SetTerrainTileLayerBlend.
 
 @ReturnValue
-  Returns the terrain tile height (in world unit) at the specified coordinates.
+  Returns the height of the ground (in world units) at this point, without the 'y' of @@TerrainLocate.
 
 @SeeAlso
-  @@CreateTerrain
+  @@CreateTerrain, @@SetTerrainTileLayerBlend, @@TerrainTileLayerMapSize
   
 @SupportedOS
 
@@ -321,7 +400,9 @@
 @Function Result = TerrainTilePointX(#Terrain, TileX, TileY, x, y, z)
 
 @Description
-  Returns the 'x' position of the point in the terrain tile.
+  Returns where a point of the world is in a tile, along its width: left to right: 0.0 is the lowest 'x' of the tile, 1.0 the highest. It's below 0.0 or above 1.0 for a
+  point outside the tile. Multiply it by @@TerrainTileSize - 1 to get the vertex, or by @@TerrainTileLayerMapSize
+  to get the pixel of the blend maps.
 
 @Parameter "#Terrain"
   The terrain to use.
@@ -333,10 +414,11 @@
   The tile 'y' index.
 
 @Parameter "x, y, z"
-  The position of the point in the world (in world unit).
+  The position of the point in the world (in world units). 'y' isn't used.
 
 @ReturnValue
-  Returns 'x' position (in pixels) of the point in the terrain tile.
+  Returns the position along the width of the tile, from 0.0 to 1.0 inside the tile. The tile has to be defined
+  (see @@DefineTerrainTile).
 
 @SeeAlso
   @@CreateTerrain, @@DefineTerrainTile
@@ -348,7 +430,9 @@
 @Function Result = TerrainTilePointY(#Terrain, TileX, TileY, x, y, z)
 
 @Description
-  Returns the 'y' position of the point in the terrain tile.
+  Returns where a point of the world is in a tile, along its depth: 0.0 is the highest 'z' of the tile, 1.0 the lowest. It's below 0.0 or above 1.0 for a
+  point outside the tile. Multiply it by @@TerrainTileSize - 1 to get the vertex, or by @@TerrainTileLayerMapSize
+  to get the pixel of the blend maps.
 
 @Parameter "#Terrain"
   The terrain to use.
@@ -360,10 +444,11 @@
   The tile 'y' index.
 
 @Parameter "x, y, z"
-  The position of the point in the world (in world unit).
+  The position of the point in the world (in world units). 'y' isn't used.
 
 @ReturnValue
-  Returns 'y' position (in pixels) of the point in the terrain tile.
+  Returns the position along the depth of the tile, from 0.0 to 1.0 inside the tile. The tile has to be defined
+  (see @@DefineTerrainTile).
 
 @SeeAlso
   @@CreateTerrain, @@DefineTerrainTile
@@ -375,7 +460,7 @@
 @Function Result = TerrainTileSize(#Terrain, TileX, TileY)
 
 @Description
-  Returns the size of the terrain tile.
+  Returns the number of vertices (points) along one edge of a tile: the 'Size' of @@CreateTerrain.
 
 @Parameter "#Terrain"
   The terrain to use.
@@ -387,7 +472,8 @@
   The tile 'y' index.
 
 @ReturnValue
-  Returns the size (in pixels) of the terrain tile. As a tile is always square, the size is the width and the height of the tile.
+  Returns the number of vertices along one edge of the tile. As a tile is square, it's the same along 'x' and 'z'.
+  The tile has to be defined (see @@DefineTerrainTile).
 
 @SeeAlso
   @@CreateTerrain, @@DefineTerrainTile
@@ -399,7 +485,7 @@
 @Function Result = GetTerrainTileHeightAtPoint(#Terrain, TileX, TileY, x, y)
 
 @Description
-  Returns the height of the terrain tile at the specified position.
+  Returns the height of the ground at a vertex (point) of a tile.
  
 @Parameter "#Terrain"
   The terrain to use.
@@ -411,10 +497,12 @@
   The tile 'y' index.
 
 @Parameter "x, y"
-  The position in the tile (in pixels) to get the terrain height.
+  The column and row of the vertex, from 0 to @@TerrainTileSize - 1. 0,0 is the corner of the tile at the lowest
+  'x' and the highest 'z'; 'x' goes along 'x', 'y' towards the lowest 'z'.
 
 @ReturnValue
-  Returns the terrain tile height (in world unit) at the specified coordinates.
+  Returns the height of the ground (in world units) at this vertex, without the 'y' of @@TerrainLocate. It's 0
+  outside the tile. The tile has to be defined (see @@DefineTerrainTile).
 
 @SeeAlso
   @@CreateTerrain, @@SetTerrainTileHeightAtPoint
@@ -426,9 +514,9 @@
 @Function SetTerrainTileHeightAtPoint(#Terrain, TileX, TileY, x, y, Height)
 
 @Description
-  Sets the height of the terrain tile at the specified position. The change will not
-  be reflected immediately, @@UpdateTerrain has to be called once all the modifications
-  are done.
+  Changes the height of the ground at a vertex (point) of a tile, to dig or raise the terrain. The change is
+  visible after @@UpdateTerrain, which is called once all the changes are done. A physic body of the terrain
+  isn't changed: see @@CreateTerrainBody.
 
 @Parameter "#Terrain"
   The terrain to use.
@@ -440,10 +528,11 @@
   The tile 'y' index.
 
 @Parameter "x, y"
-  The position in the tile (in pixels) to set the terrain height.
+  The column and row of the vertex, from 0 to @@TerrainTileSize - 1, as in @@GetTerrainTileHeightAtPoint.
+  Nothing is changed outside the tile.
 
 @Parameter "Height"
-  The new terrain height (in world unit) at the specified position in the tile.
+  The new height of the ground (in world units) at this vertex, without the 'y' of @@TerrainLocate.
 
 @NoReturnValue
 
@@ -457,7 +546,8 @@
 @Function UpdateTerrain(#Terrain)
 
 @Description
-  Updates the terrain. This is needs after altering the terrain with commands like @@SetTerrainTileHeightAtPoint.
+  Applies the changes of the heights made with @@SetTerrainTileHeightAtPoint: the shape, the lighting and the
+  details of the far parts are computed again. It waits until it's done.
 
 @Parameter "#Terrain"
   The terrain to update.
@@ -474,7 +564,8 @@
 @Function Result = TerrainTileLayerMapSize(#Terrain, TileX, TileY)
 
 @Description
-  Returns the terrain tile layer blend map size.
+  Returns the size of the blend maps of a tile (1024 by default). A blend map is a grayscale image which covers
+  the whole tile, and says where a texture layer is visible (see @@SetTerrainTileLayerBlend).
 
 @Parameter "#Terrain"
   The terrain to use.
@@ -486,7 +577,8 @@
   The tile 'y' index.
 
 @ReturnValue
-  Returns the size (in pixels) of the terrain blend map. As a blend map layer is always square, the size is the width and the height of the blend map layer.
+  Returns the size (in pixels) of the blend maps. As they are square, it's their width and their height. It's 0
+  if the tile isn't defined.
 
 @SeeAlso
   @@CreateTerrain, @@DefineTerrainTile
@@ -498,7 +590,8 @@
 @Function Result = GetTerrainTileLayerBlend(#Terrain, TileX, TileY, Layer, x, y)
 
 @Description
-  Returns the terrain tile layer blend value at the specified position.
+  Returns how much a texture layer is visible at a point of a tile, from its blend map (see
+  @@SetTerrainTileLayerBlend).
 
 @Parameter "#Terrain"
   The terrain to use.
@@ -510,15 +603,16 @@
   The tile 'y' index.
 
 @Parameter "Layer"
-  The layer index. The first layer index starts from 0. The maximum number of layers is defined
-  when creating the terrain, see @@CreateTerrain.
+  A layer from 1 to 'NbLayers'-1 (see @@CreateTerrain). The layer 0 has no blend map: it's always visible
+  under the others, and the result is then 0.
 
 @Parameter "x, y"
-  The position in the tile (in pixels) to get the blend value.
+  The point in the blend map, in pixels, from 0 to @@TerrainTileLayerMapSize - 1. 0,0 is the top left corner of
+  the tile (the lowest 'x' and 'z').
 
 @ReturnValue
-  Returns the terrain tile layer blend value at the specified position. The blend value ranges from 0.0 (fully transparent) to
-  1.0 (fully opaque).
+  Returns the blend value, from 0.0 (the layer isn't visible: the layers below are seen) to 1.0 (only this
+  layer is visible).
 
 @SeeAlso
   @@CreateTerrain
@@ -530,9 +624,14 @@
 @Function SetTerrainTileLayerBlend(#Terrain, TileX, TileY, Layer, x, y, Value)
 
 @Description
-  Changes the terrain tile layer blend value at the specified position. The change will not
-  be reflected immediately, @@UpdateTerrainTileLayerBlend has to be called once all the modifications
-  are done.
+  Changes how much a texture layer is visible at a point of a tile. Each layer, from 1, has a blend map which
+  covers the whole tile: it's drawn over the layers below it, as much as its blend value says. A tile computed
+  from a height map starts with all its blend values at 0: only the layer 0 is visible.
+@LineBreak
+@LineBreak
+  The change is visible after @@UpdateTerrainTileLayerBlend, which is called once all the changes of the layer
+  are done. @@TerrainTileHeightAtPosition gives the height of the ground at each point of the blend map, to put
+  the layers where the ground is high or low.
 
 @Parameter "#Terrain"
   The terrain to use.
@@ -544,15 +643,15 @@
   The tile 'y' index.
 
 @Parameter "Layer"
-  The layer index. The first layer index starts from 0. The maximum number of layers is defined
-  when creating the terrain, see @@CreateTerrain.
+  A layer from 1 to 'NbLayers'-1 (see @@CreateTerrain). The layer 0 has no blend map: nothing is changed.
 
 @Parameter "x, y"
-  The position in the tile (in pixels) to set the blend value.
+  The point in the blend map, in pixels, from 0 to @@TerrainTileLayerMapSize - 1. 0,0 is the top left corner of
+  the tile (the lowest 'x' and 'z'). A value outside is moved to the nearest edge.
 
 @Parameter "Value"
-  The new terrain tile layer blend value to set at the specified position. The blend value ranges from 0.0 (fully transparent) to
-  1.0 (fully opaque).
+  The new blend value, from 0.0 (the layer isn't visible: the layers below are seen) to 1.0 (only this layer is
+  visible).
 
 @NoReturnValue
 
@@ -566,8 +665,7 @@
 @Function UpdateTerrainTileLayerBlend(#Terrain, TileX, TileY, Layer)
 
 @Description
-  Updates the terrain tile blend layer. This is needed after modifying the
-  layer blend value with @@SetTerrainTileLayerBlend.
+  Applies the changes of a blend map made with @@SetTerrainTileLayerBlend, so they become visible.
 
 @Parameter "#Terrain"
   The terrain to use.
@@ -579,8 +677,7 @@
   The tile 'y' index.
 
 @Parameter "Layer"
-  The layer index to update. The first layer index starts from 0. The maximum number of layers is defined
-  when creating the terrain, see @@CreateTerrain.
+  The layer to update, from 1 to 'NbLayers'-1 (see @@CreateTerrain).
 
 @NoReturnValue
 
@@ -594,8 +691,8 @@
 @Function Result = TerrainMousePick(#Terrain, CameraID, x, y)
 
 @Description
-  Simulates a mouse click on the terrain under the specified 2D point (x,y - in pixels) on the
-  specified camera.
+  Finds the point of the terrain under a point of the screen, such as the mouse pointer: for example to know
+  where the player clicked on the ground. Only the terrain is tested, not the entities.
 
 @Parameter "#Terrain"
   The terrain to use.
@@ -604,11 +701,12 @@
   The camera to use. To get a valid camera id, use @@CameraID.
   
 @Parameter "x, y"
-  The position (in pixels) in the camera view of the point.
+  The point of the screen, in pixels, such as @@MouseX and @@MouseY. With a camera which only covers a part of
+  the screen, the point is converted to its view.
 
 @ReturnValue 
-  If the terrain has been hit by the simulated mouse click, it will return @#True, else it will return @#False.
-  To get information about the pick position, use @@PickX, @@PickY and @@PickZ.
+  Returns @#True if the terrain is under the point, and @#False otherwise. The position of the point of the
+  terrain is then given by @@PickX, @@PickY and @@PickZ.
 
 @SeeAlso
   @@CreateTerrain, @@CreateCamera
@@ -620,14 +718,21 @@
 @Function SaveTerrain(#Terrain, ModifiedOnly)
 
 @Description
-  Saves the terrain to disk, using the filename and extension defined with @@CreateTerrain.
+  Saves the tiles of the terrain (their heights, blend maps and lighting) in files, one per tile, named from the
+  'Filename$' and 'Extension$' of @@CreateTerrain. The next time the program runs, @@DefineTerrainTile loads a
+  tile from its file instead of computing it, which is much faster, if the file is found in a directory added
+  with @@Add3DArchive.
+@LineBreak
+@LineBreak
+  The files are written in the current directory (see @@GetCurrentDirectory). A tile saved during the run isn't
+  found by @@DefineTerrainTile before the next run.
 
 @Parameter "#Terrain"
   The terrain to save.
 
 @Parameter "ModifiedOnly"
-  If sets to @#True, the terrain will be saved only if it has been modified since the last save.
-  If sets to @#False, it will always be saved.
+  If set to @#True, only the tiles modified since they were built, loaded or saved are saved. With @#False, all
+  the tiles are saved.
 
 @NoReturnValue 
 
@@ -638,19 +743,22 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function TerrainRenderMode(#Terrain, Flag)
+@Function TerrainRenderMode(#Terrain, Flags)
 
 @Description
-  Changes the way the terrain is rendered.
+  Changes the shadows of the terrains. The shadows of the world have to be enabled with @@WorldShadows. It
+  changes all the terrains, not only #Terrain.
 
 @Parameter "#Terrain"
-  The terrain to use.
+  A terrain. All the terrains are changed.
 
-@Parameter "Flag"
-  It can be one of the following values:
+@Parameter "Flags"
+  Can be 0 (no shadows) or a combination of the following values:
 @FixedFont
-  @#PB_Terrain_CastShadows:   enables dynamic shadow casting on the terrain (can be slow).
-  @#PB_Terrain_LowLODShadows: enables low quality shadow casting (to have a faster rendering).
+  @#PB_Terrain_CastShadows:   the hills cast shadows, and the shadows of the entities are drawn on the
+                             terrain (can be slow).
+  @#PB_Terrain_LowLODShadows: with @#PB_Terrain_CastShadows, the shadows are also drawn on the far parts of the
+                             terrain (beyond the 'CompositeMapDistance' of @@SetupTerrains). It's slower.
 @EndFixedFont
 
 @NoReturnValue 

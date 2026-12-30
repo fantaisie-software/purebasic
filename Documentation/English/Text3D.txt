@@ -7,11 +7,18 @@
 @Library Text3D
 
 @Overview
-Text3D are meant to ease the need to display text in the 3D world. It can use any font, and be
-moved and scaled according to the object to track.
+  A 3D text is a text placed in the 3D world, for example a name above a character, a label on an object or a
+  score floating in the air. It always faces the camera, like a sign which turns toward the viewer, and gets
+  smaller with the distance like the other objects. It can be attached to an entity or a node to follow it (see
+  @@AttachEntityObject and @@AttachNodeObject).
 @LineBreak
 @LineBreak
-@@InitEngine3D must be called successfully before using these functions.
+  The fonts are 3D fonts, defined in '.fontdef' script files: the directory of the fonts and their '.fontdef'
+  files has to be added with @@Add3DArchive, then the scripts read with @@Parse3DScripts. The examples of
+  PureBasic have such fonts in 'examples/3d/Data/fonts'.
+@LineBreak
+@LineBreak
+  @@InitEngine3D must be called successfully before using these functions.
 
 @CommandList
 
@@ -24,29 +31,36 @@ moved and scaled according to the object to track.
 @Function Result = CreateText3D(#Text3D, Caption$ [, Font$, Height, Color])
 
 @Description
-  Creates a new 3D text. To be displayed, the text needs to be attached to a
-  LibraryLink "node" "node" or an @LibraryLink "entity" "entity".
+  Creates a new 3D text, at the position 0,0,0 of the world. It can be moved with @@MoveText3D, or attached to a
+  @LibraryLink "node" "node" or an @LibraryLink "entity" "entity" to follow it (see @@AttachNodeObject and
+  @@AttachEntityObject).
 
 @Parameter "#Text3D"
   The number to identify the new 3D text. @ReferenceLink "purebasic_objects" "#PB_Any" can be used to
   auto-generate this number.
 
 @Parameter "Caption$"
-  The text caption to display. It can be changed with @@Text3DCaption.
+  The text to display. It can have several lines, separated by @#LF$. Only the characters of the font are
+  displayed (usually the ASCII characters). It can be changed with @@Text3DCaption.
 
 @OptionalParameter "Font$"
-  The font name to use. The font must be present in the Add3DArchive() path and must be 
-  defined as it is in the 'proper-definitions.fontdef' file.
+  The name of the font, as defined in a '.fontdef' file read by @@Parse3DScripts (see the overview). If omitted
+  or empty, it's "BlueHighway-8", a font of the PureBasic examples, which then has to be loaded too.
 
 @OptionalParameter "Height"
-  The font height to use.
+  The height of a line of text, in world units (1.0 by default). See also @@ScaleText3D.
 
 @OptionalParameter "Color"
-  The RGBA color to use. To get a valid color, use @@RGBA. The color can be changed with @@Text3DColor.
+  The color of the text, with its transparency: use @@RGBA. It's opaque white by default. It can be changed with
+  @@Text3DColor.
 
 @ReturnValue
-  Returns nonzero if the text was created successfully and zero if there was an error.
-  If @#PB_Any was used as the #Text3D parameter then the new generated number is returned on success.
+  Returns nonzero if the text was created successfully and zero if there was an error (for example if the font
+  isn't found). If @#PB_Any was used as the #Text3D parameter then the new generated number is returned on success.
+
+@Remarks
+  A 3D text is only drawn if something else is drawn in the camera view, such as an entity (a text alone in the
+  world isn't visible).
 
 @SeeAlso
   @@FreeText3D
@@ -81,7 +95,8 @@ moved and scaled according to the object to track.
 @Function Text3DID = Text3DID(#Text3D)
 
 @Description
-  Returns the unique system identifier of the text.
+  Returns the unique system identifier of the text, which is needed to attach it to a node or an entity (see
+  @@AttachNodeObject and @@AttachEntityObject).
 
 @Parameter "#Text3D"
   The text to use.
@@ -116,13 +131,14 @@ moved and scaled according to the object to track.
 @Function MoveText3D(#Text3D, x, y, z [, Mode])
 
 @Description
-  Move the specified text.
+  Moves the specified text. When the text is attached to a node or an entity, its position is relative to them:
+  for example, MoveText3D(#Text3D, 0, 2, 0, @#PB_Absolute) puts it 2 units above the entity it's attached to.
 
 @Parameter "#Text3D"
   The text to use.
 
 @Parameter "x, y, z"  
-  The new position of the text.
+  The distance to move by (@#PB_Relative), or the new position of the text (@#PB_Absolute).
 
 @OptionalParameter "Mode"
   The move mode. It can be one of the following values:
@@ -132,9 +148,9 @@ moved and scaled according to the object to track.
 @EndFixedFont
   combined with one of the following values:
 @FixedFont
-  @#PB_Local : local move.
-  @#PB_Parent: move relative to the parent position.
-  @#PB_World : move relative to the world.
+  @#PB_Local : move along the axes of the text, which turn with the object it's attached to.
+  @#PB_Parent: move along the axes of the object it's attached to, or of the world (default).
+  @#PB_World : move along the axes of the world.
 @EndFixedFont
 
 @NoReturnValue  
@@ -149,21 +165,22 @@ moved and scaled according to the object to track.
 @Function ScaleText3D(#Text3D, x, y, z [, Mode])
 
 @Description
-  Scales the text according to the specified x,y,z values. When using @#PB_Relative mode,
-  this is a factor based scale which means the text size will be multiplied with the 
-  given value to obtain the new size.
+  Changes the size of the text, by scale factors: 2 makes it twice as big, 0.5 half as big. To set the size
+  of the text in world units, see the 'Height' of @@CreateText3D.
 
 @Parameter "#Text3D"
   The text to use.
 
 @Parameter "x, y, z"
-  The scale vector.
+  The scale factors: 'x' for the width of the text, 'y' for its height ('z' has no visible effect, as the text
+  is flat and faces the camera). 1 is the original size. Negative values aren't allowed: the command is then
+  ignored.
 
 @OptionalParameter "Mode"
   The scale mode. It can be one of the following values:
 @FixedFont
-  @#PB_Relative: relative scale, based on the previous size (default). Using 1.0 for scale value will let this value unchanged.
-  @#PB_Absolute: absolute scale, in world unit.
+  @#PB_Relative: the current scale is multiplied by these factors (default). 1.0 doesn't change it.
+  @#PB_Absolute: the scale becomes these factors.
 @EndFixedFont
 
 @NoReturnValue
@@ -178,13 +195,13 @@ moved and scaled according to the object to track.
 @Function Text3DCaption(#Text3D, Caption$)
 
 @Description
-  Change the displayed text.
+  Changes the displayed text.
 
 @Parameter "#Text3D"
   The text to use.
 
 @Parameter "Caption$"
-  The new text caption to display.
+  The new text to display. It can have several lines, separated by @#LF$.
 
 @NoReturnValue
 
@@ -198,13 +215,13 @@ moved and scaled according to the object to track.
 @Function Text3DColor(#Text3D, Color)
 
 @Description
-  Change displayed text color.
+  Changes the color of the text.
 
 @Parameter "#Text3D"
   The text to use.
 
 @Parameter "Color"
-  The new text color to display. To get a valid color, use @@RGBA.
+  The new color, with its transparency: use @@RGBA.
 
 @NoReturnValue
 
@@ -218,20 +235,30 @@ moved and scaled according to the object to track.
 @Function Text3DAlignment(#Text3D, Alignment)
 
 @Description
-  Change displayed text alignment.
+  Changes where the text is drawn around its position.
 
 @Parameter "#Text3D"
   The text to use.
 
 @Parameter "Alignment"
-  The new text alignment. It can be a combination of the following values:
+  A combination of one horizontal and one vertical value. Horizontally:
 @FixedFont
-  @#PB_Text3D_Left  : the text will be left aligned
-  @#PB_Text3D_Top   : the text will be top aligned
-  @#PB_Text3D_Bottom: the text will be bottom aligned
-  @#PB_Text3D_HorizontallyCentered: the text will be centered horizontally
-  @#PB_Text3D_VerticallyCentered  : the text will be centered vertically
+  @#PB_Text3D_Left                : the text goes to the right of the position (default).
+  @#PB_Text3D_HorizontallyCentered: each line is centered.
 @EndFixedFont
+  Vertically:
+@FixedFont
+  @#PB_Text3D_Bottom              : the first line is at the position, the next ones below (default).
+  @#PB_Text3D_Top                 : the text is half a line higher.
+  @#PB_Text3D_VerticallyCentered  : the text is a quarter of a line higher.
+@EndFixedFont
+  @#PB_Text3D_Top and @#PB_Text3D_VerticallyCentered can't be combined: the text is then drawn as with
+  @#PB_Text3D_VerticallyCentered.
+
+@Remarks
+  The text is drawn about half a world unit to the left of and above its position, whatever its 'Height'
+  (multiplied by the scale of @@ScaleText3D): @#PB_Text3D_HorizontallyCentered centers it on this point. With a
+  small 'Height', move the text (see @@MoveText3D) to compensate if it has to be precisely placed.
 
 @NoReturnValue
 
@@ -245,7 +272,7 @@ moved and scaled according to the object to track.
 @Function Result = Text3DX(#Text3D)
 
 @Description
-  Returns the absolute 'x' position of the text in the world.
+  Returns the 'x' position of the text in the world, also when it's attached to a node or an entity.
 
 @Parameter "#Text3D"
   The text to use.
@@ -263,7 +290,7 @@ moved and scaled according to the object to track.
 @Function Result = Text3DY(#Text3D)
 
 @Description
-  Returns the absolute 'y' position of the text in the world.
+  Returns the 'y' position of the text in the world, also when it's attached to a node or an entity.
 
 @Parameter "#Text3D"
   The text to use.
@@ -281,7 +308,7 @@ moved and scaled according to the object to track.
 @Function Result = Text3DZ(#Text3D)
 
 @Description
-  Returns the absolute 'z' position of the text in the world.
+  Returns the 'z' position of the text in the world, also when it's attached to a node or an entity.
 
 @Parameter "#Text3D"
   The text to use.

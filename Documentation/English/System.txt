@@ -370,6 +370,72 @@ amount of memory available, and more.
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function Result = IsDarkMode([Mode])
+
+@Description
+  Checks if the system or the program uses the dark mode.
+
+@OptionalParameter "Mode"
+  The mode to check. It can be one of the following values:
+@FixedFont
+  @#PB_Theme_System : the mode of the system (default).
+  @#PB_Theme_Program: the mode the program is displayed with.
+@EndFixedFont
+
+@ReturnValue
+  Returns nonzero if the dark mode is used, zero if the light mode is used or if the mode can't be found.
+
+@Remarks
+  With @#PB_Theme_System, it's the mode of the system, even if the program uses another theme with @@WindowTheme.
+@LineBreak
+@LineBreak
+  With @#PB_Theme_Program, it's the mode of the windows and gadgets of the program, which can differ from the
+  system one: it follows @@WindowTheme. On Windows, a program is in light mode until @@WindowTheme is called.
+  It's the mode to use when drawing custom gadgets.
+@LineBreak
+@LineBreak
+  The event @#PB_Event_ThemeChanged is sent when the system mode changes and the program follows it, and when @@WindowTheme
+  changes the mode of the program.
+
+@Example
+@Code
+  Procedure UpdateInfo()
+    If IsDarkMode()
+      SetGadgetText(1, "The system uses the dark mode")
+    Else
+      SetGadgetText(1, "The system uses the light mode")
+    EndIf
+
+    If IsDarkMode(#PB_Theme_Program)
+      SetGadgetText(2, "The program uses the dark mode")
+    Else
+      SetGadgetText(2, "The program uses the light mode")
+    EndIf
+  EndProcedure
+
+  If OpenWindow(0, 0, 0, 320, 90, "IsDarkMode", #PB_Window_SystemMenu | #PB_Window_ScreenCentered)
+    TextGadget(1, 10, 20, 300, 30, "")
+    TextGadget(2, 10, 50, 300, 30, "")
+    WindowTheme(#PB_Theme_System)
+    UpdateInfo()
+
+    Repeat
+      Event = WaitWindowEvent()
+
+      If Event = #PB_Event_ThemeChanged
+        UpdateInfo()
+      EndIf
+    Until Event = #PB_Event_CloseWindow
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@WindowTheme
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function Result.q = MemoryStatus(Type)
 
 @Description

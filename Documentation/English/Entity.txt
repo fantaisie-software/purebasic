@@ -8,13 +8,17 @@
 
 @Overview
 
-Entities are objects composed of one @LibraryLink "mesh" "mesh object" and one @LibraryLink "material" "material" which can
-be freely moved and transformed in real-time. The library  @LibraryLink "entityanimation" "entity animation" is available
-to animate an entity, based on a skeleton.
+Entities are the objects of the 3D world: each one is made of a @LibraryLink "mesh" "mesh" (its shape) and a
+@LibraryLink "material" "material" (its look), and can be freely moved, turned and scaled in real-time.
+The library @LibraryLink "entityanimation" "entity animation" is available to animate an entity, based on a skeleton.
 @LineBreak
 @LineBreak
 It's possible to share a mesh or a material between several entities, reducing memory consumption and
-saving CPU clocks. 
+saving CPU clocks.
+@LineBreak
+@LineBreak
+An entity can be given a body (see @@CreateEntityBody): it's then moved by the physics engine, like a real object
+which falls, bounces, collides and can be pushed with forces (@@ApplyEntityForce, @@ApplyEntityImpulse).
 @LineBreak
 @LineBreak
 @@InitEngine3D should be called successfully before using the entity functions.
@@ -37,6 +41,7 @@ saving CPU clocks.
 @LineBreak
 @ExampleFile All EntityBoundingBox.pb
 @ExampleFile All EntityCollide.pb
+@ExampleFile All EntityFloat.pb
 @ExampleFile All VisibilityMask.pb
 
 @SupportedOS
@@ -46,33 +51,35 @@ saving CPU clocks.
 @Function ApplyEntityForce(#Entity, x, y, z [, PositionX, PositionY, PositionZ [, Mode [, PositionMode]]])
 
 @Description
-  Apply the specified force to the entity. The new force value replace any previous force previously
-  applied to the entity.
+  Applies a force to the body of the entity (see @@CreateEntityBody), like a push which lasts: an engine, a wind,
+  a jet. The physics engine applies it during the next @@RenderWorld only: to push an entity continuously, call it at
+  each frame. The forces applied to an entity during the same frame add up. If @@RenderWorld is too short to move the
+  physics forward (see @#PB_World_PhysicsStep in @@SetWorldAttribute), the force is kept for the next one, unless
+  another force or torque is applied to the entity before, which replaces it.
+  For a shock which changes the speed at once (a hit, a jump), use @@ApplyEntityImpulse.
 
 @Parameter "#Entity"
-  The entity to use.
+  The entity to use. It must have a body which isn't static.
 
 @Parameter "x, y, z"
-  The force values.
+  The force, a vector whose length is its strength (in mass units multiplied by units per second squared: a force
+  of 10 on a body of mass 1 accelerates it by 10 units per second at each second).
 
 @OptionalParameter "PositionX, PositionY, PositionZ"
-  The position relative to the entity center where the force should be applied.
+  The point where the force is applied, relative to the center of mass of the entity (default: 0, 0, 0), which can be
+  different from its position (see @@CreateEntityBody). A force applied away from the center of mass also makes the
+  entity turn.
 
 @OptionalParameter "Mode"
-  The applied force mode. It can be one of the following values:
+  The axes of the force. It can be one of the following values:
 @FixedFont
-  @#PB_Local : local force.
-  @#PB_Parent: force relative to the parent position.
-  @#PB_World : force relative to the world.
+  @#PB_World : the axes of the world (default).
+  @#PB_Local : the axes of the entity, which turn with it: 0, 0, -1 always pushes towards the front of the entity.
+  @#PB_Parent: the axes of its parent.
 @EndFixedFont
 
 @OptionalParameter "PositionMode"
-  The applied position mode. It can be one of the following values:
-@FixedFont
-  @#PB_Local : local position.
-  @#PB_Parent: position relative to the parent position.
-  @#PB_World : position relative to the world.
-@EndFixedFont
+  The axes of the position, with the same values as 'Mode' (default: the same as 'Mode').
 
 
 @NoReturnValue
@@ -86,23 +93,28 @@ saving CPU clocks.
 @Function ApplyEntityImpulse(#Entity, x, y, z [, PositionX, PositionY, PositionZ [, Mode]])
 
 @Description
-  Apply an impulse to the entity. The new impulse is added to the current force of the entity.
+  Applies an impulse to the body of the entity (see @@CreateEntityBody): a shock which changes its speed at once,
+  like a hit, a kick or a jump. Its speed changes by the impulse divided by its mass. For a push which lasts, use
+  @@ApplyEntityForce.
 
 @Parameter "#Entity"
-  The entity to use.
+  The entity to use. It must have a body which isn't static.
 
 @Parameter "x, y, z"
-  The impulse values.
+  The impulse, a vector whose length is its strength (a mass multiplied by a speed: an impulse of 10 on a body of
+  mass 2 adds 5 units per second to its speed).
 
 @OptionalParameter "PositionX, PositionY, PositionZ"
-  The position relative to the entity center where the impulse should be applied.
+  The point where the impulse is applied, relative to the center of mass of the entity (default: 0, 0, 0), which can be
+  different from its position (see @@CreateEntityBody). An impulse applied away from the center of mass also makes the
+  entity turn.
 
 @OptionalParameter "Mode"
-  The applied impulse mode. It can be one of the following values:
+  The axes of the impulse and of its position. It can be one of the following values:
 @FixedFont
-  @#PB_Local : local impulse.
-  @#PB_Parent: impulse relative to the parent position.
-  @#PB_World : impulse relative to the world.
+  @#PB_World : the axes of the world (default).
+  @#PB_Local : the axes of the entity, which turn with it.
+  @#PB_Parent: the axes of its parent.
 @EndFixedFont
 
 @NoReturnValue
@@ -116,21 +128,22 @@ saving CPU clocks.
 @Function ApplyEntityTorque(#Entity, x, y, z [, Mode])
 
 @Description
-  Apply a rotation force to the entity. The new rotation force replace any previous force previously
-  applied to the entity.
+  Applies a torque (a rotation force) to the body of the entity (see @@CreateEntityBody), which makes it turn faster
+  and faster, like a motor. Like a force (see @@ApplyEntityForce), it only lasts for the next @@RenderWorld: call it at
+  each frame. For a shock which changes the rotation speed at once, use @@ApplyEntityTorqueImpulse.
 
 @Parameter "#Entity"
-  The entity to use.
+  The entity to use. It must have a body which isn't static.
 
 @Parameter "x, y, z"
-  The rotation force values.
+  The torque: the axis around which the entity is turned, whose length is the strength.
 
 @OptionalParameter "Mode"
-  The applied rotation force mode. It can be one of the following values:
+  The axes of the torque. It can be one of the following values:
 @FixedFont
-  @#PB_Local : local rotation force.
-  @#PB_Parent: rotation force relative to the parent position.
-  @#PB_World : rotation force relative to the world.
+  @#PB_World : the axes of the world (default).
+  @#PB_Local : the axes of the entity, which turn with it.
+  @#PB_Parent: the axes of its parent.
 @EndFixedFont
 
 @NoReturnValue
@@ -144,21 +157,21 @@ saving CPU clocks.
 @Function ApplyEntityTorqueImpulse(#Entity, x, y, z [, Mode])
 
 @Description
-  Apply a rotation impulse to the entity. The new impulse is added to the rotation force previously
-  applied to the entity.
+  Applies a rotation impulse to the body of the entity (see @@CreateEntityBody): a shock which changes its rotation
+  speed at once, like a spinning kick. For a rotation force which lasts, use @@ApplyEntityTorque.
 
 @Parameter "#Entity"
-  The entity to use.
+  The entity to use. It must have a body which isn't static.
 
 @Parameter "x, y, z"
-  The rotation impulse values.
-  
+  The rotation impulse: the axis around which the entity is turned, whose length is the strength.
+
 @OptionalParameter "Mode"
-  The applied rotation impulse mode. It can be one of the following values:
+  The axes of the rotation impulse. It can be one of the following values:
 @FixedFont
-  @#PB_Local : local rotation impulse.
-  @#PB_Parent: rotation impulse relative to the parent position.
-  @#PB_World : rotation impulse relative to the world.
+  @#PB_World : the axes of the world (default).
+  @#PB_Local : the axes of the entity, which turn with it.
+  @#PB_Parent: the axes of its parent.
 @EndFixedFont
 
 @NoReturnValue
@@ -172,22 +185,32 @@ saving CPU clocks.
 @Function Result = CopyEntity(#Entity, #NewEntity)
 
 @Description
+  Creates a #NewEntity which is a copy of the specified #Entity: it has the same mesh, the same materials and the same
+  scale. It's created at the position 0, 0, 0 of the world, without rotation and without body (see @@CreateEntityBody).
 
-  Creates a #NewEntity which is the exact copy of the specified #Entity. If @ReferenceLink "purebasic_objects" "#PB_Any" is used 
-  as '#NewEntity' parameter, the new entity number will be returned as 'Result'.
-@LineBreak
-@LineBreak
-  If the 'Result' is 0, the entity copy has failed. If #NewEntity was already created, 
-  it will be automatically freed and replaced by the new one.
+@Parameter "#Entity"
+  The entity to copy.
+
+@Parameter "#NewEntity"
+  The number to identify the new entity. @ReferenceLink "purebasic_objects" "#PB_Any" can be used to
+  auto-generate this number. If #NewEntity was already created, it is automatically freed and replaced by the new one.
+
+@ReturnValue
+  Returns zero if the entity can't be copied. If @ReferenceLink "purebasic_objects" "#PB_Any" is used
+  as '#NewEntity' parameter, the new entity number is returned.
+
+@SeeAlso
+  @@CreateEntity, @@CreateInstanceEntity
 
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = CreateEntity(#Entity, MeshID, MaterialID, [x, y, z [, PickMask [, VisibilityMask]])
+@Function Result = CreateEntity(#Entity [, MeshID, MaterialID [, x, y, z [, PickMask [, VisibilityMask]]]])
 
 @Description
-  Creates a new #Entity using the specified Mesh and Material.
+  Creates a new #Entity using the specified Mesh and Material. With only the '#Entity' parameter, an empty
+  compound entity is created, to be filled with @@AddSubEntity.
   
 @Parameter "#Entity" 
   The number to identify the new entity. @ReferenceLink "purebasic_objects" "#PB_Any" can
@@ -195,7 +218,9 @@ saving CPU clocks.
 
 @Parameter "MeshID"
   The mesh to use to create the entity. To get a valid mesh id, use @@MeshID.
-  Dynamic meshes are not supported (meshes created with the @#PB_Mesh_Dynamic flag).
+  A dynamic mesh (created with the @#PB_Mesh_Dynamic flag) can be used too: the entity follows its changes
+  (@@UpdateMesh and @@FinishMesh). The entity keeps the material it was given (here or with @@SetEntityMaterial),
+  otherwise it uses the material of the mesh. After @@FreeMesh, the entity keeps the last shape of the mesh.
   
 @Parameter "MaterialID"
   The material to use to create the entity. To get a valid material id, use @@MaterialID.
@@ -206,23 +231,23 @@ saving CPU clocks.
   The position of the new entity in the world.
 
 @OptionalParameter "PickMask"
-  A special value used by @@RayPick and @@MousePick to select which entity group will be handled. 
-  As it's a mask, each value should be a power of two. 31 different masks are available. 
-  To create a mask value easily, the '<<' operator can be used: 
+  The groups the entity belongs to, for the pick functions (@@RayPick, @@MousePick, @@RayCast, @@MouseRayCast): they
+  only report the entities whose pick mask has at least one bit in common with their own mask. For example the
+  walls can be in a group and the enemies in another one, so a ray only finds the enemies.
+  31 groups are available: each one is a bit, from 1 << 0 to 1 << 30. To create a mask value easily, the '<<'
+  operator can be used:
 @FixedFont
-  - 1 << 1  : First valid mask value
-  - 1 << 2  : Second valid mask value
-  - 1 << 3  : Third valid mask value
-  - ...
-  - 1 << 31 : Last valid mask value
+  #Group_Walls   = 1 << 0
+  #Group_Enemies = 1 << 1
+  #Group_Items   = 1 << 2
 @EndFixedFont
-  To ease the use, constants should be used to store the mask value and used later. When calling the pick functions, masks can be combined with the '|' operator
-  to select more than one type of entity.
-  
+  An entity can be in several groups, and the pick functions can look for several groups, with the '|' operator:
+  #Group_Enemies | #Group_Items. If this parameter is omitted, the entity is in all the groups.
+
 @OptionalParameter "VisibilityMask"
-  A mask to select on which camera the entity should be displayed. If this mask match the mask specified in
-  @@CreateCamera, the entity will be displayed on the camera. See 'PickMask' to build correct masks.
-  If this parameter is omitted, then the entity will be visible on all cameras.
+  A mask to select by which cameras the entity is displayed: it's displayed by a camera when its mask and the
+  camera's mask (see @@CreateCamera) have at least one bit in common. The masks are built like the 'PickMask'.
+  If this parameter is omitted, the entity is visible on all cameras.
 
 @ReturnValue
   Returns zero if the entity can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used 
@@ -235,26 +260,225 @@ saving CPU clocks.
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function Result = CreateInstanceEntity(#Entity, MeshID, MaterialID [, x, y, z])
+
+@Description
+  Creates a new entity drawn by hardware instancing: all the instance entities of the same mesh and material are
+  drawn together, by a few large batches, instead of one by one. Thousands of them cost little more than a few
+  normal entities: crowds, swarms, forests, asteroid fields, debris. Each one keeps its own position, orientation,
+  scale and visibility.
+@LineBreak
+@LineBreak
+  It is an ordinary entity for the commands which move and turn it: @@MoveEntity, @@RotateEntity, @@ScaleEntity,
+  @@EntityLookAt, @@EntityX, @@EntityYaw, @@EntityBoundingBox, @@HideEntity, @@CopyEntity, @@FreeEntity,
+  @@AttachEntityObject (without a bone), @@AttachNodeObject... work as usual. @@SetEntityMaterial changes it to
+  the batches of another material (resetting its custom parameters). @@EntityRenderMode changes the shadows of all
+  the instances of the same mesh and material.
+@LineBreak
+@LineBreak
+  An instance entity has no skeleton, no animation and no physics body: @@StartEntityAnimation, the bone commands,
+  @@CreateEntityBody, the joints... do nothing on it, and @@CreateEntityBody returns zero. It isn't returned by the
+  pick functions (@@RayPick, @@MousePick...), and @@AddStaticGeometryEntity ignores it.
+
+@Parameter "#Entity"
+  The number to identify the new entity. @ReferenceLink "purebasic_objects" "#PB_Any" can be used to auto-generate
+  this number.
+
+@Parameter "MeshID"
+  The mesh to use, as returned by @@MeshID.
+
+@Parameter "MaterialID"
+  The material to use, as returned by @@MaterialID. 0 uses the materials of the mesh.
+
+@OptionalParameter "x, y, z"
+  The position of the new entity in the world.
+
+@ReturnValue
+  Returns nonzero if the entity was created successfully, zero otherwise (for example when the graphics card can't
+  do hardware instancing). If @#PB_Any was used for the #Entity parameter, then the generated number is returned on
+  success.
+
+@Remarks
+  The material is used through an instanced copy of it, made when its first instance entity is created (later
+  changes to the material are not seen by its instances). A material without shader, or with one of the built-in
+  shaders @#PB_Material_ColorShader, @#PB_Material_PerpixelShader or @#PB_Material_BumpShader, is drawn by the
+  engine's instanced shader: the texture of the first layer, the material colors, per-pixel lighting by the nearest
+  lights, and the fog.
+@LineBreak
+@LineBreak
+  A material made with @@CreateShader keeps its own shader, which must place each instance itself: its world matrix
+  is given by rows in the vertex attributes 'uv1', 'uv2' and 'uv3' (for a mesh with one set of texture coordinates:
+  the attributes start after the mesh's own ones), and @@EntityCustomParameter values 0 and 1 in 'uv4' and 'uv5'
+  (other indexes are ignored). The batch's own world matrix is the identity: the positions and normals computed with
+  the instance's matrix are in world space, like the lights' positions in object space.
+
+@Example
+@Code
+  ; 2000 cubes drawn by hardware instancing, with a custom shader: each one at its place, in the color of its
+  ; EntityCustomParameter() 0
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "CreateInstanceEntity - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 40, 80, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+
+  Vertex$ = "#version 120%attribute vec4 uv1;%attribute vec4 uv2;%attribute vec4 uv3;%attribute vec4 uv4;%" +
+            "uniform mat4 viewproj;//+16%varying vec4 ocolor;%" +
+            "void main()%{%vec4 p = vec4(dot(uv1, gl_Vertex), dot(uv2, gl_Vertex), dot(uv3, gl_Vertex), 1.0);%" +
+            "gl_Position = viewproj * p;%ocolor = uv4;%}%"
+  Fragment$ = "#version 120%varying vec4 ocolor;%void main()%{%gl_FragColor = vec4(ocolor.rgb, 1.0);%}%"
+  CreateShader(0, Vertex$, Fragment$)
+  CreateShaderMaterial(0, 0)
+  CreateCube(0, 1)
+
+  ; 2000 cubes, drawn in a few batches
+  For i = 0 To 1999
+    CreateInstanceEntity(i, MeshID(0), MaterialID(0), Random(100) - 50, 0, Random(100) - 50)
+    EntityCustomParameter(i, 0, 0, Random(100) / 100.0, Random(100) / 100.0, 1, 1)
+  Next
+
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+    For i = 0 To 1999 Step 10
+      RotateEntity(i, 0, 2, 0, #PB_Relative) ; Each instance can still move and turn on its own
+    Next
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
+
+@SeeAlso
+  @@CreateEntity, @@EntityCustomParameter
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = CreateWaterEntity(#Entity, Width.f, Length.f, Depth.f, WaveTextureID, FoamTextureID, WaterColor, SkyColor)
+
+@Description
+  Creates a new entity which is a bounded water surface, at any height. Unlike the water of @@CreateWater, which is
+  an endless sea at a single level, a program can have as many water entities as needed, each one at its own level
+  and with its own colors and waves: a lake in the mountains, a pool in a cave, a basin which fills or drains.
+@LineBreak
+@LineBreak
+  It is an ordinary entity: @@MoveEntity moves it (its 'y' position is the level of the water, so moving it up or
+  down fills or drains it), @@RotateEntity turns it around the vertical axis, @@ScaleEntity scales it, and
+  @@HideEntity, @@FreeEntity, @@AttachEntityObject... work as usual. The pick functions (@@RayPick, @@MousePick...)
+  return its number, like for any entity: they hit its bounding box, which is the surface at its level plus or minus
+  the height of the waves, not the waves themselves (use @@WaterHeight for the exact surface at a position). Its
+  waves, colors and depth are changed with @@SetEntityAttribute.
+@LineBreak
+@LineBreak
+  For @@WaterHeight and @@EntityFloat, the water is a box: the rectangle of the surface, centered on the position of
+  the entity, from the surface down to its depth. They take the water entities into account: the entities floating
+  on it follow its level and its waves. It is created at the origin (0, 0, 0), as a calm water: small ripples, no big waves, no swell
+  and no foam. Its surface is seen from above and from below, and doesn't cast shadows.
+
+@Parameter "#Entity"
+  The number to identify the new entity. @ReferenceLink "purebasic_objects" "#PB_Any" can be used to auto-generate
+  this number.
+
+@Parameter "Width.f, Length.f"
+  The size of the water surface, along the 'x' and 'z' axes, in world units.
+
+@Parameter "Depth.f"
+  The depth of the water under its level, in world units. It only tells @@WaterHeight and @@EntityFloat where the
+  water stops: a point is in the water when it is under its surface and less than this depth under its level. So an
+  entity under the bottom of a pool doesn't float on the pool, and @@WaterHeight with a 'y' parameter returns the
+  water below instead (for example the sea). It doesn't change the rendering: only the surface is drawn, the sides
+  and the bottom of the basin must be drawn by the program. It can be changed with @#PB_Entity_WaterDepth.
+
+@Parameter "WaveTextureID"
+  The texture of the waves, as returned by @@TextureID (a normal map, with the height of the waves in its alpha
+  channel), like @@CreateWater. Can be 0.
+
+@Parameter "FoamTextureID"
+  The texture of the foam, as returned by @@TextureID. Can be 0.
+
+@Parameter "WaterColor"
+  The color of the water, as @@RGBA. With an alpha below 255, the water is transparent.
+
+@Parameter "SkyColor"
+  The color of the sky reflected by the water, as @@RGB.
+
+@ReturnValue
+  Returns nonzero if the entity was created successfully, zero otherwise. If @#PB_Any was used
+  for the #Entity parameter, then the generated number is returned on success.
+
+@Remarks
+  Changing the material of a water entity (@@SetEntityMaterial) removes its water rendering. A copy made with
+  @@CopyEntity is an ordinary entity.
+
+@Example
+@Code
+  ; A pool at the height 2, which drains slowly: 8 x 6 meters, 3 meters deep
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "CreateWaterEntity - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+  Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Textures", #PB_3DArchive_FileSystem)
+
+  CreateLight(0, RGB(255, 255, 255), 20, 40, 20)
+  AmbientColor(RGB(90, 90, 90))
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 8, 12, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+  CameraBackColor(0, RGB(150, 180, 220))
+
+  ; The bottom of the pool, 3 meters under the water
+  CreateMaterial(0, TextureID(LoadTexture(#PB_Any, "Dirt.jpg")))
+  CreatePlane(0, 8, 6, 1, 1, 1, 1)
+  CreateEntity(0, MeshID(0), MaterialID(0), 0, -1, 0)
+
+  WaveTexture = LoadTexture(#PB_Any, "waternormal.png")
+  Pool = CreateWaterEntity(#PB_Any, 8, 6, 3, TextureID(WaveTexture), 0, RGBA(20, 80, 70, 200), RGB(60, 70, 80))
+  MoveEntity(Pool, 0, 2, 0, #PB_Absolute)
+
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+
+    If EntityY(Pool) > -1
+      MoveEntity(Pool, 0, -0.002, 0) ; Drains it, a bit at each frame
+    EndIf
+
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
+
+@SeeAlso
+  @@CreateWater, @@WaterHeight, @@SetEntityAttribute, @@EntityFloat, @@FreeEntity
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function EntityFixedYawAxis(#Entity, Enable [, VectorX, VectorY, VectorZ])
 
 @Description
-  Change the fixed yaw axis of the entity. The default behaviour of a entity is to yaw around its own Y axis.
+  Changes the axis around which the entity turns when it yaws (turns left or right). By default an entity yaws around
+  its own vertical axis. With a fixed yaw axis, like the vertical axis of the world, it stays upright when it's turned
+  with @@EntityLookAt or @@EntityDirection: it doesn't lean sideways, like a character or a turret.
 
 @Parameter "#Entity"
   The entity to use.
 
 @Parameter "Enable"
-  Enable or disable the use of a custom yaw axis. If set to @#True, a new axis vector has to be specified.
-  If set to @#False, the entity will yaw around its own Y axis.
+  @#True to use a fixed yaw axis, @#False to yaw around the entity's own vertical axis (default).
 
-@OptionalParameter "VectorX"
-  X vector direction of the new yaw axis (value between -1.0 and 1.0). 'Enable' parameter has to be set to have any effect.
-
-@OptionalParameter "VectorY"
-  Y vector direction of the new yaw axis (value between -1.0 and 1.0). 'Enable' parameter has to be set to have any effect.
-
-@OptionalParameter "VectorZ"
-  Z vector direction of the new yaw axis (value between -1.0 and 1.0). 'Enable' parameter has to be set to have any effect.
+@OptionalParameter "VectorX, VectorY, VectorZ"
+  The fixed yaw axis, in the axes of the world (for example 0, 1, 0, the vertical axis). It's only used when
+  'Enable' is @#True. It should have a length of 1: it isn't normalized.
 
 @NoReturnValue
 
@@ -265,9 +489,15 @@ saving CPU clocks.
 @Function EntityID = EntityID(#Entity)
 
 @Description
-  
-  Returns the unique ID which identifies the given '#Entity' in the operating system. This 
-  function is very useful when another library needs a entity reference. 
+  Returns the unique ID which identifies the given '#Entity' in the operating system. This
+  function is very useful when another library needs an entity reference, like @@AttachNodeObject,
+  @@CameraFollow or @@ConvertLocalToWorldPosition.
+
+@Parameter "#Entity"
+  The entity to use.
+
+@ReturnValue
+  The unique ID of the entity.
 
 @SupportedOS
 
@@ -276,17 +506,20 @@ saving CPU clocks.
 @Function EntityLookAt(#Entity, x, y, z [, DirectionX, DirectionY, DirectionZ])
 
 @Description
-  The point (in world unit) that an entity is facing.
-  The position of the entity is not changed.
+  Turns the entity to face a point of the world. The position of the entity is not changed.
 
 @Parameter "#Entity"
   The entity to use.
 
 @Parameter "x, y, z"
-  The position (in world unit) to point the entity at.
+  The position, in the world, to point the entity at.
 
 @OptionalParameter "DirectionX, DirectionY, DirectionZ"
-  The vector direction of the entity (values between -1.0 and 1.0).
+  The side of the entity which is turned towards the point, in the axes of its mesh (default: 0, 0, -1, the front of
+  the model, like for a camera). For example, for a model made facing the positive 'z' axis, use 0, 0, 1.
+
+@Remarks
+  To keep the entity upright (no lean sideways), use @@EntityFixedYawAxis.
 
 @NoReturnValue
 
@@ -297,16 +530,16 @@ saving CPU clocks.
 @Function EntityVelocity(#Entity, x, y, z)
 
 @Description
-  Changes the linear velocity of the #Entity. The linear factor is applied to the entity
-  before any move. To get the final value, see @@EntityLinearFactor for more information.
-  The entity needs a physic body to support linear velocity. To get the current
-  entity velocity, use @@GetEntityAttribute.
+  Changes the speed of the body of the #Entity (see @@CreateEntityBody) at once: the physics engine then moves it
+  from this speed (gravity and collisions still apply). To get the current speed of the entity, use
+  @@GetEntityAttribute with @#PB_Entity_LinearVelocity.
 
 @Parameter "#Entity"
-  The entity to use.
+  The entity to use. It must have a body which isn't static.
 
 @Parameter "x, y, z"
-  The velocity vector force.
+  The new speed, in the axes of the world, in units per second. For example 0, 5, 0 makes it go up at 5 units per
+  second (a jump).
 
 @NoReturnValue
 
@@ -317,15 +550,79 @@ saving CPU clocks.
 @Function EntityAngularFactor(#Entity, x, y, z)
 
 @Description
-  Changes the angular factor of the #Entity.
+  Changes how much the body of the #Entity (see @@CreateEntityBody) can turn around each axis of the world, when the
+  physics engine turns it (collisions, forces). By default the factor is 1 on each axis. A factor of 0 prevents
+  the rotation around this axis: for example 0, 1, 0 keeps a character upright, as it can only turn around the
+  vertical axis.
+
+@Parameter "#Entity"
+  The entity to use. It must have a body.
+
+@Parameter "x, y, z"
+  The factor for each axis, usually 0 (no rotation) or 1 (normal rotation).
+
+@SeeAlso
+  @@EntityLinearFactor
+
+@NoReturnValue
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function EntityFloat(#Entity, Draft [, Damping])
+
+@Description
+  Makes the #Entity float on the water created with @@CreateWater or @@CreateWaterEntity. The entity needs a physic
+  body which isn't static (see @@CreateEntityBody). It rides the waves, rises and falls with the water level
+  (@@SetWorldAttribute with @#PB_Water_Level, or the water entity moved with @@MoveEntity), and leans with the
+  waves under it.
+@LineBreak
+@LineBreak
+  The buoyancy is computed by the physic engine itself, before each of its steps, so the result doesn't depend
+  on the frame rate: the same program gives the same result at 15 or at 60 frames per second.
+@LineBreak
+@LineBreak
+  The same can't be done with @@ApplyEntityForce or @@ApplyEntityImpulse: a program calls them once per
+  @@RenderWorld, with a value computed from the position of the entity at that time. When the frame rate is low,
+  @@RenderWorld makes several physic steps with this same value, while the entity has already moved. As the
+  buoyancy depends on how deep the entity is in the water (like a spring), it then gives a different result at each
+  frame rate, and the entity can bounce higher and higher.
 
 @Parameter "#Entity"
   The entity to use.
 
-@Parameter "x, y, z"
-  The angular factor vector.
+@Parameter "Draft"
+  The depth, in world units, to which the bottom of the physic body of the entity sinks into the water at rest.
+  The entity floats at this depth whatever its mass: it is the draft which tells how high it rides in the water.
+  If set to 0, the entity doesn't float anymore.
+
+@OptionalParameter "Damping"
+  How fast the up and down movements fade away, from 0 (none: the entity bounces for ever) to 1 (the entity comes
+  to rest without any oscillation). The default value is 0.4.
 
 @NoReturnValue
+
+@Remarks
+  The entity floats on 9 points, placed automatically on the lowest face of the bounding box of its physic body, in
+  the axes of the body: its bottom when it is upright, its top when it has capsized, a side when it lies on it. They
+  are spread in a 3 x 3 grid, from 15% to 85% of the width and of the length of the face. Each point which is under
+  the water surface (see @@WaterHeight) pushes up like a spring, more when it is deeper (up to 3 times the draft),
+  and the up and down movements are slowed down by the damping. As each point has its own water height, the entity
+  rides the waves, pitches and rolls with them. The shape used is the bounding box of the physic body, not the exact
+  shape of the mesh.
+@LineBreak
+@LineBreak
+  Like a real boat, an entity which is high and narrow compared to its draft isn't stable and tips over: a cube with
+  a draft of 30 cm floats tilted on one of its edges. A body which is wide compared to its draft floats upright, and
+  a capsized one floats upside down.
+@LineBreak
+@LineBreak
+  Without water (see @@CreateWater and @@CreateWaterEntity), nothing pushes the entity up: beside a water entity, or
+  under its bottom (see its 'Depth'), the entity falls. The water doesn't slow the entity down horizontally: use
+  @@ApplyEntityForce for the drag, the engine and the rudder of a boat.
+
+@SeeAlso @@CreateWater, @@CreateWaterEntity, @@WaterHeight, @@CreateEntityBody, @@ApplyEntityForce
 
 @SupportedOS
 
@@ -353,6 +650,82 @@ saving CPU clocks.
   The 'z' linear factor vector. If set to the 0, the entity won't be able to move on the 'z' axis anymore.
 
 @NoReturnValue
+
+@SeeAlso
+  @@EntityAngularFactor
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function EntityColorFlash(#Entity, Color, Amount)
+
+@Description
+  Tint an entity with a color, for example to make it flash when it is hit. The other entities using the same
+  material aren't changed. The tint stays until the next call.
+
+@Parameter "#Entity"
+  The entity to tint.
+
+@Parameter "Color"
+  The color, as returned by @@RGB.
+
+@Parameter "Amount"
+  From 0 (the normal look) to 1 (the plain color). The values between blend the two.
+
+@NoReturnValue
+
+@Remarks
+  It works with the materials without shader, with @#PB_Material_ColorShader, @#PB_Material_PerpixelShader and
+  @#PB_Material_BumpShader, and with instance entities (@@CreateInstanceEntity) using such materials. A material
+  with another shader (@@CreateShader) decides its color itself, so it isn't tinted: use @@EntityCustomParameter
+  for it. Instance entities of a mesh with more than 2 sets of texture coordinates aren't tinted either.
+@LineBreak
+@LineBreak
+  While it is tinted, the entity uses a copy of its materials: a change made to a material shows on this entity
+  once the Amount is back to 0. A copy of the entity (@@CopyEntity) isn't tinted.
+
+@Example
+@Code
+  ; [Space] hits the cube: it flashes white, then gets back its normal color
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "EntityColorFlash - [Space] hit, [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+
+  CreateLight(0, RGB(255, 255, 255), 10, 20, 30)
+  AmbientColor(RGB(80, 80, 80))
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 0, 2, 5, #PB_Absolute)
+  CameraLookAt(0, 0, 0, 0)
+
+  CreateMaterial(0, #Null, RGB(40, 90, 200))
+  CreateCube(0, 1.5)
+  CreateEntity(0, MeshID(0), MaterialID(0))
+
+  Define.f Hit
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+
+    If KeyboardPushed(#PB_Key_Space)
+      Hit = 1
+    ElseIf Hit > 0
+      Hit - 0.05 ; Hit goes from 1 to 0 after each hit
+      If Hit < 0 : Hit = 0 : EndIf
+    EndIf
+    EntityColorFlash(0, RGB(255, 255, 255), Hit)
+
+    RotateEntity(0, 0, 0.5, 0, #PB_Relative)
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
+
+@SeeAlso
+  @@SetEntityMaterial, @@EntityCustomParameter
 
 @SupportedOS
 
@@ -388,7 +761,8 @@ saving CPU clocks.
 @NoReturnValue
 
 @Remarks
-  To set parameters in a material, you need to define them in the material script as param_named_auto 'VariableName' custom 'ParameterIndex', for example:
+  Each entity has its own values, even when several entities share the same material: for example, one shader can
+  draw each entity in its own color. To set parameters in a material, you need to define them in the material script as param_named_auto 'VariableName' custom 'ParameterIndex', for example:
 @FixedFont
   param_named_auto foo custom 1
   param_named_auto bar custom 2
@@ -406,7 +780,8 @@ saving CPU clocks.
 @Function Result = EntityBoundingBox(#Entity, Flags)
 
 @Description
-  Returns the position of the bounding box, either in local or world coordinate.
+  Returns a coordinate of the bounding box of the entity: the smallest box, aligned on the axes, which contains the
+  whole entity. It gives the size and the place of an entity, for example to put it on the ground or to know its height.
 
 @Parameter "#Entity"
   The entity to use.
@@ -426,12 +801,15 @@ saving CPU clocks.
   combined with one of the following values:
 
 @FixedFont
-  @#PB_Entity_WorldBoundingBox: Positions are returned in world coordinates (default)
-  @#PB_Entity_LocalBoundingBox: Positions are returned in local coordinates
+  @#PB_Entity_WorldBoundingBox: the box in the world, around the entity as it's placed, turned and scaled (default).
+                               It's aligned on the axes of the world, so it's larger than the entity when
+                               the entity is turned.
+  @#PB_Entity_LocalBoundingBox: the box of the mesh, in its own coordinates (without the position, rotation and
+                               scale of the entity).
 @EndFixedFont
 
 @ReturnValue
-  Returns the position of the bounding box, either in local or world coordinate.
+  Returns the coordinate of the bounding box.
  
 @SupportedOS
 
@@ -440,8 +818,8 @@ saving CPU clocks.
 @Function DisableEntityBody(#Entity, Disable)
 
 @Description
-  Disable an entity body. The physic engine doesn't affect the entity anymore
-  when an entity body is disabled.
+  Disables or enables the body of an entity (see @@CreateEntityBody). A disabled body isn't moved by the physics engine
+  anymore and doesn't collide: the other bodies go through it. The entity can still be moved by the program.
 
 @Parameter "#Entity"
   The entity to disable.
@@ -459,7 +837,8 @@ saving CPU clocks.
 @Function Result = EntityParentNode(#Entity)
 
 @Description
-  Returns the parent @@NodeID.
+  Returns the parent node of the entity: the node it has been attached to (see @@AttachNodeObject), or the bone of
+  another entity (see @@AttachEntityObject).
 
 @Parameter "#Entity"
   The entity to use.
@@ -475,19 +854,25 @@ saving CPU clocks.
 @Function Result = FetchEntityMaterial(#Entity, #Material [, SubEntity])
 
 @Description
-  Fetch the material associated to the specified #Entity with @@SetEntityMaterial.
-  
+  Gives a #Material number to the material used by the entity (for example a material loaded with its mesh, see
+  @@Parse3DScripts), so it can be changed with the @LibraryLink "material" "material" commands. It's not a copy: the
+  changes apply to the entity, and to all the other entities which use the same material. To change only this
+  entity, copy the material with @@CopyMaterial and set the copy with @@SetEntityMaterial.
+
 @Parameter "#Entity"
   The entity to use.
-  
+
 @Parameter "#Material"
-  The new create @LibraryLink "material" "material" number.  
+  The number to identify the material. @ReferenceLink "purebasic_objects" "#PB_Any" can be used to auto-generate
+  this number.
 
 @OptionalParameter "SubEntity"
-  The sub-entity to get the material from. First sub-entity index starts at 0 (representing the main entity).
+  The sub-entity to get the material from (default: 0). A mesh made of several parts (submeshes) has one sub-entity
+  per part, each one with its own material (see @@GetEntityAttribute with @#PB_Entity_NbSubEntities).
 
 @ReturnValue
-  Returns nonzero on success and zero on failure.
+  Returns zero if the material can't be fetched. If @ReferenceLink "purebasic_objects" "#PB_Any" is used
+  as '#Material' parameter, the new material number is returned.
 
 @SupportedOS
 
@@ -496,16 +881,18 @@ saving CPU clocks.
 @Function SetEntityMaterial(#Entity, MaterialID [, SubEntity])
 
 @Description
-  Assign a material to the specified #Entity. An entity can only have one material assigned at once. 
-  
+  Changes the material of the specified #Entity.
+
 @Parameter "#Entity"
   The entity to use.
-  
-@Parameter "#Material"
-  The new created @LibraryLink "material" "material" number.  
+
+@Parameter "MaterialID"
+  The new @LibraryLink "material" "material". To get a valid material ID, use @@MaterialID.
 
 @OptionalParameter "SubEntity"
-  The sub-entity to set the material. First sub-entity index starts at 0 (representing the main entity).
+  The sub-entity to set the material. First sub-entity index starts at 0. If this parameter is omitted, the
+  material is set to the whole entity: all its sub-entities (a mesh made of several submeshes, like a model with
+  several parts, has one sub-entity per submesh, see @@GetEntityAttribute with @#PB_Entity_NbSubEntities).
 
 @NoReturnValue
   
@@ -521,99 +908,101 @@ saving CPU clocks.
 @Function Result = EntityCollide(#Entity, #Entity2)
 
 @Description
-  Checks if the two specified entities are colliding.
-@LineBreak
-@LineBreak
-  To have its collisions managed by the physic engine, an entity needs a body created with @@CreateEntityBody.
-@LineBreak
-@LineBreak
-  To have any effect, the physic engine needs to be activated with the @@EnableWorldPhysics.
+  Checks if the bodies of the two specified entities touch each other now. Both entities need a body created with
+  @@CreateEntityBody: the test uses the shapes of the bodies, not the meshes. To get all the collisions of the world,
+  see @@ExamineWorldCollisions.
 
 @Parameter "#Entity"
-  The first entity to test.
+  The first entity to test. It can be @#PB_World_HeightmapBody, for the body created with @@CreateHeightmapBody.
   
 @Parameter "#Entity2"
-  The second entity to test.
+  The second entity to test. It can be @#PB_World_HeightmapBody too.
 
 @ReturnValue
-  Return non-zero if the two entities are colliding.
+  Returns non-zero if the two entities are colliding.
 
 @SupportedOS
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function CreateEntityBody(#Entity, Type [, Mass [, Restitution, Friction [, Axis [, SizeX, SizeY, SizeZ]]]])
+@Function Result = CreateEntityBody(#Entity, Type [, Mass [, Restitution, Friction [, Axis [, SizeX, SizeY, SizeZ]]]])
 
 @Description
-  Changes the type of the body associated with the #Entity. 
+  Gives a body to the #Entity, so it's handled by the physics engine: the body falls (see @@WorldGravity), bounces,
+  collides with the other bodies and moves the entity with it. Only the body is known by the physics engine: its shape
+  is a simple one (a box, a sphere...) chosen with 'Type', usually close to the shape of the entity, as a simple shape is
+  much faster to test. A previous body of the entity is replaced.
 @LineBreak
 @LineBreak
-  To have its collisions managed by the physic
-  engine, an entity has to set a body. In fact, only the body is known by the physic engine, which will
-  do all the calculation about the entity, check the mass, friction and if it collides will move back
-  the real entity. 
-@LineBreak
-@LineBreak
-  To have any effect, the physic engine needs to be activated with the @@EnableWorldPhysics.
-  
+  To have any effect, the physic engine needs to be activated with the @@EnableWorldPhysics (it is by default).
+
+@Parameter "#Entity"
+  The entity to use.
+
 @Parameter "Type"
-  Type defines how the physic engine will handle this entity. It can be one of the following constants:
+  The shape of the body. It can be one of the following constants:
 @FixedFont
-  @#PB_Entity_None       : No body is associated to the entity (default)
-  @#PB_Entity_StaticBody : The body is a static only, which means the mesh can't be animated.
-                          This mode allows very precise collisions, as it's done against triangles
-                          (also known as tri-mesh collision). It's also fast when colliding with
-                          a box or sphere entity body type. It's perfect when using a mesh for
-                          a ground or static world.
-  @#PB_Entity_PlaneBody  : A 'virtual' plane is set on the entity (with the same dimensions)
-                          and is used to manage the collision against the other entities.
-  @#PB_Entity_ConeBody   : A 'virtual' cone is set around the entity (with the same dimensions)
-                          and is used to manage the collision against the other entities.
-  @#PB_Entity_BoxBody    : A 'virtual' box is set around the entity (with the same dimensions)
-                          and is used to manage the collision against the other entities.
-  @#PB_Entity_SphereBody : A 'virtual' sphere is set around the entity and is used to manage the collision
-                          against the other entities.
-  @#PB_Entity_CylinderBody : A 'virtual' cylinder is set around the entity and is used to manage the collision
-                          against the other entities.
-  @#PB_Entity_CapsuleBody : A 'virtual' capsule is set around the entity and is used to manage the collision
-                          against the other entities.
-  @#PB_Entity_ConvexHullBody : A 'virtual' complex form deduced from the real mesh is set around the entity
-                          and is used to manage the collision against the other entities. This mode is
-                          slower than basic collide forms.
-  @#PB_Entity_CompoundBody   : A 'virtual' Compound body is set around the entity and is used to manage the collision
-                          against the other entities.
+  @#PB_Entity_StaticBody    : the exact shape of the mesh (its triangles), for a body which never moves: a ground,
+                             a level, a building. The collisions with it are precise.
+  @#PB_Entity_PlaneBody     : an infinite flat ground, through the position of the entity (see 'Axis'). It never
+                             moves.
+  @#PB_Entity_BoxBody       : a box.
+  @#PB_Entity_SphereBody    : a sphere: it rolls.
+  @#PB_Entity_CylinderBody  : a cylinder (see 'Axis').
+  @#PB_Entity_CapsuleBody   : a capsule, a cylinder with rounded ends (see 'Axis'). Often used for a character,
+                             which slides over the small steps.
+  @#PB_Entity_ConeBody      : a cone (see 'Axis').
+  @#PB_Entity_ConvexHullBody: the shape of the mesh, made convex, like wrapped in a sheet (without its holes and
+                             hollows). Slower than the simple shapes, but closer to the mesh.
+  @#PB_Entity_CompoundBody  : the body of a compound entity: the shapes given with @@AddSubEntity, together.
 @EndFixedFont
+  Without 'Size' parameters, the size of the shape is taken from the bounding box of the entity (see
+  @@EntityBoundingBox), with its current scale.
 
 @OptionalParameter "Mass"
-  Mass of the object. Don't use too big value or it could produce physic incoherencies (1 is the preferred value). 
- 
+  The mass of the body (default: 1). With a mass of 0, the body doesn't move (it's static), like a wall. Avoid big
+  differences of mass between bodies which touch each other (a ratio over 100), it makes the simulation unstable.
+
 @OptionalParameter "Restitution"
-  Restitution of the object. This value can also be get or set via @@GetEntityAttribute and @@SetEntityAttribute
+  How much the body bounces, from 0 (it doesn't bounce) to 1 (it bounces back with all its speed). The default is 0.1.
+  This value can also be get or set via @@GetEntityAttribute and @@SetEntityAttribute.
 
 @OptionalParameter "Friction"
-  Friction of the object. This value can also be get or set via @@GetEntityAttribute and @@SetEntityAttribute
+  How much the body resists sliding on another one, from 0 (ice) to 1 or more (rubber). The default is 0.6.
+  This value can also be get or set via @@GetEntityAttribute and @@SetEntityAttribute.
 
 @OptionalParameter "Axis"
-  The axis of the body. 
-  
-  It only applies to the following body type:
-@FixedFont
-  @#PB_Entity_PlaneBody
-  @#PB_Entity_CylinderBody
-  @#PB_Entity_CapsuleBody 
-@EndFixedFont 
+  The axis of the shape: the normal of a plane (the direction its surface faces), the axis of a cylinder, a capsule or a
+  cone (the axis it turns around). It can be one of the following values: @#PB_Vector_X, @#PB_Vector_Y (default)
+  or @#PB_Vector_Z, and for a plane @#PB_Vector_NegativeX, @#PB_Vector_NegativeY or @#PB_Vector_NegativeZ too.
 
 @OptionalParameter "SizeX, SizeY, SizeZ"
-  The bounding box size of the body. It only applies to the following body type:
+  The size of the shape, used instead of the bounding box of the entity (-1 uses the bounding box). They are
+  half-sizes (from the center to the side) and radiuses:
 @FixedFont
-  @#PB_Entity_BoxBody     : SizeX, SizeY and SizeZ are available.
-  @#PB_Entity_SphereBody  : SizeX is available.
-  @#PB_Entity_ConeBody    : SizeX and SizeY are available.
-  @#PB_Entity_CylinderBody: SizeX and SizeY are available.
-  @#PB_Entity_CapsuleBody : SizeX, SizeY and SizeZ are available.
-@EndFixedFont  
+  @#PB_Entity_BoxBody       : SizeX, SizeY and SizeZ are half the width, height and depth of the box.
+  @#PB_Entity_SphereBody    : SizeX is the radius.
+  @#PB_Entity_ConeBody      : SizeX is the radius of the base, SizeY the height.
+  @#PB_Entity_CylinderBody  : SizeX, SizeY and SizeZ are half the size of the box around the cylinder.
+  @#PB_Entity_CapsuleBody   : SizeX is the radius, SizeY the distance between the centers of its rounded ends.
+  @#PB_Entity_ConvexHullBody: SizeX, SizeY and SizeZ are the scale of the mesh, instead of the scale of the entity.
+@EndFixedFont
+  The given sizes don't follow the scale of the entity.
 
-@NoReturnValue
+@ReturnValue
+  Returns zero if the body can't be created, non-zero otherwise.
+
+@Remarks
+  The center of mass of the body, the point it turns around when it falls or is pushed, is the center of its shape, as if
+  it was made of the same material everywhere: the middle of a box, a quarter of the height of a cone from its base. For a
+  compound entity, it's the center of its parts, a big one counting more than a small one. It's not always the
+  position of the entity, for example when the origin of its mesh is at its bottom. It can be changed with
+  @@SetEntityAttribute, for example to put it lower for an object which must be hard to knock over. For a vehicle (see
+  @@CreateVehicleBody), it's the position of the entity.
+@LineBreak
+@LineBreak
+  The center of mass doesn't change the meaning of the position of the entity: @@EntityX, @@MoveEntity, @@RotateEntity
+  and the joints still use the origin of its mesh.
 
 @SeeAlso
   @@FreeEntityBody
@@ -625,18 +1014,19 @@ saving CPU clocks.
 @Function EntityRenderMode(#Entity, Mode)
 
 @Description
-  Changes the render mode of the specified entity. 
+  Changes the render mode of the specified entity.
 
 @Parameter "#Entity"
   The entity to use.
-  
+
 @Parameter "Mode"
   Can be a combination (using the '|' operator) of the following values:
 @FixedFont
   @#PB_Entity_CastShadow      : casts entity shadow if the @@WorldShadows has been activated (default)
   @#PB_Entity_DisplaySkeleton : displays the entity skeleton
-  @#PB_Shadow_None            : turns off shadow casting for individual mesh/object entity (useful with "grounds")
 @EndFixedFont
+  Use 0 to turn off the shadow casting (useful for a ground: with the texture shadows, an entity which casts
+  shadows doesn't receive any, see @@WorldShadows).
 
 @NoReturnValue
   
@@ -644,7 +1034,7 @@ saving CPU clocks.
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function AttachEntityObject(#Entity, Bone$, ObjectID [, x, y, z, Pitch, Roll, Yaw])
+@Function AttachEntityObject(#Entity, Bone$, ObjectID [, x, y, z, Pitch, Yaw, Roll])
 
 @Description
   Attach an existing object to an entity bone. An object can be detached from an entity with @@DetachEntityObject.
@@ -653,8 +1043,9 @@ saving CPU clocks.
   The entity to use.
 
 @Parameter "Bone$"
-  The bone name in the OGRE mesh, or as specified in @@CreateBone. If the bone name is empty, then the object is not attached to a bone
-  but directly to the entity.
+  The bone name in the OGRE mesh, or as specified in @@CreateBone: the object then follows this bone when the entity is
+  animated, like a sword in a hand. If the bone name is empty, the object is attached to the entity itself, and follows
+  its moves.
 
 @Parameter "ObjectID"  
   The object to attach. It can be one of the following types:
@@ -664,21 +1055,13 @@ saving CPU clocks.
   - Light  : use @@LightID as 'ObjectID'.
   - BillboardGroup : use @@BillboardGroupID as 'ObjectID'.
   - ParticleEmitter: use @@ParticleEmitterID as 'ObjectID'.
-  - Node   : use @@NodeID as 'ObjectID'.
-  - Text3D : use @@Text3DID as 'ObjetID'.  
+  - Node   : use @@NodeID as 'ObjectID' (only with an empty Bone$).
+  - Text3D : use @@Text3DID as 'ObjectID'.
 @EndFixedFont
 
-@OptionalParameter "x, y, z"
-  The relative offset position of the attached object.
-  
-@OptionalParameter "Pitch"
-  The pitch to apply to the attached object.
-
-@OptionalParameter "Roll"
-  The roll to apply to the attached object.
-
-@OptionalParameter "Yaw"
-  The yaw to apply to the attached object.
+@OptionalParameter "x, y, z, Pitch, Yaw, Roll"
+  The relative offset position of the attached object, and the pitch, yaw and roll (in degrees) to apply to it.
+  These parameters go together: either all of them are specified, or none of them.
 
 @NoReturnValue  
 
@@ -689,19 +1072,31 @@ saving CPU clocks.
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function DetachEntityObject(#Node, ObjectID)
+@Function DetachEntityObject(#Entity, ObjectID)
 
 @Description
+  Detaches an object attached to the entity or to one of its bones with @@AttachEntityObject. The object stays where it
+  is in the world, but doesn't follow the entity anymore.
 
-  Detach a previously attached object from an #Entity bone. The supported objects are the following:
+@Parameter "#Entity"
+  The entity to use.
+
+@Parameter "ObjectID"
+  The object to detach. It can be one of the following types:
 @FixedFont
   - Entity : use @@EntityID as 'ObjectID'.
   - Camera : use @@CameraID as 'ObjectID'.
-  - Light   : use @@LightID as 'ObjectID'.
+  - Light  : use @@LightID as 'ObjectID'.
   - BillboardGroup : use @@BillboardGroupID as 'ObjectID'.
   - ParticleEmitter: use @@ParticleEmitterID as 'ObjectID'.
+  - Node   : use @@NodeID as 'ObjectID'.
+  - Text3D : use @@Text3DID as 'ObjectID'.
 @EndFixedFont
-  An object can be attached to an entity bone with @@AttachEntityObject.
+
+@NoReturnValue
+
+@SeeAlso
+  @@AttachEntityObject
 
 @SupportedOS
 
@@ -710,8 +1105,9 @@ saving CPU clocks.
 @Function EnableManualEntityBoneControl(#Entity, Bone$, State, InheritOrientation)
 
 @Description
-  Enable the manual control of a bone. It can be manually moved with @@MoveEntityBone,
-  rotated with @@RotateEntityBone or scaled with @@ScaleEntityBone.
+  Enables the manual control of a bone: the animations don't move it anymore, and it can be moved by the program with
+  @@MoveEntityBone, rotated with @@RotateEntityBone or scaled with @@ScaleEntityBone (for example a head turned
+  towards a target).
 
 @Parameter "#Entity"
   The entity to use.
@@ -726,14 +1122,230 @@ saving CPU clocks.
   @#False: the manual bone control is disabled.
 @EndFixedFont
 
-@OptionalParameter "InheritOrientation"
-  Tells if the bone orientation should inherit from the entity orientation. It can be one of the following value:
+@Parameter "InheritOrientation"
+  Tells if the bone orientation should inherit from the orientation of its parent bone. It can be one of the following value:
 @FixedFont
-  @#True : the manual bone orientation inherit from the entity.
-  @#False: the manual bone orientation doesn't take in account the entity orientation.
+  @#True : the bone turns with its parent bone.
+  @#False: the bone keeps its own orientation whatever its parent bone does.
 @EndFixedFont
   
 @NoReturnValue  
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function EntityBoneFollow(#Entity, Bone$, #TargetEntity [, BlendTime])
+
+@Description
+  Make a bone of the entity follow another entity: at each @@RenderWorld, the bone is put where the target entity is,
+  and turned with it. It's the way to make a ragdoll: each bone of a character follows a body of the physics engine.
+  The bone keeps the offset it had with the target entity when this function is called, and its child bones go with it.
+  With -1 as '#TargetEntity', the bone goes back to the animations.
+
+@Parameter "#Entity"
+  The entity to use. It must have a skeleton.
+
+@Parameter "Bone$"
+  The bone name in the OGRE mesh, or as specified in @@CreateBone.
+
+@Parameter "#TargetEntity"
+  The entity the bone follows, or -1 to give the bone back to the animations.
+
+@OptionalParameter "BlendTime"
+  When '#TargetEntity' is -1: the time, in milliseconds, to go from the last pose of the bone to its animated pose
+  (for example a character getting up after a fall). By default the bone goes back at once.
+
+@NoReturnValue
+
+@Remarks
+  The other bones are still animated. A root bone blends back from the place it had in the world: to make a character
+  get up where its ragdoll lies, move the entity there (@@MoveEntity) before giving its bones back to the animations.
+  If the target entity is freed, the bone goes back to the animations.
+
+@Example
+@Code
+  ; The pelvis of a robot follows a box body: pushed, the robot falls with the box, then gets up after 3 seconds
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "EntityBoneFollow - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+  Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Models", #PB_3DArchive_FileSystem)
+
+  CreateLight(0, RGB(255, 255, 255), 10, 20, 10)
+  AmbientColor(RGB(90, 90, 90))
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 4, 2, 4, #PB_Absolute)
+  CameraLookAt(0, 0, 0.8, 0)
+
+  ; The ground
+  CreatePlane(0, 20, 20, 1, 1, 1, 1)
+  CreateEntity(0, MeshID(0), #PB_Material_None)
+  CreateEntityBody(0, #PB_Entity_StaticBody)
+
+  ; The robot, 2 meters tall, playing its walk animation
+  LoadMesh(1, "robot.mesh")
+  CreateEntity(1, MeshID(1), #PB_Material_None)
+  ScaleEntity(1, 0.02, 0.02, 0.02)
+  StartEntityAnimation(1, "Walk")
+
+  CreateCube(2, 1)
+  Time = ElapsedMilliseconds()
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+
+    If ElapsedMilliseconds() >= Time
+      If IsEntity(2) = 0
+        ; A box where the pelvis ('Joint1') is in the mesh (in the coordinates of the mesh, which isn't scaled),
+        ; then moved by EntityToBone() where the animation has put the pelvis now, in the world
+        CreateEntity(2, MeshID(2), #PB_Material_None, 0, 51.6, 0)
+        ScaleEntity(2, 0.6, 0.6, 0.4)
+        HideEntity(2, #True)
+        EntityToBone(2, 1, "Joint1")
+        CreateEntityBody(2, #PB_Entity_BoxBody, 30)
+        EntityBoneFollow(1, "Joint1", 2) ; The pelvis, and so the whole robot, now follows the box
+        ApplyEntityImpulse(2, 20, 0, 0, 0, 0.3, 0) ; A push at the top of the box: it falls
+      Else
+        ; Gets up where it lies, in half a second
+        MoveEntity(1, EntityX(2), 0, EntityZ(2), #PB_Absolute)
+        EntityBoneFollow(1, "Joint1", -1, 500)
+        FreeEntity(2)
+      EndIf
+      Time = ElapsedMilliseconds() + 3000
+    EndIf
+
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
+
+@SeeAlso
+  @@EntityToBone, @@EntityBonePull, @@CreateEntityBody, @@ConeTwistJoint, @@HingeJoint
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function EntityBonePull(#Entity, Bone$, Strength)
+
+@Description
+  Pull the entity followed by a bone (see @@EntityBoneFollow) towards the place and orientation the animations give
+  this bone: the body of a ragdoll part plays the animation, but it's still a physical body which can be hit and
+  pushed. It makes a 'powered ragdoll': a character hit by a blow staggers, then goes back to its animation.
+
+@Parameter "#Entity"
+  The entity to use. It must have a skeleton.
+
+@Parameter "Bone$"
+  The bone name in the OGRE mesh, or as specified in @@CreateBone. The bone must follow an entity with a physics body
+  (@@EntityBoneFollow).
+
+@Parameter "Strength"
+  From 0 to 1: how strongly the body is pulled towards the animated pose. 0 doesn't pull it (a ragdoll part), a low
+  strength (0.03 to 0.1) lets a blow push the part away before it comes back, 1 makes it follow the animation exactly.
+
+@NoReturnValue
+
+@Remarks
+  The pull carries the weight of the body: a pulled character doesn't fall, whatever the strength, and its mass
+  doesn't change how it's pulled. To let it fall, set the strength back to 0. @@EntityBoneFollow starts without a
+  pull.
+  The animations put the bone where the entity '#Entity' is: move the entity (@@MoveEntity) to move the whole
+  character.
+
+@Example
+@Code
+  ; A powered ragdoll: the pelvis of a robot follows a box body pulled towards the animation. Pushed every
+  ; 2 seconds, the robot staggers, then goes back to its animation
+  InitEngine3D()
+  InitSprite()
+  InitKeyboard()
+
+  OpenWindow(0, 0, 0, 800, 600, "EntityBonePull - [Esc] quit", #PB_Window_ScreenCentered)
+  OpenWindowedScreen(WindowID(0), 0, 0, 800, 600)
+  Add3DArchive(#PB_Compiler_Home + "examples/3d/Data/Models", #PB_3DArchive_FileSystem)
+
+  CreateLight(0, RGB(255, 255, 255), 10, 20, 10)
+  AmbientColor(RGB(90, 90, 90))
+  CreateCamera(0, 0, 0, 100, 100)
+  MoveCamera(0, 4, 2, 4, #PB_Absolute)
+  CameraLookAt(0, 0, 0.8, 0)
+
+  ; The ground
+  CreatePlane(0, 20, 20, 1, 1, 1, 1)
+  CreateEntity(0, MeshID(0), #PB_Material_None)
+  CreateEntityBody(0, #PB_Entity_StaticBody)
+
+  ; The robot, 2 meters tall, playing its walk animation
+  LoadMesh(1, "robot.mesh")
+  CreateEntity(1, MeshID(1), #PB_Material_None)
+  ScaleEntity(1, 0.02, 0.02, 0.02)
+  StartEntityAnimation(1, "Walk")
+
+  ; A box where the pelvis ('Joint1') is in the mesh, moved where the animation has put it (see EntityToBone())
+  CreateCube(2, 1)
+  CreateEntity(2, MeshID(2), #PB_Material_None, 0, 51.6, 0)
+  ScaleEntity(2, 0.6, 0.6, 0.4)
+  HideEntity(2, #True)
+  EntityToBone(2, 1, "Joint1")
+  CreateEntityBody(2, #PB_Entity_BoxBody, 30)
+
+  EntityBoneFollow(1, "Joint1", 2) ; The pelvis, and so the whole robot, follows the box
+  EntityBonePull(1, "Joint1", 0.05) ; And the box is pulled towards the animation
+
+  Time = ElapsedMilliseconds() + 1000
+  Repeat
+    While WindowEvent() : Wend
+    ExamineKeyboard()
+
+    If ElapsedMilliseconds() >= Time
+      ApplyEntityImpulse(2, 40, 0, 0, 0, 0.3, 0) ; A push: the robot staggers
+      Time = ElapsedMilliseconds() + 2000
+    EndIf
+
+    RenderWorld()
+    FlipBuffers()
+  Until KeyboardPushed(#PB_Key_Escape)
+@EndCode
+
+@SeeAlso
+  @@EntityBoneFollow, @@EntityToBone, @@ApplyEntityImpulse
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function EntityToBone(#Entity, #SkinnedEntity, Bone$)
+
+@Description
+  Move and turn an entity the way a bone moves the skin of another entity: the place and orientation of '#Entity'
+  are taken as a place in the mesh of '#SkinnedEntity', in its binding pose (the pose of the mesh without animation),
+  and the entity goes where the bone has moved this place, in the current animated pose, in the world.
+  The place is in the coordinates of the mesh itself, as if '#SkinnedEntity' was at 0, 0, 0, not turned and not
+  scaled: for a character scaled by 0.02, a place at a height of 50 in the mesh is at a height of 1 in the world.
+  For a ragdoll, create the bodies where the parts of the character are in the mesh, then call this function: they go
+  where the parts are now, even in the middle of an animation.
+
+@Parameter "#Entity"
+  The entity to move. If it has a body, the body is moved too.
+
+@Parameter "#SkinnedEntity"
+  The entity with the skeleton.
+
+@Parameter "Bone$"
+  The bone name in the OGRE mesh, or as specified in @@CreateBone.
+
+@NoReturnValue
+
+@Remarks
+  The animations of '#SkinnedEntity' are applied first: it works right after @@SetEntityAnimationTime or
+  @@AddEntityAnimationTime, without a @@RenderWorld.
+
+@SeeAlso
+  @@EntityBoneFollow, @@AttachEntityObject
 
 @SupportedOS
 
@@ -750,23 +1362,24 @@ saving CPU clocks.
 @Parameter "Bone$"
   The bone name in the OGRE mesh, or as specified in @@CreateBone.
 
-@Parameter "x, y, z"  
-  The new position of the bone.
+@Parameter "x, y, z"
+  The distance to move by (@#PB_Relative), or the new position of the bone (@#PB_Absolute), in the units of the mesh.
+  An absolute position is relative to the parent bone (with @#PB_World: relative to the entity).
 
 @Parameter "Mode"
   The move mode. It can be one of the following values:
 @FixedFont
-  @#PB_Relative: relative move, from the current bone position (default).
+  @#PB_Relative: relative move, from the current bone position.
   @#PB_Absolute: absolute move to the specified position.
 @EndFixedFont
   combined with one of the following values:
 @FixedFont
-  @#PB_Local : local move.
-  @#PB_Parent: move relative to the parent position.
-  @#PB_World : move relative to the world.
+  @#PB_Local : move along the axes of the bone (default).
+  @#PB_Parent: move along the axes of the parent bone.
+  @#PB_World : move along the axes of the entity.
 @EndFixedFont
 
-@NoReturnValue  
+@NoReturnValue
 
 @SeeAlso
   @@RotateEntityBone, @@ScaleEntityBone
@@ -786,14 +1399,14 @@ saving CPU clocks.
 @Parameter "Bone$"
   The bone name in the OGRE mesh, or as specified in @@CreateBone.
 
-@Parameter "x, y, z"  
-  The new scale of the bone.
+@Parameter "x, y, z"
+  The scale factors of the bone, along its 'x', 'y' and 'z' axes (1 is the original size).
 
 @Parameter "Mode"
  The scale mode. It can be one of the following value:
 @FixedFont
-  @#PB_Relative: relative scale, based on the previous size (default). Using 1.0 for scale value will let this value unchanged.
-  @#PB_Absolute: absolute scale, in world unit.
+  @#PB_Relative: relative scale: the current scale is multiplied by these factors (1.0 doesn't change it).
+  @#PB_Absolute: absolute scale: the scale becomes these factors.
 @EndFixedFont
 
 @NoReturnValue  
@@ -839,7 +1452,8 @@ saving CPU clocks.
 @Function Result = EntityBoneX(#Entity, Bone$ [, OffsetX, OffsetY, OffsetZ])
 
 @Description
-  Returns the 'x' position of the bone in the world.
+  Returns the 'x' position of the bone in the world, or of a point attached to the bone (like the tip of a sword in a
+  hand, see the offsets).
 
 @Parameter "#Entity"
   The entity to use.
@@ -847,14 +1461,9 @@ saving CPU clocks.
 @Parameter "Bone$"
   The bone name in the OGRE mesh, or as specified in @@CreateBone.
 
-@OptionalParameter "OffsetX"
-  The 'x' offset relative to the bone.
-
-@OptionalParameter "OffsetY"
-  The 'y' offset relative to the bone.
-
-@OptionalParameter "OffsetX"
-  The 'z' offset relative to the bone.
+@OptionalParameter "OffsetX, OffsetY, OffsetZ"
+  The position of a point relative to the bone, in the axes of the bone and in the coordinates of the mesh
+  (default: 0, 0, 0, the bone itself). The point moves and turns with the bone.
 
 @ReturnValue
   Returns the 'x' position of the #Entity bone in the world.
@@ -866,7 +1475,8 @@ saving CPU clocks.
 @Function Result = EntityBoneY(#Entity, Bone$ [, OffsetX, OffsetY, OffsetZ])
 
 @Description
-  Returns the 'y' position of the bone in the world.
+  Returns the 'y' position of the bone in the world, or of a point attached to the bone (like the tip of a sword in a
+  hand, see the offsets).
 
 @Parameter "#Entity"
   The entity to use.
@@ -874,14 +1484,9 @@ saving CPU clocks.
 @Parameter "Bone$"
   The bone name in the OGRE mesh, or as specified in @@CreateBone.
 
-@OptionalParameter "OffsetX"
-  The 'x' offset relative to the bone.
-
-@OptionalParameter "OffsetY"
-  The 'y' offset relative to the bone.
-
-@OptionalParameter "OffsetX"
-  The 'z' offset relative to the bone.
+@OptionalParameter "OffsetX, OffsetY, OffsetZ"
+  The position of a point relative to the bone, in the axes of the bone and in the coordinates of the mesh
+  (default: 0, 0, 0, the bone itself). The point moves and turns with the bone.
 
 @ReturnValue
   Returns the 'y' position of the #Entity bone in the world.
@@ -893,7 +1498,8 @@ saving CPU clocks.
 @Function Result = EntityBoneZ(#Entity, Bone$ [, OffsetX, OffsetY, OffsetZ])
 
 @Description
-  Returns the 'z' position of the bone in the world.
+  Returns the 'z' position of the bone in the world, or of a point attached to the bone (like the tip of a sword in a
+  hand, see the offsets).
 
 @Parameter "#Entity"
   The entity to use.
@@ -901,14 +1507,9 @@ saving CPU clocks.
 @Parameter "Bone$"
   The bone name in the OGRE mesh, or as specified in @@CreateBone.
 
-@OptionalParameter "OffsetX"
-  The 'x' offset relative to the bone.
-
-@OptionalParameter "OffsetY"
-  The 'y' offset relative to the bone.
-
-@OptionalParameter "OffsetX"
-  The 'z' offset relative to the bone.
+@OptionalParameter "OffsetX, OffsetY, OffsetZ"
+  The position of a point relative to the bone, in the axes of the bone and in the coordinates of the mesh
+  (default: 0, 0, 0, the bone itself). The point moves and turns with the bone.
 
 @ReturnValue
   Returns the 'z' position of the #Entity bone in the world.
@@ -920,7 +1521,8 @@ saving CPU clocks.
 @Function Result = EntityBonePitch(#Entity, Bone$)
 
 @Description
-  Returns the pitch of the entity bone.
+  Returns the pitch of the entity bone (its angle around the 'x' axis), relative to the entity: it doesn't change when
+  the entity itself is turned.
 
 @Parameter "#Entity"
   The entity to use.
@@ -941,7 +1543,8 @@ saving CPU clocks.
 @Function Result = EntityBoneYaw(#Entity, Bone$)
 
 @Description
-  Returns the yaw of the entity bone.
+  Returns the yaw of the entity bone (its angle around the 'y' axis), relative to the entity: it doesn't change when
+  the entity itself is turned.
 
 @Parameter "#Entity"
   The entity to use.
@@ -962,7 +1565,8 @@ saving CPU clocks.
 @Function Result = EntityBoneRoll(#Entity, Bone$)
 
 @Description
-  Returns the roll of the entity bone.
+  Returns the roll of the entity bone (its angle around the 'z' axis), relative to the entity: it doesn't change when
+  the entity itself is turned.
 
 @Parameter "#Entity"
   The entity to use.
@@ -983,7 +1587,7 @@ saving CPU clocks.
 @Function Result = EntityX(#Entity [, Mode])
 
 @Description
-  Returns the current position of the entity in the world.
+  Returns the current 'x' position of the entity.
 
 @Parameter "#Entity"
   The entity to use.
@@ -1008,7 +1612,7 @@ saving CPU clocks.
 @Function Result = EntityY(#Entity [, Mode])
 
 @Description
-  Returns the current position of the entity in the world.
+  Returns the current 'y' position of the entity.
 
 @Parameter "#Entity"
   The entity to use.
@@ -1033,7 +1637,7 @@ saving CPU clocks.
 @Function Result = EntityZ(#Entity [, Mode])
 
 @Description
-  Returns the current position of the entity in the world.
+  Returns the current 'z' position of the entity.
 
 @Parameter "#Entity"
   The entity to use.
@@ -1076,15 +1680,16 @@ saving CPU clocks.
 @Function HideEntity(#Entity, State)
 
 @Description
+  Hides or shows the specified #Entity. A hidden entity isn't drawn, but it still exists: its body (see
+  @@CreateEntityBody) still collides.
 
-  Hides or shows the specified #Entity. 
-@LineBreak
-@LineBreak
-  'State' can take the following values:
-@FixedFont
-  1: the #Entity is hidden
-  0: the #Entity is shown
-@EndFixedFont
+@Parameter "#Entity"
+  The entity to use.
+
+@Parameter "State"
+  @#True to hide the entity, @#False to show it.
+
+@NoReturnValue
 
 @SupportedOS
 
@@ -1106,13 +1711,13 @@ saving CPU clocks.
 @Function MoveEntity(#Entity, x, y, z [, Mode])
 
 @Description
-  Move the specified entity.
+  Moves the specified entity. If it has a body (see @@CreateEntityBody), the body is moved with it.
 
 @Parameter "#Entity"
   The entity to use.
 
-@Parameter "x, y, z"  
-  The new position of the entity.
+@Parameter "x, y, z"
+  The distance to move by (@#PB_Relative), or the new position of the entity (@#PB_Absolute).
 
 @OptionalParameter "Mode"
   The move mode. It can be one of the following values:
@@ -1122,10 +1727,13 @@ saving CPU clocks.
 @EndFixedFont
   combined with one of the following values:
 @FixedFont
-  @#PB_Local : local move.
-  @#PB_Parent: move relative to the parent position.
-  @#PB_World : move relative to the world.
+  @#PB_Local : move along the axes of the entity, which turn with it: 0, 0, -1 moves it forward.
+  @#PB_Parent: move along the axes of its parent (default).
+  @#PB_World : move along the axes of the world.
 @EndFixedFont
+  An entity has no parent unless it has been attached to a node or to another entity (see @@AttachNodeObject):
+  @#PB_Parent and @#PB_World are then the same. With @#PB_Absolute, @#PB_World gives a position in the world,
+  and the other values a position relative to the parent.
 
 @NoReturnValue  
 
@@ -1145,8 +1753,8 @@ saving CPU clocks.
   The entity to use.
 
 @Parameter "x, y, z"
-  The rotation to apply, in degree: the pitch (around the x axis), the yaw (around the y axis) and the roll (around the z axis),
-  applied in this order. Valid values are from 0 to 359.
+  The rotation to apply, in degrees: the pitch (around the x axis), the yaw (around the y axis) and the roll (around the z axis),
+  applied in this order.
 
 @OptionalParameter "Mode"
  The rotation mode. It can be one of the following value:
@@ -1190,13 +1798,14 @@ saving CPU clocks.
   The bone name in the OGRE mesh, or as specified in @@CreateBone.
 
 @Parameter "x, y, z"
-  The rotation to apply, in degree. Valid values are from to 0 to 359.
+  The rotation to apply, in degrees: the pitch (around the x axis), the yaw (around the y axis) and the roll (around
+  the z axis).
 
-@OptionalParameter "Mode"
+@Parameter "Mode"
  The rotation mode. It can be one of the following value:
 @FixedFont
-  @#PB_Absolute: absolute rotation (default).
-  @#PB_Relative: relative rotation based on the previous entity bone rotation.
+  @#PB_Absolute: absolute rotation, from the original orientation of the bone.
+  @#PB_Relative: relative rotation, added to the current orientation of the bone.
 @EndFixedFont
 
 @NoReturnValue
@@ -1219,24 +1828,25 @@ saving CPU clocks.
   The entity to use.
  
 @Parameter "x, y, z"
-  The scaling to apply.
+  The scale factors along the 'x', 'y' and 'z' axes of the entity (1 is the size of the mesh).
 
 @OptionalParameter "Mode"
  The scale mode. It can be one of the following value:
 @FixedFont
-  @#PB_Relative: relative scale, based on the previous size (default). Using 1.0 for scale value will let this value unchanged.
-  @#PB_Absolute: absolute scale, in world unit.
+  @#PB_Relative: relative scale: the current scale is multiplied by these factors (default). 1.0 doesn't change it.
+  @#PB_Absolute: absolute scale: the scale becomes these factors.
 @EndFixedFont
 
 @NoReturnValue
 
-@Example
-@Code
-  ScaleEntity(0, 2, 2, 2) ; Double the current size of the entity
-  ScaleEntity(0, 1, 1, 1) ; Don't change the size of the entity (multiply by 1 don't change anything
-  ScaleEntity(0, 3, 1, 1) ; Make the width of the entity 3 times larger
-  ScaleEntity(0, 1, 1, 1, #PB_Absolute) ; Reset the entity size to 1,1,1.
-@EndCode
+@Remarks
+  For example:
+@FixedFont
+  ScaleEntity(0, 2, 2, 2)               ; Doubles the current size of the entity
+  ScaleEntity(0, 3, 1, 1)               ; Makes the entity 3 times wider
+  ScaleEntity(0, 1, 1, 1, #PB_Absolute) ; Back to the size of its mesh
+@EndFixedFont
+  If the entity has a body (see @@CreateEntityBody), the body is scaled too.
  
 @SupportedOS
 
@@ -1253,8 +1863,8 @@ saving CPU clocks.
 @OptionalParameter "Mode"
   The mode to get the roll. It can be one of the following value:
 @FixedFont
-  @#PB_Absolute: get the absolute roll value, ignoring the current roll of the parent (default).
-  @#PB_Relative: get the roll value relative to the current roll of the parent.
+  @#PB_Absolute: get the roll of the entity in the world (default).
+  @#PB_Relative: get the roll of the entity relative to its parent (see @@AttachNodeObject).
 @EndFixedFont  
   combined with one of the following value:
 @FixedFont
@@ -1284,8 +1894,8 @@ saving CPU clocks.
 @OptionalParameter "Mode"
   The mode to get the pitch. It can be one of the following value:
 @FixedFont
-  @#PB_Absolute: get the absolute pitch value, ignoring the current pitch of the parent (default).
-  @#PB_Relative: get the pitch value relative to the current pitch of the parent.
+  @#PB_Absolute: get the pitch of the entity in the world (default).
+  @#PB_Relative: get the pitch of the entity relative to its parent (see @@AttachNodeObject).
 @EndFixedFont  
   combined with one of the following value:
 @FixedFont
@@ -1315,8 +1925,8 @@ saving CPU clocks.
 @OptionalParameter "Mode"
   The mode to get the yaw. It can be one of the following value:
 @FixedFont
-  @#PB_Absolute: get the absolute yaw value, ignoring the current yaw of the parent (default).
-  @#PB_Relative: get the yaw value relative to the current yaw of the parent.
+  @#PB_Absolute: get the yaw of the entity in the world (default).
+  @#PB_Relative: get the yaw of the entity relative to its parent (see @@AttachNodeObject).
 @EndFixedFont  
   combined with one of the following value:
 @FixedFont
@@ -1358,10 +1968,14 @@ saving CPU clocks.
   @#PB_Entity_LinearVelocityX : Get the current linear velocity on 'x' axis.
   @#PB_Entity_LinearVelocityY : Get the current linear velocity on 'y' axis.
   @#PB_Entity_LinearVelocityZ : Get the current linear velocity on 'z' axis.
-  @#PB_Entity_MassCenterX     : Get the mass center 'x' position.
-  @#PB_Entity_MassCenterY     : Get the mass center 'y' position.
-  @#PB_Entity_MassCenterZ     : Get the mass center 'z' position.
+  @#PB_Entity_MassCenterX     : Get the 'x' position of the center of mass, in the world.
+  @#PB_Entity_MassCenterY     : Get the 'y' position of the center of mass, in the world.
+  @#PB_Entity_MassCenterZ     : Get the 'z' position of the center of mass, in the world.
+  @#PB_Entity_MassCenterOffsetX: Get the 'x' position of the center of mass, relative to the entity (see @@SetEntityAttribute).
+  @#PB_Entity_MassCenterOffsetY: Get the 'y' position of the center of mass, relative to the entity.
+  @#PB_Entity_MassCenterOffsetZ: Get the 'z' position of the center of mass, relative to the entity.
   @#PB_Entity_NbSubEntities   : Get the number of sub-entities.
+  @#PB_Entity_LightsPerSubMesh: Get if each small submesh gets its own closest lights (see @@SetEntityAttribute).
   @#PB_Entity_LinearSleeping  : Get the minimum linear velocity value under which the entity will be sleeping.
   @#PB_Entity_AngularSleeping : Get the minimum angular velocity value under which the entity will be sleeping.
   @#PB_Entity_DeactivationTime: Get the time to wait (in milliseconds) before putting the entity in sleep mode when the above conditions are met.
@@ -1375,7 +1989,12 @@ saving CPU clocks.
   @#PB_Entity_ScaleY          : Get the current entity scale on 'y' axis.
   @#PB_Entity_ScaleZ          : Get the current entity scale on 'z' axis.
   @#PB_Entity_InheritScale    : Get if the entity has inherit scale.
+  @#PB_Entity_GravityX        : Get the gravity of the entity body on 'x' axis (see @@SetEntityAttribute).
+  @#PB_Entity_GravityY        : Get the gravity of the entity body on 'y' axis.
+  @#PB_Entity_GravityZ        : Get the gravity of the entity body on 'z' axis.
 @EndFixedFont
+  For an entity created with @@CreateWaterEntity, the water attributes of @@SetEntityAttribute can be read too (the
+  colors are returned as @@RGB values, without their alpha).
 
 @ReturnValue
   Returns the value of the specified attribute or 0 if the entity does not support the attribute.
@@ -1400,23 +2019,63 @@ saving CPU clocks.
 @FixedFont
   @#PB_Entity_Friction        : Change the friction value.
   @#PB_Entity_Restitution     : Change the restitution value.
-  @#PB_Entity_MinVelocity     : Set the minimum linear velocity of the entity. As this value isn't stored,
-                                it needs to be called every time the entity is moved.
-  @#PB_Entity_MaxVelocity     : Set the maximum linear velocity of the entity. As this value isn't stored,
-                                it needs to be called every time the entity is moved.
-  @#PB_Entity_ForceVelocity   : Set the linear velocity of the entity. As this value isn't stored,
-                                it needs to be called every time the entity is moved.
-  @#PB_Entity_LinearSleeping  : Change the minimum linear velocity value under which the entity will be sleeping.
+  @#PB_Entity_MinVelocity     : Raises the current speed of the entity to this value if it's slower, keeping
+                                its direction. As this value isn't stored, it needs to be set at each frame.
+  @#PB_Entity_MaxVelocity     : Lowers the current speed of the entity to this value if it's faster, keeping
+                                its direction. As this value isn't stored, it needs to be set at each frame.
+  @#PB_Entity_ForceVelocity   : Sets the current speed of the entity to this value, keeping its direction. As this
+                                value isn't stored, it needs to be set at each frame. To change the direction
+                                too, see @@EntityVelocity.
+                                @#PB_Entity_MinVelocity and @#PB_Entity_ForceVelocity have no effect on a body
+                                which doesn't move (no direction).
+  @#PB_Entity_LinearSleeping  : Change the minimum linear velocity value under which the entity will be sleeping
+                                (a sleeping body isn't simulated until something hits or pushes it: it saves time).
   @#PB_Entity_AngularSleeping : Change the minimum angular velocity value under which the entity will be sleeping.
   @#PB_Entity_DeactivationTime: Time to wait (in milliseconds) before putting the entity in sleep mode when the above conditions are met.
   @#PB_Entity_DisableContactResponse: Disable or enable the physic contacts for this entity. Value can be @#True or @#False.
   @#PB_Entity_InheritScale    : Disable or enable if the entity has inherit scale. Value can be @#True or @#False
+  @#PB_Entity_GravityX        : Change the gravity of the entity body on 'x' axis (an acceleration, in units per second squared).
+  @#PB_Entity_GravityY        : Change the gravity of the entity body on 'y' axis.
+  @#PB_Entity_GravityZ        : Change the gravity of the entity body on 'z' axis.
+  @#PB_Entity_MassCenterOffsetX: Change the 'x' position of the center of mass, relative to the entity (see below).
+  @#PB_Entity_MassCenterOffsetY: Change the 'y' position of the center of mass, relative to the entity.
+  @#PB_Entity_MassCenterOffsetZ: Change the 'z' position of the center of mass, relative to the entity.
+  @#PB_Entity_LightsPerSubMesh: Each small submesh of a big mesh (a level, a landscape) gets the lights closest
+                                to it, instead of the ones closest to the entity (OpenGL lights an object with
+                                8 lights at most). Value can be @#True or @#False (default). It has a cost for each
+                                submesh and each frame, so only enable it where it is needed. Not available for the
+                                compound and instance entities, and no effect on an entity with a skeleton.
 @EndFixedFont
+  For an entity created with @@CreateWaterEntity, these attributes are available too:
+@FixedFont
+  @#PB_Entity_WaterColor      : the water color as @@RGBA (with an alpha below 255, the water is transparent).
+  @#PB_Entity_WaterSkyColor   : the sky color reflected by the water as @@RGB.
+  @#PB_Entity_WaterWaveHeight : the height of the big waves (default: 0, value between 0 to 3).
+  @#PB_Entity_WaterWaveSmall  : the amplitude of the small ripples (default: 1, value between 0 to 3).
+  @#PB_Entity_WaterSwell      : the swell intensity (default: 0, value between 0 to 2).
+  @#PB_Entity_WaterFoam       : the foam intensity (default: 0, value between 0 to 1).
+  @#PB_Entity_WaterDepth      : the depth of the water, under its level.
+@EndFixedFont
+  The colors are given as a float value, which keeps 24 bits: with an alpha, the lowest bits of the red component
+  can be lost.
 
 @Parameter "Value"
   Value of the attribute to set.
 
 @NoReturnValue
+
+@Remarks
+  By default, every body uses the gravity of the world (see @@WorldGravity). Once one of the @#PB_Entity_GravityX,
+  @#PB_Entity_GravityY or @#PB_Entity_GravityZ attributes is set, the body keeps its own gravity: @@WorldGravity
+  doesn't change it anymore. It can be used to have objects falling towards a planet, or a body which doesn't fall
+  (all 3 components set to 0) while the others do. To change the 3 components, set the 3 attributes.
+@LineBreak
+@LineBreak
+  The center of mass of a body is by default the center of its shape (see @@CreateEntityBody). Its position is relative to
+  the position of the entity, in the axes of the entity which turn with it, and in the units of the world (it isn't
+  multiplied by the scale of the entity): with the 3 attributes set to 0, it's the position of the entity. Lower than the
+  shape, the entity stands back up like a roly-poly toy. A new @@CreateEntityBody sets it back to its default. It has no
+  effect on a static body.
 
 @SeeAlso
   @@GetEntityAttribute
@@ -1464,16 +2123,27 @@ saving CPU clocks.
 @Function SetEntityCollisionFilter(#Entity, CollisionGroup, CollisionMask)
 
 @Description
-  Set the entity collision group and mask.
+  Sets which bodies the body of the entity (see @@CreateEntityBody) collides with. Each body belongs to one or several
+  groups (its collision group, a bit per group) and has a mask of the groups it collides with. Two bodies collide
+  only if the group of each one is in the mask of the other one. For example, the players can go through each other
+  but not through the walls:
+@FixedFont
+  #Group_Walls   = 1 << 0
+  #Group_Players = 1 << 1
+  SetEntityCollisionFilter(#Player1, #Group_Players, #Group_Walls)
+  SetEntityCollisionFilter(#Player2, #Group_Players, #Group_Walls)
+@EndFixedFont
+  By default, a body which moves is in the group 1 and collides with all the groups, and a static body is in the
+  group 2 and collides with all the groups but 2 (two static bodies never need to be tested).
 
 @Parameter "#Entity"
-  The entity to use.
+  The entity to use. It must have a body.
 
 @Parameter "CollisionGroup"
-  The new collision group.
+  The groups of the body: a combination of bits.
 
 @Parameter "CollisionMask"
-  The new collision mask.
+  The groups it collides with: a combination of bits (-1 for all the groups).
 
 @NoReturnValue
 
@@ -1484,76 +2154,41 @@ saving CPU clocks.
 
 ;--------------------------------------------------------------------------------------------------------
 
-@Function Result = AddSubEntity(#Entity, #SubEntity, Type, [OffsetX, OffsetY, OffsetZ [, SizeX, SizeY, SizeZ [, AxisX, AxisY, AxisZ]]])
+@Function Result = AddSubEntity(#Entity, #SubEntity, Type [, OffsetX, OffsetY, OffsetZ [, Axis [, SizeX, SizeY, SizeZ]]])
 
 @Description
-  Add a sub entity to an entity.
+  Adds an entity to a compound entity, with the shape of its part of the body. A compound entity is an object made of
+  several entities, which move together and have a single body made of several shapes: a table made of a box (the
+  top) and 4 cylinders (the legs), a car body made of several boxes. Once all the parts are added, the body of the
+  compound entity is created with @@CreateEntityBody and @#PB_Entity_CompoundBody.
 
 @Parameter "#Entity"
-  The entity to use.
+  The compound entity, created with @@CreateEntity with only its '#Entity' parameter (no mesh).
 
 @Parameter "#SubEntity"
-  The entity to add.
+  The entity to add. It's moved with the compound entity from now on: its current position and orientation become
+  its position and orientation relative to the compound entity. It must not be attached to another object.
 
 @Parameter "Type"
-  Type defines how the physic engine will handle this entity. It can be one of the following constants:
-@FixedFont
-  @#PB_Entity_StaticBody : The body is a static only, which means the mesh can't be animated.
-                          This mode allows very precise collisions, as it's done against triangles
-                          (also known as tri-mesh collision). It's also fast when colliding with
-                          a box or sphere entity body type. It's perfect when using a mesh for
-                          a ground or static world.
-  @#PB_Entity_PlaneBody  : A 'virtual' plane is set on the entity (with the same dimensions)
-                          and is used to manage the collision against the other entities.
-  @#PB_Entity_ConeBody   : A 'virtual' cone is set around the entity (with the same dimensions)
-                          and is used to manage the collision against the other entities.
-  @#PB_Entity_BoxBody    : A 'virtual' box is set around the entity (with the same dimensions)
-                          and is used to manage the collision against the other entities.
-  @#PB_Entity_SphereBody : A 'virtual' sphere is set around the entity and is used to manage the collision
-                          against the other entities.
-  @#PB_Entity_CylinderBody : A 'virtual' cylinder is set around the entity and is used to manage the collision
-                          against the other entities.
-  @#PB_Entity_CapsuleBody : A 'virtual' capsule is set around the entity and is used to manage the collision
-                          against the other entities.
-  @#PB_Entity_ConvexHullBody : A 'virtual' complex form deduced from the real mesh is set around the entity
-                          and is used to manage the collision against the other entities. This mode is
-                          slower than basic collide forms.
-  @#PB_Entity_CompoundBody   : A 'virtual' Compound body is set around the entity and this is the fastest kind 
-                          of arbitrary shape. It is defined by a cloud of vertices but the shape formed is the 
-                          smallest convex shape that encloses the vertices.
-@EndFixedFont
+  The shape of this part of the body, like for @@CreateEntityBody: @#PB_Entity_BoxBody, @#PB_Entity_SphereBody,
+  @#PB_Entity_CylinderBody, @#PB_Entity_CapsuleBody, @#PB_Entity_ConeBody, @#PB_Entity_ConvexHullBody,
+  @#PB_Entity_StaticBody or @#PB_Entity_PlaneBody.
 
 @OptionalParameter "OffsetX, OffsetY, OffsetZ"
-  Offset of the translation of the body. 
+  An offset added to the position of the shape, relative to the position of the sub-entity (default: 0, 0, 0).
+
+@OptionalParameter "Axis"
+  The axis of the shape, like for @@CreateEntityBody: @#PB_Vector_X, @#PB_Vector_Y (default) or @#PB_Vector_Z.
 
 @OptionalParameter "SizeX, SizeY, SizeZ"
-  The bounding box size of the body. It only applies to the following body type:
-@FixedFont
-  @#PB_Entity_BoxBody     : SizeX, SizeY and SizeZ are available.
-  @#PB_Entity_SphereBody  : SizeX is available.
-  @#PB_Entity_ConeBody    : SizeX and SizeY are available.
-  @#PB_Entity_CylinderBody: SizeX and SizeY are available.
-  @#PB_Entity_CapsuleBody : SizeX, SizeY and SizeZ are available.
-@EndFixedFont
-  If SizeX = -1 then it uses the BoundingBox.  
-
-@OptionalParameter "AxisX, AxisY, AxisZ"
-  The axis of the body' orientation. It only applies to the following body type:
-@FixedFont
-  @#PB_Entity_PlaneBody
-  @#PB_Entity_CylinderBody
-  @#PB_Entity_CapsuleBody 
-@EndFixedFont 
+  The size of the shape, like for @@CreateEntityBody (half-sizes and radiuses). If they are omitted or SizeX is -1,
+  the size is taken from the bounding box of the sub-entity.
 
 @ReturnValue
-  Returns zero if the entity can't be created.
- 
-@Remarks
-  It is necessary to use the @@CreateEntityBody function with the 
-  #PB_Entity_CompoundBody option after adding all sub-entities. 
- 
+  Returns zero if the entity can't be added (for example when it's already attached to another object).
+
 @SeeAlso
-  @@CreateEntity
+  @@CreateEntity, @@CreateEntityBody
   
 @SupportedOS
 
@@ -1562,24 +2197,28 @@ saving CPU clocks.
 @Function EntityDirection(#Entity, x, y, z [, Mode, LocalDirectionVector])
 
 @Description
-  Set the direction for the entity.
+  Turns the entity so a side of it faces the given direction. The position of the entity is not changed. To make it
+  face a point, use @@EntityLookAt.
 
 @Parameter "#Entity"
   The entity to use.
 
 @Parameter "x, y, z"
-  The direction vector (value between -1.0 and 1.0).
+  The direction. Its length doesn't matter (it's normalized).
 
 @OptionalParameter "Mode"
-  The direction mode. It can be one of the following values:
+  The axes in which the direction is given. 'Mode' and 'LocalDirectionVector' have to be specified together.
+  It can be one of the following values:
 @FixedFont
-  @#PB_Local : local move.
-  @#PB_Parent: move relative to the parent position.
-  @#PB_World : move relative to the world.
+  @#PB_Local : the axes of the entity itself (default): the direction is relative to its current orientation, so
+              calling EntityDirection(#Entity, 1, 0, 0) twice turns it twice.
+  @#PB_Parent: the axes of its parent.
+  @#PB_World : the axes of the world.
 @EndFixedFont
 
 @OptionalParameter "LocalDirectionVector"
-  The local direction vector. It can be one of the following values:
+  The side of the entity which is turned towards the direction, in the axes of its mesh (default: @#PB_Vector_NegativeZ,
+  the front of the model). It can be one of the following values:
 @FixedFont
   @#PB_Vector_X
   @#PB_Vector_Y
@@ -1601,13 +2240,14 @@ saving CPU clocks.
 @Function Result = EntityDirectionX(#Entity)
 
 @Description
-  Get the 'x' direction of the entity.
+  Returns the 'x' component of the direction the entity faces: the direction of its front (its negative 'z' axis),
+  relative to its parent (to the world if it has no parent).
 
 @Parameter "#Entity"
   The entity to use.
 
 @ReturnValue
-  Returns the 'x' direction of the entity.
+  Returns the 'x' component of the direction of the entity, between -1.0 and 1.0.
  
 @SeeAlso
   @@EntityDirection, @@EntityDirectionY, @@EntityDirectionZ
@@ -1619,13 +2259,14 @@ saving CPU clocks.
 @Function Result = EntityDirectionY(#Entity)
 
 @Description
-  Get the 'y' direction of the entity.
+  Returns the 'y' component of the direction the entity faces: the direction of its front (its negative 'z' axis),
+  relative to its parent (to the world if it has no parent).
 
 @Parameter "#Entity"
   The entity to use.
 
 @ReturnValue
-  Returns the 'y' direction of the entity.
+  Returns the 'y' component of the direction of the entity, between -1.0 and 1.0.
  
 @SeeAlso
   @@EntityDirection, @@EntityDirectionX, @@EntityDirectionZ
@@ -1637,13 +2278,14 @@ saving CPU clocks.
 @Function Result = EntityDirectionZ(#Entity)
 
 @Description
-  Get the 'z' direction of the entity.
+  Returns the 'z' component of the direction the entity faces: the direction of its front (its negative 'z' axis),
+  relative to its parent (to the world if it has no parent).
 
 @Parameter "#Entity"
   The entity to use.
 
 @ReturnValue
-  Returns the 'z' direction of the entity.
+  Returns the 'z' component of the direction of the entity, between -1.0 and 1.0.
  
 @SeeAlso
   @@EntityDirection, @@EntityDirectionX, @@EntityDirectionY
@@ -1655,7 +2297,7 @@ saving CPU clocks.
 @Function Result = GetEntityMesh(#Entity)
 
 @Description
-  Returns the #Mesh used by the entity.
+  Returns the #Mesh number of the mesh used by the entity (not its @@MeshID).
 
 @Parameter "#Entity"
   The entity to use.

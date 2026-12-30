@@ -3073,6 +3073,7 @@
 @Parameter "Color"
   The color for the text when the mouse is over the gadget. The text color for the non-highlighted state
   can be changed with @@SetGadgetColor.
+  In the dark theme, a color which would be unreadable on a dark background is lightened (see @@WindowTheme).
 
 @OptionalParameter "Flags"
   Flags to modify the gadget behavior. It can be a combination of the following values:
@@ -5805,6 +5806,7 @@
   @#PB_Web_Edge: Uses the WebView2 engine to render the web page (Windows only). WebView2 is the Edge based component
                 to have modern web page display in Windows application. It's built-in for up-to-date Windows 10 and
                 Windows 11. For older Windows version, it needs to be installed (if not already): @InternetLink "https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution" "distribution guide".
+  @#PB_Web_KeepCache: With @#PB_Web_Edge, keep the web data (cookies, local storage, cache) between two runs of the program (see below).
 @EndFixedFont
 
 @ReturnValue
@@ -5823,6 +5825,13 @@
   @Bold "Windows"
 @Indent
   The WebGadget uses the Internet Explorer 11 ActiveX object on Windows. If the flag @#PB_Web_Edge is used, then it uses  the modern Edge based component instead.
+@LineBreak
+@LineBreak
+  With @#PB_Web_Edge, the web data (cookies, local storage, cache) is stored by default in a temporary folder for each run of the program,
+  in the user's temporary directory, which is deleted once the last web gadget is freed (when the program ends at the latest):
+  nothing is kept from one run to the next. With @#PB_Web_KeepCache, the data is kept in the 'AppData\Roaming\<ProgramName>'
+  folder of the user, and the cache in the 'WebView2_Cache' folder of the temporary directory. If the 'WEBVIEW2_USER_DATA_FOLDER'
+  environment variable is set, its folder is used and kept.
 @LineBreak
 @LineBreak  
   Remember to replace "\" with "/" in your codes.

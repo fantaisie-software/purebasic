@@ -267,6 +267,59 @@
 
 ;--------------------------------------------------------------------------------------------------------
 
+@Function Result = Clamp(Value, Minimum, Maximum)
+
+@Description
+  Restricts a value to the given range.
+
+@Parameter "Value"
+  The value to restrict.
+
+@Parameter "Minimum"
+  The lowest value allowed.
+
+@Parameter "Maximum"
+  The highest value allowed. It must be greater than or equal to 'Minimum', else the result is undefined.
+
+@ReturnValue
+  Returns 'Minimum' if 'Value' is lower than 'Minimum', 'Maximum' if 'Value' is greater than 'Maximum',
+  else returns 'Value'.
+
+@Remarks
+  The type of the result depends on the type of the parameters:
+@LineBreak
+@LineBreak
+ - If one of the parameters is a @ReferenceLink "variables" "float or double" value, or if the function is used
+   in a float or double expression (like an operator), all the parameters are evaluated as doubles, a double
+   comparison is done and the result is a double. For example, with 'x = 7', 'r.d = Clamp(x / 2, 0, 100)' gives 3.5,
+   like 'r.d = x / 2', while 'i = Clamp(x / 2, 0, 100)' gives 3.
+@LineBreak
+ - Else, if one of the parameters is a @ReferenceLink "variables" "quad" value, the result is a quad.
+@LineBreak
+ - Else, the result is an integer.
+@LineBreak
+@LineBreak
+  Strings are not allowed. If one of the parameters is NaN (see @@NaN), the result is NaN.
+  If all the parameters are constants, the result is computed at compile time, so the function can be
+  used to declare a @ReferenceLink "general_rules" "constant".
+
+@Example
+@Code
+  Debug Clamp(15, 0, 10)      ; will display 10
+  Debug Clamp(-5, 0, 10)      ; will display 0
+  Debug Clamp(7, 0, 10)       ; will display 7
+  Debug Clamp(1.5, 0, 1)      ; will display 1.0 (double comparison, as one parameter is a float)
+
+  #Volume = Clamp(120, 0, 100) ; Evaluated at compile time, #Volume = 100
+@EndCode
+
+@SeeAlso
+  @@Min, @@Max
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
 @Function Result.f(.d) = Cos(Angle.f(.d))
 
 @Description
@@ -425,6 +478,10 @@
 @LineBreak
   The integer part is created by cutting off the fractional part of the value. There is no rounding.
   To perform rounding, use the @@Round function.
+@LineBreak
+@LineBreak
+  If the value is @@NaN or infinite (see @@Infinity), the result is 0. A value too large or too small for the
+  result gives the largest or smallest value the result can hold.
 
 @Example
 @Code
@@ -456,6 +513,10 @@
 @LineBreak
   The integer part is created by cutting off the fractional part of the value. There is no rounding.
   To perform rounding, use the @@Round function.
+@LineBreak
+@LineBreak
+  If the value is @@NaN or infinite (see @@Infinity), the result is 0. A value too large or too small for the
+  result gives the largest or smallest value the result can hold.
 
 @Example
 @Code
@@ -608,6 +669,97 @@
 
 @SeeAlso
   @@Log
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = Max(Value1, Value2)
+
+@Description
+  Returns the greatest of the two given values.
+
+@Parameter "Value1, Value2"
+  The values to compare.
+
+@ReturnValue
+  Returns the greatest value.
+
+@Remarks
+  The type of the result depends on the type of the parameters:
+@LineBreak
+@LineBreak
+ - If one of the parameters is a @ReferenceLink "variables" "float or double" value, or if the function is used
+   in a float or double expression (like an operator), all the parameters are evaluated as doubles, a double
+   comparison is done and the result is a double. For example, with 'x = 7', 'r.d = Max(x / 2, 1)' gives 3.5,
+   like 'r.d = x / 2', while 'i = Max(x / 2, 1)' gives 3.
+@LineBreak
+ - Else, if one of the parameters is a @ReferenceLink "variables" "quad" value, the result is a quad.
+@LineBreak
+ - Else, the result is an integer.
+@LineBreak
+@LineBreak
+  Strings are not allowed. If one of the parameters is NaN (see @@NaN), the result is NaN.
+  If all the parameters are constants, the result is computed at compile time, so the function can be
+  used to declare a @ReferenceLink "general_rules" "constant".
+
+@Example
+@Code
+  Debug Max(3, 8)       ; will display 8
+  Debug Max(-2, -7)     ; will display -2
+  Debug Max(3, 2.5)     ; will display 3.0 (double comparison, as one parameter is a float)
+
+  a.q = 5000000000
+  Debug Max(a, 10)      ; will display 5000000000 (quad result)
+@EndCode
+
+@SeeAlso
+  @@Min, @@Clamp
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function Result = Min(Value1, Value2)
+
+@Description
+  Returns the lowest of the two given values.
+
+@Parameter "Value1, Value2"
+  The values to compare.
+
+@ReturnValue
+  Returns the lowest value.
+
+@Remarks
+  The type of the result depends on the type of the parameters:
+@LineBreak
+@LineBreak
+ - If one of the parameters is a @ReferenceLink "variables" "float or double" value, or if the function is used
+   in a float or double expression (like an operator), all the parameters are evaluated as doubles, a double
+   comparison is done and the result is a double. For example, with 'x = 7', 'r.d = Min(x / 2, 100)' gives 3.5,
+   like 'r.d = x / 2', while 'i = Min(x / 2, 100)' gives 3.
+@LineBreak
+ - Else, if one of the parameters is a @ReferenceLink "variables" "quad" value, the result is a quad.
+@LineBreak
+ - Else, the result is an integer.
+@LineBreak
+@LineBreak
+  Strings are not allowed. If one of the parameters is NaN (see @@NaN), the result is NaN.
+  If all the parameters are constants, the result is computed at compile time, so the function can be
+  used to declare a @ReferenceLink "general_rules" "constant".
+
+@Example
+@Code
+  Debug Min(3, 8)       ; will display 3
+  Debug Min(-2, -7)     ; will display -7
+  Debug Min(3, 2.5)     ; will display 2.5 (double comparison, as one parameter is a float)
+
+  #BufferSize = Min(1024, 4096) ; Evaluated at compile time, #BufferSize = 1024
+@EndCode
+
+@SeeAlso
+  @@Max, @@Clamp
 
 @SupportedOS
 

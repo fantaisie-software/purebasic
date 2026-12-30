@@ -7,10 +7,22 @@
 @Library Texture
 
 @Overview
-
-Textures are useful to have realistic looking @LibraryLink "mesh" "meshes". It's possible
-to create a texture on fly (with regular @LibraryLink "2ddrawing" "2DDrawing functions") or load
-it from disk. @@InitEngine3D must be called successfully before using the Texture functions.
+  A texture is an image which covers the surface of a 3D object, like a wallpaper: bricks on a wall, wood on a
+  table, the skin of a character. A texture isn't used directly by an entity: it's put in a
+  @LibraryLink "material" "material" (see @@CreateMaterial), and the material is given to the entity.
+@LineBreak
+@LineBreak
+  A texture can be loaded from an image file (@@LoadTexture), drawn by the program with the
+  @LibraryLink "2ddrawing" "2DDrawing" or @LibraryLink "vectordrawing" "VectorDrawing" commands (@@CreateTexture
+  then @@TextureOutput or @@TextureVectorOutput), or show the view of a camera, like a TV screen or a mirror
+  (@@CreateRenderTexture). A cube map (@@CreateCubeMapTexture) shows the world around an object, for reflections.
+@LineBreak
+@LineBreak
+  Texture sizes which are powers of 2 (64, 128, 256, 512, 1024...) are recommended: they are supported by all
+  graphic cards, and look best when the texture is repeated or seen from far away.
+@LineBreak
+@LineBreak
+  @@InitEngine3D must be called successfully before using the Texture functions.
 
 @CommandList
 
@@ -25,7 +37,8 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @Function Result = CopyTexture(#Texture, #NewTexture)
 
 @Description
-  Creates a new texture which is the exact copy of the specified texture.
+  Creates a new texture which is a copy of the specified texture, with its own pixels: drawing on one doesn't
+  change the other.
 
 @Parameter "#Texture"
   The texture to copy.
@@ -45,21 +58,18 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @Function Result = CreateTexture(#Texture, Width, Height [, TextureName$])
 
 @Description
-  Creates a new blank texture with the specified dimension.
+  Creates a new texture, fully transparent black, to draw on with @@TextureOutput or @@TextureVectorOutput.
   
 @Parameter "#Texture"
   A number to identify the new texture.
   @ReferenceLink "purebasic_objects" "#PB_Any" can be used to auto-generate this number.
 
 @Parameter "Width, Height"
-  The size of the new texture, in pixels. The width and height of the texture should be each preferably be powers of 2, and if possible,
-  make them square because this will look best on the most hardware.
-  Examples: 64x64, 128x128, 256x256, but also 128x64, 16x32... Old GFX cards can
-  have limitation, so if possible limit the texture size to 256x256.
+  The size of the new texture, in pixels. Powers of 2 are recommended, such as 256x256 or 512x256.
 
 @OptionalParameter "TextureName$"
-  The name of the new texture in the OGRE system. This allow to use this name in script to assign a shader
-  to this texture
+  A name for the texture, to use it by its name in a material script (see @@Parse3DScripts). If a texture already
+  has this name, the creation fails.
   
 @ReturnValue
   Nonzero if the texture was successfully created, zero otherwise. If @#PB_Any was used
@@ -78,30 +88,35 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @Function Result = CreateCubicTexture(#Texture, #Texture1, #Texture2, #Texture3, #Texture4, #Texture5, #Texture6)
 
 @Description
-  Creates a new cubic texture using the specified textures. Cubic textures are useful to create world like reflections.
-  @#PB_Material_EnvironmentMap should be specified with @@SetMaterialAttribute to enable cubic reflection.
+  Creates a cubic texture from 6 textures: the images of the world seen in the 6 directions around a point, like
+  the inside faces of a cube. It's used for reflections of a fixed scenery on shiny objects: put it in a material
+  layer and enable @#PB_Material_EnvironmentMap with @@SetMaterialAttribute (see the example). For reflections of
+  a world which moves, see @@CreateCubeMapTexture.
+@LineBreak
+@LineBreak
+  The 6 textures must have the same size and format: the size of the first one is used.
   
 @Parameter "#Texture"
   A number to identify the new texture.
   @ReferenceLink "purebasic_objects" "#PB_Any" can be used to auto-generate this number.
 
 @Parameter "#Texture1"
-  The texture to use for the first face of the cubic texture.
+  The texture of the right ('+x') face.
 
 @Parameter "#Texture2"
-  The texture to use for the second face of the cubic texture.
+  The texture of the left ('-x') face.
 
 @Parameter "#Texture3"
-  The texture to use for the third face of the cubic texture.
+  The texture of the top ('+y') face.
 
 @Parameter "#Texture4"
-  The texture to use for the fourth face of the cubic texture.
+  The texture of the bottom ('-y') face.
 
 @Parameter "#Texture5"
-  The texture to use for the fifth face of the cubic texture.
+  The texture of the front ('+z') face.
 
 @Parameter "#Texture6"
-  The texture to use for the sixth face of the cubic texture.
+  The texture of the back ('-z') face.
   
 @ReturnValue
   Nonzero if the cubic texture was successfully created, zero otherwise. If @#PB_Any was used
@@ -160,16 +175,17 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @Function Result = CreateRenderTexture(#Texture, CameraID, Width, Height [, Flags [, RenderTextureName$]])
 
 @Description
-  Creates a new render texture. The camera associated to the texture will render its view directly
-  on the texture, without being displayed on screen. This can be very useful to
-  have objects which display a part of the scene (like a TV screen, a mirror etc).
+  Creates a new render texture: a texture which shows the view of a camera, for example a TV screen, a security
+  monitor, a rear-view mirror or a minimap. The camera draws on the texture instead of the screen: it's not
+  displayed on the screen anymore, unless @#PB_Texture_CameraViewPort is used. The texture keeps the background
+  color and the visibility mask of the camera (see @@CameraBackColor and @@CreateCamera).
 
 @Parameter "#Texture"
   A number to identify the new texture. @ReferenceLink "purebasic_objects" "#PB_Any" can
   be used to auto-generate this number.
 
 @Parameter "CameraID"
-  The ID of the camera to associate with the texture. This ID can be get with @@CameraID.
+  The camera which draws on the texture. To get a valid camera id, use @@CameraID.
 
 @Parameter "Width"
   The width of the new texture (in pixels).
@@ -178,25 +194,28 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
   The height of the new texture (in pixels).
 
 @OptionalParameter "Flags"
-  The flags can be one of the following value:
+  One of the following values:
 @FixedFont
-  @#PB_Texture_AutomaticUpdate: the texture is updated at every @@RenderWorld automatically (default)
-  @#PB_Texture_ManualUpdate:    the texture is not updated automatically, @@UpdateRenderTexture has to be called manually.
-  @#PB_Texture_CameraViewPort:  the camera viewport won't be removed, useful to still be able to do a capture from the camera.
+  @#PB_Texture_AutomaticUpdate: the texture is updated at every @@RenderWorld (default).
+  @#PB_Texture_ManualUpdate:    the texture is only updated by @@UpdateRenderTexture, which is faster when the
+                               view doesn't change at each frame.
+@EndFixedFont
+  It can be combined with:
+@FixedFont
+  @#PB_Texture_CameraViewPort:  the camera is still displayed on the screen too.
 @EndFixedFont
 
 @OptionalParameter "RenderTextureName$"
-  The name of the new texture in the OGRE system. This allow to use this name in script to assign a shader
-  to this texture.
+  A name for the texture, to use it by its name in a material script (see @@Parse3DScripts). If a texture already
+  has this name, the creation fails.
 
 @ReturnValue
   Returns zero if the texture can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used
   as '#Texture' parameter, the new texture number is returned.
 
 @Remarks
-  @@TextureOutput is not supported on rendered textures. @LineBreak
-  The Automatic update only happen when @@RenderWorld is called. If another texture has the same name,
-  the texture creation will fail.
+  @@TextureOutput and @@TextureVectorOutput can't draw on a render texture. Its content can be saved with
+  @@SaveRenderTexture.
 
 @SeeAlso
   @@UpdateRenderTexture
@@ -208,8 +227,9 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @Function UpdateRenderTexture(#Texture)
 
 @Description
-  Updates the texture content with the current camera view. If the render texture has been
-  created with the @#PB_Texture_AutomaticUpdate flag, this function is not needed.
+  Draws the current view of the camera on a render texture (see @@CreateRenderTexture), or the world around a
+  cube map texture (see @@CreateCubeMapTexture). It's needed for the textures created with
+  @#PB_Texture_ManualUpdate: the others are updated at each @@RenderWorld.
 
 @Parameter "#Texture"
   The texture to update.
@@ -226,8 +246,8 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @Function Result = SaveRenderTexture(#Texture, Filename$)
 
 @Description
-  Save the render texture content. It can be useful to do screenshots of a particular scene.
-  The save format can only be PNG.
+  Saves the content of a render texture (see @@CreateRenderTexture) in an image file, for example to save a
+  screenshot of a camera view. Only render textures can be saved. The save format can only be PNG.
   If the file already exists, it is replaced only once the new content has been completely written: if an error occurs (ie: disk full), the existing file stays untouched.
 
 @Parameter "#Texture"
@@ -238,7 +258,7 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
   path.
 
 @ReturnValue
-  If the texture can't be saved (permission error, disk full etc), the returned value will be zero.
+  Returns nonzero if the file was saved, and zero otherwise (not a render texture, permission error, disk full...).
 
 @SeeAlso
   @@CreateRenderTexture
@@ -250,8 +270,14 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @Function Result = CreateCubeMapTexture(#Texture, Size, Flags, TextureName$ [, BackColor])
 
 @Description
-  Creates a new cube map texture. A cube map texture use the surrounding to render itself as reflection on it.
-  This texture has to exist in an OGRE script.
+  Creates a new cube map texture: 6 views of the world around a point, in the 6 directions, drawn at each update.
+  On a shiny object, it gives real time reflections of the world around it, which move with it (a car body, a
+  chrome ball...). The views are taken from the position of an entity: see @@EntityCubeMapTexture.
+@LineBreak
+@LineBreak
+  The texture has to be used by the material of the object, for example with @@CreateShaderMaterial and
+  @#PB_Material_CubicEnvShader (see @@MaterialShaderTexture), or by its name in a material script. Rendering the 6
+  views costs time: use a small size, or @#PB_Texture_ManualUpdate when the world doesn't change much.
 
 @Parameter "#Texture"
   The number to identify the new texture. @ReferenceLink "purebasic_objects" "#PB_Any" can
@@ -263,14 +289,14 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @Parameter "Flags"
   It can be one of the following values:
 @FixedFont
-  @#PB_Texture_AutomaticUpdate: the texture is rendered automatically with every @@RenderWorld.
+  @#PB_Texture_AutomaticUpdate: the texture is rendered at every @@RenderWorld.
   @#PB_Texture_ManualUpdate   : the texture is rendered only when @@UpdateRenderTexture is called.
 @EndFixedFont
 
 @Parameter "TextureName$"
-  The name of the texture in the OGRE scripts. This texture has to be defined in the script with the
-  correct value to have a working cube mapping. If 'TextureName$' is set to 'CubeMapTexture', a material
-  script should contain the following definition (which can be adapted depending on your needs):
+  A name for the texture, to use it in a material script (see @@Parse3DScripts), or an empty string. If a texture
+  already has this name, the creation fails: the texture is created by this command, and the script only refers
+  to it by its name. If 'TextureName$' is set to 'CubeMapTexture', a material script could use it like this:
 @FixedFont
   material CubeMapMaterial
   {
@@ -290,7 +316,8 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @EndFixedFont
 
 @OptionalParameter "BackColor"
-  The back color of the cube mapping scene, if no @@SkyBox is used. To get a valid color, use @@RGB.
+  The color of the background in the views (black by default), seen where there's nothing, without a @@SkyBox
+  or @@SkyDome. To get a valid color, use @@RGB.
 
 @ReturnValue
   Returns zero if the texture can't be created. If @ReferenceLink "purebasic_objects" "#PB_Any" is used
@@ -306,15 +333,20 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @Function Result = EntityCubeMapTexture(#Texture, #Entity)
 
 @Description
-  Applies the cube map texture to the @LibraryLink "entity" "entity". The entity will reflect the world around it.
+  Sets the entity whose position is the center of the views of a cube map texture: at each update, the 6 views
+  are taken from the position of the entity, which is hidden during them (it doesn't see itself). The entity
+  then reflects the world around it, if its material uses the texture (see @@CreateCubeMapTexture): this command
+  doesn't change the material.
 
 @Parameter "#Texture"
   The texture to use. The texture must have been created with @@CreateCubeMapTexture.
 
 @Parameter "#Entity"
-  The entity to apply the texture. One texture can be applied to many entities.
+  The entity. A texture follows one entity: a new call replaces the previous one. Without an entity, the views are
+  taken from the position 0,0,0.
 
-@NoReturnValue
+@ReturnValue
+  Returns nonzero on success, and zero if the texture isn't a cube map texture or the entity has no mesh.
 
 @SeeAlso
   @@CreateCubeMapTexture
@@ -362,14 +394,18 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @Function Result = GetScriptTexture(#Texture, Name$)
 
 @Description
-  Get a texture defined in an OGRE script file. Scripts are loaded and parsed when calling @@Parse3DScripts.
+  Gives a #Texture number to an existing texture known by its name: a texture used by a material script (see
+  @@Parse3DScripts), or a texture created with a name (see @@CreateTexture, @@CreateRenderTexture and
+  @@CreateCubeMapTexture). It's not a copy: drawing on it changes the texture used by the script.
+  @@FreeTexture only frees the #Texture number: the texture stays, still used by the script. Getting the same
+  texture again returns the same texture.
   
 @Parameter "#Texture"
   A number to identify the new texture. @ReferenceLink "purebasic_objects" "#PB_Any" can
   be used to auto-generate this number.
   
 @Parameter "Name$"
-  The name of the texture in the script files.
+  The name of the texture, such as the file name used by a 'texture' line of a material script.
 
 @ReturnValue
   Nonzero if the texture was successfully created, zero otherwise. If @#PB_Any was used
@@ -382,19 +418,20 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @Function Result = LoadTexture(#Texture, Filename$)
 
 @Description
-  Loads a new texture from the disk. Before loading a texture, an archive has to be specified with @@Add3DArchive.
+  Loads a new texture from an image file. The file is searched in the directories and archives added with
+  @@Add3DArchive, which has to be called before.
 @LineBreak
 @LineBreak
-  Texture format can be in PNG, TGA or JPG. It's strongly recommended to make the
-  texture dimension square and with power of 2 width/height: 64x64, 128x128, 256x256... Old GFX cards can
-  have limitation, so if possible limit the texture size to 256x256.
+  The image can be a PNG, TGA or JPG file. Sizes which are powers of 2 (such as 256x256 or 1024x512) are
+  recommended. The loaded texture has its own pixels: drawing on it (see @@TextureOutput) doesn't change the
+  other textures loaded from the same file.
 
 @Parameter "#Texture"
   A number to identify the new texture. @ReferenceLink "purebasic_objects" "#PB_Any" can
   be used to auto-generate this number.
 
 @Parameter "Filename$"
-  The filename of the texture.
+  The name of the image file, without path: it's searched in the directories added with @@Add3DArchive.
 
 @ReturnValue
   Nonzero if the texture was successfully loaded, zero otherwise. If @#PB_Any was used
@@ -410,7 +447,8 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @Function TextureID = TextureID(#Texture)
 
 @Description
-  Returns the unique system identifier of the texture.
+  Returns the unique system identifier of the texture, which is needed to put it in a material (see
+  @@CreateMaterial and @@AddMaterialLayer).
 
 @Parameter "#Texture"
   The texture to use.
@@ -443,8 +481,9 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @Function OutputID = TextureOutput(#Texture [, Flags])
 
 @Description
-  Returns the OutputID of the image to perform @LibraryLink "2ddrawing" "2D rendering operation" on it.
-  Textures created with @@CreateRenderTexture are not supported.
+  Returns the OutputID of the texture to perform @LibraryLink "2ddrawing" "2D drawing operations" on it. The
+  drawing is visible on the objects which use the texture after @@StopDrawing. Textures created with
+  @@CreateRenderTexture are not supported.
 
 @Parameter "#Texture"
   The texture to draw on.
@@ -470,7 +509,58 @@ it from disk. @@InitEngine3D must be called successfully before using the Textur
 @EndCode
 
 @SeeAlso
-  @@StartDrawing, @@CreateRenderTexture
+  @@StartDrawing, @@TextureVectorOutput, @@CreateTexture
+
+@SupportedOS
+
+;--------------------------------------------------------------------------------------------------------
+
+@Function VectorOutputID = TextureVectorOutput(#Texture [, Flags])
+
+@Description
+  Returns the OutputID of the texture to perform @LibraryLink "vectordrawing" "2D vector drawing operations" on it.
+  The drawing is done in an intermediate buffer which is copied back to the texture by @@StopVectorDrawing.
+  Textures created with @@CreateRenderTexture are not supported.
+
+@Parameter "#Texture"
+  The texture to draw on.
+
+@OptionalParameter "Flags"
+  Specifies the unit used for measuring distances on the drawing output. The default unit for textures is
+  @#PB_Unit_Pixel.
+@FixedFont
+  @#PB_Unit_Pixel     : Values are measured in pixels
+  @#PB_Unit_Point     : Values are measured in points (1/72 inch)
+  @#PB_Unit_Inch      : Values are measured in inches
+  @#PB_Unit_Millimeter: Values are measured in millimeters
+@EndFixedFont
+  It can be combined with the following flag using the bitwise OR operator '|':
+@FixedFont
+  @#PB_Texture_Overwrite: The previous texture content is not read back from the graphic card, the drawing
+                         starts on a fully transparent output. Faster when the whole texture is redrawn.
+@EndFixedFont
+
+@ReturnValue
+  Returns the output ID or zero if drawing is not possible. This value should be passed directly to the
+  @@StartVectorDrawing function to start the drawing operation. The return-value
+  is valid only for one drawing operation and cannot be reused.
+
+@Remarks
+  This command is not supported on Linux with the QT subsystem (it returns zero).
+
+@Example
+@Code
+  ...
+  If StartVectorDrawing(TextureVectorOutput(#Texture, #PB_Texture_Overwrite))
+    AddPathCircle(128, 128, 100)
+    VectorSourceColor(RGBA(255, 128, 0, 255))
+    FillPath()
+    StopVectorDrawing()
+  EndIf
+@EndCode
+
+@SeeAlso
+  @@StartVectorDrawing, @@TextureOutput, @@CreateTexture
 
 @SupportedOS
 
