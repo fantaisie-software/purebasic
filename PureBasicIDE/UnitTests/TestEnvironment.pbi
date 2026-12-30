@@ -142,3 +142,10 @@ Procedure SetTestPBFunction(Name$, Proto$ = "()")
   ClearMap(BasicFunctionMap())
   BasicFunctionMap(UCase(Name$)) = 1
 EndProcedure
+
+; PureUnit runs the tests in a random order: the function of SetTestPBFunction() must not be seen by the next test
+ProcedureUnitAfter ResetTestPBFunctions()
+  NbBasicFunctions = 0
+  RadixFree(BasicFunctionsTree)
+  ClearMap(BasicFunctionMap())
+EndProcedureUnit
