@@ -2937,6 +2937,7 @@ Global Dim ColorSets.ColorSet(1)     ; the colors of the light and the dark them
 Global Dim PreferenceColorSets.ColorSet(1) ; temp storage while the prefs window is open
 Global PreferenceColorSet            ; the set shown in the prefs window (the one of the theme selected there)
 Global SystemThemeChangePending      ; a #PB_Event_ThemeChanged was received, SystemThemeChanged() runs from the main loop
+Global FileMonitorPending            ; the open files have to be checked for changes on disk, FileMonitorEvent() runs from the main loop
 
 Global NewList CustomKeywordList.s()
 

@@ -653,7 +653,7 @@ Declare ChangeTextEncoding(*Source.SourceFile, NewEncoding)                     
 Declare AutoSave()                                                                       ; called before compiling / creating executable to do the autosave
 Declare ReloadSource()                                                                   ; reload the active source from disk
 Declare SetupFileMonitor()                                                               ; setup or change file monitor settings
-Declare FileMonitorEvent()                                                               ; check all open files for changes
+Declare FileMonitorEvent()                                                               ; check all open files for changes (main loop only: set FileMonitorPending to request it)
 Declare FileMonitorWindowEvents(EventID)                                                 ; the monitor requester is a PB window
 
 ;- SourceParser.pb

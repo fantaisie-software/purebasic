@@ -3007,36 +3007,54 @@ Procedure FileMonitorWindowEvents(EventID)
     CloseWindow(#WINDOW_FileMonitor)
     FileMonitorWindowOpen = 0
     
-    FileMonitorEvent() ; check again, in case there was more than one file changed
+    FileMonitorPending = #True ; check again, in case there was more than one file changed
   EndIf
 EndProcedure
 
 
-; Applies the choice made for the active source, after its file was deleted from the disk.
-; Only one question is asked, so closing the file doesn't ask to save it again
-; (https://www.purebasic.fr/english/viewtopic.php?t=82157). Returns #True if the source was closed.
-Procedure DeletedSourceChoice(Result)
-  Select Result
-      
-    Case #PB_MessageRequester_Yes
-      SaveSourceFile(*ActiveSource\Filename$)
-      HistoryEvent(*ActiveSource, #HISTORY_Save)
-      
-    Case #PB_MessageRequester_No
-      RemoveSource()
+; Displays a source whose file was deleted from the disk, before asking what to do with it.
+; Returns #False if it isn't open anymore: the events processed here can close it.
+Procedure ShowDeletedSource(*Source.SourceFile)
+  ChangeCurrentElement(FileList(), *Source)
+  ChangeActiveSourceCode()
+  FlushEvents()
+  
+  ForEach FileList()
+    If @FileList() = *Source
+      If *ActiveSource <> *Source ; another tab was selected meanwhile
+        ChangeActiveSourceCode()
+      EndIf
       ProcedureReturn #True
-      
-    Default
-      UpdateSourceStatus(1) ; mark file as modified, so the user is promted to save it when he closes it
-      
-  EndSelect
+    EndIf
+  Next FileList()
   
   ProcedureReturn #False
 EndProcedure
 
 
+; Applies the choice made for a source displayed by ShowDeletedSource().
+; Only one question is asked, so closing the file doesn't ask to save it again
+; (https://www.purebasic.fr/english/viewtopic.php?t=82157).
+Procedure DeletedSourceChoice(*Source.SourceFile, Result)
+  Select Result
+      
+    Case #PB_MessageRequester_Yes
+      SaveSourceFile(*Source\Filename$)
+      HistoryEvent(*Source, #HISTORY_Save)
+      
+    Case #PB_MessageRequester_No
+      RemoveSource(*Source) ; not the active source: RemoveSource() processes the events first, which can change it
+      
+    Default
+      UpdateSourceStatus(1) ; mark file as modified, so the user is promted to save it when he closes it
+      
+  EndSelect
+EndProcedure
+
+
+; Called from the main loop only (see FileMonitorPending), as it can close a source
 Procedure FileMonitorEvent()
-  Protected Size, *Current, Message$, SourceClosed
+  Protected Size, *Current.SourceFile, Message$, CheckAgain
   
   If MonitorFileChanges And FileMonitorWindowOpen = 0 And AddTools_WaitingTools = 0 ; do not check when the requester is open, or while waiting for a tool to quit!
     
@@ -3048,16 +3066,12 @@ Procedure FileMonitorEvent()
           FileList()\ExistsOnDisk = #False ; fire no more monitor events from now on (until it is saved again)
           
           *Current = @FileList()
-          ChangeActiveSourceCode()  ; show the file to the user
-          FlushEvents()
-          
-          If DeletedSourceChoice(MessageRequester(#ProductName$, LanguagePattern("FileStuff","DeletedOnDisk2", "%filename%", GetFilePart(FileList()\FileName$)), #PB_MessageRequester_YesNoCancel|#FLAG_Question))
-            SourceClosed = #True
-            Break ; the list changed, so start again below
+          If ShowDeletedSource(*Current)
+            DeletedSourceChoice(*Current, MessageRequester(#ProductName$, LanguagePattern("FileStuff","DeletedOnDisk2", "%filename%", GetFilePart(*Current\FileName$)), #PB_MessageRequester_YesNoCancel|#FLAG_Question))
           EndIf
           
-          ; continue on with the next check
-          ChangeCurrentElement(FileList(), *Current)
+          CheckAgain = #True
+          Break ; the list can have changed, so start again below
           
         ElseIf Size <> FileList()\DiskFileSize Or (FileList()\LastWriteDate <> GetFileDate(FileList()\FileName$, #PB_Date_Modified) And FileList()\DiskChecksum <> FileFingerprint(FileList()\FileName$, #PB_Cipher_MD5))
           ; file modified on disk
@@ -3103,7 +3117,7 @@ Procedure FileMonitorEvent()
     
     ChangeCurrentElement(FileList(), *ActiveSource)
     
-    If SourceClosed
+    If CheckAgain
       FileMonitorEvent() ; check the remaining files
     EndIf
   EndIf

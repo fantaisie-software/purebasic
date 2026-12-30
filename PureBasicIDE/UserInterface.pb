@@ -2094,7 +2094,7 @@ Procedure MainWindowEvents(EventID)
           EndIf
         EndIf
       EndIf
-      FileMonitorEvent()
+      FileMonitorPending = #True ; done by the main loop
     EndIf
     
   ElseIf EventID = #PB_Event_CloseWindow
@@ -2153,7 +2153,7 @@ Procedure MainWindowEvents(EventID)
       Case #TIMER_FileMonitor
         If GetActiveWindow() = #WINDOW_Main
           ; only fire the event when the main window has the focus
-          FileMonitorEvent()
+          FileMonitorPending = #True ; done by the main loop
         EndIf
         
       Case #TIMER_History
