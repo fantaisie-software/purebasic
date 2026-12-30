@@ -619,6 +619,29 @@ Procedure InitSyntaxCheckArrays()
 EndProcedure
 
 
+CompilerIf Defined(PUREBASIC_IDE, #PB_Constant)
+  
+  ; Read the answer of the MACROLIST command, after its 'MACROS<tab>Count' line
+  Procedure ReadResidentMacros()
+    Protected Response$
+    
+    Repeat
+      Response$ = CompilerRead_NoDebug()
+      
+      If Response$ = "OUTPUT"+Chr(9)+"COMPLETE"
+        Break
+      ElseIf Response$ <> ""
+        AddElement(ResidentMacros())
+        ResidentMacros() = Response$
+      ElseIf ProgramRunning(CompilerProgram) = 0
+        Break ; the compiler stopped before the end of the list: every read returns "" at once
+      EndIf
+    ForEver
+  EndProcedure
+  
+CompilerEndIf
+
+
 Procedure InitSyntaxHighlighting()
   Protected Response$, CurrentFunction, space, i, k, *APIFunctionsBuffer, *NameStart, CurrentChar
   Protected Char
@@ -640,16 +663,7 @@ Procedure InitSyntaxHighlighting()
       
       ClearList(ResidentMacros())
       If StringField(Response$, 1, Chr(9)) = "MACROS"
-        Repeat
-          Response$ = CompilerRead_NoDebug()
-          If Response$ = "OUTPUT"+Chr(9)+"COMPLETE"
-            Break
-          EndIf
-          
-          AddElement(ResidentMacros())
-          ResidentMacros() = Response$
-        ForEver
-        
+        ReadResidentMacros()
         Response$ = CompilerRead()
       EndIf
 

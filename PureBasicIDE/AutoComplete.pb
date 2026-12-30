@@ -175,8 +175,10 @@ Procedure AutoComplete_AddEntry(Entry$)
 EndProcedure
 
 
+; A macro whose name ends with '_' (like CreateWindow_()) wraps an API function, so it follows the option of the
+; API functions. The others follow the one of the PB functions.
 Procedure AutoComplete_AddResidentMacros(WordStart$)
-  Protected Name$, Parameters$, Position
+  Protected Name$, Parameters$, Position, Option
   
   ForEach ResidentMacros()
     Position = FindString(ResidentMacros(), "(")
@@ -188,7 +190,13 @@ Procedure AutoComplete_AddResidentMacros(WordStart$)
       Parameters$ = ""
     EndIf
     
-    If CompareMemoryString(@WordStart$, @Name$, #PB_String_NoCaseAscii, Len(WordStart$)) = #PB_String_Equal
+    If Right(Name$, 1) = "_"
+      Option = #PBITEM_APIFunction
+    Else
+      Option = #PBITEM_Function
+    EndIf
+    
+    If AutocompletePBOptions(Option) And CompareMemoryString(@WordStart$, @Name$, #PB_String_NoCaseAscii, Len(WordStart$)) = #PB_String_Equal
       If AutoCompleteAddBrackets And Parameters$ = "()"
         Name$ + "()"
       ElseIf AutoCompleteAddBrackets And Parameters$
@@ -516,8 +524,7 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
       EndIf
     EndIf
     
-    ; the macros of the residents are listed like the PB functions
-    If AutocompletePBOptions(#PBITEM_Function) And AddPBItems And AutoComplete_InStructure = #False
+    If AddPBItems And AutoComplete_InStructure = #False
       AutoComplete_AddResidentMacros(WordStart$)
     EndIf
     

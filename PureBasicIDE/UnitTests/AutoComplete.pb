@@ -181,3 +181,57 @@ ProcedureUnit AutoComplete_ResidentMacros()
   ClearList(ResidentMacros())
   AutoCompleteAddBrackets = OldAddBrackets ; the tests run in any order
 EndProcedureUnit
+
+; The macros wrapping an API function ('_' at the end) follow the option of the API functions
+; (https://github.com/fantaisie-software/purebasic/pull/634)
+ProcedureUnit AutoComplete_ResidentMacrosOptions()
+  Protected OldFunction    = AutocompletePBOptions(#PBITEM_Function)
+  Protected OldAPIFunction = AutocompletePBOptions(#PBITEM_APIFunction)
+  Protected Result$
+  
+  AddElement(ResidentMacros()) : ResidentMacros() = "ZzMacro(a, b)"
+  AddElement(ResidentMacros()) : ResidentMacros() = "ZzWrapper_(a, b)"
+  
+  AutocompletePBOptions(#PBITEM_Function)    = #True
+  AutocompletePBOptions(#PBITEM_APIFunction) = #False
+  Result$ = AutoCompleteAt("zz^")
+  Assert(FindString(Result$, "|ZzMacro"), "PB functions only: " + Result$)
+  Assert(FindString(Result$, "|ZzWrapper_") = 0, "PB functions only: " + Result$)
+  
+  AutocompletePBOptions(#PBITEM_Function)    = #False
+  AutocompletePBOptions(#PBITEM_APIFunction) = #True
+  Result$ = AutoCompleteAt("zz^")
+  Assert(FindString(Result$, "|ZzMacro") = 0, "API functions only: " + Result$)
+  Assert(FindString(Result$, "|ZzWrapper_"), "API functions only: " + Result$)
+  
+  AutocompletePBOptions(#PBITEM_APIFunction) = #False
+  Result$ = AutoCompleteAt("zz^")
+  Assert(FindString(Result$, "|Zz") = 0, "no function: " + Result$)
+  
+  ClearList(ResidentMacros())
+  AutocompletePBOptions(#PBITEM_Function)    = OldFunction ; the tests run in any order
+  AutocompletePBOptions(#PBITEM_APIFunction) = OldAPIFunction
+EndProcedureUnit
+
+; The IDE was blocked, using more and more memory, when the compiler stopped while sending the list
+; (https://github.com/fantaisie-software/purebasic/pull/634)
+ProcedureUnit AutoComplete_ResidentMacrosCompilerStopped()
+  Protected OldProgram = CompilerProgram
+  
+  ; a "compiler" which sends one macro and stops, without 'OUTPUT<tab>COMPLETE'
+  CompilerIf #CompileWindows
+    CompilerProgram = RunProgram("cmd.exe", "/c echo ZzMacro", "", #PB_Program_Open | #PB_Program_Hide | #PB_Program_Read | #PB_Program_UTF8)
+  CompilerElse
+    CompilerProgram = RunProgram("/bin/echo", "ZzMacro", "", #PB_Program_Open | #PB_Program_Hide | #PB_Program_Read | #PB_Program_UTF8)
+  CompilerEndIf
+  Assert(CompilerProgram, "the program can't be started")
+  
+  ClearList(ResidentMacros())
+  ReadResidentMacros()
+  Assert(ListSize(ResidentMacros()) = 1, "macros read: " + Str(ListSize(ResidentMacros())))
+  Assert(FirstElement(ResidentMacros()) And ResidentMacros() = "ZzMacro", "the macro sent before the stop")
+  
+  CloseProgram(CompilerProgram)
+  CompilerProgram = OldProgram
+  ClearList(ResidentMacros())
+EndProcedureUnit
