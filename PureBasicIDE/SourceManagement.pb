@@ -2031,7 +2031,7 @@ EndProcedure
 
 
 Procedure SaveSourceFile(FileName$)
-  Protected Saved, FileLength, *Buffer, OldFileName$, OldIsCode, Result, Changed
+  Protected Saved, FileLength, *Buffer, OldFileName$, OldIsCode, Result, Changed, DesignView
   
   If *ActiveSource = *ProjectInfo
     ProcedureReturn 0
@@ -2042,11 +2042,26 @@ Procedure SaveSourceFile(FileName$)
   EndIf
   
   If *ActiveSource\IsForm
-    FD_SelectWindow(*ActiveSource\IsForm)
-    FD_SelectCurrentGadget()
+    If *ActiveSource\IsForm = currentwindow
+      FD_SelectWindow(currentwindow)
+      FD_SelectCurrentGadget()
+    Else
+      ; Autosave can save a form that isn't displayed: the properties grid must stay on the displayed one,
+      ; as its events use the gadgets of the displayed form
+      ChangeCurrentElement(FormWindows(), *ActiveSource\IsForm)
+    EndIf
     
-    If FormWindows()\current_view = 0 ; Design view, we need to use the special form save routine. In code view, we just save the code as any other source
+    DesignView = Bool(FormWindows()\current_view = 0)
+    
+    If DesignView ; Design view, we need to use the special form save routine. In code view, we just save the code as any other source
       FD_Save(FileName$)
+    EndIf
+    
+    If currentwindow
+      ChangeCurrentElement(FormWindows(), currentwindow) ; back to the displayed form
+    EndIf
+    
+    If DesignView
       AddTools_Execute(#TRIGGER_SourceSave, *ActiveSource)
       LiveReload_FileSaved(FileName$) ; the form can be included by the running program
       ProcedureReturn 1
