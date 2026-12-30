@@ -8,8 +8,6 @@
 
 CompilerIf #CompileMacCocoa
   
-  ; Global AlreadyRunning
-  
   ; handler for the "open document" event
   ;
   ; Problem: We must install this handler inside the OSStartupCode() to catch the event
@@ -46,7 +44,7 @@ CompilerIf #CompileMacCocoa
   
   
   Procedure OSStartupCode()
-    Protected Home$, Bundle, BundleURL, *Buffer, BundlePath$
+    Protected Home$, Bundle, BundleURL, *Buffer, BundlePath$, RunOncePath$
     ; Set the default Path Values
     ;
     Home$ = GetEnvironmentVariable("HOME")
@@ -150,12 +148,12 @@ CompilerIf #CompileMacCocoa
       SourcePath$ = PureBasicPath$ + "Examples/"
     EndIf
     
-    CompilerIf #SpiderBasic
-      RunOnceFile$      = TempPath$ + ".sbrunonce.txt"
-    CompilerElse
-      RunOnceFile$      = TempPath$ + ".pbrunonce.txt"
-    CompilerEndIf
-    
+    ; Each .app is a separate instance (several versions can run at the same time), so its path is in the names.
+    ; They are not in /tmp, as another user could put a file or a symbolic link there first.
+    ;
+    RunOncePath$ = PureBasicConfigPath() + "." + LCase(#ProductName$) + "." + StringFingerprint(ProgramFilename(), #PB_Cipher_MD5)
+    RunOnceFile$ = RunOncePath$ + ".runonce.txt"
+    RunningFile$ = RunOncePath$ + ".running"
     
     ;Debug "PureBasicPath: "+PureBasicPath$
     ;Debug "Preferences: "+ PreferencesFile$
@@ -174,9 +172,7 @@ CompilerIf #CompileMacCocoa
   
   Procedure OSEndCode()
     
-    ;If AlreadyRunning = 0
-    ;  DeleteFile(TempPath$ + ".purebasic.running")
-    ;EndIf
+    RunOnce_End()
     
   EndProcedure
   
@@ -210,21 +206,51 @@ CompilerIf #CompileMacCocoa
   EndProcedure
   
   
-  Procedure RunOnce_Startup(InitialSourceLine)
-    ProcedureReturn #False ; do not quit the IDE, as RunOnce is not implemented
+  ; Get the files of the "open document" event of this instance, before the main window is there
+  Procedure ReceiveOpenDocumentEvent()
+    Protected EndTime.q = ElapsedMilliseconds() + 500
+    
+    Repeat
+      WindowEvent()
+      Delay(10)
+    Until ListSize(OpenFilesCommandLine()) > 0 Or ElapsedMilliseconds() > EndTime
   EndProcedure
   
-  Procedure RunOnce_UpdateSetting()
+  Procedure.s RunningApplicationPath(App)
+    Protected ExecutableURL
     
-    ;   If Editor_RunOnce
-    ;     If CreateFile(#FILE_RunOnce, TempPath$ + ".purebasic.running")
-    ;       WriteString(#FILE_RunOnce, Str(getpid_()))
-    ;       CloseFile(#FILE_RunOnce)
-    ;     EndIf
-    ;   Else
-    ;     DeleteFile(TempPath$ + ".purebasic.running")
-    ;   EndIf
+    If App
+      ExecutableURL = CocoaMessage(0, App, "executableURL")
+      If ExecutableURL
+        ProcedureReturn PeekS(CocoaMessage(0, CocoaMessage(0, ExecutableURL, "path"), "UTF8String"), -1, #PB_UTF8)
+      EndIf
+    EndIf
     
+    ProcedureReturn ""
+  EndProcedure
+  
+  ; Return true if PID is a running instance of this IDE (the same .app)
+  Procedure IsRunningIDEInstance(PID)
+    Protected Path$
+    
+    ; Our own PID is not another instance (possible after a crash and reboot)
+    If PID > 0 And PID <> getpid_()
+      Path$ = RunningApplicationPath(CocoaMessage(0, 0, "NSRunningApplication runningApplicationWithProcessIdentifier:", PID))
+      If Path$ <> "" And Path$ = RunningApplicationPath(CocoaMessage(0, 0, "NSRunningApplication currentApplication"))
+        ProcedureReturn #True
+      EndIf
+    EndIf
+    
+    ProcedureReturn #False
+  EndProcedure
+  
+  ; The running instance checks for the RunOnce file with a timer, so only bring it to the front
+  Procedure EmitRunOnceSignal(RunningPID)
+    Protected App = CocoaMessage(0, 0, "NSRunningApplication runningApplicationWithProcessIdentifier:", RunningPID)
+    
+    If App
+      CocoaMessage(0, App, "activateWithOptions:", 2) ; NSApplicationActivateIgnoringOtherApps
+    EndIf
   EndProcedure
   
   

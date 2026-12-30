@@ -3134,11 +3134,6 @@ Procedure OpenPreferencesWindow()
   SetGadgetState(#GADGET_Preferences_UpdateCheckInterval, UpdateCheckInterval)
   SetGadgetState(#GADGET_Preferences_UpdateCheckVersions, UpdateCheckVersions)
   
-  CompilerIf #CompileMac
-    SetGadgetState(#GADGET_Preferences_RunOnce, 0)
-    DisableGadget(#GADGET_Preferences_RunOnce, 1)
-  CompilerEndIf
-  
   ;- --> Language
   ;
   CollectLanguageInfo()

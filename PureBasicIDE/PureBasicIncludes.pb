@@ -148,6 +148,9 @@ CompilerEndIf
 XIncludeFile "WindowsMisc.pb"
 XIncludeFile "WindowsHelp.pb"
 
+; linux and macos: "Run only one Instance"
+XIncludeFile "RunOnce.pb"
+
 ; linux specific
 XIncludeFile "LinuxMisc.pb"
 

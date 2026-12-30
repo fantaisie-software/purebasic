@@ -32,8 +32,6 @@ CompilerIf #CompileLinux
     EndStructureUnion
   EndStructure
   
-  Global AlreadyRunning
-  
   Procedure OSStartupCode()
     Protected Home$, RunOncePath$
     Shared DetectedGUITerminal$, GUITerminalParameters$ ; for the debugger
@@ -207,9 +205,7 @@ CompilerIf #CompileLinux
   
   Procedure OSEndCode()
     
-    If AlreadyRunning = 0
-      DeleteFile(RunningFile$)
-    EndIf
+    RunOnce_End()
     
     ; still used for IDE->Debugger communication when using a FIFO
     DeleteFile(TempPath$ + ".purebasic.out")
@@ -218,7 +214,6 @@ CompilerIf #CompileLinux
   
   
   Declare RunOnce_MessageFilter(*XEvent.XClientMessageEvent, *Event.GdkEventClient, user_data)
-  Declare RunOnce_Timer()
   
   
   ; determine things like StatusBarHeight once after the GUI is created.
@@ -248,12 +243,6 @@ CompilerIf #CompileLinux
     ;
     CompilerIf #CompileLinuxGtk2
       gdk_add_client_message_filter_(gdk_atom_intern_("PureBasic_RunOnceSignal", 0), @RunOnce_MessageFilter(), 0)
-    CompilerElse
-      ; GTK3 has no client message filter anymore, so check regularly if another instance has written the RunOnce file
-      ; (and delete any file left over from a previous session first)
-      DeleteFile(RunOnceFile$)
-      AddWindowTimer(#WINDOW_Main, #TIMER_RunOnce, 500)
-      BindEvent(#PB_Event_Timer, @RunOnce_Timer(), #WINDOW_Main, #TIMER_RunOnce)
     CompilerEndIf
     
   EndProcedure
@@ -292,61 +281,6 @@ CompilerIf #CompileLinux
     
   EndProcedure
   
-  Procedure RunOnceSignalReceived()
-    Static HandledContent$ ; content of a RunOnce file which couldn't be deleted
-    Protected NewList ReceivedFiles.s()
-    Protected Content$, IsNew
-    
-    If ReadFile(#FILE_RunOnce, RunOnceFile$)
-      
-      While Eof(#FILE_RunOnce) = 0
-        AddElement(ReceivedFiles())
-        ReceivedFiles() = ReadString(#FILE_RunOnce)
-        Content$ + ReceivedFiles() + #LF$
-        
-        ;If Left(FileName$, 7) = "--LINE "
-        ;  ; apply the current line commandline option
-        ;  InitialSourceLine = Val(Right(FileName$, Len(FileName$)-7))
-        ;  If InitialSourceLine > 0 And InitialSourceLine < GetLinesCount(*ActiveSource) ; apply the -l option
-        ;    ChangeActiveLine(InitialSourceLine, -5)
-        ;  EndIf
-        ;ElseIf FileName$ <> ""
-        ;  LoadSourceFile(FileName$)
-        ;EndIf
-        
-        ; NOTE: Trying to open the files from here will cause the IDE to lock up on Linux x64,
-        ;   so we add the names to this list (which is empty after startup), and the main loop
-        ;   checks for the size of this list and opens it from there (see PureBasic.pb)
-        ;
-        ;   We still have the file reading in here, as all this could happen multiple times in succession
-        ;   when PB files are opened by a file explorer etc.
-        ;
-      Wend
-      CloseFile(#FILE_RunOnce)
-      
-      ; If the RunOnce file can't be deleted, RunOnce_Timer() finds it again at every check: only open its files once
-      ;
-      If DeleteFile(RunOnceFile$)
-        HandledContent$ = ""
-        IsNew = #True
-      ElseIf Content$ <> HandledContent$
-        HandledContent$ = Content$
-        IsNew = #True
-      EndIf
-      
-      If IsNew
-        ForEach ReceivedFiles()
-          AddElement(OpenFilesCommandLine())
-          OpenFilesCommandLine() = ReceivedFiles()
-        Next ReceivedFiles()
-        
-        ; Still need the SetWindowForeground here, as apparently it has no effect if we delay it until after the X message
-        SetWindowForeground(#WINDOW_Main)
-        ;ResizeMainWindow()
-      EndIf
-    EndIf
-  EndProcedure
-  
   ProcedureC RunOnce_MessageFilter(*XEvent.XClientMessageEvent, *Event.GdkEventClient, user_data)
     Static LastEventSender
     
@@ -360,12 +294,6 @@ CompilerIf #CompileLinux
       ProcedureReturn #GDK_FILTER_CONTINUE
     EndIf
     
-  EndProcedure
-  
-  Procedure RunOnce_Timer()
-    If Editor_RunOnce And FileSize(RunOnceFile$) >= 0
-      RunOnceSignalReceived()
-    EndIf
   EndProcedure
   
   ; Return true if PID is a running instance of this IDE
@@ -403,33 +331,8 @@ CompilerIf #CompileLinux
     ProcedureReturn IsRunning
   EndProcedure
   
-  Procedure IsEditorRunning()
-    Protected IsRunning, PID
-    
-    IsRunning = 0
-    
-    If ReadFile(#FILE_RunOnce, RunningFile$)
-      PID = Val(ReadString(#FILE_RunOnce))
-      CloseFile(#FILE_RunOnce)
-      IsRunning = IsRunningIDEInstance(PID)
-      
-      If IsRunning = 0
-        DeleteFile(RunningFile$) ; this was the file of a dead instance so delete it.
-      EndIf
-    EndIf
-    
-    If IsRunning = 0
-      If CreateFile(#FILE_RunOnce, RunningFile$)
-        WriteString(#FILE_RunOnce, Str(getpid_()))
-        CloseFile(#FILE_RunOnce)
-      EndIf
-    EndIf
-    
-    AlreadyRunning = IsRunning
-    ProcedureReturn IsRunning
-  EndProcedure
-  
-  Procedure EmitRunOnceSignal()
+  ; Tell the running instance that the RunOnce file is there
+  Procedure EmitRunOnceSignal(RunningPID)
     
     CompilerIf #CompileLinuxGtk2 ; TODO-GTK3 TODO-QT
       Protected Event.GdkEventClient
@@ -442,48 +345,6 @@ CompilerIf #CompileLinux
       Event\l[0]         = getpid_() ; identify the sender, to filter out multiple arriving signals
       gdk_event_send_clientmessage_toall_(@Event)
     CompilerEndIf
-    
-  EndProcedure
-  
-  Procedure RunOnce_Startup(InitialSourceLine)
-    Protected Result, TempFile$
-    
-    Result = #False ; do not close IDE
-    
-    If IsEditorRunning()
-      ; Write to a temporary file first, so the running instance never reads it half written (it checks for the file with a timer on GTK3)
-      TempFile$ = RunOnceFile$ + "." + Str(getpid_())
-      If CreateFile(#FILE_RunOnce, TempFile$)
-        ForEach OpenFilesCommandline()
-          WriteStringN(#FILE_RunOnce, OpenFilesCommandline())
-        Next OpenFilesCommandline()
-        If InitialSourceLine <> -1
-          WriteStringN(#FILE_RunOnce, "--LINE "+Str(InitialSourceLine)) ; send this option on to the opened IDE (always as last one!)
-        EndIf
-        CloseFile(#FILE_RunOnce)
-        
-        If RenameFile(TempFile$, RunOnceFile$)
-          EmitRunOnceSignal()
-          Result = #True ; close IDE
-        Else
-          DeleteFile(TempFile$) ; the running instance can't get the files, so open them in this one
-        EndIf
-      EndIf
-    EndIf
-    
-    ProcedureReturn Result
-  EndProcedure
-  
-  Procedure RunOnce_UpdateSetting()
-    
-    If Editor_RunOnce
-      If CreateFile(#FILE_RunOnce, RunningFile$)
-        WriteString(#FILE_RunOnce, Str(getpid_()))
-        CloseFile(#FILE_RunOnce)
-      EndIf
-    Else
-      DeleteFile(RunningFile$)
-    EndIf
     
   EndProcedure
   

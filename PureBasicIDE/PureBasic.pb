@@ -311,7 +311,7 @@ ClearList(OpenFilesCommandLine())
 
 ; apply the -l option (do this before opening the default project
 ;
-If *ActiveSource And InitialSourceLine > 0 And InitialSourceLine < GetLinesCount(*ActiveSource)
+If *ActiveSource And InitialSourceLine > 0 And InitialSourceLine <= GetLinesCount(*ActiveSource)
   ChangeActiveLine(InitialSourceLine, -5)
   *LastLoadedSource = *ActiveSource
 Else
@@ -377,6 +377,15 @@ AddGadgetItem(#GADGET_ErrorLog, -1, Language("Misc", "Welcome"))
 
 ;- Main loop
 
+; GTK3 has no client message filter anymore (GTK2 uses it, see GetWindowMetrics()), and OS X never had one
+CompilerIf #CompileMacCocoa
+  RunOnce_StartTimer()
+CompilerElseIf #CompileLinux
+  CompilerIf #CompileLinuxGtk2 = 0
+    RunOnce_StartTimer()
+  CompilerEndIf
+CompilerEndIf
+
 QuitIDE = 0
 Repeat
   DispatchEvent(WaitWindowEvent())
@@ -400,7 +409,7 @@ Repeat
         If Left(FileName$, 7) = "--LINE "
           ; apply the current line commandline option
           InitialSourceLine = Val(Right(FileName$, Len(FileName$)-7))
-          If InitialSourceLine > 0 And InitialSourceLine < GetLinesCount(*ActiveSource) ; apply the -l option
+          If InitialSourceLine > 0 And InitialSourceLine <= GetLinesCount(*ActiveSource) ; apply the -l option
             ChangeActiveLine(InitialSourceLine, -5)
           EndIf
         ElseIf FileName$ <> ""
