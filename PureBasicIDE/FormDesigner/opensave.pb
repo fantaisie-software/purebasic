@@ -98,6 +98,26 @@ Procedure.s OpenReadTrim(string.s)
   ProcedureReturn string
 EndProcedure
 
+; #True if the line starts with the keyword. A search in the whole line would also match the name of an
+; event procedure, like 'RestoreDefaults' or 'LowerCaseName'
+; The keyword ends at the first character which can't be in a name: 'Case#Button_0' and 'Default:' are valid
+;
+Procedure OpenReadIsKeyword(line.s, keyword.s)
+  Protected length = Len(keyword)
+  Protected char = Asc(Mid(line, length + 1, 1))
+  
+  If Left(line, length) <> keyword
+    ProcedureReturn #False
+  EndIf
+  
+  Select char
+    Case 'a' To 'z', 'A' To 'Z', '0' To '9', '_', '$'
+      ProcedureReturn #False
+  EndSelect
+  
+  ProcedureReturn #True
+EndProcedure
+
 Procedure OpenReadNextParam(line.s,pos,includeequal = 0)
   Protected char.s
   
@@ -763,7 +783,8 @@ Procedure FD_Open(file.s,update = 0)
 
     Repeat
       If update
-        line.s = OpenReadTrim(StringField(content, line_num, #LF$))
+        ; The lines typed in the code view end with CRLF on Windows
+        line.s = OpenReadTrim(RemoveString(StringField(content, line_num, #LF$), #CR$))
         line_num + 1
         
       Else
@@ -900,18 +921,18 @@ Procedure FD_Open(file.s,update = 0)
         Continue
       EndIf
       
-      If loop_events_menu And FindString(line, "EndSelect")
+      If loop_events_menu And OpenReadIsKeyword(line, "EndSelect")
         loop_events_menu = 0
         Continue
       EndIf
       
-      If loop_events And FindString(line, "EndSelect")
+      If loop_events And OpenReadIsKeyword(line, "EndSelect")
         Continue
       EndIf
       
       If loop_events_menu
-        If FindString(line, "Case")
-          loop_events_var = Trim(Right(line,Len(line) - 5))
+        If OpenReadIsKeyword(line, "Case")
+          loop_events_var = OpenReadTrim(Mid(line, 5))
           Continue
         EndIf
         
@@ -938,15 +959,15 @@ Procedure FD_Open(file.s,update = 0)
       EndIf
       
       If loop_events
-        If FindString(line, "Case")
-          loop_events_var = Trim(Right(line,Len(line) - 5))
+        If OpenReadIsKeyword(line, "Case")
+          loop_events_var = OpenReadTrim(Mid(line, 5))
           If Left(loop_events_var,1) = "#"
             loop_events_var = Right(loop_events_var,Len(loop_events_var) - 1)
           EndIf
           Continue
         EndIf
         
-        If FindString(line, "Default")
+        If OpenReadIsKeyword(line, "Default")
           loop_events_win = 1
           Continue
         EndIf
