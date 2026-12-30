@@ -2710,22 +2710,40 @@ Procedure FD_UpdateCode()
   FD_Open(FormWindows()\current_file,1)
 EndProcedure
 
-Procedure.b FD_VersionCheck(FileName.s)
-  Protected Index
-  ; Check the designer statement for compatibility problems.
-  ; Returns a #PB_MessageRequester_* value from the message requester. 
-  ; (#PB_MessageRequester_Yes if no problems found or preferences prohibit a warning).
-  
-  Define.i File, TagPosition, VerPosition, DotPosition, FileVersion, Loop, Max, MayBreak, Icon, Warn, Result
-  Define VerString$, Message$
+; Returns #True if a form of this version, once saved by this IDE, may not be read correctly by the version which created it
+Procedure FD_UpgradeMayBreak(FileVersion)
+  Protected Index, Max
   
   ; List of compatibility breaking version numbers.
   ; If any form designer code changes or new features will break backward compatibility with earlier versions, add the version number to this Array.
-  Static Dim Breaks(2)
+  Static Dim Breaks(1)
   If Breaks(0) = 0
     Breaks(0) = 610 ; WebViewGadget support.
     Breaks(1) = 621 ; Custom Flags for OpenWindow and other new flags.
   EndIf
+  
+  Max = ArraySize(Breaks())
+  For Index = 0 To Max
+    If FileVersion < Breaks(Index)
+      ProcedureReturn #True
+    EndIf
+  Next Index
+  
+  ; The code is indented with tabs if the preference is set, which can't be read before 6.60.
+  If RealTab And FileVersion < 660
+    ProcedureReturn #True
+  EndIf
+  
+  ProcedureReturn #False
+EndProcedure
+
+Procedure.b FD_VersionCheck(FileName.s)
+  ; Check the designer statement for compatibility problems.
+  ; Returns a #PB_MessageRequester_* value from the message requester. 
+  ; (#PB_MessageRequester_Yes if no problems found or preferences prohibit a warning).
+  
+  Define.i File, TagPosition, VerPosition, DotPosition, FileVersion, Loop, MayBreak, Icon, Warn, Result
+  Define VerString$, Message$
   
   If FileSize(FileName) <= 0
     ProcedureReturn #PB_MessageRequester_Yes
@@ -2749,14 +2767,7 @@ Procedure.b FD_VersionCheck(FileName.s)
     FileVersion = Int(ValD(VerString$) * 100.0)
     
     ; Check for a backward compatibility issue.
-    MayBreak = #False
-    Max = ArraySize(Breaks())
-    For Index = 0 To Max
-      If FileVersion < Breaks(Index)
-        MayBreak = #True
-        Break
-      EndIf
-    Next Index
+    MayBreak = FD_UpgradeMayBreak(FileVersion)
     
     If FileVersion = #PB_Compiler_Version
       ; Matching version, no need to prompt.

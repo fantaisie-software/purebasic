@@ -48,6 +48,20 @@ Procedure.s FD_ShortcutConstants(shortcut.s)
   ProcedureReturn result + "#PB_Shortcut_" + key
 EndProcedure
 
+; Replaces each leading group of 2 spaces by a tab
+Procedure.s FD_IndentWithTabs(Code$)
+  Protected Tabs$, Previous$
+  
+  Repeat
+    Previous$ = Code$
+    Code$ = ReplaceString(Code$, #Endline + Tabs$ + "  ", #Endline + Tabs$ + #TAB$)
+    Tabs$ + #TAB$
+  Until Code$ = Previous$
+  
+  ProcedureReturn Code$
+EndProcedure
+
+
 Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
   Protected firstwindow, gadgetvar.s, imgvar.s, windowvar.s, gadgetenum.s, imgenum.s, windowenum.s
   Protected menuenum.s, cust_gadget_init.s, menuid.s, toolbarid.s, statusbarid.s, fontcount, codegenresize
@@ -1468,6 +1482,12 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
     ;     TE_RemoveGadgetItem(code_gadget,0)
     ;     num = TE_CountGadgetItems(code_gadget) - 1
     
+  EndIf
+  
+  ; The code above is indented with 2 spaces per level: use tabs instead if asked
+  ; (https://www.purebasic.fr/english/viewtopic.php?t=56552)
+  If RealTab
+    content = FD_IndentWithTabs(content)
   EndIf
   
   If contentonly
