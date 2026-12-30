@@ -22,6 +22,15 @@ If OSStartupCode() = 0
   End
 EndIf
 
+CompilerIf #CompileWindows
+  ; Windows locks the current directory of a program. The Explorer starts the IDE in the directory of the opened file, so
+  ; this directory couldn't be deleted (or its USB stick removed) until the IDE was closed. The initial directory is kept in
+  ; CurrentDirectory$ (https://www.purebasic.fr/english/viewtopic.php?t=60430)
+  If CommandlineBuild = 0
+    SetCurrentDirectory(PureBasicPath$)
+  EndIf
+CompilerEndIf
+
 InitToolbar()       ; must be before LoadPreferences() !
 InitSyntaxCheckArrays() ; must be before LoadPreferences() ! (as it calls BuildFoldingVT() which needs this)
 LoadPreferences()

@@ -2273,7 +2273,7 @@ Procedure ProjectFileChange(NewFile$)
     ; Resolve the new file by the current directory, because there it would be saved if
     ; we did not resolve anything. (the user should use a full path anyway)
     ;
-    NewProjectFile$ = ResolveRelativePath(GetCurrentDirectory(), NewFile$)
+    NewProjectFile$ = ResolveRelativePath(GetInitialDirectory(), NewFile$)
     
     If GetGadgetText(#GADGET_Project_File) <> NewProjectFile$
       SetGadgetText(#GADGET_Project_File, NewProjectFile$)
@@ -2498,7 +2498,7 @@ Procedure ProjectOptionsEvents(EventID)
           File$ = SourcePath$
         Else
           ; always resolve from the CurrentDirectory() as there is no basepath for project files
-          File$ = ResolveRelativePath(GetCurrentDirectory(), File$)
+          File$ = ResolveRelativePath(GetInitialDirectory(), File$)
         EndIf
         
         File$ = SaveFileRequester(Language("Project","TitleSave"), File$, Language("Project","Pattern"), 0)

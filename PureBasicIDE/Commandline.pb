@@ -298,6 +298,25 @@ EndProcedure
 ;
 Define DontCreateExtensions ; also used by the Windows startup code
 
+; Returns the directory in which the IDE was started (with a separator at the end), or another existing one if it
+; is gone: the IDE doesn't keep it in use on Windows, so it can be deleted, or be on a removed USB stick
+; https://www.purebasic.fr/english/viewtopic.php?t=60430
+;
+Procedure.s GetInitialDirectory()
+  If CurrentDirectory$ <> "" And FileSize(CurrentDirectory$) = -2
+    ProcedureReturn CurrentDirectory$
+  EndIf
+  
+  If SourcePath$ <> "" And FileSize(SourcePath$) = -2
+    If Right(SourcePath$, 1) <> #Separator
+      ProcedureReturn SourcePath$ + #Separator
+    EndIf
+    ProcedureReturn SourcePath$
+  EndIf
+  
+  ProcedureReturn PureBasicPath$
+EndProcedure
+
 Procedure ParseCommandline()
   Protected Directory$
   Protected ParameterCount, ParameterIndex, Parameter$, Path$
