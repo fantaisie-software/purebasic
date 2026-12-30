@@ -1680,6 +1680,42 @@ Procedure.s Compiler_BuildCommandFlags(*Target.CompileTarget, CheckSyntax, Creat
 EndProcedure
 
 
+; Returns the value of a custom constant as the compiler expects it: without the "" around
+; (https://www.purebasic.fr/english/viewtopic.php?f=4&t=59430). They are kept when the content looks like a
+; number, so the constant is still a string (https://www.purebasic.fr/english/viewtopic.php?t=87302).
+Procedure.s Compiler_ConstantValue(Value$, CompilerVersion)
+  Protected Content$, Number$, Dots, *Char.Character
+  
+  Value$ = LTrim(Value$)
+  Content$ = Trim(Value$, #DQUOTE$)
+  
+  CompilerIf Not #SpiderBasic
+    ; older compilers would keep the quotes in the string
+    If CompilerVersion >= 660 And Len(Value$) >= 2 And Left(Value$, 1) = #DQUOTE$ And Right(Value$, 1) = #DQUOTE$
+      Number$ = Content$
+      If Left(Number$, 1) = "-" Or Left(Number$, 1) = "+"
+        Number$ = Mid(Number$, 2)
+      EndIf
+      
+      ; only digits, and at most one '.', like the compiler checks it
+      *Char = @Number$
+      While *Char\c >= '0' And *Char\c <= '9' Or (*Char\c = '.' And Dots = 0)
+        If *Char\c = '.'
+          Dots + 1
+        EndIf
+        *Char + SizeOf(Character)
+      Wend
+      
+      If Number$ <> "" And *Char\c = 0
+        ProcedureReturn Value$
+      EndIf
+    EndIf
+  CompilerEndIf
+  
+  ProcedureReturn Content$
+EndProcedure
+
+
 Procedure Compiler_SetConstants(*Target.CompileTarget, CreateExe)
   Protected i, Original$, Constant$, *Pointer.Character, Name$, equal
   
@@ -1758,7 +1794,7 @@ Procedure Compiler_SetConstants(*Target.CompileTarget, CreateExe)
       ;
       equal = FindString(Constant$, "=", 1)
       If equal > 0
-        Constant$ = Trim(RemoveString(Left(Constant$, equal-1), "#")) + "=" + Trim(LTrim(Right(Constant$, Len(Constant$)-equal)), #DQUOTE$) ; Also remove the "" around, as expected by the compiler (https://www.purebasic.fr/english/viewtopic.php?f=4&t=59430)
+        Constant$ = Trim(RemoveString(Left(Constant$, equal-1), "#")) + "=" + Compiler_ConstantValue(Right(Constant$, Len(Constant$)-equal), *CurrentCompiler\VersionNumber)
         
         CompilerWrite("CONSTANT"+Chr(9)+Constant$, #PB_UTF8)
       EndIf
