@@ -236,6 +236,11 @@ EndProcedure
 ;
 Procedure.s ResolveRelativePath(BasePath$, FileName$)
   
+  ; On Windows, "/" is a separator as well: convert it first, or "C:/x.pb" isn't seen as a full path below
+  CompilerIf #PB_Compiler_OS = #PB_OS_Windows
+    FileName$ = ReplaceString(FileName$, "/", "\")
+  CompilerEndIf
+  
   ; do the cutting of "../" even if basepath is actually empty
   If BasePath$ <> ""
     BasePath$ = UniqueFilename(BasePath$)

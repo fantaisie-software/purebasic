@@ -60,6 +60,13 @@ Procedure ToolbarMenuImage(MenuItem)
 EndProcedure
 
 
+; Returns the full path of an external icon ("External:<path>")
+; A relative path starts from the PureBasic directory, not from the current one (https://www.purebasic.fr/english/viewtopic.php?t=90001)
+;
+Procedure.s ExternalToolbarIconPath(Name$)
+  ProcedureReturn ResolveRelativePath(PureBasicPath$, Right(Name$, Len(Name$)-9))
+EndProcedure
+
 Procedure CreateIDEToolBar()
   Protected flags, NbSpaceButtons, i, MenuID, Flag, ToolTip$, a, Found
   
@@ -117,8 +124,7 @@ Procedure CreateIDEToolBar()
         If MenuID <> -1
           
           If Left(Toolbar(i)\Name$, 8) = "External"
-            ; A relative path starts from the PureBasic directory, not from the current one (https://www.purebasic.fr/english/viewtopic.php?t=90001)
-            Toolbar(i)\Image = LoadImage(#PB_Any, ResolveRelativePath(PureBasicPath$, Right(Toolbar(i)\Name$, Len(Toolbar(i)\Name$)-9)))
+            Toolbar(i)\Image = LoadImage(#PB_Any, ExternalToolbarIconPath(Toolbar(i)\Name$))
             If Toolbar(i)\Image
               ToolBarImageButton(MenuID, ImageID(Toolbar(i)\Image), Flag)
               Found = 1
