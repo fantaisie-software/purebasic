@@ -242,10 +242,11 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
   EndIf
   
   ; The menu, toolbar and status bar of each window get their own number, as the enumerations
-  ; continue from a form to the next one (https://www.purebasic.fr/english/viewtopic.php?t=56967)
-  menuid = "#" + FormWindows()\variable + "_Menu"
-  toolbarid = "#" + FormWindows()\variable + "_ToolBar"
-  statusbarid = "#" + FormWindows()\variable + "_StatusBar"
+  ; continue from a form to the next one (https://www.purebasic.fr/english/viewtopic.php?t=56967).
+  ; The 'Form' prefix avoids a clash with the constants chosen by the user, like #Main_ToolBar or #Menu_Main
+  menuid = "#FormMenu_" + FormWindows()\variable
+  toolbarid = "#FormToolBar_" + FormWindows()\variable
+  statusbarid = "#FormStatusBar_" + FormWindows()\variable
   
   If ListSize(FormWindows()\FormMenus())
     content + "Enumeration FormMenuBar" + #Endline

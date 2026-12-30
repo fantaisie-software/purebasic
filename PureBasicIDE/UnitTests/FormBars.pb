@@ -9,6 +9,21 @@
 PureUnitOptions(MainCode, ThreadOnly)
 XIncludeFile "TestEnvironment.pbi"
 
+; Creates what the form designer needs, once for all the tests
+Procedure InitFormDesigner()
+  If IsWindow(#WINDOW_Main)
+    ProcedureReturn
+  EndIf
+  
+  OpenWindow(#WINDOW_Main, 0, 0, 200, 200, "", #PB_Window_Invisible) ; used by InitVars()
+  CanvasGadget(#GADGET_Form, 0, 0, 100, 100)
+  ScrollBarGadget(#GADGET_Form_ScrollH, 0, 0, 100, 10, 0, 10, 1)
+  ScrollBarGadget(#GADGET_Form_ScrollV, 0, 0, 10, 100, 0, 10, 1, #PB_ScrollBar_Vertical)
+  InitVars()
+  FD_Init()
+  FormSkin = #PB_OS_Windows ; the only skin where the toolbar shifts the gadgets
+EndProcedure
+
 ; Loads the form and returns its generated code
 Procedure.s RegenerateForm(Code$, Name$)
   AddElement(FormWindows())
@@ -46,24 +61,48 @@ ProcedureUnit FormBars_Numbers()
           "  Button_0 = ButtonGadget(#PB_Any, 10, ToolBarHeight(0) + 10, 100, WindowHeight(Window_0) - ToolBarHeight(0) - MenuHeight() - StatusBarHeight(0) - 20, " + #DQUOTE$ + "A" + #DQUOTE$ + ")" + #LF$ +
           "EndProcedure" + #LF$
   
-  OpenWindow(#WINDOW_Main, 0, 0, 200, 200, "", #PB_Window_Invisible) ; used by InitVars()
-  CanvasGadget(#GADGET_Form, 0, 0, 100, 100)
-  ScrollBarGadget(#GADGET_Form_ScrollH, 0, 0, 100, 10, 0, 10, 1)
-  ScrollBarGadget(#GADGET_Form_ScrollV, 0, 0, 10, 100, 0, 10, 1, #PB_ScrollBar_Vertical)
-  InitVars()
-  FD_Init()
-  
-  FormSkin = #PB_OS_Windows ; the only skin where the toolbar shifts the gadgets
+  InitFormDesigner()
   New$ = RegenerateForm(Code$, "Bars.pbf")
   
   Assert(FindString(New$, "Enumeration FormToolBar"), "toolbar enumeration")
-  Assert(FindString(New$, "CreateToolbar(#Window_0_ToolBar, "), "toolbar")
-  Assert(FindString(New$, "CreateStatusBar(#Window_0_StatusBar, "), "status bar")
-  Assert(FindString(New$, "StatusBarText(#Window_0_StatusBar, 0, "), "status bar text")
-  Assert(FindString(New$, "Menu(#Window_0_Menu, "), "menu")
-  Assert(FindString(New$, "ToolBarHeight(#Window_0_ToolBar)"), "toolbar height")
-  Assert(FindString(New$, "StatusBarHeight(#Window_0_StatusBar)"), "status bar height")
+  Assert(FindString(New$, "CreateToolbar(#FormToolBar_Window_0, "), "toolbar")
+  Assert(FindString(New$, "CreateStatusBar(#FormStatusBar_Window_0, "), "status bar")
+  Assert(FindString(New$, "StatusBarText(#FormStatusBar_Window_0, 0, "), "status bar text")
+  Assert(FindString(New$, "Menu(#FormMenu_Window_0, "), "menu")
+  Assert(FindString(New$, "ToolBarHeight(#FormToolBar_Window_0)"), "toolbar height")
+  Assert(FindString(New$, "StatusBarHeight(#FormStatusBar_Window_0)"), "status bar height")
   
   ; the new code is read back the same way
   AssertString(RegenerateForm(New$, "Bars.pbf"), New$)
+EndProcedureUnit
+
+; The user can already have a constant like #Main_ToolBar: the constants of the bars must have another name
+; https://github.com/fantaisie-software/purebasic/pull/632
+ProcedureUnit FormBars_UserConstants()
+  Protected Code$, New$
+  
+  Code$ = "; Form Designer for PureBasic - 6.60" + #LF$ +
+          "Enumeration FormWindow" + #LF$ +
+          "  #Main" + #LF$ +
+          "EndEnumeration" + #LF$ +
+          "Enumeration FormGadget" + #LF$ +
+          "  #Button_0" + #LF$ +
+          "  #Main_Toolbar" + #LF$ +
+          "EndEnumeration" + #LF$ +
+          "Enumeration FormMenu" + #LF$ +
+          "  #Toolbar_0" + #LF$ +
+          "EndEnumeration" + #LF$ +
+          "Procedure OpenMain(x = 0, y = 0, width = 600, height = 400)" + #LF$ +
+          "  OpenWindow(#Main, x, y, width, height, " + #DQUOTE$ + #DQUOTE$ + ")" + #LF$ +
+          "  CreateToolbar(0, WindowID(#Main))" + #LF$ +
+          "  ToolBarImageButton(#Toolbar_0,0)" + #LF$ +
+          "  ButtonGadget(#Button_0, 10, 40, 100, 20, " + #DQUOTE$ + "A" + #DQUOTE$ + ")" + #LF$ +
+          "  ButtonGadget(#Main_Toolbar, 10, 80, 100, 20, " + #DQUOTE$ + "B" + #DQUOTE$ + ")" + #LF$ +
+          "EndProcedure" + #LF$
+  
+  InitFormDesigner()
+  New$ = RegenerateForm(Code$, "UserConstants.pbf")
+  
+  Assert(FindString(New$, "CreateToolbar(#FormToolBar_Main, "), "toolbar")
+  Assert(CountString(LCase(New$), "  #main_toolbar") = 1, "the constant of the gadget is only declared once")
 EndProcedureUnit
