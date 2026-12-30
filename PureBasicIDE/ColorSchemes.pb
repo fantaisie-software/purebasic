@@ -348,26 +348,56 @@ Procedure SelectColorSet(Set)
   ToolsPanelBackColor  = ColorSets(Set)\ToolsPanelBackColor
 EndProcedure
 
-; Returns #True if the colors are the ones of the 'Accessibility' scheme
-Procedure IsAccessibilityColorSet(*ColorSet.ColorSet)
-  Protected i, Result = #False
-  
+; Returns the 'Accessibility' scheme, otherwise #Null
+Procedure FindAccessibilityColorScheme()
   ForEach ColorScheme()
     If ColorScheme()\IsAccessibility
-      Result = #True
-      For i = 0 To #COLOR_Last
-        If i <> #COLOR_Selection And i <> #COLOR_SelectionFront ; can be the system colors
-          If ColorScheme()\ColorValue[i] <> *ColorSet\Value[i]
-            Result = #False
-            Break
-          EndIf
-        EndIf
-      Next i
-      Break
+      ProcedureReturn @ColorScheme()
     EndIf
   Next
   
-  ProcedureReturn Result
+  ProcedureReturn #Null
+EndProcedure
+
+; Returns #True if the editor colors are the ones of the 'Accessibility' scheme (the Tools Panel ones aren't checked)
+Procedure IsAccessibilityColorSet(*ColorSet.ColorSet)
+  Protected i, *ColorScheme.ColorSchemeStruct = FindAccessibilityColorScheme()
+  
+  If *ColorScheme = #Null
+    ProcedureReturn #False
+  EndIf
+  
+  For i = 0 To #COLOR_Last
+    If i <> #COLOR_Selection And i <> #COLOR_SelectionFront ; can be the system colors
+      If *ColorScheme\ColorValue[i] >= 0 ; a scheme file may not define all the colors (see GuessColorSchemeColor())
+        If *ColorScheme\ColorValue[i] <> *ColorSet\Value[i]
+          ProcedureReturn #False
+        EndIf
+      EndIf
+    EndIf
+  Next i
+  
+  ProcedureReturn #True
+EndProcedure
+
+; Returns #True if the Tools Panel colors are the ones of the 'Accessibility' scheme
+Procedure IsAccessibilityToolsPanel(*ColorSet.ColorSet)
+  Protected FrontColor, BackColor, *ColorScheme.ColorSchemeStruct = FindAccessibilityColorScheme()
+  
+  If *ColorScheme = #Null
+    ProcedureReturn #False
+  EndIf
+  
+  FrontColor = *ColorScheme\ColorValue[#COLOR_ToolsPanelFrontColor]
+  If FrontColor < 0
+    FrontColor = GuessColorSchemeColor(*ColorScheme, #COLOR_ToolsPanelFrontColor)
+  EndIf
+  BackColor = *ColorScheme\ColorValue[#COLOR_ToolsPanelBackColor]
+  If BackColor < 0
+    BackColor = GuessColorSchemeColor(*ColorScheme, #COLOR_ToolsPanelBackColor)
+  EndIf
+  
+  ProcedureReturn Bool(*ColorSet\ToolsPanelFrontColor = FrontColor And *ColorSet\ToolsPanelBackColor = BackColor)
 EndProcedure
 
 ; Fills *ColorSet with the default colors of a set: the IDE default scheme, or the built-in dark one
@@ -396,5 +426,58 @@ Procedure DefaultColorSet(*ColorSet.ColorSet, Set)
         *ColorSet\Value[#COLOR_SelectionFront] = GetSysColor_(#COLOR_HIGHLIGHTTEXT)
       EndIf
     CompilerEndIf
+  EndIf
+EndProcedure
+
+; Replaces the colors of the 'Accessibility' scheme in *ColorSet by the ones of *UserColorSet, or by the default ones if
+; *UserColorSet has the 'Accessibility' colors too. What the user changed is kept: the Tools Panel colors which aren't the
+; ones of the scheme, and the disabled colors (a scheme doesn't change them)
+; Returns #False if the colors aren't the ones of the scheme (nothing is changed)
+Procedure ReplaceAccessibilityColorSet(*ColorSet.ColorSet, *UserColorSet.ColorSet, Set)
+  Protected i, NewColors.ColorSet
+  
+  If IsAccessibilityColorSet(*ColorSet) = #False
+    ProcedureReturn #False
+  EndIf
+  
+  If IsAccessibilityColorSet(*UserColorSet)
+    CopyStructure(*ColorSet, @NewColors, ColorSet) ; unchanged if there is no default scheme
+    DefaultColorSet(@NewColors, Set)
+  Else
+    CopyStructure(*UserColorSet, @NewColors, ColorSet)
+  EndIf
+  
+  For i = 0 To #COLOR_Last
+    *ColorSet\Value[i] = NewColors\Value[i]
+  Next i
+  If IsAccessibilityToolsPanel(*ColorSet)
+    *ColorSet\ToolsPanelFrontColor = NewColors\ToolsPanelFrontColor
+    *ColorSet\ToolsPanelBackColor  = NewColors\ToolsPanelBackColor
+  EndIf
+  
+  ProcedureReturn #True
+EndProcedure
+
+; Undoes ReplaceAccessibilityColorSet(): *OldColorSet is the set before it, *NewColorSet the set after it
+; The colors changed by the user since then are kept
+Procedure RestoreAccessibilityColorSet(*ColorSet.ColorSet, *OldColorSet.ColorSet, *NewColorSet.ColorSet)
+  Protected i, Changed = #False
+  
+  For i = 0 To #COLOR_Last
+    If *ColorSet\Value[i] <> *NewColorSet\Value[i]
+      Changed = #True
+      Break
+    EndIf
+  Next i
+  
+  If Changed = #False
+    For i = 0 To #COLOR_Last
+      *ColorSet\Value[i] = *OldColorSet\Value[i]
+    Next i
+  EndIf
+  
+  If *ColorSet\ToolsPanelFrontColor = *NewColorSet\ToolsPanelFrontColor And *ColorSet\ToolsPanelBackColor = *NewColorSet\ToolsPanelBackColor
+    *ColorSet\ToolsPanelFrontColor = *OldColorSet\ToolsPanelFrontColor
+    *ColorSet\ToolsPanelBackColor  = *OldColorSet\ToolsPanelBackColor
   EndIf
 EndProcedure

@@ -229,3 +229,108 @@ ProcedureUnit Preferences_ToolsPanelHideDelay()
 
   ResetTestPreferences()
 EndProcedureUnit
+
+; Fills *ColorSet with the colors of the 'Accessibility' scheme, like when it's selected in the prefs window
+Procedure AccessibilityTestColorSet(*ColorSet.ColorSet)
+  Protected i, *Scheme.ColorSchemeStruct = FindAccessibilityColorScheme()
+
+  For i = 0 To #COLOR_Last
+    *ColorSet\Value[i]   = *Scheme\ColorValue[i]
+    *ColorSet\Enabled[i] = 1
+    If *ColorSet\Value[i] < 0
+      *ColorSet\Value[i] = GuessColorSchemeColor(*Scheme, i)
+    EndIf
+  Next i
+  *ColorSet\ToolsPanelFrontColor = *Scheme\ColorValue[#COLOR_ToolsPanelFrontColor]
+  *ColorSet\ToolsPanelBackColor  = *Scheme\ColorValue[#COLOR_ToolsPanelBackColor]
+EndProcedure
+
+; The accessibility mode is turned off: its colors are replaced (https://www.purebasic.fr/english/viewtopic.php?t=82641)
+ProcedureUnit Preferences_RemoveAccessibilityColors()
+  Protected Set.ColorSet, User.ColorSet, DefaultSet.ColorSet
+
+  ResetTestPreferences()
+  DefaultColorSet(@DefaultSet, #COLORSET_Light)
+
+  ; The saved colors are the accessibility ones too: default colors
+  AccessibilityTestColorSet(@Set)
+  AccessibilityTestColorSet(@User)
+  Assert(ReplaceAccessibilityColorSet(@Set, @User, #COLORSET_Light))
+  Assert(CompareMemory(@Set, @DefaultSet, SizeOf(ColorSet)), "default colors")
+
+  ; The user's own colors are still known
+  AccessibilityTestColorSet(@Set)
+  CopyStructure(@DefaultSet, @User, ColorSet)
+  User\Value[#COLOR_GlobalBackground] = $123456
+  User\ToolsPanelBackColor = $654321
+  Assert(ReplaceAccessibilityColorSet(@Set, @User, #COLORSET_Light))
+  Assert(CompareMemory(@Set, @User, SizeOf(ColorSet)), "colors of the user")
+
+  ; Other colors aren't changed
+  Assert(ReplaceAccessibilityColorSet(@Set, @User, #COLORSET_Light) = #False)
+  Assert(CompareMemory(@Set, @User, SizeOf(ColorSet)))
+EndProcedureUnit
+
+; The Tools Panel colors and the disabled colors set by the user are kept
+ProcedureUnit Preferences_RemoveAccessibilityColorsKeepsUserSettings()
+  Protected Set.ColorSet, User.ColorSet, DefaultSet.ColorSet
+
+  ResetTestPreferences()
+  DefaultColorSet(@DefaultSet, #COLORSET_Light)
+  AccessibilityTestColorSet(@Set)
+  Set\ToolsPanelBackColor = $123456
+  Set\Enabled[#COLOR_CurrentLine] = 0
+  CopyStructure(@Set, @User, ColorSet)
+
+  Assert(ReplaceAccessibilityColorSet(@Set, @User, #COLORSET_Light))
+  Assert(Set\Value[#COLOR_GlobalBackground] = DefaultSet\Value[#COLOR_GlobalBackground])
+  Assert(Set\ToolsPanelBackColor = $123456)
+  Assert(Set\ToolsPanelFrontColor = User\ToolsPanelFrontColor)
+  Assert(Set\Enabled[#COLOR_CurrentLine] = 0)
+EndProcedureUnit
+
+; The accessibility mode is turned off, then on again before the preferences are applied
+ProcedureUnit Preferences_RestoreAccessibilityColors()
+  Protected Set.ColorSet, Before.ColorSet, After.ColorSet
+
+  ResetTestPreferences()
+  AccessibilityTestColorSet(@Before)
+  CopyStructure(@Before, @Set, ColorSet)
+  ReplaceAccessibilityColorSet(@Set, @Before, #COLORSET_Dark)
+  CopyStructure(@Set, @After, ColorSet)
+  Assert(CompareMemory(@Set, @Before, SizeOf(ColorSet)) = 0)
+
+  RestoreAccessibilityColorSet(@Set, @Before, @After)
+  Assert(CompareMemory(@Set, @Before, SizeOf(ColorSet)), "all the colors are back")
+
+  ; The colors changed in between are kept
+  CopyStructure(@After, @Set, ColorSet)
+  Set\Value[#COLOR_NormalText] = $123456
+  RestoreAccessibilityColorSet(@Set, @Before, @After)
+  Assert(CompareMemory(@Set\Value[0], @After\Value[0], SizeOf(Long) * (#COLOR_Last + 1)) = 0)
+  Assert(Set\Value[#COLOR_NormalText] = $123456)
+  Assert(Set\Value[#COLOR_GlobalBackground] = After\Value[#COLOR_GlobalBackground])
+  Assert(Set\ToolsPanelBackColor = Before\ToolsPanelBackColor)
+EndProcedureUnit
+
+; An 'Accessibility' scheme file which doesn't define all the colors
+ProcedureUnit Preferences_AccessibilitySchemeUndefinedColor()
+  Protected Set.ColorSet, *Scheme.ColorSchemeStruct, OldPlain, OldPanel
+
+  ResetTestPreferences()
+  *Scheme = FindAccessibilityColorScheme()
+  OldPlain = *Scheme\ColorValue[#COLOR_PlainBackground]
+  OldPanel = *Scheme\ColorValue[#COLOR_ToolsPanelBackColor]
+  *Scheme\ColorValue[#COLOR_PlainBackground]     = #ColorSchemeValue_Undefined
+  *Scheme\ColorValue[#COLOR_ToolsPanelBackColor] = #ColorSchemeValue_Undefined
+
+  AccessibilityTestColorSet(@Set)
+  Set\ToolsPanelBackColor = GuessColorSchemeColor(*Scheme, #COLOR_ToolsPanelBackColor)
+  Assert(IsAccessibilityColorSet(@Set))
+  Assert(IsAccessibilityToolsPanel(@Set))
+  Set\Value[#COLOR_GlobalBackground] ! $FFFFFF
+  Assert(IsAccessibilityColorSet(@Set) = #False)
+
+  *Scheme\ColorValue[#COLOR_PlainBackground]     = OldPlain
+  *Scheme\ColorValue[#COLOR_ToolsPanelBackColor] = OldPanel
+EndProcedureUnit

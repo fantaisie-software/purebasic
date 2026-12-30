@@ -133,12 +133,29 @@ Procedure RemoveAccessibilityColors()
   
   StorePreferenceColorSet()
   For i = #COLORSET_Light To #COLORSET_Dark
-    If IsAccessibilityColorSet(@PreferenceColorSets(i))
-      If IsAccessibilityColorSet(@ColorSets(i))
-        DefaultColorSet(@PreferenceColorSets(i), i)
-      Else
-        PreferenceColorSets(i) = ColorSets(i)
-      EndIf
+    AccessibilityColorSets(i) = PreferenceColorSets(i)
+    AccessibilityColorsRemoved(i) = ReplaceAccessibilityColorSet(@PreferenceColorSets(i), @ColorSets(i), i)
+    If AccessibilityColorsRemoved(i)
+      ReplacementColorSets(i) = PreferenceColorSets(i)
+      Changed = #True
+    EndIf
+  Next i
+  
+  If Changed
+    ShowPreferenceColorSet(PreferenceColorSet)
+  EndIf
+EndProcedure
+
+; When the accessibility mode is turned on again before the preferences are applied: puts back the colors replaced by
+; RemoveAccessibilityColors()
+Procedure RestoreAccessibilityColors()
+  Protected i, Changed = #False
+  
+  StorePreferenceColorSet()
+  For i = #COLORSET_Light To #COLORSET_Dark
+    If AccessibilityColorsRemoved(i)
+      RestoreAccessibilityColorSet(@PreferenceColorSets(i), @AccessibilityColorSets(i), @ReplacementColorSets(i))
+      AccessibilityColorsRemoved(i) = #False
       Changed = #True
     EndIf
   Next i
@@ -2379,6 +2396,7 @@ Procedure ApplyPreferences()
   StorePreferenceColorSet()
   For i = #COLORSET_Light To #COLORSET_Dark
     ColorSets(i) = PreferenceColorSets(i)
+    AccessibilityColorsRemoved(i) = #False ; applied, so they aren't put back any more
   Next i
   IDETheme = GetGadgetState(#GADGET_Preferences_Theme)
   WindowTheme(IDETheme)
@@ -3295,6 +3313,7 @@ Procedure OpenPreferencesWindow()
   ; The colors of the active theme are shown (they are in Colors() and ToolsPanelFront/BackColor)
   For i = #COLORSET_Light To #COLORSET_Dark
     PreferenceColorSets(i) = ColorSets(i)
+    AccessibilityColorsRemoved(i) = #False
   Next i
   PreferenceColorSet = ActiveColorSet
   UpdatePreferenceColorSetInfo()
@@ -4805,6 +4824,7 @@ Procedure PreferencesWindowEvents(EventID)
         ; the menu icons setting has no effect if this is enabled (see UseMenuIcons()), but keep its value for later
         If GetGadgetState(#GADGET_Preferences_EnableAccessibility)
           DisableGadget(#GADGET_Preferences_EnableMenuIcons, #True)
+          RestoreAccessibilityColors()
         Else
           DisableGadget(#GADGET_Preferences_EnableMenuIcons, #False)
           RemoveAccessibilityColors()
