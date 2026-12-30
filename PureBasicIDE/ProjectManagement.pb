@@ -966,7 +966,7 @@ EndProcedure
 Procedure LoadProject(Filename$)
   Protected Success, WarnFiles$, IsLoaded, *Main, BasePath$, *Config, *Options, *BuildWindow
   Protected *ConfigData, *ViewPath, *ShowLog, *LastOpen, Date$, *Files, *File, *Fingerprint
-  Protected *Targets, *Target, *Entry, i, *Field, *Resource, *Constant, NewFileName$
+  Protected *Targets, *Target, *Entry, i, *Field, *Resource, *Constant, NewFileName$, IsFileRelocated = #False
   Protected *ProjectSource.SourceFile
   
   If IsProjectBusy = #True
@@ -1365,6 +1365,7 @@ Procedure LoadProject(Filename$)
               ;
               If NewFileName$
                 ProjectFiles()\FileName$ = NewFileName$
+                IsFileRelocated = #True
                 
                 PushListPosition(ProjectFiles())
                 LoadSourceFile(ProjectFiles()\FileName$)
@@ -1401,6 +1402,11 @@ Procedure LoadProject(Filename$)
           ; Update the data kept on this file (source link or scanned data)
           UpdateProjectFile(@ProjectFiles())
         Next
+        
+        ; The project info tab was filled with the old filenames (https://www.purebasic.fr/english/viewtopic.php?t=89738)
+        If IsFileRelocated
+          UpdateProjectInfo()
+        EndIf
         
         ; Display our file warning (if any)
         If WarnFiles$ <> ""
