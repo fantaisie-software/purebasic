@@ -157,3 +157,25 @@ ProcedureUnit AutoComplete_MainPrefixTyping()
   CloseTestSource()
   CloseWindow(#WINDOW_AutoComplete)
 EndProcedureUnit
+
+;- Macros of the residents
+
+; They weren't listed (https://www.purebasic.fr/english/viewtopic.php?t=75350)
+ProcedureUnit AutoComplete_ResidentMacros()
+  Protected Result$
+  
+  AddElement(ResidentMacros()) : ResidentMacros() = "ZzMacro(a, b)"
+  AddElement(ResidentMacros()) : ResidentMacros() = "ZzEmpty()"
+  AddElement(ResidentMacros()) : ResidentMacros() = "ZzSimple"
+  AutoCompleteAddBrackets = #True
+  
+  Result$ = AutoCompleteAt("zz^")
+  Assert(FindString(Result$, "|ZzMacro(|"), "with parameters: " + Result$)
+  Assert(FindString(Result$, "|ZzEmpty()|"), "without parameters: " + Result$)
+  Assert(FindString(Result$, "|ZzSimple|"), "without parenthesis: " + Result$)
+  
+  Result$ = AutoCompleteAt("zzm^")
+  Assert(FindString(Result$, "ZzSimple") = 0, "only the started word: " + Result$)
+  
+  ClearList(ResidentMacros())
+EndProcedureUnit

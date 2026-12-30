@@ -175,6 +175,32 @@ Procedure AutoComplete_AddEntry(Entry$)
 EndProcedure
 
 
+Procedure AutoComplete_AddResidentMacros(WordStart$)
+  Protected Name$, Parameters$, Position
+  
+  ForEach ResidentMacros()
+    Position = FindString(ResidentMacros(), "(")
+    If Position
+      Name$       = Left(ResidentMacros(), Position-1)
+      Parameters$ = Mid(ResidentMacros(), Position)
+    Else
+      Name$       = ResidentMacros()
+      Parameters$ = ""
+    EndIf
+    
+    If CompareMemoryString(@WordStart$, @Name$, #PB_String_NoCaseAscii, Len(WordStart$)) = #PB_String_Equal
+      If AutoCompleteAddBrackets And Parameters$ = "()"
+        Name$ + "()"
+      ElseIf AutoCompleteAddBrackets And Parameters$
+        Name$ + "("
+      EndIf
+      
+      AutoComplete_AddEntry(Name$)
+    EndIf
+  Next ResidentMacros()
+EndProcedure
+
+
 Procedure AutoComplete_AddItem(*Item.SourceItem)
   Protected Entry$
   
@@ -488,6 +514,11 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
           EndIf
         Next i
       EndIf
+    EndIf
+    
+    ; the macros of the residents are listed like the PB functions
+    If AutocompletePBOptions(#PBITEM_Function) And AddPBItems And AutoComplete_InStructure = #False
+      AutoComplete_AddResidentMacros(WordStart$)
     EndIf
     
     If AutocompletePBOptions(#PBITEM_APIFunction) And AddPBItems And AutoComplete_InStructure = #False
