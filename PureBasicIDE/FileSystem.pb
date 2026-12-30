@@ -117,6 +117,24 @@ Procedure.s UniqueFilename(FileName$)
   ProcedureReturn PeekS(@Filename$) ; As we change the string directly, we need to update its length
 EndProcedure
 
+CompilerIf #PB_Compiler_OS = #PB_OS_MacOS
+  
+  ; An accented character can be a single character, or the letter followed by a combining accent: macOS sees the same
+  ; file, and both are used (ie: the Finder gives the second one). Returns the first form.
+  ;
+  Procedure.s ComposedFilename(FileName$)
+    Protected String
+    
+    If StringByteLength(FileName$, #PB_UTF8) <> Len(FileName$) ; nothing to do if ASCII only
+      String = CocoaMessage(0, CocoaMessage(0, 0, "NSString stringWithString:$", @FileName$), "precomposedStringWithCanonicalMapping")
+      ProcedureReturn PeekS(CocoaMessage(0, String, "UTF8String"), -1, #PB_UTF8)
+    EndIf
+    
+    ProcedureReturn FileName$
+  EndProcedure
+  
+CompilerEndIf
+
 ; Returns true if the two (full) filenames are representing
 ; the same file. This function calls UniqueFilename().
 ;
@@ -135,6 +153,11 @@ Procedure IsEqualFile(File1$, File2$)
       EndIf
       
     CompilerElse
+      CompilerIf #PB_Compiler_OS = #PB_OS_MacOS
+        File1$ = ComposedFilename(File1$)
+        File2$ = ComposedFilename(File2$)
+      CompilerEndIf
+      
       If UCase(File1$) = UCase(File2$)
         ProcedureReturn #True
       EndIf
