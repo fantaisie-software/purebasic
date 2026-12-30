@@ -536,7 +536,7 @@ EndProcedure
 Procedure CompilerCleanup()
   Protected File$
   
-  DeleteFile(TempPath$ + "PB_EditorOutput.pb") ; this is ok for vista
+  DeleteFile(TempSourceFile$) ; this is ok for vista
   
   CompilerIf #CompileWindows
     DeleteFile(TempPath$ + "PB_Resources.rc")
