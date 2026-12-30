@@ -583,9 +583,9 @@ Declare ProjectPanelMenuEvent(MenuItemID)
 
 Declare CloseSplashScreen()
 
-Procedure MessageRequesterSafe(Title$, Text$, Flags=0)
+Procedure MessageRequesterSafe(Title$, Text$, Flags=0, ParentID=0)
   CloseSplashScreen()
-  ProcedureReturn MessageRequester(Title$, Text$, Flags)
+  ProcedureReturn MessageRequester(Title$, Text$, Flags, ParentID)
 EndProcedure
 
 Macro MessageRequester

@@ -1473,9 +1473,14 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
         DisplayMacroError(MacroLine, MacroLines())
       EndIf
       
-      ; now the message
+      ; now the message. It must be modal, as the source can't be changed while it is opened
+      ; (https://www.purebasic.fr/english/viewtopic.php?t=63969)
       If DisplayErrorWindow
-        MessageRequester(#ProductName$, Line$, #FLAG_Error)
+        If IsWindow(#WINDOW_MacroError) ; it has just been opened in front of the main window
+          MessageRequester(#ProductName$, Line$, #FLAG_Error, WindowID(#WINDOW_MacroError))
+        Else
+          MessageRequester(#ProductName$, Line$, #FLAG_Error, WindowID(#WINDOW_Main))
+        EndIf
       EndIf
       
       If IsWindow(#WINDOW_MacroError)
@@ -1549,7 +1554,7 @@ Procedure Compiler_HandleCompilerResponse(*Target.CompileTarget)
       If LiveReloading
         LiveReload_Error("", -1, Type$ + #NewLine + Message$)
       Else
-        MessageRequester(#ProductName$ + " - "+Type$, Message$, #FLAG_ERROR)
+        MessageRequester(#ProductName$ + " - "+Type$, Message$, #FLAG_ERROR, WindowID(#WINDOW_Main))
         ActivateMainWindow()
       EndIf
     EndIf
