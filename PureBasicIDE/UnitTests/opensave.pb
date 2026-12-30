@@ -36,6 +36,23 @@ ProcedureUnit OpenForm_TabInsideLine()
   DeleteElement(FormWindows())
 EndProcedureUnit
 
+; A keyword ends at the first character which can't be in a name
+ProcedureUnit OpenReadIsKeyword_End()
+  Assert(OpenReadIsKeyword("Default", "Default"))
+  Assert(OpenReadIsKeyword("Default:", "Default"))
+  Assert(OpenReadIsKeyword("Default ; comment", "Default"))
+  Assert(OpenReadIsKeyword("EndSelect:", "EndSelect"))
+  Assert(OpenReadIsKeyword("Case#Button_0", "Case"))
+  Assert(OpenReadIsKeyword("Case" + #TAB$ + "Button_0", "Case"))
+  
+  Assert(OpenReadIsKeyword("CaseName()", "Case") = #False)
+  Assert(OpenReadIsKeyword("Case_0()", "Case") = #False)
+  Assert(OpenReadIsKeyword("Case0()", "Case") = #False)
+  Assert(OpenReadIsKeyword("Case$", "Case") = #False)
+  Assert(OpenReadIsKeyword("RestoreDefault()", "Default") = #False)
+  Assert(OpenReadIsKeyword("", "Case") = #False)
+EndProcedureUnit
+
 ; The events loop is read with 'Case' and 'Default' at the start of a line only: an event procedure with
 ; one of these words in its name must not be lost or moved to the window
 ; https://www.purebasic.fr/english/viewtopic.php?t=90089
@@ -80,4 +97,64 @@ ProcedureUnit OpenForm_EventProcedureNames()
     Events$ + FormWindows()\FormGadgets()\variable + "=" + FormWindows()\FormGadgets()\event_proc + " "
   Next
   AssertString(Events$, "Button_0=RestoreDefaults Button_1=LowerCaseName Button_2=OnEndSelection ")
+EndProcedureUnit
+
+; The keywords can be directly followed by a '#' or a ':', and the lines typed in the code view of the
+; form end with CRLF on Windows
+ProcedureUnit OpenForm_UpdateFromCode()
+  Protected Code$, Events$, Pass
+  
+  Code$ = "; Form Designer for PureBasic - 6.50" + #LF$ +
+          "Global Window_0" + #LF$ +
+          "Enumeration FormGadget" + #LF$ +
+          "  #Button_0" + #LF$ +
+          "  #Button_1" + #LF$ +
+          "EndEnumeration" + #LF$ +
+          "Procedure OpenWindow_0(x = 0, y = 0, width = 600, height = 400)" + #LF$ +
+          "  Window_0 = OpenWindow(#PB_Any, x, y, width, height, " + #DQUOTE$ + #DQUOTE$ + ")" + #LF$ +
+          "  ButtonGadget(#Button_0, 10, 10, 100, 25, " + #DQUOTE$ + "A" + #DQUOTE$ + ")" + #LF$ +
+          "  ButtonGadget(#Button_1, 10, 40, 100, 25, " + #DQUOTE$ + "B" + #DQUOTE$ + ")" + #LF$ +
+          "EndProcedure" + #LF$ +
+          "Procedure Window_0_Events(event)" + #LF$ +
+          "  Select event" + #LF$ +
+          "    Case #PB_Event_Menu" + #LF$ +
+          "      Select EventMenu()" + #LF$ +
+          "      EndSelect:" + #LF$ +
+          "    Case #PB_Event_Gadget" + #LF$ +
+          "      Select EventGadget()" + #LF$ +
+          "        Case#Button_0" + #LF$ +
+          "          OnClick(EventType())" + #LF$ +
+          "        Case #Button_1" + #LF$ +
+          "          LowerCaseName(EventType())" + #LF$ +
+          "      EndSelect" + #LF$ +
+          "    Default:" + #LF$ +
+          "      WindowCase(event, Window_0)" + #LF$ +
+          "  EndSelect" + #LF$ +
+          "EndProcedure" + #LF$
+  
+  OpenWindow(#WINDOW_Main, 0, 0, 200, 200, "", #PB_Window_Invisible) ; used by InitVars()
+  CanvasGadget(#GADGET_Form, 0, 0, 100, 100) : ScrollBarGadget(#GADGET_Form_ScrollH, 0, 0, 100, 10, 0, 10, 1) : ScrollBarGadget(#GADGET_Form_ScrollV, 0, 0, 10, 100, 0, 10, 1, #PB_ScrollBar_Vertical)
+  InitVars()
+  FD_Init()
+  
+  For Pass = 1 To 2
+    If Pass = 2
+      Code$ = ReplaceString(ReplaceString(Code$, "Default:", "Default"), "EndSelect:", "EndSelect")
+      Code$ = ReplaceString(Code$, #LF$, #CRLF$)
+    EndIf
+    
+    OpenTestSource(Code$)
+    AddElement(FormWindows())
+    FD_Open("", 1)
+    
+    AssertString(FormWindows()\event_proc, "WindowCase", "pass " + Pass)
+    Events$ = ""
+    ForEach FormWindows()\FormGadgets()
+      Events$ + FormWindows()\FormGadgets()\variable + "=" + FormWindows()\FormGadgets()\event_proc + " "
+    Next
+    AssertString(Events$, "Button_0=OnClick Button_1=LowerCaseName ", "pass " + Pass)
+    
+    DeleteElement(FormWindows())
+    CloseTestSource()
+  Next
 EndProcedureUnit
