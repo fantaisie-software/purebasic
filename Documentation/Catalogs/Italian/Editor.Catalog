@@ -324,7 +324,6 @@ IntervalMonthly     = Una volta al mese
 IntervalNever       = Mai
 VersionsAll         = Tutte le versioni (comprese le versioni beta)
 VersionsFinal       = Versioni definitive
-VersionsLTS         = Versioni supportate a lungo termine
 Editor              = Redazione
 AutoSave            = Salvataggio automatico prima della compilazione
 AutoSaveAll         = Salva tutti i sorgenti nel salvataggio automatico

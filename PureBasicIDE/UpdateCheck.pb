@@ -12,7 +12,7 @@
 ; <versions xmlns="http://www.purebasic.com/namespace">
 ;   <version category="bugfix" number="5.11" name="PureBasic 5.11" />
 ;   <version category="beta" number="5.30" beta="3" name="PureBasic 5.30 beta 3" />
-;   <version category="release" number="5.20" lts="1" name="PureBasic 5.20 LTS" />
+;   <version category="release" number="5.20" name="PureBasic 5.20" />
 ; </versions>
 ;
 ; Possible values for each release: (note that names are case sensitive)
@@ -28,9 +28,6 @@
 ; beta:
 ;   beta number for beta releases
 ;
-; lts:
-;   "1" if the release is a LTS release
-;
 ; name:
 ;   full name of the version for display
 ;
@@ -45,7 +42,6 @@ Structure Release
   Category.l ; see below
   Number.l   ; release number (same as #PB_Compiler_Version)
   Beta.l     ; number of beta release (if category is "beta")
-  LTS.l      ; true if this is an LTS version
   SortKey.l  ; for simpler sorting
 EndStructure
 
@@ -130,7 +126,7 @@ Procedure UpdateWindowEvents(EventID)
 EndProcedure
 
 Procedure ReadVersionFile(FileName$, List Releases.Release())
-  Protected Result, *AllVersions, *Version, Category, LTS$, Beta$
+  Protected Result, *AllVersions, *Version, Category, Beta$
   
   ClearList(Releases())
   Result = #False
@@ -147,7 +143,7 @@ Procedure ReadVersionFile(FileName$, List Releases.Release())
           If XMLNodeType(*Version) = #PB_XML_Normal And GetXMLNodeName(*Version) = "version"
             
             Select GetXMLAttribute(*Version, "category")
-              Case "final":  Category = #CATEGORY_Final
+              Case "release", "final": Category = #CATEGORY_Final ; "release" is the documented name (used by versions.xml)
               Case "bugfix": Category = #CATEGORY_Bugfix
               Case "beta":   Category = #CATEGORY_Beta
               Default:       Category = -1
@@ -158,12 +154,7 @@ Procedure ReadVersionFile(FileName$, List Releases.Release())
               AddElement(Releases())
               Releases()\Name$    = GetXMLAttribute(*Version, "name")
               Releases()\Category = Category
-              Releases()\Number   = Int(ValD(Trim(GetXMLAttribute(*Version, "number"))) * 100)
-              
-              LTS$ = GetXMLAttribute(*Version, "lts")
-              If LTS$
-                Releases()\LTS = Val(LTS$)
-              EndIf
+              Releases()\Number   = Round(ValD(Trim(GetXMLAttribute(*Version, "number"))) * 100, #PB_Round_Nearest) ; not Int(): 5.10 * 100 is 509.99...
               
               Beta$ = GetXMLAttribute(*Version, "beta")
               If Beta$ <> ""
@@ -264,9 +255,7 @@ Procedure UpdateCheckTimer()
     EndIf
     
     ; check against preferences
-    If UpdateCheckVersions = #UPDATE_Version_LTS And (AvailableReleases()\LTS = 0 Or AvailableReleases()\Category = #CATEGORY_Beta)
-      Filter = #True
-    ElseIf UpdateCheckVersions = #UPDATE_Version_Final And AvailableReleases()\Category = #CATEGORY_Beta
+    If UpdateCheckVersions = #UPDATE_Version_Final And AvailableReleases()\Category = #CATEGORY_Beta
       Filter = #True
     EndIf
     
@@ -275,7 +264,6 @@ Procedure UpdateCheckTimer()
       If CheckedReleases()\Category = AvailableReleases()\Category And
          CheckedReleases()\Number = AvailableReleases()\Number And
          CheckedReleases()\Beta = AvailableReleases()\Beta And
-         CheckedReleases()\LTS = AvailableReleases()\LTS And
          CheckedReleases()\Name$ = AvailableReleases()\Name$
         
         Filter = #True
@@ -331,9 +319,7 @@ Procedure UpdateCheckTimer()
     
   ElseIf UpdateCheck_ShowNoUpdates = #True
     
-    If UpdateCheckVersions = #UPDATE_Version_LTS
-      NoUpdate$ = Language("Updates", "NoUpdatesLTS")
-    ElseIf UpdateCheckVersions = #UPDATE_Version_All
+    If UpdateCheckVersions = #UPDATE_Version_All
       NoUpdate$ = Language("Updates", "NoUpdatesBeta")
     Else
       NoUpdate$ = Language("Updates", "NoUpdates")

@@ -2007,7 +2007,6 @@ EndEnumeration
 Enumeration
   #UPDATE_Version_All
   #UPDATE_Version_Final
-  #UPDATE_Version_LTS
 EndEnumeration
 
 ;
