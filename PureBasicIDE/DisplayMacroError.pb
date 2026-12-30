@@ -211,7 +211,12 @@ Procedure DisplayMacroError(MacroErrorLine, List MacroLines.s())
       EndIf
     Next i
     
-    *Buffer = Ascii(Buffer$) ; Needs to be freed with FreeMemory() !
+    ; The buffer must be in the same encoding as the source (https://www.purebasic.fr/english/viewtopic.php?t=90041)
+    If *ActiveSource\Parser\Encoding <> 0
+      *Buffer = UTF8(Buffer$) ; Needs to be freed with FreeMemory() !
+    Else
+      *Buffer = Ascii(Buffer$) ; Needs to be freed with FreeMemory() !
+    EndIf
     If *Buffer
       SetCodeViewer(#GADGET_MacroError_Scintilla, *Buffer, *ActiveSource\Parser\Encoding)
       FreeMemory(*Buffer)
