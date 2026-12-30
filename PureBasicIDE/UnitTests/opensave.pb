@@ -35,3 +35,19 @@ ProcedureUnit OpenForm_TabInsideLine()
   
   DeleteElement(FormWindows())
 EndProcedureUnit
+
+; A form saved with real tabs can't be read by the versions before 6.60: opening an older form must warn
+; https://www.purebasic.fr/english/viewtopic.php?t=56552
+ProcedureUnit OpenForm_UpgradeMayBreak()
+  Protected OldRealTab = RealTab
+  
+  RealTab = #False
+  Assert(FD_UpgradeMayBreak(620), "older than the flags of 6.21")
+  Assert(FD_UpgradeMayBreak(650) = #False, "spaces: same output as before")
+  
+  RealTab = #True
+  Assert(FD_UpgradeMayBreak(650), "tabs can't be read by 6.50")
+  Assert(FD_UpgradeMayBreak(660) = #False, "tabs can be read by 6.60")
+  
+  RealTab = OldRealTab
+EndProcedureUnit
