@@ -46,8 +46,20 @@ EndProcedure
 
 
 
+; The macro error window selects the error line without giving the focus to the viewer, so the
+; inactive selection needs the same colors as the active one (https://www.purebasic.fr/english/viewtopic.php?t=88918)
+Procedure SetCodeViewerSelectionColors(Gadget, BackColor, FrontColor)
+  ScintillaSendMessage(Gadget, #SCI_SETSELBACK, 1, BackColor)
+  ScintillaSendMessage(Gadget, #SCI_SETSELFORE, 1, FrontColor)
+  
+  ; These values are RGBA ones, so force the alpha value to be fully visible
+  ScintillaSendMessage(Gadget, #SCI_SETELEMENTCOLOUR, #SC_ELEMENT_SELECTION_INACTIVE_BACK, BackColor | $FF000000)
+  ScintillaSendMessage(Gadget, #SCI_SETELEMENTCOLOUR, #SC_ELEMENT_SELECTION_INACTIVE_TEXT, FrontColor | $FF000000)
+EndProcedure
+
+
 Procedure UpdateCodeViewer(Gadget)
-  Protected LineNumbers, FontName$
+  Protected LineNumbers, FontName$, SelectionBack, SelectionFront
   
   If ScintillaSendMessage(Gadget, #SCI_GETMARGINWIDTHN, 0) > 0
     LineNumbers = #True
@@ -125,22 +137,20 @@ Procedure UpdateCodeViewer(Gadget)
     ScintillaSendMessage(Gadget, #SCI_STYLESETFORE, 15, Colors(#COLOR_Module)\DisplayValue)
     ScintillaSendMessage(Gadget, #SCI_STYLESETFORE, 16, Colors(#COLOR_BadBrace)\DisplayValue)
     
+    SelectionBack = Colors(#COLOR_Selection)\DisplayValue
+    SelectionFront = Colors(#COLOR_SelectionFront)\DisplayValue
+    
     CompilerIf #CompileWindows
-      If Colors(#COLOR_Selection)\DisplayValue = -1 Or EnableAccessibility ; special accessibility scheme
-        ScintillaSendMessage(Gadget, #SCI_SETSELBACK,    1, GetSysColor_(#COLOR_HIGHLIGHT))
-      Else
-        ScintillaSendMessage(Gadget, #SCI_SETSELBACK,    1, Colors(#COLOR_Selection)\DisplayValue)
+      If SelectionBack = -1 Or EnableAccessibility ; special accessibility scheme
+        SelectionBack = GetSysColor_(#COLOR_HIGHLIGHT)
       EndIf
       
-      If Colors(#COLOR_SelectionFront)\DisplayValue = -1 Or EnableAccessibility
-        ScintillaSendMessage(Gadget, #SCI_SETSELFORE,    1, GetSysColor_(#COLOR_HIGHLIGHTTEXT))
-      Else
-        ScintillaSendMessage(Gadget, #SCI_SETSELFORE,    1, Colors(#COLOR_SelectionFront)\DisplayValue)
+      If SelectionFront = -1 Or EnableAccessibility
+        SelectionFront = GetSysColor_(#COLOR_HIGHLIGHTTEXT)
       EndIf
-    CompilerElse
-      ScintillaSendMessage(Gadget, #SCI_SETSELBACK,    1, Colors(#COLOR_Selection)\DisplayValue)
-      ScintillaSendMessage(Gadget, #SCI_SETSELFORE,    1, Colors(#COLOR_SelectionFront)\DisplayValue)
     CompilerEndIf
+    
+    SetCodeViewerSelectionColors(Gadget, SelectionBack, SelectionFront)
     
     ScintillaSendMessage(Gadget, #SCI_SETCARETLINEBACK, Colors(#COLOR_CurrentLine)\DisplayValue, 0)
     ScintillaSendMessage(Gadget, #SCI_SETCARETFORE,     Colors(#COLOR_Cursor)\DisplayValue, 0)
@@ -161,11 +171,9 @@ Procedure UpdateCodeViewer(Gadget)
     ScintillaSendMessage(Gadget, #SCI_SETCARETFORE,     $000000, 0)
     
     CompilerIf #CompileWindows
-      ScintillaSendMessage(Gadget, #SCI_SETSELBACK,    1, GetSysColor_(#COLOR_HIGHLIGHT))
-      ScintillaSendMessage(Gadget, #SCI_SETSELFORE,    1, GetSysColor_(#COLOR_HIGHLIGHTTEXT))
+      SetCodeViewerSelectionColors(Gadget, GetSysColor_(#COLOR_HIGHLIGHT), GetSysColor_(#COLOR_HIGHLIGHTTEXT))
     CompilerElse
-      ScintillaSendMessage(Gadget, #SCI_SETSELBACK,    1, $C0C0C0)
-      ScintillaSendMessage(Gadget, #SCI_SETSELFORE,    1, $000000)
+      SetCodeViewerSelectionColors(Gadget, $C0C0C0, $000000)
     CompilerEndIf
     
     If LineNumbers
