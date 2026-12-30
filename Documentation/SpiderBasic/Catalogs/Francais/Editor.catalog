@@ -206,7 +206,6 @@ SaveConfigError = Impossible d'enregistrer les options du compilateur.
 Modified        = Le fichier '%filename%'%newline%a été modifié. Voulez vous l'enregistrer ?
 ModifiedNew     = Ce nouveau fichier n'a pas encore été enregistré. Voulez vous le faire maintenant ?
 ReloadModified  = Le fichier a été modifié.%newline% faut-il annuler les modifications en le rechargeant ?
-DeletedOnDisk   = Le fichier '%filename%' a été supprimé sur le disque.%newline%Sauvegarder ?
 ModifiedOnDisk1 = Le fichier '%filename%' a été modifié sur le disque.%newline%Voulez-vous le recharger ?
 ModifiedOnDisk2 = Le fichier '%filename%' a été modifié sur le disque.%newline%Voulez-vous abandonner les changements en cours et le recharger ?
 ViewDiff        = Voir les différences

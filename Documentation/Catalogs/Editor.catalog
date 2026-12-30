@@ -217,7 +217,6 @@ SaveConfigError    = Cannot save Compiler options to file
 Modified           = The file '%filename%' has been modified.%newline%Do you want to save the changes?
 ModifiedNew        = This new file has not been saved yet. Do you want to save it now?
 ReloadModified     = This file has been modified.%newline%Should the changes be discarded by reloading it?
-DeletedOnDisk      = The file '%filename%' has been deleted from the disk.%newline%Do you want to save it now?
 ModifiedOnDisk1    = The file '%filename%' has been modified on disk.%newline%Do you want to reload it to reflect these changes?
 ModifiedOnDisk2    = The file '%filename%' has been modified on disk.%newline%Do you want to discard your current changes and reload it from disk?
 ViewDiff           = View Differences
