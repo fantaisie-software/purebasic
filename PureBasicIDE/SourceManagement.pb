@@ -261,6 +261,7 @@ Procedure ChangeActiveSourcecode(*OldSource.SourceFile = 0)
     
     FD_SelectWindow(currentwindow)
     FD_UpdateObjList()
+    FD_SelectCurrentGadget()
     redraw = 1
     
     If FormWindows()\current_view = 0
@@ -2042,6 +2043,7 @@ Procedure SaveSourceFile(FileName$)
   
   If *ActiveSource\IsForm
     FD_SelectWindow(*ActiveSource\IsForm)
+    FD_SelectCurrentGadget()
     
     If FormWindows()\current_view = 0 ; Design view, we need to use the special form save routine. In code view, we just save the code as any other source
       FD_Save(FileName$)
