@@ -23,3 +23,15 @@ ProcedureUnit CompilerConstant_Quotes()
   AssertString(Compiler_ConstantValue("123", 660), "123")
   AssertString(Compiler_ConstantValue(~"\"\"", 660), "")
 EndProcedureUnit
+
+; The version info values are texts: their quotes are kept, and a number is a string
+ProcedureUnit CompilerConstant_VersionInfo()
+  CompilerIf Not #SpiderBasic
+    AssertString(Compiler_QuoteConstant("Foo", 660), ~"\"Foo\"")
+    AssertString(Compiler_QuoteConstant(~"\"Foo\"", 660), ~"\"\"\"Foo\"\"\"", "quotes are doubled")
+    AssertString(Compiler_QuoteConstant("1.0", 660), ~"\"1.0\"")
+    AssertString(Compiler_QuoteConstant("", 660), ~"\"\"")
+  CompilerEndIf
+  
+  AssertString(Compiler_QuoteConstant(~"\"Foo\"", 650), ~"\"Foo\"", "older compiler")
+EndProcedureUnit

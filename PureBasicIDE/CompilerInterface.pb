@@ -1680,6 +1680,21 @@ Procedure.s Compiler_BuildCommandFlags(*Target.CompileTarget, CheckSyntax, Creat
 EndProcedure
 
 
+; Quotes a text given as a constant value, so the compiler always makes a string of it and keeps its own quotes:
+; without that, "Foo" loses its quotes and 1.0 is a float. A quote in the text is doubled.
+Procedure.s Compiler_QuoteConstant(Value$, CompilerVersion)
+  
+  CompilerIf Not #SpiderBasic
+    ; older compilers would keep the quotes in the string
+    If CompilerVersion >= 660
+      ProcedureReturn #DQUOTE$ + ReplaceString(Value$, #DQUOTE$, #DQUOTE$ + #DQUOTE$) + #DQUOTE$
+    EndIf
+  CompilerEndIf
+  
+  ProcedureReturn Value$
+EndProcedure
+
+
 ; Returns the value of a custom constant as the compiler expects it: without the "" around
 ; (https://www.purebasic.fr/english/viewtopic.php?f=4&t=59430). They are kept when the content looks like a
 ; number, so the constant is still a string (https://www.purebasic.fr/english/viewtopic.php?t=87302).
@@ -1707,7 +1722,7 @@ Procedure.s Compiler_ConstantValue(Value$, CompilerVersion)
       Wend
       
       If Number$ <> "" And *Char\c = 0
-        ProcedureReturn Value$
+        ProcedureReturn Compiler_QuoteConstant(Content$, CompilerVersion)
       EndIf
     EndIf
   CompilerEndIf
@@ -1741,21 +1756,21 @@ Procedure Compiler_SetConstants(*Target.CompileTarget, CreateExe)
   
   CompilerIf #CompileWindows
     If *Target\VersionInfo
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_FileVersionNumeric="     + ReplaceVersionInfo(*Target\VersionField$[0], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_ProductVersionNumeric="  + ReplaceVersionInfo(*Target\VersionField$[1], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_CompanyName="            + ReplaceVersionInfo(*Target\VersionField$[2], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_ProductName="            + ReplaceVersionInfo(*Target\VersionField$[3], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_ProductVersion="         + ReplaceVersionInfo(*Target\VersionField$[4], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_FileVersion="            + ReplaceVersionInfo(*Target\VersionField$[5], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_FileDescription="        + ReplaceVersionInfo(*Target\VersionField$[6], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_InternalName="           + ReplaceVersionInfo(*Target\VersionField$[7], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_OriginalFilename="       + ReplaceVersionInfo(*Target\VersionField$[8], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_LegalCopyright="         + ReplaceVersionInfo(*Target\VersionField$[9], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_LegalTrademarks="        + ReplaceVersionInfo(*Target\VersionField$[10], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_PrivateBuild="           + ReplaceVersionInfo(*Target\VersionField$[11], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_SpecialBuild="           + ReplaceVersionInfo(*Target\VersionField$[12], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_Email="                  + ReplaceVersionInfo(*Target\VersionField$[13], *Target), #PB_UTF8)
-      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_Website="                + ReplaceVersionInfo(*Target\VersionField$[14], *Target), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_FileVersionNumeric="     + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[0], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_ProductVersionNumeric="  + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[1], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_CompanyName="            + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[2], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_ProductName="            + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[3], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_ProductVersion="         + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[4], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_FileVersion="            + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[5], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_FileDescription="        + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[6], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_InternalName="           + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[7], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_OriginalFilename="       + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[8], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_LegalCopyright="         + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[9], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_LegalTrademarks="        + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[10], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_PrivateBuild="           + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[11], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_SpecialBuild="           + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[12], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_Email="                  + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[13], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
+      CompilerWrite("CONSTANT"+Chr(9)+"PB_Editor_Website="                + Compiler_QuoteConstant(ReplaceVersionInfo(*Target\VersionField$[14], *Target), *CurrentCompiler\VersionNumber), #PB_UTF8)
     EndIf
   CompilerEndIf
   
