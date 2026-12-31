@@ -686,6 +686,49 @@ Procedure ToolsPanel_Update()
   EndIf
 EndProcedure
 
+; Returns #True if the gadget is the tools panel, or is somewhere in it
+;
+Procedure IsToolsPanelGadget(Gadget)
+  Protected Panel, Child, Result
+  
+  If Gadget = #GADGET_ToolsPanel
+    ProcedureReturn #True
+  EndIf
+  
+  If IsGadget(Gadget)
+    Panel = GadgetID(#GADGET_ToolsPanel)
+    Child = GadgetID(Gadget)
+    
+    CompilerIf #CompileWindows
+      Result = IsChild_(Panel, Child)
+    CompilerElseIf #CompileMac
+      Result = CocoaMessage(0, Child, "isDescendantOf:", Panel) & $FF ; BOOL
+    CompilerElseIf #CompileLinuxQt
+      Result = QT_IsAncestorOf(Panel, Child)
+    CompilerElse
+      Result = gtk_widget_is_ancestor_(Child, Panel)
+    CompilerEndIf
+  EndIf
+  
+  ProcedureReturn Bool(Result)
+EndProcedure
+
+; Returns #True if the user is in a text field of the tools panel (filter of the procedure browser, etc.)
+; Not for the other gadgets: a click on a tab or in a list would keep the panel open
+;
+Procedure IsToolsPanelTextFieldActive()
+  Protected Gadget
+  
+  If GetActiveWindow() = #WINDOW_Main
+    Gadget = GetActiveGadget()
+    If IsGadget(Gadget) And GadgetType(Gadget) = #PB_GadgetType_String
+      ProcedureReturn IsToolsPanelGadget(Gadget)
+    EndIf
+  EndIf
+  
+  ProcedureReturn #False
+EndProcedure
+
 ; checks the autohide state of the ToolsPanel.
 ; If ToolsPanelAutoHide is set, the OS specific Event code must ensure that
 ; this is called either on any mouse movement or in a timer interval
@@ -709,6 +752,11 @@ Procedure ToolsPanel_CheckAutoHide()
       ;Debug "Width: " + Str(PanelWidth) + ", X: "+Str(Offset)
       
       If ToolsPanelVisible And Offset > PanelWidth + 40
+        If IsToolsPanelTextFieldActive() ; the rest of the text would be typed in the source code
+          ToolsPanelHideTime = 0
+          ProcedureReturn
+        EndIf
+        
         If ToolsPanelHideTime = 0 ; first time the panel was left
           ToolsPanelHideTime.q = ElapsedMilliseconds() + ToolsPanelHideDelay
         EndIf
@@ -731,7 +779,7 @@ Procedure ToolsPanel_CheckAutoHide()
 EndProcedure
 
 Procedure ToolsPanel_Hide()
-  Protected State
+  Protected State, ActiveGadget
   
   CompilerIf #CompileWindows
     If FakeToolsPanelID
@@ -747,6 +795,7 @@ Procedure ToolsPanel_Hide()
   
   If ToolsPanelVisible ; no check for ToolsPanelMode here, as we call this to hide the panel when ToolsPanelMode = 0
     RememberToolWidth()
+    ActiveGadget = GetActiveGadget() ; before the reparenting, which removes the focus on macOS
     If ErrorLogVisible
       State = GetGadgetState(#GADGET_LogSplitter) ; somehow the reparenting makes the slider jump in the second splitter on linux, so only reset it after ResizeWindow()
     EndIf
@@ -780,6 +829,16 @@ Procedure ToolsPanel_Hide()
     
     If ErrorLogVisible
       SetGadgetState(#GADGET_LogSplitter, State)
+    EndIf
+    
+    ; The focus is lost when its gadget changes its parent (macOS): put it back. If it was in the hidden panel, the editor gets it
+    ; https://www.purebasic.fr/english/viewtopic.php?t=88458
+    If GetActiveWindow() = #WINDOW_Main
+      If IsGadget(ActiveGadget) = 0 Or IsToolsPanelGadget(ActiveGadget)
+        ActivateMainWindow()
+      ElseIf GetActiveGadget() <> ActiveGadget ; the editor, the error log, the filter of the project...
+        SetActiveGadget(ActiveGadget)
+      EndIf
     EndIf
   EndIf
   
