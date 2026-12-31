@@ -31,7 +31,7 @@ Declare GetCompilerVersion(Executable$, *Compiler.Compiler) ; get the version in
 Declare.s Compiler_TemporaryFilename(*Target.CompileTarget)
 Declare Compiler_CompileRun(SourceFileName$, *Source.SourceFile, CheckSyntax)           ; compilerun with the given source (no Project targsts used here!)
 Declare Compiler_Run(*Target.CompileTarget, IsFirstRun)                                 ; run the target
-Declare Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.CompileTarget, CreateExe, CheckSyntax)  ; create executable with the given source
+Declare Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.CompileTarget, CreateExe, CheckSyntax, *DisplayedSource.SourceFile = 0)  ; create executable with the given source
 
 ;- HelpTool.pb
 ;- WindowsHelp.pb

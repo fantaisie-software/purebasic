@@ -1172,13 +1172,15 @@ Procedure CompileRun(CheckSyntax)
 EndProcedure
 
 
-Procedure StartInternalBuild(SourceFile$, File$)
+; *DisplayedSource: see Compiler_BuildTarget()
+;
+Procedure StartInternalBuild(SourceFile$, File$, *DisplayedSource.SourceFile = 0)
   AddTools_CompiledFile$ = SourceFile$
   AddTools_Execute(#TRIGGER_BeforeCreateExe, *ActiveSource)
   
   DisplayCompilerWindow() ; hiding this window is done by the compiler functions if there is no error
   
-  If Compiler_BuildTarget(SourceFile$, File$, *ActiveSource, #True, #False)
+  If Compiler_BuildTarget(SourceFile$, File$, *ActiveSource, #True, #False, *DisplayedSource)
     
     ; do the compilation counts (both, as the CompileCount includes the BuildCount)
     If *ActiveSource\UseCompileCount Or *ActiveSource\UseBuildCount
@@ -1342,7 +1344,7 @@ Procedure CreateExecutable()
             EndIf
           EndIf
           
-          StartInternalBuild(TempSourceFile$, File$)
+          StartInternalBuild(TempSourceFile$, File$, *InitialActiveSource)
           
         Else
           *ActiveSource = *InitialActiveSource ; Restore the active source as the CreateExecutable has been aborted
@@ -1356,6 +1358,10 @@ Procedure CreateExecutable()
       If *ActiveSource <> *InitialActiveSource And IsActiveSourceDisplayed() = #False
         *ActiveSource = *InitialActiveSource
         ChangeCurrentElement(FileList(), *ActiveSource)
+        
+        ; The log can have been refreshed with the one of the main file
+        ErrorLog_Refresh()
+        UpdateErrorLogMenuState()
         
         ; The focus can be on the hidden editor of the main file
         If GetActiveWindow() = #WINDOW_Main
