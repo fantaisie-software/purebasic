@@ -276,6 +276,21 @@ Procedure DisplayCompilerWindow()
   FlushEventsFor(100) ; allow the window to be drawn for linux compiling (time limit: see FlushEventsFor())
 EndProcedure
 
+; CreateExecutable() changes *ActiveSource to the main file without displaying it
+;
+Procedure IsActiveSourceDisplayed()
+  Protected Result
+  
+  If *ActiveSource
+    PushListPosition(FileList())
+    ChangeCurrentElement(FileList(), *ActiveSource)
+    Result = Bool(ListIndex(FileList()) = GetTabBarGadgetState(#GADGET_FilesPanel))
+    PopListPosition(FileList())
+  EndIf
+  
+  ProcedureReturn Result
+EndProcedure
+
 Procedure HideCompilerWindow()
   
   ; In build window mode, ignore the hide call on errors
@@ -1157,13 +1172,15 @@ Procedure CompileRun(CheckSyntax)
 EndProcedure
 
 
-Procedure StartInternalBuild(SourceFile$, File$)
+; *DisplayedSource: see Compiler_BuildTarget()
+;
+Procedure StartInternalBuild(SourceFile$, File$, *DisplayedSource.SourceFile = 0)
   AddTools_CompiledFile$ = SourceFile$
   AddTools_Execute(#TRIGGER_BeforeCreateExe, *ActiveSource)
   
   DisplayCompilerWindow() ; hiding this window is done by the compiler functions if there is no error
   
-  If Compiler_BuildTarget(SourceFile$, File$, *ActiveSource, #True, #False)
+  If Compiler_BuildTarget(SourceFile$, File$, *ActiveSource, #True, #False, *DisplayedSource)
     
     ; do the compilation counts (both, as the CompileCount includes the BuildCount)
     If *ActiveSource\UseCompileCount Or *ActiveSource\UseBuildCount
@@ -1228,6 +1245,13 @@ Procedure CreateExecutable()
         ; Look for our newly opened file
         ;
         *MainSource = FindSourceFile(MainFileName$)
+        
+        ; If it wasn't open yet, it has been displayed: go back to the initial source
+        ;
+        If *MainSource And *ActiveSource <> *InitialActiveSource
+          ChangeCurrentElement(FileList(), *InitialActiveSource)
+          ChangeActiveSourcecode()
+        EndIf
         
       EndIf
       
@@ -1320,9 +1344,7 @@ Procedure CreateExecutable()
             EndIf
           EndIf
           
-          If StartInternalBuild(TempSourceFile$, File$)
-            *ActiveSource = *InitialActiveSource ; Restore the active source only if the compilation has succeeded
-          EndIf
+          StartInternalBuild(TempSourceFile$, File$, *InitialActiveSource)
           
         Else
           *ActiveSource = *InitialActiveSource ; Restore the active source as the CreateExecutable has been aborted
@@ -1330,6 +1352,22 @@ Procedure CreateExecutable()
         EndIf
         
       CompilerIf #Demo : EndIf : CompilerEndIf
+      
+      ; Restore the active source, except after a syntax error: the source with the error is now the displayed one
+      ;
+      If *ActiveSource <> *InitialActiveSource And IsActiveSourceDisplayed() = #False
+        *ActiveSource = *InitialActiveSource
+        ChangeCurrentElement(FileList(), *ActiveSource)
+        
+        ; The log can have been refreshed with the one of the main file
+        ErrorLog_Refresh()
+        UpdateErrorLogMenuState()
+        
+        ; The focus can be on the hidden editor of the main file
+        If GetActiveWindow() = #WINDOW_Main
+          ActivateMainWindow()
+        EndIf
+      EndIf
       
     CompilerEndIf
     

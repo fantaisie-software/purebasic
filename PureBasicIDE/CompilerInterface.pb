@@ -2603,7 +2603,11 @@ EndProcedure
 
 ; Used for "Create Executable" and project targets
 ;
-Procedure Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.CompileTarget, CreateExe, CheckSyntax)
+; *DisplayedSource: the source which is displayed during the compilation, when *ActiveSource is its main file.
+;   It gets the compiler messages in its log. If the compilation fails, *ActiveSource is the displayed source on return.
+;
+Procedure Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.CompileTarget, CreateExe, CheckSyntax, *DisplayedSource.SourceFile = 0)
+  Protected *MainSource.SourceFile, Success
   Protected ResourceFile$
   Protected BasePath$, AppName$, Icon$, ResourceDirectory$, AppVersion$, PackageID$, StartupImage$
   Protected Orientation$, Command$
@@ -2786,10 +2790,23 @@ Procedure Compiler_BuildTarget(SourceFileName$, TargetFileName$, *Target.Compile
     *Target = *ActiveSource
   EndIf
   
+  If *DisplayedSource And *DisplayedSource <> *ActiveSource
+    *MainSource = *ActiveSource
+    *ActiveSource = *DisplayedSource
+    ChangeCurrentElement(FileList(), *ActiveSource)
+  EndIf
+  
   ; Handles the error and progress display
   ; We do not care here if the compilation succeeded
   ;
-  If Compiler_HandleCompilerResponse(*Target)
+  Success = Compiler_HandleCompilerResponse(*Target)
+  
+  If Success And *MainSource ; back to the main file, for the tools and the compile count
+    *ActiveSource = *MainSource
+    ChangeCurrentElement(FileList(), *ActiveSource)
+  EndIf
+  
+  If Success
     
     ; Project targets run the tool outside of this function, so do it only for non-project
     ; (need to clean this up somewhen)
