@@ -4013,14 +4013,13 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     ; Auto adjust the horizontal scrollbar. Could have a performance impact according to the doc, to verify in practice
     ; https://www.purebasic.fr/english/viewtopic.php?f=23&t=50693
     ;
-    ; Note: with new scintilla on OS X, this is broken (the horizontal scroll doesn't adjust at all)
-    ; Also on OS X 10.8+ the scrollbar is hidden by default (new OS X scroll, so it's not an issue anymore)
-    ; It fixes this issue:
+    ; On macOS, the content can't be smaller than the displayed area, as the text is only drawn and clickable inside it:
+    ; ResizeEditorGadget() keeps it as wide as the gadget (https://www.purebasic.fr/english/viewtopic.php?t=84024)
     ;
     CompilerIf #CompileMacCocoa = 0
       SendEditorMessage(#SCI_SETSCROLLWIDTH, 1) ; 10 pixels width at start, and will grow if necessary
-      SendEditorMessage(#SCI_SETSCROLLWIDTHTRACKING, 1)
     CompilerEndIf
+    SendEditorMessage(#SCI_SETSCROLLWIDTHTRACKING, 1)
     
     ;   ; Test for the Trond guy
     ;  SendEditorMessage(#SCI_SETBUFFEREDDRAW, 0, 0)
@@ -4707,6 +4706,14 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   
   Procedure ResizeEditorGadget(Gadget, X, Y, Width, Height)
     ResizeGadget(Gadget, x, y, Width, Height)
+    
+    CompilerIf #CompileMacCocoa
+      ; The text is only drawn and clickable inside the content, which only grows with the text: keep it as wide as the gadget
+      ; https://www.purebasic.fr/english/viewtopic.php?t=84024
+      If ScintillaSendMessage(Gadget, #SCI_GETSCROLLWIDTH) < Width
+        ScintillaSendMessage(Gadget, #SCI_SETSCROLLWIDTH, Width)
+      EndIf
+    CompilerEndIf
   EndProcedure
   
   Procedure FreeEditorGadget(Gadget)
