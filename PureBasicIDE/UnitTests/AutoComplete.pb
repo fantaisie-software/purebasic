@@ -293,3 +293,22 @@ ProcedureUnit AutoComplete_FunctionsCompilerStopped()
   RadixFree(BasicFunctionsTree)
   InitSyntaxHighlighting() ; no function again, for the other tests
 EndProcedureUnit
+
+; https://www.purebasic.fr/english/viewtopic.php?t=81791
+; Inside a macro, the items of the module around it were missing
+ProcedureUnit AutoComplete_MacroInModule()
+  Protected Result$
+  Protected Declare$ = "#Outside = 1" + #LF$ + "DeclareModule Geo" + #LF$ + "  #Public = 1" + #LF$ + "EndDeclareModule" + #LF$ + "Module Geo" + #LF$ + "  #Private = 2" + #LF$
+  
+  Result$ = AutoCompleteAt(Declare$ + "  Macro Show() : PrintN(#P^" + #LF$ + "EndModule")
+  Assert(FindString(Result$, "|#Private|"), "a constant of the module: " + Result$)
+  Assert(FindString(Result$, "|#Public|"), "a constant of its declaration: " + Result$)
+  
+  Result$ = AutoCompleteAt(Declare$ + "  Macro Show()" + #LF$ + "    PrintN(#^)" + #LF$ + "  EndMacro" + #LF$ + "EndModule")
+  Assert(FindString(Result$, "|#Private|"), "a macro on several lines: " + Result$)
+  Assert(FindString(Result$, "#Outside") = 0, "nothing of the global scope: " + Result$)
+  
+  Result$ = AutoCompleteAt(Declare$ + "EndModule" + #LF$ + "Macro Show()" + #LF$ + "  PrintN(#^)" + #LF$ + "EndMacro")
+  Assert(FindString(Result$, "|#Outside|"), "a macro outside of the module: " + Result$)
+  Assert(FindString(Result$, "#Private") = 0, "nothing of the module: " + Result$)
+EndProcedureUnit

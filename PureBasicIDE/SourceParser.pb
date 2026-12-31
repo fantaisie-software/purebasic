@@ -3134,9 +3134,7 @@ EndProcedure
 ; - fills the OpenModules() list with open modules since the start of the file
 ; - returns #false
 ;
-; If inside a macro
-; - clears the OpenModules() list
-; - returns #false
+; Inside a macro, the result is the same as outside of it: a macro of a module is mostly used in this module
 ;
 Procedure FindModuleStart(*Parser.ParserData, *Line.INTEGER, *pItem.INTEGER, List OpenModules.s())
   Protected *Item.SourceItem, Line, StartItem, Closed
@@ -3149,10 +3147,6 @@ Procedure FindModuleStart(*Parser.ParserData, *Line.INTEGER, *pItem.INTEGER, Lis
   
   While *Item
     Select *Item\Type
-        
-      Case #ITEM_Macro  ; the start point was inside a macro. abort
-        ClearList(OpenModules())
-        Break
         
       Case #ITEM_DeclareModule, #ITEM_Module
         ; found the module decl/impl start
