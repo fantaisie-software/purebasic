@@ -291,25 +291,7 @@ Procedure IsActiveSourceDisplayed()
   ProcedureReturn Result
 EndProcedure
 
-CompilerIf #CompileMac
-  ; The main window is disabled when the compiler window is closed, so macOS doesn't give it the focus back
-  ; https://www.purebasic.fr/english/viewtopic.php?t=87608
-  ;
-  ; ActiveWindow is the window which had the focus: if it's another window of the IDE, it keeps it.
-  ;
-  Procedure RestoreMainWindowFocus(ActiveWindow)
-    If LiveReloading = #False And (ActiveWindow = #WINDOW_Compiler Or ActiveWindow = #WINDOW_Main Or ActiveWindow = -1)
-      If IsActiveSourceDisplayed() ; don't give the focus to a hidden editor
-        ActivateMainWindow()
-      EndIf
-    EndIf
-  EndProcedure
-CompilerEndIf
-
 Procedure HideCompilerWindow()
-  CompilerIf #CompileMac
-    Protected ActiveWindow = GetActiveWindow() ; before the compiler window is closed
-  CompilerEndIf
   
   ; In build window mode, ignore the hide call on errors
   If UseProjectBuildWindow = 0
@@ -323,9 +305,6 @@ Procedure HideCompilerWindow()
     
     ; re-enable the main window
     DisableWindow(#WINDOW_Main, 0)
-    CompilerIf #CompileMac
-      RestoreMainWindowFocus(ActiveWindow)
-    CompilerEndIf
     If LiveReloading = #False ; live reload: the events wait until LiveReload_Compile() has restored *ActiveSource
       FlushEventsFor(100)
     EndIf
@@ -1379,13 +1358,9 @@ Procedure CreateExecutable()
         ChangeCurrentElement(FileList(), *ActiveSource)
         
         ; The focus can be on the hidden editor of the main file
-        CompilerIf #CompileMac
-          RestoreMainWindowFocus(GetActiveWindow())
-        CompilerElse
-          If GetActiveWindow() = #WINDOW_Main
-            ActivateMainWindow()
-          EndIf
-        CompilerEndIf
+        If GetActiveWindow() = #WINDOW_Main
+          ActivateMainWindow()
+        EndIf
       EndIf
       
     CompilerEndIf
