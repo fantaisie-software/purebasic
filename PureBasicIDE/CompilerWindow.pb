@@ -290,6 +290,13 @@ Procedure HideCompilerWindow()
     
     ; re-enable the main window
     DisableWindow(#WINDOW_Main, 0)
+    CompilerIf #CompileMac
+      ; The main window was disabled when the compiler window was closed, so macOS didn't give it the focus back
+      ; https://www.purebasic.fr/english/viewtopic.php?t=87608
+      If LiveReloading = #False
+        ActivateMainWindow()
+      EndIf
+    CompilerEndIf
     If LiveReloading = #False ; live reload: the events wait until LiveReload_Compile() has restored *ActiveSource
       FlushEventsFor(100)
     EndIf
