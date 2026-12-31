@@ -168,7 +168,7 @@ Procedure ActivateTool(Name$, PanelOnly = #False)
               Height = GetRequiredHeight(AvailablePanelTools()\ToolStayOnTop)
               ResizeGadget(AvailablePanelTools()\ToolStayOnTop, 5, WindowHeight(Window)-Height-5, WindowWidth(Window)-10, Height)
               SetGadgetState(AvailablePanelTools()\ToolStayOnTop, AvailablePanelTools()\IsToolStayOnTop)
-              SetWindowStayOnTop(Window, AvailablePanelTools()\IsToolStayOnTop)
+              SetWindowStayOnTop(Window, AvailablePanelTools()\IsToolStayOnTop, #True)
               Tool\ResizeHandler(WindowWidth(Window), WindowHeight(Window)-Height-5)
             Else
               Tool\ResizeHandler(WindowWidth(Window), WindowHeight(Window))
