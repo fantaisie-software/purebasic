@@ -344,6 +344,72 @@ Procedure AutoComplete_AddFromSorted(*Parser.ParserData, Prefix$, *Ignore.Source
   
 EndProcedure
 
+; Returns #True if the word WordStart$ at the cursor is where the name of a structure is expected: after a '.', after
+; 'Extends', or as the structure parameter of a function. The structures of PB (and of the OS API) are only listed
+; there: everywhere else, they would hide the items of the source with the same name (like a 'rect' variable), and
+; open the automatic popup on ordinary words (https://github.com/fantaisie-software/purebasic/pull/659)
+;
+Procedure AutoComplete_IsStructurePosition(WordStart$)
+  Protected Line$, Offset, Length, *Buffer, *Cursor.Character, FunctionStart, Parameter
+  
+  Line$ = GetContinuationLine(*ActiveSource\CurrentLine-1, @Offset)
+  Line$ = Left(Line$, Offset + *ActiveSource\CurrentColumnChars-1 - Len(WordStart$)) ; only what is before the word
+  If Line$ = ""
+    ProcedureReturn #False
+  EndIf
+  
+  *Buffer = @Line$
+  *Cursor = *Buffer + (Len(Line$)-1) * #CharSize
+  While *Cursor > *Buffer And (*Cursor\c = ' ' Or *Cursor\c = 9 Or *Cursor\c = 10 Or *Cursor\c = 13)
+    *Cursor - #CharSize
+  Wend
+  
+  ; skip a module prefix
+  If *Cursor > *Buffer And *Cursor\c = ':' And PeekC(*Cursor - #CharSize) = ':'
+    *Cursor - 2*#CharSize
+    While *Cursor > *Buffer And (*Cursor\c = ' ' Or *Cursor\c = 9)
+      *Cursor - #CharSize
+    Wend
+    While *Cursor > *Buffer And ValidCharacters(*Cursor\c)
+      *Cursor - #CharSize
+    Wend
+    While *Cursor > *Buffer And (*Cursor\c = ' ' Or *Cursor\c = 9 Or *Cursor\c = 10 Or *Cursor\c = 13)
+      *Cursor - #CharSize
+    Wend
+  EndIf
+  
+  If *Cursor < *Buffer
+    ProcedureReturn #False
+  EndIf
+  
+  Length = (*Cursor - *Buffer) / #CharSize + 1
+  Line$  = Left(Line$, Length)
+  
+  Select Right(Line$, 1)
+    Case "."
+      ProcedureReturn #True
+      
+    Case "(", ","
+      Select UCase(FindEnclosingFunction(Line$, Length, @FunctionStart, @Parameter))
+        Case "SIZEOF", "TYPEOF", "OFFSETOF", "DEFINED", "ALLOCATESTRUCTURE"
+          ProcedureReturn Bool(Parameter = 1)
+          
+        Case "INITIALIZESTRUCTURE", "CLEARSTRUCTURE", "RESETSTRUCTURE"
+          ProcedureReturn Bool(Parameter = 2)
+          
+        Case "COPYSTRUCTURE", "COMPARESTRUCTURE", "EXTRACTJSONSTRUCTURE", "INSERTJSONSTRUCTURE", "EXTRACTXMLSTRUCTURE", "INSERTXMLSTRUCTURE"
+          ProcedureReturn Bool(Parameter = 3)
+      EndSelect
+      
+    Default
+      If Length > 7 And UCase(Right(Line$, 7)) = "EXTENDS"
+        ProcedureReturn Bool(ValidCharacters(Asc(Mid(Line$, Length-7, 1))) = 0)
+      EndIf
+  EndSelect
+  
+  ProcedureReturn #False
+EndProcedure
+
 Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$, FunctionParameter)
   Protected Length, FirstChar$, *CurrentItem, SingleModuleOnly, *ModuleStart.SourceItem
   Protected ModuleStartLine, *Context.AutoCompleteConstants, PrefixLength, FirstMatch, LastMatch, i
@@ -541,7 +607,7 @@ Procedure AutoComplete_FillNormal(WordStart$, ModulePrefix$, EnclosingFunction$,
       EndIf
     EndIf
     
-    If AutocompletePBOptions(#PBITEM_Structure) And AddPBItems
+    If AutocompletePBOptions(#PBITEM_Structure) And AddPBItems And AutoComplete_IsStructurePosition(WordStart$)
       If RadixFindRange(StructureTree, WordStart$, @FirstMatch, @LastMatch)
         For i = FirstMatch-1 To LastMatch-1 ; Values stored are index+1
           AutoComplete_AddEntry(StructureList(i))

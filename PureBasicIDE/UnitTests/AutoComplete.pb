@@ -158,6 +158,47 @@ ProcedureUnit AutoComplete_MainPrefixTyping()
   CloseWindow(#WINDOW_AutoComplete)
 EndProcedureUnit
 
+;- Structures of PB
+
+; The structures of PB are only listed where a structure is expected, so they don't replace a variable with the same name
+; (https://github.com/fantaisie-software/purebasic/pull/659)
+ProcedureUnit AutoComplete_PBStructures()
+  Protected Result$, OldOption = AutocompletePBOptions(#PBITEM_Structure)
+  
+  Assert(OldOption, "the option is on by default")
+  AutocompletePBOptions(#PBITEM_Structure) = #True
+  RadixFree(StructureTree)
+  Dim StructureList.s(1)
+  StructureList(0) = "ZZRECT"
+  RadixInsert(StructureTree, StructureList(0), 1) ; index+1
+  
+  ; not expected
+  AssertString(AutoCompleteAt("Define zzrect.l" + #LF$ + "zzr^"), "|zzrect|", "the variable of the source")
+  AssertString(AutoCompleteAt("zzr^"), "|", "an ordinary word")
+  AssertString(AutoCompleteAt("Debug 1 + zzr^"), "|", "in an expression")
+  AssertString(AutoCompleteAt("MyExtends zzr^"), "|", "not the Extends keyword")
+  AssertString(AutoCompleteAt("ClearStructure(zzr^"), "|", "the pointer parameter")
+  AssertString(AutoCompleteAt("Debug SizeOf(Long) + zzr^"), "|", "after the function")
+  AssertString(AutoCompleteAt("Debug Main::zzr^"), "|", "with Main::")
+  
+  ; expected
+  AssertString(AutoCompleteAt("Define zzrect.l" + #LF$ + "Define a.zzr^"), "|ZZRECT|", "a type")
+  AssertString(AutoCompleteAt("Define.zzr^"), "|ZZRECT|", "the type of Define")
+  AssertString(AutoCompleteAt("Procedure Test(*a.zzr^"), "|ZZRECT|", "the type of a parameter")
+  AssertString(AutoCompleteAt("Structure Test Extends zzr^"), "|ZZRECT|", "Extends")
+  AssertString(AutoCompleteAt("Debug SizeOf(zzr^"), "|ZZRECT|", "SizeOf()")
+  AssertString(AutoCompleteAt("*a = AllocateStructure( zzr^"), "|ZZRECT|", "AllocateStructure()")
+  AssertString(AutoCompleteAt("ClearStructure(*a, zzr^"), "|ZZRECT|", "ClearStructure()")
+  AssertString(AutoCompleteAt("CopyStructure(@a(1, 2), *b," + #LF$ + "  zzr^"), "|ZZRECT|", "CopyStructure(), on two lines")
+  AssertString(AutoCompleteAt("Define a.Main::zzr^"), "|ZZRECT|", "a type with Main::")
+  
+  AutocompletePBOptions(#PBITEM_Structure) = #False
+  AssertString(AutoCompleteAt("Define a.zzr^"), "|", "the option is off")
+  
+  RadixFree(StructureTree) ; the tests run in any order
+  AutocompletePBOptions(#PBITEM_Structure) = OldOption
+EndProcedureUnit
+
 ;- Macros of the residents
 
 ; They weren't listed (https://www.purebasic.fr/english/viewtopic.php?t=75350)
