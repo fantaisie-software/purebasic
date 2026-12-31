@@ -29,6 +29,13 @@ Procedure StartupCheckScreenReader()
           Read.l Colors(i)\UserValue
         Next i
         
+        ; ColorSets() is what is saved, and applied when the theme changes
+        ColorSets(ActiveColorSet)\ToolsPanelFrontColor = ToolsPanelFrontColor
+        ColorSets(ActiveColorSet)\ToolsPanelBackColor  = ToolsPanelBackColor
+        For i = 0 To #COLOR_Last
+          ColorSets(ActiveColorSet)\Value[i] = Colors(i)\UserValue
+        Next i
+        
         ; Refresh the main menu
         CreateIDEMenu()
         CreateIDEPopupMenu()
