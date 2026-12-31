@@ -374,6 +374,7 @@ Declare FindWindowEvents(EventID)
 ;
 Declare.s UniqueFilename(File$)                     ; return a unique representation of the filename (by removing ../ for example and replacing / by \ on windows)
 Declare   IsEqualFile(File1$, File2$)               ; returns true if the 2 filenames identify the same file
+Declare.s RealFilename(FileName$)                   ; full name of an existing file with its links followed, "" if not found
 Declare.s CreateRelativePath(BasePath$, FileName$)  ; turn the full path FileName$ into a relative one to BasePath$
 Declare.s ResolveRelativePath(BasePath$, FileName$) ; merge a base path and a relative path to a full path
 Declare   CreateDirectoryRecursive(Directory$)      ; create a directory and its parent directories, recursively if necessary

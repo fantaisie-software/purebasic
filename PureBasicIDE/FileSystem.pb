@@ -170,6 +170,55 @@ Procedure IsEqualFile(File1$, File2$)
 EndProcedure
 
 
+CompilerIf #PB_Compiler_OS = #PB_OS_Windows
+  Import "kernel32.lib"
+    GetFinalPathNameByHandleW(hFile, *FilePath, cchFilePath.l, dwFlags.l)
+  EndImport
+CompilerElse
+  ImportC ""
+    RealPath_Resolve(Path.p-utf8, *Resolved) As "realpath"
+  EndImport
+CompilerEndIf
+
+; Returns the full name of an existing file once all the links (symbolic links, junctions...) of its path are
+; followed, "" if the file can't be found. It accesses the disk, unlike UniqueFilename().
+;
+Procedure.s RealFilename(FileName$)
+  Protected Result$, *Buffer
+  
+  If FileName$ = ""
+    ProcedureReturn ""
+  EndIf
+  
+  CompilerIf #PB_Compiler_OS = #PB_OS_Windows
+    Protected Handle, Length
+    
+    Handle = CreateFile_(@FileName$, 0, #FILE_SHARE_READ | #FILE_SHARE_WRITE | #FILE_SHARE_DELETE, #Null, #OPEN_EXISTING, 0, #Null)
+    If Handle <> #INVALID_HANDLE_VALUE
+      Length = GetFinalPathNameByHandleW(Handle, #Null, 0, 0) & $FFFFFFFF ; with the ending 0
+      If Length > 0
+        *Buffer = AllocateMemory((Length + 1) * SizeOf(Character))
+        If *Buffer
+          If GetFinalPathNameByHandleW(Handle, *Buffer, Length, 0) & $FFFFFFFF
+            Result$ = PeekS(*Buffer)
+          EndIf
+          FreeMemory(*Buffer)
+        EndIf
+      EndIf
+      CloseHandle_(Handle)
+    EndIf
+    
+  CompilerElse
+    *Buffer = RealPath_Resolve(FileName$, #Null)
+    If *Buffer
+      Result$ = PeekS(*Buffer, -1, #PB_UTF8)
+      free_(*Buffer)
+    EndIf
+  CompilerEndIf
+  
+  ProcedureReturn Result$
+EndProcedure
+
 ; Creates a relative path representation of the (full) FileName$
 ; relative to the (full) BasePath$. Note that the full FileName$ is returned
 ; if no relative path can be created (different drives), or if there

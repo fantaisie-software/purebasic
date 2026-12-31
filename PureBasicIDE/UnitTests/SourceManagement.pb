@@ -79,3 +79,45 @@ ProcedureUnit SourceManagement_AutoSaveHiddenForm()
   Assert(GetSourceModified(*Hidden) = 0, "hidden form saved from a code tab")
   Assert(propgrid_gadget = 0 And propgrid_win = 0, "grid still empty")
 EndProcedureUnit
+
+; Creates a link to a directory. The junctions of Windows don't need the administrator rights.
+Procedure LinkDirectory(Link$, Directory$)
+  CompilerIf #CompileWindows
+    ProcedureReturn RunProgram("cmd", ~"/c mklink /J \"" + Link$ + ~"\" \"" + Directory$ + ~"\"", "", #PB_Program_Wait | #PB_Program_Hide)
+  CompilerElse
+    ProcedureReturn RunProgram("ln", ~"-s \"" + Directory$ + ~"\" \"" + Link$ + ~"\"", "", #PB_Program_Wait)
+  CompilerEndIf
+EndProcedure
+
+; https://www.purebasic.fr/english/viewtopic.php?t=87520
+; A file opened through a link to its directory was opened again with its real path (Find in files)
+ProcedureUnit SourceManagement_OpenLinkedFile()
+  Protected File$ = WriteTestSource("Debug 1", "Linked.pb"), Base$ = GetPathPart(File$), Count, *Linked.SourceFile
+  
+  OpenTestGUI()
+  CreateDirectory(Base$ + "Real")
+  CreateDirectory(Base$ + "Other")
+  Assert(CopyFile(File$, Base$ + "Real" + #Separator + "Linked.pb"))
+  Assert(CopyFile(File$, Base$ + "Other" + #Separator + "Linked.pb"))
+  LinkDirectory(Base$ + "Link", Base$ + "Real")
+  Assert(FileSize(Base$ + "Link" + #Separator + "Linked.pb") > 0, "link created")
+  
+  Assert(LoadSourceFile(Base$ + "Link" + #Separator + "Linked.pb"))
+  *Linked = *ActiveSource
+  Count = ListSize(FileList())
+  
+  Assert(LoadSourceFile(Base$ + "Real" + #Separator + "Linked.pb"))
+  Assert(ListSize(FileList()) = Count, "not opened twice")
+  Assert(*ActiveSource = *Linked, "the opened tab is used")
+  
+  Assert(LoadSourceFile(Base$ + "Other" + #Separator + "Linked.pb"))
+  Assert(ListSize(FileList()) = Count + 1, "another file with the same name")
+  Assert(FindSourceFile(Base$ + "Missing" + #Separator + "Linked.pb") = 0, "no such file")
+  
+  CompilerIf #CompileWindows
+    RemoveDirectory_(Base$ + "Link") ; only the junction, DeleteDirectory() would empty the real directory
+  CompilerElse
+    DeleteFile(Base$ + "Link")
+  CompilerEndIf
+  Assert(FileSize(Base$ + "Real" + #Separator + "Linked.pb") > 0)
+EndProcedureUnit

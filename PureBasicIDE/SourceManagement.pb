@@ -1792,6 +1792,7 @@ EndProcedure
 
 
 Procedure FindSourceFile(FileName$)
+  Protected RealName$, Name$
   
   ForEach FileList()
     If @FileList() <> *ProjectInfo And IsEqualFile(FileName$, FileList()\FileName$)
@@ -1799,6 +1800,27 @@ Procedure FindSourceFile(FileName$)
     EndIf
   Next FileList()
   
+  ; The same file can be reached through a link to one of its directories. The disk is only accessed for the opened
+  ; files with the same name, as it can be slow (network).
+  ;
+  Name$ = LCase(GetFilePart(FileName$))
+  If Name$ <> ""
+    ForEach FileList()
+      If @FileList() <> *ProjectInfo And LCase(GetFilePart(FileList()\FileName$)) = Name$
+        If RealName$ = ""
+          RealName$ = RealFilename(FileName$)
+          If RealName$ = ""
+            Break ; no such file
+          EndIf
+        EndIf
+        If IsEqualFile(RealName$, RealFilename(FileList()\FileName$))
+          ProcedureReturn @FileList()
+        EndIf
+      EndIf
+    Next FileList()
+  EndIf
+  
+  ProcedureReturn 0
 EndProcedure
 
 Procedure LoadSourceFile(FileName$, Activate = 1, AddToRecentFiles = 1)
