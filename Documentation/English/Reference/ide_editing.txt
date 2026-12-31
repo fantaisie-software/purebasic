@@ -17,8 +17,8 @@
 @LineBreak
   In Windows, the shortcuts Ctrl+Plus and Ctrl+Minus allow you to zoom in and out 
   the display of all tabs and Ctrl+0 restores the default zoom. Linux and OSX users 
-  can create them themselves. The shortcut Ctrl+mouse wheel only zooms the current 
-  tab.
+  can create them themselves. The shortcut Ctrl+mouse wheel (Command+mouse wheel on 
+  OSX) only zooms the current tab.
 @LineBreak
 @LineBreak
   The shortcuts Ctrl+Tab and Ctrl+Shift+Tab allow you to move around the open tabs.
