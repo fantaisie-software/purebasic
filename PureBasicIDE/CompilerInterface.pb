@@ -2289,6 +2289,7 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
             CompilerIf #CompileWindows
               Protected *Debugger.DebuggerData
               
+              TrackForegroundProgram() ; for Debugger_Ended()
               *Debugger.DebuggerData = Debugger_ExecuteProgram(Executable$, *Target\CommandLine$, Directory$)
               
             CompilerElse

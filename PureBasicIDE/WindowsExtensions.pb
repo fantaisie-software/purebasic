@@ -150,24 +150,78 @@ CompilerIf #CompileWindows
     
   EndProcedure
   
+  Global LastForegroundPID.l ; the last program which had the focus, without the taskbar
+  
+  Procedure IsTaskbar(hWnd)
+    Protected Class$ = Space(64)
+    
+    GetClassName_(hWnd, @Class$, 64)
+    ProcedureReturn Bool(Class$ = "Shell_TrayWnd" Or Class$ = "Shell_SecondaryTrayWnd")
+  EndProcedure
+  
+  Procedure ForegroundEventCallback(hHook, Event.l, hWnd, idObject.l, idChild.l, ThreadID.l, Time.l)
+    Protected WindowPID.l
+    
+    If hWnd And IsTaskbar(hWnd) = 0
+      GetWindowThreadProcessId_(hWnd, @WindowPID)
+      If WindowPID
+        LastForegroundPID = WindowPID
+      EndIf
+    EndIf
+  EndProcedure
+  
+  ; Remember which program has the focus, for IsProgramForeground(). To call before the program is started
+  ;
+  Procedure TrackForegroundProgram()
+    Static hHook
+    
+    If hHook = 0
+      hHook = SetWinEventHook_(3, 3, 0, @ForegroundEventCallback(), 0, 0, 0) ; EVENT_SYSTEM_FOREGROUND, WINEVENT_OUTOFCONTEXT. Removed by Windows when the IDE quits
+    EndIf
+  EndProcedure
+  
   ; Returns #True if the given program has the focus, or if it just lost it to the taskbar because its window was closed
   ;
   Procedure IsProgramForeground(ProgramPID)
-    Protected hWnd, WindowPID.l, Class$
+    Protected hWnd, WindowPID.l
     
     hWnd = GetForegroundWindow_()
-    If hWnd = 0
-      ProcedureReturn #True
+    If hWnd And IsTaskbar(hWnd) = 0
+      GetWindowThreadProcessId_(hWnd, @WindowPID)
+      ProcedureReturn Bool(WindowPID = ProgramPID)
     EndIf
     
-    GetWindowThreadProcessId_(hWnd, @WindowPID)
-    If WindowPID = ProgramPID
-      ProcedureReturn #True
+    ; The user can also be using the taskbar while the program ends in the background
+    ProcedureReturn Bool(LastForegroundPID = ProgramPID)
+  EndProcedure
+  
+  ; Returns #True if a program started by the given one is running
+  ;
+  Procedure HasChildProgram(ProgramPID)
+    Protected hSnapshot, Process.PROCESSENTRY32, Found, Result = #False
+    
+    hSnapshot = CreateToolhelp32Snapshot_(#TH32CS_SNAPPROCESS, 0)
+    If hSnapshot <> #INVALID_HANDLE_VALUE
+      Process\dwSize = SizeOf(PROCESSENTRY32)
+      Found = Process32First_(hSnapshot, @Process)
+      
+      While Found And Result = #False
+        If Process\th32ParentProcessID = ProgramPID
+          ; Started by Windows for a console or a WebViewGadget(), they can still be there just after the end of the program
+          Select LCase(PeekS(@Process\szExeFile))
+            Case "conhost.exe", "msedgewebview2.exe"
+            Default
+              Result = #True
+          EndSelect
+        EndIf
+        
+        Found = Process32Next_(hSnapshot, @Process)
+      Wend
+      
+      CloseHandle_(hSnapshot)
     EndIf
     
-    Class$ = Space(64)
-    GetClassName_(hWnd, @Class$, 64)
-    ProcedureReturn Bool(Class$ = "Shell_TrayWnd")
+    ProcedureReturn Result
   EndProcedure
   
   Procedure SetWindowStayOnTop(Window, StayOnTop)

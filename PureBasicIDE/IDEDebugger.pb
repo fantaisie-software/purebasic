@@ -788,8 +788,11 @@ Procedure Debugger_Ended(*Debugger.DebuggerData)
   
   CompilerIf #CompileWindows
     ; ActivateMainWindow() can't bring back the IDE when Windows gives the focus to the taskbar (https://www.purebasic.fr/english/viewtopic.php?t=82493)
-    If *Debugger\ProcessObject And IsProgramForeground(ProgramID(*Debugger\ProcessObject))
-      SetForegroundWindow_(WindowID(#WINDOW_Main))
+    ; Not if the user minimized the IDE, nor if the program started another one, which can be about to open its window
+    If *Debugger\ProcessObject And IsWindowMinimized(#WINDOW_Main) = 0
+      If IsProgramForeground(ProgramID(*Debugger\ProcessObject)) And HasChildProgram(ProgramID(*Debugger\ProcessObject)) = #False
+        SetForegroundWindow_(WindowID(#WINDOW_Main))
+      EndIf
     EndIf
   CompilerEndIf
   
