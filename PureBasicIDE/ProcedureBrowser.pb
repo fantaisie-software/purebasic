@@ -866,6 +866,17 @@ Procedure JumpToProcedure() ; return 1 if a jump was done
     OpenModules() = *StartItem\ModulePrefix$
     
   ElseIf *ModuleStart And FindModuleStart(@*ActiveSource\Parser, @ModuleStartLine, @*ModuleStart, OpenModules())
+    ; inside a macro of a DeclareModule, the main module is a candidate too, and it has no public part to check below
+    If LastElement(OpenModules()) And OpenModules() = ""
+      If *StartItem = @PBFunction
+        ProcedureReturn 0 ; the PB function is called, as outside of the module
+      EndIf
+      
+      DeleteElement(OpenModules())
+      AddElement(CandidateModules())
+      CandidateModules() = ""
+    EndIf
+    
     ; we are inside this module, so directly make it a candidate for implementation search
     AddElement(CandidateModules())
     CandidateModules() = "IMPL::" + *ModuleStart\Name$

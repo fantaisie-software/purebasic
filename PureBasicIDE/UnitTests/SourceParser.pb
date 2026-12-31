@@ -455,6 +455,29 @@ Procedure.s MainModuleFields(Line$)
   ProcedureReturn RTrim(Result$, "|")
 EndProcedure
 
+; Return the module around the '^' of Code$ and the open modules, as "Module:Open|Open|"
+Procedure.s ModuleStartAt(Code$)
+  Protected *Item.SourceItem, Line, Result$ = "none:"
+  Protected NewList OpenModules.s()
+  
+  OpenTestSource(Code$)
+  Line = *ActiveSource\CurrentLine - 1
+  *Item = ClosestSourceItem(@*ActiveSource\Parser, @Line, *ActiveSource\CurrentColumnBytes - 1)
+  If *Item And FindModuleStart(@*ActiveSource\Parser, @Line, @*Item, OpenModules())
+    Result$ = *Item\Name$ + ":"
+  EndIf
+  ForEach OpenModules()
+    If OpenModules() = ""
+      Result$ + "<global>|"
+    Else
+      Result$ + OpenModules() + "|"
+    EndIf
+  Next OpenModules()
+  
+  CloseTestSource()
+  ProcedureReturn Result$
+EndProcedure
+
 ProcedureUnit Structure_MainPrefix()
   AssertString(MainModuleFields("Main::Position\^"), "x|y", "a variable of the global scope")
   AssertString(MainModuleFields("Main::Positions()\^"), "x|y", "a list of the global scope")
@@ -467,4 +490,14 @@ ProcedureUnit Structure_MainPrefix()
   AssertString(MainModuleFields("a.main::Pt : a\^"), "x|y", "case insensitive")
   AssertString(MainModuleFields("a.Pt : a\^"), "z", "the structure of the module")
   AssertString(MainModuleFields("a.Line : a\^"), "x|y|Color", "Extends Main::")
+EndProcedureUnit
+
+; A macro of a DeclareModule is mostly used from outside of the module, so the global scope is open in it
+; (https://github.com/fantaisie-software/purebasic/pull/656)
+ProcedureUnit FindModuleStart_InsideMacro()
+  AssertString(ModuleStartAt("DeclareModule Geo : Macro Show() : ^Test() : EndMacro : EndDeclareModule"), "Geo:<global>|", "a macro of a DeclareModule")
+  AssertString(ModuleStartAt("DeclareModule Geo : UseModule Other : Macro Show() : ^Test() : EndMacro : EndDeclareModule"), "Geo:Other|<global>|", "the global scope comes last")
+  AssertString(ModuleStartAt("DeclareModule Geo : Macro Show() : EndMacro : ^Test() : EndDeclareModule"), "Geo:", "after the macro")
+  AssertString(ModuleStartAt("Module Geo : Macro Show() : ^Test() : EndMacro : EndModule"), "Geo:", "a macro of a Module")
+  AssertString(ModuleStartAt("Macro Show() : ^Test() : EndMacro"), "none:", "a macro of the global scope")
 EndProcedureUnit
