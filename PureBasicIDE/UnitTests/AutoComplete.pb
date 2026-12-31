@@ -312,3 +312,20 @@ ProcedureUnit AutoComplete_MacroInModule()
   Assert(FindString(Result$, "|#Outside|"), "a macro outside of the module: " + Result$)
   Assert(FindString(Result$, "#Private") = 0, "nothing of the module: " + Result$)
 EndProcedureUnit
+
+; A macro of a DeclareModule is mostly used from outside of the module, so it needs the items of the global scope
+; (https://github.com/fantaisie-software/purebasic/pull/656)
+ProcedureUnit AutoComplete_MacroInDeclareModule()
+  Protected Result$
+  Protected Declare$ = "#Outside = 1" + #LF$ + "DeclareModule Geo" + #LF$ + "  #Public = 1" + #LF$
+  Protected Module$ = #LF$ + "EndDeclareModule" + #LF$ + "Module Geo" + #LF$ + "  #Private = 2" + #LF$ + "EndModule"
+  
+  Result$ = AutoCompleteAt(Declare$ + "  Macro Show()" + #LF$ + "    PrintN(#^)" + #LF$ + "  EndMacro" + Module$)
+  Assert(FindString(Result$, "|#Outside|"), "a constant of the global scope: " + Result$)
+  Assert(FindString(Result$, "|#Public|"), "a constant of the declaration: " + Result$)
+  Assert(FindString(Result$, "#Private") = 0, "nothing of the implementation: " + Result$)
+  
+  Result$ = AutoCompleteAt(Declare$ + "  Macro Show()" + #LF$ + "  EndMacro" + #LF$ + "  #Other = #^" + Module$)
+  Assert(FindString(Result$, "|#Public|"), "after the macro: " + Result$)
+  Assert(FindString(Result$, "#Outside") = 0, "nothing of the global scope after the macro: " + Result$)
+EndProcedureUnit

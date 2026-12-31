@@ -79,3 +79,15 @@ ProcedureUnit JumpToProcedure_PBFunctionBeforeDeclare()
   Assert(JumpFrom(ReplaceString(Before$, "Module Geo", "Module Geo : Declare.s MyPBStr(x, y)")) = 5, "after the Declare")
   Assert(JumpFrom("DeclareModule Geo : Declare.s MyPBStr(x, y) : EndDeclareModule" + #LF$ + Before$) = 6, "after the Declare of the DeclareModule")
 EndProcedureUnit
+
+; A macro of a DeclareModule is mostly used from outside of the module
+; (https://github.com/fantaisie-software/purebasic/pull/656)
+ProcedureUnit JumpToProcedure_MacroInDeclareModule()
+  Protected Code$ = ReplaceString(JumpCode(""), "  Declare Init(a)", "  Declare Init(a) : Macro Show() : In^it(1) : EndMacro")
+  
+  Assert(JumpFrom(Code$) = 1, "the procedure of the global scope")
+  Assert(JumpFrom(Mid(Code$, Len("Procedure Init(a) : EndProcedure") + 1)) = 6, "only in the module")
+  
+  SetTestPBFunction("Init")
+  Assert(JumpFrom(Mid(Code$, Len("Procedure Init(a) : EndProcedure") + 1)) = 0, "the PB function")
+EndProcedureUnit

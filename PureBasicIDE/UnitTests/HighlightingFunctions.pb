@@ -370,3 +370,25 @@ ProcedureUnit QuickHelp_PBFunctionBeforeDeclare()
   
   CloseTestSource()
 EndProcedureUnit
+
+; A macro of a DeclareModule is mostly used from outside of the module
+; (https://github.com/fantaisie-software/purebasic/pull/656)
+ProcedureUnit QuickHelp_MacroInDeclareModule()
+  Protected Line$ = "    Init(1) : Position(1) : MyPBStr(1)"
+  
+  SetTestPBFunction("MyPBStr", "(Value) - PB help")
+  OpenTestSource("Procedure Init(Global1) : EndProcedure" + #LF$ +
+                 "DeclareModule Geo" + #LF$ +
+                 "  Declare Position(Module1)" + #LF$ +
+                 "  Declare.s MyPBStr(Module1)" + #LF$ +
+                 "  Macro Show()" + #LF$ +
+                 Line$ + #LF$ +
+                 "  EndMacro" + #LF$ +
+                 "EndDeclareModule")
+  
+  AssertString(GenerateQuickHelpText(Line$, "Init", 5, FindString(Line$, "Init(") - 1), "Init(Global1)", "a procedure of the global scope")
+  AssertString(GenerateQuickHelpText(Line$, "Position", 5, FindString(Line$, "Position(") - 1), "Position(Module1)", "a procedure of the module")
+  AssertString(GenerateQuickHelpText(Line$, "MyPBStr", 5, FindString(Line$, "MyPBStr(") - 1), "MyPBStr(Value) - PB help", "the PB function")
+  
+  CloseTestSource()
+EndProcedureUnit

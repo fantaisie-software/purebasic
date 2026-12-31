@@ -1219,6 +1219,11 @@ Procedure FindPBFunctionOverride(Line$, Word$, line, Column)
       ProcedureReturn 0
     EndIf
     
+    ; A macro of a DeclareModule is mostly used from outside of the module, where the PB function is called
+    If LastElement(UsedModules()) And UsedModules() = ""
+      ProcedureReturn 0
+    EndIf
+    
     AddElement(ModuleNames())
     ModuleNames() = *ModuleStart\Name$
     If *ModuleStart\Type = #ITEM_Module

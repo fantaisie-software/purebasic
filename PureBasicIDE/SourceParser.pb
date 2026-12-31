@@ -3134,10 +3134,12 @@ EndProcedure
 ; - fills the OpenModules() list with open modules since the start of the file
 ; - returns #false
 ;
-; Inside a macro, the result is the same as outside of it: a macro of a module is mostly used in this module
+; Inside a macro of a Module, the result is the same as outside of the macro, as it can only be used in this module.
+; A macro of a DeclareModule is mostly used from outside of the module, and its code is compiled where it is used:
+; the global scope ("") is then added at the end of the OpenModules() list
 ;
 Procedure FindModuleStart(*Parser.ParserData, *Line.INTEGER, *pItem.INTEGER, List OpenModules.s())
-  Protected *Item.SourceItem, Line, StartItem, Closed
+  Protected *Item.SourceItem, Line, StartItem, Closed, InsideMacro
   
   *Item.SourceItem = *pItem\i
   Line = *Line\i
@@ -3148,6 +3150,9 @@ Procedure FindModuleStart(*Parser.ParserData, *Line.INTEGER, *pItem.INTEGER, Lis
   While *Item
     Select *Item\Type
         
+      Case #ITEM_Macro ; the macros before the start point are skipped below, so it is inside this one
+        InsideMacro = #True
+        
       Case #ITEM_DeclareModule, #ITEM_Module
         ; found the module decl/impl start
         *pItem\i = *Item
@@ -3156,6 +3161,10 @@ Procedure FindModuleStart(*Parser.ParserData, *Line.INTEGER, *pItem.INTEGER, Lis
         ; the modules used in the DeclareModule block are also open inside the Module block
         If *Item\Type = #ITEM_Module
           AddDeclareModuleUses(*Parser, *Item, Line, OpenModules())
+        ElseIf InsideMacro
+          LastElement(OpenModules())
+          AddElement(OpenModules())
+          OpenModules() = ""
         EndIf
         ProcedureReturn #True
         
