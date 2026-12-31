@@ -435,10 +435,10 @@ Procedure FD_SelectGadget(gadget)
     grid_SetCellState(propgrid, 2, 5, FormWindows()\FormGadgets()\tooltipvariable)
     grid_SetCellString(propgrid, 2, 6, FormWindows()\FormGadgets()\tooltip)
     
-    grid_SetCellString(propgrid, 2,8,Str(FormWindows()\FormGadgets()\x1))
-    grid_SetCellString(propgrid, 2,9,Str(FormWindows()\FormGadgets()\y1))
-    grid_SetCellString(propgrid, 2,10,Str(FormWindows()\FormGadgets()\x2-FormWindows()\FormGadgets()\x1))
-    grid_SetCellString(propgrid, 2,11,Str(FormWindows()\FormGadgets()\y2-FormWindows()\FormGadgets()\y1))
+    grid_SetCellString(propgrid, 2,8,Str(DesktopUnscaledX(FormWindows()\FormGadgets()\x1)))
+    grid_SetCellString(propgrid, 2,9,Str(DesktopUnscaledY(FormWindows()\FormGadgets()\y1)))
+    grid_SetCellString(propgrid, 2,10,Str(DesktopUnscaledX(FormWindows()\FormGadgets()\x2-FormWindows()\FormGadgets()\x1)))
+    grid_SetCellString(propgrid, 2,11,Str(DesktopUnscaledY(FormWindows()\FormGadgets()\y2-FormWindows()\FormGadgets()\y1)))
     grid_SetCellState(propgrid, 2,12,FormWindows()\FormGadgets()\hidden)
     grid_SetCellState(propgrid, 2,13,FormWindows()\FormGadgets()\disabled)
     
@@ -562,7 +562,11 @@ Procedure FD_SelectGadget(gadget)
         i + 1
         
       Case #Form_Type_Splitter
-        PropGridAddItem(propgrid, i, Language("Form", "SplitterPosition"), Str(FormWindows()\FormGadgets()\state))
+        If FormWindows()\FormGadgets()\flags & FlagValue("#PB_Splitter_Vertical")
+          PropGridAddItem(propgrid, i, Language("Form", "SplitterPosition"), Str(DesktopUnscaledX(FormWindows()\FormGadgets()\state)))
+        Else
+          PropGridAddItem(propgrid, i, Language("Form", "SplitterPosition"), Str(DesktopUnscaledY(FormWindows()\FormGadgets()\state)))
+        EndIf
         i + 1
         
       Case #Form_Type_ScrollArea
@@ -683,20 +687,20 @@ Procedure FD_SelectWindow(window)
     If FormWindows()\x = -65535
       winx.s = "#PB_Ignore"
     Else
-      winx.s = Str(FormWindows()\x)
+      winx.s = Str(DesktopUnscaledX(FormWindows()\x))
     EndIf
     
     If FormWindows()\y = -65535
       winy.s = "#PB_Ignore"
     Else
-      winy.s = Str(FormWindows()\y)
+      winy.s = Str(DesktopUnscaledY(FormWindows()\y))
     EndIf
     
     grid_SetCellString(propgrid, 2, 6, winx)
     grid_SetCellString(propgrid, 2, 7, winy)
     
-    grid_SetCellString(propgrid, 2, 8, Str(FormWindows()\width))
-    grid_SetCellString(propgrid, 2, 9, Str(FormWindows()\height))
+    grid_SetCellString(propgrid, 2, 8, Str(DesktopUnscaledX(FormWindows()\width)))
+    grid_SetCellString(propgrid, 2, 9, Str(DesktopUnscaledY(FormWindows()\height)))
     grid_SetCellState(propgrid, 2, 10, FormWindows()\hidden)
     grid_SetCellState(propgrid, 2, 11, FormWindows()\disabled)
     
@@ -3891,10 +3895,10 @@ Procedure FD_Move(x,y)
     ChangeCurrentElement(FormWindows()\FormGadgets(),moving)
     ; avoid if possible to redraw the grid
     If redraw And propgrid
-      grid_SetCellString(propgrid,2,8,Str(FormWindows()\FormGadgets()\x1))
-      grid_SetCellString(propgrid,2,9,Str(FormWindows()\FormGadgets()\y1))
-      grid_SetCellString(propgrid,2,10,Str(FormWindows()\FormGadgets()\x2-FormWindows()\FormGadgets()\x1))
-      grid_SetCellString(propgrid,2,11,Str(FormWindows()\FormGadgets()\y2-FormWindows()\FormGadgets()\y1))
+      grid_SetCellString(propgrid,2,8,Str(DesktopUnscaledX(FormWindows()\FormGadgets()\x1)))
+      grid_SetCellString(propgrid,2,9,Str(DesktopUnscaledY(FormWindows()\FormGadgets()\y1)))
+      grid_SetCellString(propgrid,2,10,Str(DesktopUnscaledX(FormWindows()\FormGadgets()\x2-FormWindows()\FormGadgets()\x1)))
+      grid_SetCellString(propgrid,2,11,Str(DesktopUnscaledY(FormWindows()\FormGadgets()\y2-FormWindows()\FormGadgets()\y1)))
     EndIf
     
     moving_x = px
@@ -4079,10 +4083,10 @@ Procedure FD_Move(x,y)
     
     ; avoid if possible to redraw the grid or drawing area
     If propgrid And (resoldx1 <> FormWindows()\FormGadgets()\x1 Or resoldx2 <> FormWindows()\FormGadgets()\x2 Or resoldy1 <> FormWindows()\FormGadgets()\y1 Or resoldy2 <> FormWindows()\FormGadgets()\y2)
-      grid_SetCellString(propgrid,2,8,Str(FormWindows()\FormGadgets()\x1))
-      grid_SetCellString(propgrid,2,9,Str(FormWindows()\FormGadgets()\y1))
-      grid_SetCellString(propgrid,2,10,Str(FormWindows()\FormGadgets()\x2-FormWindows()\FormGadgets()\x1))
-      grid_SetCellString(propgrid,2,11,Str(FormWindows()\FormGadgets()\y2-FormWindows()\FormGadgets()\y1))
+      grid_SetCellString(propgrid,2,8,Str(DesktopUnscaledX(FormWindows()\FormGadgets()\x1)))
+      grid_SetCellString(propgrid,2,9,Str(DesktopUnscaledY(FormWindows()\FormGadgets()\y1)))
+      grid_SetCellString(propgrid,2,10,Str(DesktopUnscaledX(FormWindows()\FormGadgets()\x2-FormWindows()\FormGadgets()\x1)))
+      grid_SetCellString(propgrid,2,11,Str(DesktopUnscaledY(FormWindows()\FormGadgets()\y2-FormWindows()\FormGadgets()\y1)))
       redraw = 1
     EndIf
     
@@ -6739,17 +6743,17 @@ Procedure FD_ProcessEventGridGadget(col,row)
       EndIf
       
     Case 8 ; x
-      FormWindows()\FormGadgets()\x1 = Val(grid_GetCellString(propgrid, 2, row))
-      FormWindows()\FormGadgets()\x2 = Val(grid_GetCellString(propgrid, 2, 10)) + Val(grid_GetCellString(propgrid, 2,row))
+      FormWindows()\FormGadgets()\x1 = DesktopScaledX(Val(grid_GetCellString(propgrid, 2, row)))
+      FormWindows()\FormGadgets()\x2 = FormWindows()\FormGadgets()\x1 + DesktopScaledX(Val(grid_GetCellString(propgrid, 2, 10)))
       FD_UpdateSplitter()
       
     Case 9 ; y
-      FormWindows()\FormGadgets()\y1 = Val(grid_GetCellString(propgrid, 2, row))
-      FormWindows()\FormGadgets()\y2 = Val(grid_GetCellString(propgrid, 2, 11)) + Val(grid_GetCellString(propgrid, 2,row))
+      FormWindows()\FormGadgets()\y1 = DesktopScaledY(Val(grid_GetCellString(propgrid, 2, row)))
+      FormWindows()\FormGadgets()\y2 = FormWindows()\FormGadgets()\y1 + DesktopScaledY(Val(grid_GetCellString(propgrid, 2, 11)))
       FD_UpdateSplitter()
       
     Case 10 ; width
-      new_x2 = Val(grid_GetCellString(propgrid, 2,row)) + Val(grid_GetCellString(propgrid, 2, 8))
+      new_x2 = FormWindows()\FormGadgets()\x1 + DesktopScaledX(Val(grid_GetCellString(propgrid, 2, row)))
       
       If new_x2 > FormWindows()\FormGadgets()\x1
         FormWindows()\FormGadgets()\x2 = new_x2
@@ -6759,7 +6763,7 @@ Procedure FD_ProcessEventGridGadget(col,row)
       EndIf
       
     Case 11 ; height
-      new_y2 = Val(grid_GetCellString(propgrid, 2,row)) + Val(grid_GetCellString(propgrid, 2, 9))
+      new_y2 = FormWindows()\FormGadgets()\y1 + DesktopScaledY(Val(grid_GetCellString(propgrid, 2, row)))
       If new_y2 > FormWindows()\FormGadgets()\y1
         FormWindows()\FormGadgets()\y2 = new_y2
         FD_UpdateSplitter()
@@ -6804,20 +6808,22 @@ Procedure FD_ProcessEventGridGadget(col,row)
           EndIf
         Case #Form_Type_Splitter
           If row = 20
-            splitter_value = Val(grid_GetCellString(propgrid, 2, row))
+            splitter_value = Val(grid_GetCellString(propgrid, 2, row)) ; in form units, the state is in pixels
             
             ; check if the splitter position is actually inside the splitter gadget to avoid possible crash.
             If FormWindows()\FormGadgets()\flags & FlagValue("#PB_Splitter_Vertical")
+              splitter_value = DesktopScaledX(splitter_value)
               If splitter_value > 0 And splitter_value < (FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1)
                 FormWindows()\FormGadgets()\state = splitter_value
               Else
-                grid_SetCellString(propgrid, 1, row, Str(FormWindows()\FormGadgets()\state))
+                grid_SetCellString(propgrid, 2, row, Str(DesktopUnscaledX(FormWindows()\FormGadgets()\state)))
               EndIf
             Else
+              splitter_value = DesktopScaledY(splitter_value)
               If splitter_value > 0 And splitter_value < (FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1)
                 FormWindows()\FormGadgets()\state = splitter_value
               Else
-                grid_SetCellString(propgrid, 1, row, Str(FormWindows()\FormGadgets()\state))
+                grid_SetCellString(propgrid, 2, row, Str(DesktopUnscaledY(FormWindows()\FormGadgets()\state)))
               EndIf
             EndIf
             
@@ -6986,7 +6992,7 @@ Procedure FD_ProcessEventGridWindow(col,row)
       If winx = "#PB_Ignore"
         FormWindows()\x = -65535
       Else
-        FormWindows()\x = Val(winx)
+        FormWindows()\x = DesktopScaledX(Val(winx))
       EndIf
       
     Case 7 ; y
@@ -6995,16 +7001,16 @@ Procedure FD_ProcessEventGridWindow(col,row)
       If winy = "#PB_Ignore"
         FormWindows()\y = -65535
       Else
-        FormWindows()\y = Val(winy)
+        FormWindows()\y = DesktopScaledY(Val(winy))
       EndIf
       
     Case 8 ; width
-      FormWindows()\width = Val(grid_GetCellString(propgrid, 2, row))
+      FormWindows()\width = DesktopScaledX(Val(grid_GetCellString(propgrid, 2, row)))
       redraw = 1
       FD_UpdateScrollbars()
       
     Case 9 ; height
-      FormWindows()\height = Val(grid_GetCellString(propgrid, 2, row))
+      FormWindows()\height = DesktopScaledY(Val(grid_GetCellString(propgrid, 2, row)))
       redraw = 1
       FD_UpdateScrollbars()
       
