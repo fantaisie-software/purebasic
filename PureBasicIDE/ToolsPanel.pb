@@ -212,7 +212,7 @@ CompilerIf #CompileWindows
   ; Draws the vertical tabs with the dark theme, as Windows has no dark tab control
   ;
   Procedure ToolsPanel_DrawFakeDark(hWnd)
-    Protected Paint.PAINTSTRUCT, hDC, Client.RECT, Item.RECT, Index, Selected, Brush, FrameBrush, SelectedBrush
+    Protected Paint.PAINTSTRUCT, hDC, Client.RECT, Item.RECT, Index, Selected, Brush, FrameBrush, SelectedBrush, Angle, x, y
     Protected LogFont.LOGFONT, Font, OldFont, TabItem.TC_ITEM, Text$, Size.SIZE
     
     hDC = BeginPaint_(hWnd, @Paint)
@@ -224,10 +224,15 @@ CompilerIf #CompileWindows
       GetClientRect_(hWnd, @Client)
       FillRect_(hDC, @Client, Brush)
       
-      ; same font as the control, turned like its tabs (from top to bottom)
+      ; same font as the control, turned like its tabs: from top to bottom on the right side, from bottom to top on the left one
+      If ToolsPanelSide = 0
+        Angle = 2700
+      Else
+        Angle = 900
+      EndIf
       GetObject_(SendMessage_(hWnd, #WM_GETFONT, 0, 0), SizeOf(LOGFONT), @LogFont)
-      LogFont\lfEscapement  = 2700
-      LogFont\lfOrientation = 2700
+      LogFont\lfEscapement  = Angle
+      LogFont\lfOrientation = Angle
       Font    = CreateFontIndirect_(@LogFont)
       OldFont = SelectObject_(hDC, Font)
       SetBkMode_(hDC, #TRANSPARENT)
@@ -248,9 +253,15 @@ CompilerIf #CompileWindows
         SendMessage_(hWnd, #TCM_GETITEM, Index, @TabItem)
         Text$ = PeekS(TabItem\pszText)
         
-        ; the text goes down from its top right corner
         GetTextExtentPoint32_(hDC, @Text$, Len(Text$), @Size)
-        TextOut_(hDC, (Item\left + Item\right + Size\cy) / 2, (Item\top + Item\bottom - Size\cx) / 2, @Text$, Len(Text$))
+        If ToolsPanelSide = 0 ; the text goes down from its top right corner
+          x = (Item\left + Item\right + Size\cy) / 2
+          y = (Item\top + Item\bottom - Size\cx) / 2
+        Else                  ; the text goes up from its bottom left corner
+          x = (Item\left + Item\right - Size\cy) / 2
+          y = (Item\top + Item\bottom + Size\cx) / 2
+        EndIf
+        TextOut_(hDC, x, y, @Text$, Len(Text$))
       Next Index
       
       SelectObject_(hDC, OldFont)
