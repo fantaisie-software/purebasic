@@ -276,6 +276,21 @@ Procedure DisplayCompilerWindow()
   FlushEventsFor(100) ; allow the window to be drawn for linux compiling (time limit: see FlushEventsFor())
 EndProcedure
 
+; CreateExecutable() changes *ActiveSource to the main file without displaying it
+;
+Procedure IsActiveSourceDisplayed()
+  Protected Result
+  
+  If *ActiveSource
+    PushListPosition(FileList())
+    ChangeCurrentElement(FileList(), *ActiveSource)
+    Result = Bool(ListIndex(FileList()) = GetTabBarGadgetState(#GADGET_FilesPanel))
+    PopListPosition(FileList())
+  EndIf
+  
+  ProcedureReturn Result
+EndProcedure
+
 CompilerIf #CompileMac
   ; The main window is disabled when the compiler window is closed, so macOS doesn't give it the focus back
   ; https://www.purebasic.fr/english/viewtopic.php?t=87608
@@ -283,17 +298,8 @@ CompilerIf #CompileMac
   ; ActiveWindow is the window which had the focus: if it's another window of the IDE, it keeps it.
   ;
   Procedure RestoreMainWindowFocus(ActiveWindow)
-    Protected IsDisplayed
-    
-    If LiveReloading = #False And *ActiveSource And (ActiveWindow = #WINDOW_Compiler Or ActiveWindow = #WINDOW_Main Or ActiveWindow = -1)
-      
-      ; CreateExecutable() changes *ActiveSource to the main file without displaying it: don't give the focus to a hidden editor
-      PushListPosition(FileList())
-      ChangeCurrentElement(FileList(), *ActiveSource)
-      IsDisplayed = Bool(ListIndex(FileList()) = GetTabBarGadgetState(#GADGET_FilesPanel))
-      PopListPosition(FileList())
-      
-      If IsDisplayed
+    If LiveReloading = #False And (ActiveWindow = #WINDOW_Compiler Or ActiveWindow = #WINDOW_Main Or ActiveWindow = -1)
+      If IsActiveSourceDisplayed() ; don't give the focus to a hidden editor
         ActivateMainWindow()
       EndIf
     EndIf
@@ -1259,6 +1265,13 @@ Procedure CreateExecutable()
         ;
         *MainSource = FindSourceFile(MainFileName$)
         
+        ; If it wasn't open yet, it has been displayed: go back to the initial source
+        ;
+        If *MainSource And *ActiveSource <> *InitialActiveSource
+          ChangeCurrentElement(FileList(), *InitialActiveSource)
+          ChangeActiveSourcecode()
+        EndIf
+        
       EndIf
       
       If *MainSource = 0
@@ -1350,14 +1363,7 @@ Procedure CreateExecutable()
             EndIf
           EndIf
           
-          If StartInternalBuild(TempPath$ + "PB_EditorOutput.pb", File$)
-            *ActiveSource = *InitialActiveSource ; Restore the active source only if the compilation has succeeded
-            CompilerIf #CompileMac
-              If *MainSource ; not done by HideCompilerWindow(), as the main file wasn't displayed
-                RestoreMainWindowFocus(GetActiveWindow())
-              EndIf
-            CompilerEndIf
-          EndIf
+          StartInternalBuild(TempPath$ + "PB_EditorOutput.pb", File$)
           
         Else
           *ActiveSource = *InitialActiveSource ; Restore the active source as the CreateExecutable has been aborted
@@ -1365,6 +1371,22 @@ Procedure CreateExecutable()
         EndIf
         
       CompilerIf #Demo : EndIf : CompilerEndIf
+      
+      ; Restore the active source, except after a syntax error: the source with the error is now the displayed one
+      ;
+      If *ActiveSource <> *InitialActiveSource And IsActiveSourceDisplayed() = #False
+        *ActiveSource = *InitialActiveSource
+        ChangeCurrentElement(FileList(), *ActiveSource)
+        
+        ; The focus can be on the hidden editor of the main file
+        CompilerIf #CompileMac
+          RestoreMainWindowFocus(GetActiveWindow())
+        CompilerElse
+          If GetActiveWindow() = #WINDOW_Main
+            ActivateMainWindow()
+          EndIf
+        CompilerEndIf
+      EndIf
       
     CompilerEndIf
     
