@@ -361,6 +361,26 @@ CompilerIf #CompileLinux
   
   Procedure SetWindowStayOnTop(Window, StayOnTop)
     StickyWindow(Window, StayOnTop)
+    
+    CompilerIf #CompileLinuxGtk And #CompileLinuxGtk4 = 0
+      ; Some window managers (labwc, used by Raspberry Pi OS) ignore the "above" state set by StickyWindow(). They
+      ; keep a window above its parent, so the window at least stays above the main window
+      ; https://www.purebasic.fr/english/viewtopic.php?t=87639
+      ;
+      If Window <> #WINDOW_Main And IsWindow(#WINDOW_Main)
+        If gdk_x11_screen_supports_net_wm_hint_(gtk_window_get_screen_(WindowID(Window)), gdk_atom_intern_("_NET_WM_STATE_ABOVE", #False)) = #False
+          If StayOnTop
+            gtk_window_set_transient_for_(WindowID(Window), WindowID(#WINDOW_Main))
+          Else
+            gtk_window_set_transient_for_(WindowID(Window), #Null)
+            If gtk_widget_get_window_(WindowID(Window))
+              ; labwc ignores a parent which is just removed: the root window replaces it
+              gdk_window_set_transient_for_(gtk_widget_get_window_(WindowID(Window)), gdk_get_default_root_window_())
+            EndIf
+          EndIf
+        EndIf
+      EndIf
+    CompilerEndIf
   EndProcedure
   
   
