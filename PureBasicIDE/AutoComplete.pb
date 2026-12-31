@@ -1224,6 +1224,8 @@ Procedure AutoComplete_AnnounceSelectedItem()
           AutoComplete_AnnouncedItem$ = Text$
           AnnounceToScreenReader(Text$)
         EndIf
+      Else
+        AutoComplete_AnnouncedItem$ = "" ; Up on the first item removes the selection: read the item again when it's selected again
       EndIf
     EndIf
   CompilerEndIf
