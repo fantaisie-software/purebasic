@@ -781,6 +781,12 @@ Procedure ToolsPanel_Hide()
     If ErrorLogVisible
       SetGadgetState(#GADGET_LogSplitter, State)
     EndIf
+    
+    ; The focus was in the hidden panel, or was lost when the editor changed its parent (macOS): put it back in the editor
+    ; https://www.purebasic.fr/english/viewtopic.php?t=88458
+    If GetActiveWindow() = #WINDOW_Main
+      ActivateMainWindow()
+    EndIf
   EndIf
   
 EndProcedure
