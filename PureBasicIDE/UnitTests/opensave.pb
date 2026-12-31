@@ -174,3 +174,43 @@ ProcedureUnit OpenForm_UpgradeMayBreak()
   
   RealTab = OldRealTab
 EndProcedureUnit
+
+; The flags of a gadget which are not in its properties were lost, or replaced by the flag of the gadget having the same
+; value (#PB_Text_Center on a StringGadget() became #PB_String_Numeric)
+; https://www.purebasic.fr/english/viewtopic.php?t=59948
+ProcedureUnit OpenForm_GadgetFlags()
+  Protected Code$, Result$
+  
+  Code$ = "; Form Designer for PureBasic - 6.60" + #LF$ +
+          "Global Window_0" + #LF$ +
+          "Global String_0, Editor_0, Text_0, Canvas_0, Button_0" + #LF$ +
+          "Procedure OpenWindow_0(x = 0, y = 0, width = 600, height = 400)" + #LF$ +
+          "  Window_0 = OpenWindow(#PB_Any, x, y, width, height, " + #DQUOTE$ + #DQUOTE$ + ", #PB_Window_SystemMenu | #PB_Window_NoActivate)" + #LF$ +
+          "  String_0 = StringGadget(#PB_Any, 10, 10, 100, 25, " + #DQUOTE$ + "A" + #DQUOTE$ + ", #PB_Text_Center)" + #LF$ +
+          "  Editor_0 = EditorGadget(#PB_Any, 10, 40, 100, 25, #PB_Editor_Centered | #PB_Editor_ReadOnly | MyFlag)" + #LF$ +
+          "  Text_0 = TextGadget(#PB_Any, 10, 70, 100, 25, " + #DQUOTE$ + "C" + #DQUOTE$ + ", #pb_text_center)" + #LF$ +
+          "  Canvas_0 = CanvasGadget(#PB_Any, 10, 100, 100, 25, #PB_Canvas_Container | #PB_Canvas_Border)" + #LF$ +
+          "  CloseGadgetList()" + #LF$ +
+          "  Button_0 = ButtonGadget(#PB_Any, 10, 130, 100, 25, " + #DQUOTE$ + "D" + #DQUOTE$ + ", 0)" + #LF$ +
+          "EndProcedure" + #LF$ +
+          "Procedure Window_0_Events(event)" + #LF$ +
+          "EndProcedure" + #LF$
+  
+  OpenWindow(#WINDOW_Main, 0, 0, 200, 200, "", #PB_Window_Invisible) ; used by InitVars()
+  CanvasGadget(#GADGET_Form, 0, 0, 100, 100) : ScrollBarGadget(#GADGET_Form_ScrollH, 0, 0, 100, 10, 0, 10, 1) : ScrollBarGadget(#GADGET_Form_ScrollV, 0, 0, 10, 100, 0, 10, 1, #PB_ScrollBar_Vertical)
+  InitVars()
+  FD_Init()
+  AddElement(FormWindows())
+  FD_Open(WriteTestSource(Code$, "Flags.pbf"))
+  Result$ = FD_SelectCode(1)
+  
+  Assert(FindString(Result$, "#PB_Window_SystemMenu | #PB_Window_NoActivate)"), "window")
+  Assert(FindString(Result$, #DQUOTE$ + "A" + #DQUOTE$ + ", #PB_Text_Center)"), "flag of another gadget")
+  Assert(FindString(Result$, "25, #PB_Editor_ReadOnly | #PB_Editor_Centered | MyFlag)"), "unknown flags")
+  Assert(FindString(Result$, #DQUOTE$ + "C" + #DQUOTE$ + ", #PB_Text_Center)"), "not case sensitive")
+  Assert(FindString(Result$, "25, #PB_Canvas_Border)"), "container not handled")
+  Assert(FindString(Result$, #DQUOTE$ + "D" + #DQUOTE$ + ")"), "no flag")
+  
+  ClearList(ObjList())
+  DeleteElement(FormWindows())
+EndProcedureUnit

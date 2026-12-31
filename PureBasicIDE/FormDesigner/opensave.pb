@@ -510,7 +510,7 @@ Procedure OpenReadGadgetParams(line.s)
 EndProcedure
 
 Procedure OpenReadGadgetFlags(line.s, start)
-  Protected startnext, flags.s, winflag, numflags, i, thisflags.s
+  Protected startnext, flags.s, winflag, numflags, i, thisflags.s, customflags.s, found
   
   startnext = OpenReadNextParam(line,start)
   
@@ -520,26 +520,34 @@ Procedure OpenReadGadgetFlags(line.s, start)
     numflags = CountString(flags,"|")
     
     For i = 0 To numflags
-      If numflags = 0
-        thisflags.s = Trim(flags)
-      Else
-        thisflags.s = Trim(StringField(flags,i+1,"|"))
-      EndIf
+      thisflags.s = Trim(StringField(flags,i+1,"|"))
+      found = #False
       
+      ; Only the flags of this type of gadget: the same value has another meaning for another gadget
+      ; https://www.purebasic.fr/english/viewtopic.php?t=59948
       ForEach Gadgets()
-        ForEach Gadgets()\Flags()
-          If thisflags = Gadgets()\Flags()\name
-            If winflag = 0
-              winflag = Gadgets()\Flags()\ivalue
-            Else
+        If Gadgets()\type = FormWindows()\FormGadgets()\type
+          ForEach Gadgets()\Flags()
+            If LCase(thisflags) = LCase(Gadgets()\Flags()\name)
               winflag | Gadgets()\Flags()\ivalue
+              found = #True
             EndIf
-          EndIf
-        Next
+          Next
+        EndIf
       Next
+      
+      ; #PB_Canvas_Container is dropped, as the form designer doesn't handle the gadgets inside a canvas (without the
+      ; CloseGadgetList(), the next gadgets of the window would be created in it)
+      If found = #False And thisflags And thisflags <> "0" And LCase(thisflags) <> "#pb_canvas_container"
+        If customflags
+          customflags + " | "
+        EndIf
+        customflags + thisflags
+      EndIf
     Next
   EndIf
   FormWindows()\FormGadgets()\flags = winflag
+  FormWindows()\FormGadgets()\customflags = customflags
 EndProcedure
 
 Procedure OpenReadGadgetCaption(line.s, start)

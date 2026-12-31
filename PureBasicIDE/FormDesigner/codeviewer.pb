@@ -834,6 +834,12 @@ Procedure.s FD_SelectCode(contentonly = 0, testcode = 0)
                 Next
               EndIf
             Next
+            If FormWindows()\FormGadgets()\customflags
+              If flags <> ""
+                flags + " | "
+              EndIf
+              flags + FormWindows()\FormGadgets()\customflags
+            EndIf
             If flags
               flags = ", "+flags
             EndIf

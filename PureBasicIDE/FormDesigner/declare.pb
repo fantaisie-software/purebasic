@@ -120,6 +120,7 @@ Structure FormGadget
 
   g_data.i
   flags.i
+  customflags.s ; the flags which are not in the properties of this type of gadget, only kept for the generated code
   type.i
   min.i
   max.i
