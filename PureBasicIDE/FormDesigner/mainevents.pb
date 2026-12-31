@@ -562,7 +562,11 @@ Procedure FD_SelectGadget(gadget)
         i + 1
         
       Case #Form_Type_Splitter
-        PropGridAddItem(propgrid, i, Language("Form", "SplitterPosition"), Str(FormWindows()\FormGadgets()\state))
+        If FormWindows()\FormGadgets()\flags & FlagValue("#PB_Splitter_Vertical")
+          PropGridAddItem(propgrid, i, Language("Form", "SplitterPosition"), Str(DesktopUnscaledX(FormWindows()\FormGadgets()\state)))
+        Else
+          PropGridAddItem(propgrid, i, Language("Form", "SplitterPosition"), Str(DesktopUnscaledY(FormWindows()\FormGadgets()\state)))
+        EndIf
         i + 1
         
       Case #Form_Type_ScrollArea
@@ -6804,20 +6808,22 @@ Procedure FD_ProcessEventGridGadget(col,row)
           EndIf
         Case #Form_Type_Splitter
           If row = 20
-            splitter_value = Val(grid_GetCellString(propgrid, 2, row))
+            splitter_value = Val(grid_GetCellString(propgrid, 2, row)) ; in form units, the state is in pixels
             
             ; check if the splitter position is actually inside the splitter gadget to avoid possible crash.
             If FormWindows()\FormGadgets()\flags & FlagValue("#PB_Splitter_Vertical")
+              splitter_value = DesktopScaledX(splitter_value)
               If splitter_value > 0 And splitter_value < (FormWindows()\FormGadgets()\x2 - FormWindows()\FormGadgets()\x1)
                 FormWindows()\FormGadgets()\state = splitter_value
               Else
-                grid_SetCellString(propgrid, 1, row, Str(FormWindows()\FormGadgets()\state))
+                grid_SetCellString(propgrid, 2, row, Str(DesktopUnscaledX(FormWindows()\FormGadgets()\state)))
               EndIf
             Else
+              splitter_value = DesktopScaledY(splitter_value)
               If splitter_value > 0 And splitter_value < (FormWindows()\FormGadgets()\y2 - FormWindows()\FormGadgets()\y1)
                 FormWindows()\FormGadgets()\state = splitter_value
               Else
-                grid_SetCellString(propgrid, 1, row, Str(FormWindows()\FormGadgets()\state))
+                grid_SetCellString(propgrid, 2, row, Str(DesktopUnscaledY(FormWindows()\FormGadgets()\state)))
               EndIf
             EndIf
             
