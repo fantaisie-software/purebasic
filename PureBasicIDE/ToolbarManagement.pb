@@ -15,29 +15,6 @@ Global Dim ToolbarMenuID.l(#NB_ToolbarMenuItems)
 Global Dim ToolbarMenuName$(#NB_ToolbarMenuItems)
 Global Dim ToolbarMenuIcon(#NB_ToolbarMenuItems)
 
-CompilerIf #CompileMac
-  Structure NativeToolbarItem
-    Identifier$ ; start of the identifier of the native item, empty if it isn't displayed (removed tool, missing icon...)
-    Name$
-    Action$
-    IsRead.i    ; only used by ReadNativeToolbar()
-  EndStructure
-  
-  Structure ReadToolbarItem
-    Name$
-    Action$
-    Source.i ; index in NativeToolbar(), -1 for a new item
-  EndStructure
-  
-  Global NewList NativeToolbar.NativeToolbarItem() ; the items of the settings when the toolbar was created
-  Global NativeToolbarOrder$                       ; see ReadNativeToolbar()
-  
-  #NativeFlexibleSpace$ = "NSToolbarFlexibleSpaceItem"
-  #NativeSpace$         = "NSToolbarSpaceItem"
-  
-  Declare InitNativeToolbar()
-CompilerEndIf
-
 Procedure InitToolbar()
   Protected i
   
@@ -91,7 +68,7 @@ Procedure.s ExternalToolbarIconPath(Name$)
 EndProcedure
 
 Procedure CreateIDEToolBar()
-  Protected flags, NbSpaceButtons, NbItems, i, MenuID, Flag, ToolTip$, a, Found
+  Protected flags, NbSpaceButtons, i, MenuID, Flag, ToolTip$, a, Found
   
   CompilerIf #CompileMac
     flags = #PB_ToolBar_Large
@@ -104,38 +81,13 @@ Procedure CreateIDEToolBar()
     
     NbSpaceButtons = 0
     
-    CompilerIf #CompileMac
-      ClearList(NativeToolbar())
-    CompilerEndIf
-    
-    NbItems = 0
-    
     For i = 1 To ToolbarItemCount
-      
-      CompilerIf #CompileMac
-        AddElement(NativeToolbar())
-        NativeToolbar()\Name$   = Toolbar(i)\Name$
-        NativeToolbar()\Action$ = Toolbar(i)\Action$
-      CompilerEndIf
       
       If Toolbar(i)\Name$ = "Separator"
         ToolBarSeparator()
-        CompilerIf #CompileMac
-          NativeToolbar()\Identifier$ = "Separator " + Str(NbItems) + " " ; numbered by the ToolBar library
-        CompilerEndIf
-        NbItems + 1
         
-      ElseIf Toolbar(i)\Name$ = "FlexibleSpace" And #CompileMac
-        CompilerIf #CompileMac
-          NativeToolbar()\Identifier$ = #NativeFlexibleSpace$ ; added by InitNativeToolbar()
-        CompilerEndIf
-        
-      ElseIf Toolbar(i)\Name$ = "Space" Or Toolbar(i)\Name$ = "FlexibleSpace" ; only macOS has flexible spaces
+      ElseIf Toolbar(i)\Name$ = "Space"
         NbSpaceButtons + 1
-        NbItems + 1
-        CompilerIf #CompileMac
-          NativeToolbar()\Identifier$ = Str(#MENU_FirstUnused+NbSpaceButtons) + " "
-        CompilerEndIf
         ToolBarImageButton(#MENU_FirstUnused+NbSpaceButtons, ImageID(#IMAGE_Toolbar_Space))
         DisableToolBarButton(#TOOLBAR, #MENU_FirstUnused+NbSpaceButtons, 1)
         
@@ -202,10 +154,6 @@ Procedure CreateIDEToolBar()
           EndIf
           
           If Found
-            CompilerIf #CompileMac
-              NativeToolbar()\Identifier$ = Str(MenuID) + " " ; "<button> <toolbar address>"
-            CompilerEndIf
-            NbItems + 1
             ToolBarToolTip(#TOOLBAR, MenuID, RemoveString(ToolTip$, "&"))
           EndIf
           
@@ -226,10 +174,6 @@ Procedure CreateIDEToolBar()
     
     LiveReload_UpdateButtons()
     UpdateToolbarView()
-    
-    CompilerIf #CompileMac
-      InitNativeToolbar()
-    CompilerEndIf
   EndIf
   
   ProcedureReturn *MainToolbar
@@ -250,184 +194,6 @@ Procedure FreeIDEToolbar()
   EndIf
   
 EndProcedure
-
-CompilerIf #CompileMac
-  
-  Procedure.s NativeItemIdentifier(Index)
-    Protected Item = CocoaMessage(0, CocoaMessage(0, ToolBarID(#TOOLBAR), "items"), "objectAtIndex:", Index)
-    
-    ProcedureReturn PeekS(CocoaMessage(0, CocoaMessage(0, Item, "itemIdentifier"), "UTF8String"), -1, #PB_UTF8)
-  EndProcedure
-  
-  
-  ; Returns the identifiers of the displayed items, in their current order
-  ;
-  Procedure.s NativeToolbarOrder()
-    Protected i, Order$
-    
-    For i = 0 To CocoaMessage(0, CocoaMessage(0, ToolBarID(#TOOLBAR), "items"), "count") - 1
-      Order$ + NativeItemIdentifier(i) + #LF$
-    Next i
-    
-    ProcedureReturn Order$
-  EndProcedure
-  
-  
-  Procedure InitNativeToolbar()
-    Protected ToolbarObject = ToolBarID(#TOOLBAR)
-    Protected Items, Item, i, Text, Identifier$, Position
-    
-    ; macOS adds a flexible space and a space itself (toolbarDefaultItemIdentifiers: in the ToolBar library). Remove them,
-    ; or they can't be distinguished from the ones added by the user
-    Items = CocoaMessage(0, ToolbarObject, "items")
-    For i = CocoaMessage(0, Items, "count") - 1 To 0 Step -1
-      Identifier$ = NativeItemIdentifier(i)
-      If Identifier$ = #NativeFlexibleSpace$ Or Identifier$ = #NativeSpace$
-        CocoaMessage(0, ToolbarObject, "removeItemAtIndex:", i)
-      EndIf
-    Next i
-    
-    ; The flexible spaces of the settings. They are added last, as the ToolBar library doesn't count them for the position
-    ; of its own items
-    Position = 0
-    ForEach NativeToolbar()
-      If NativeToolbar()\Identifier$ = #NativeFlexibleSpace$
-        If Position > CocoaMessage(0, CocoaMessage(0, ToolbarObject, "items"), "count") ; would raise an exception
-          Break
-        EndIf
-        CocoaMessage(0, ToolbarObject, "insertItemWithItemIdentifier:$", @#NativeFlexibleSpace$, "atIndex:", Position)
-      EndIf
-      If NativeToolbar()\Identifier$
-        Position + 1
-      EndIf
-    Next NativeToolbar()
-    
-    ; The text of the items is displayed by the customization palette, and by the toolbar if the user asks for it
-    Items = CocoaMessage(0, ToolbarObject, "items")
-    For i = 0 To CocoaMessage(0, Items, "count") - 1
-      Item = CocoaMessage(0, Items, "objectAtIndex:", i)
-      Text = CocoaMessage(0, Item, "toolTip")
-      If Text
-        CocoaMessage(0, Item, "setLabel:", Text)
-        CocoaMessage(0, Item, "setPaletteLabel:", Text)
-      EndIf
-    Next i
-    
-    NativeToolbarOrder$ = NativeToolbarOrder()
-  EndProcedure
-  
-  
-  ; The user can move, add or remove the items of a macOS toolbar with the mouse: put these changes in the IDE settings,
-  ; or they are lost when it quits (https://www.purebasic.fr/english/viewtopic.php?t=82280)
-  ;
-  Procedure ReadNativeToolbar()
-    Protected Order$, Identifier$, i, Found, NbButtons, Index, Previous, UpdatePreferences
-    Protected NewList NewItems.ReadToolbarItem()
-    
-    If IsToolBar(#TOOLBAR) = 0
-      ProcedureReturn
-    EndIf
-    
-    Order$ = NativeToolbarOrder()
-    If Order$ = NativeToolbarOrder$
-      ProcedureReturn
-    EndIf
-    
-    ForEach NativeToolbar()
-      NativeToolbar()\IsRead = #False
-    Next NativeToolbar()
-    
-    For i = 1 To CountString(Order$, #LF$)
-      Identifier$ = StringField(Order$, i, #LF$)
-      
-      Found = #False
-      ForEach NativeToolbar()
-        If NativeToolbar()\Identifier$ And NativeToolbar()\IsRead = #False And Left(Identifier$, Len(NativeToolbar()\Identifier$)) = NativeToolbar()\Identifier$
-          NativeToolbar()\IsRead = #True
-          AddElement(NewItems())
-          NewItems()\Name$   = NativeToolbar()\Name$
-          NewItems()\Action$ = NativeToolbar()\Action$
-          NewItems()\Source  = ListIndex(NativeToolbar())
-          If NativeToolbar()\Action$
-            NbButtons + 1
-          EndIf
-          Found = #True
-          Break
-        EndIf
-      Next NativeToolbar()
-      
-      If Found = #False ; added from the palette
-        AddElement(NewItems())
-        NewItems()\Source = -1
-        If Identifier$ = #NativeFlexibleSpace$
-          NewItems()\Name$ = "FlexibleSpace"
-        ElseIf Identifier$ = #NativeSpace$
-          NewItems()\Name$ = "Space"
-        ElseIf Left(Identifier$, 9) = "Separator" Or Identifier$ = "NSToolbarSeparatorItem" ; see ToolBarSeparator()
-          NewItems()\Name$ = "Separator"
-        Else
-          DeleteElement(NewItems())
-        EndIf
-      EndIf
-    Next i
-    
-    ; Without any button, it's the default set of the palette, which only has separators and spaces
-    If NbButtons = 0
-      ProcedureReturn
-    EndIf
-    
-    ; Keep the ones which couldn't be displayed, after the nearest item which was before them and is still there
-    ForEach NativeToolbar()
-      If NativeToolbar()\Identifier$ = ""
-        Index = ListIndex(NativeToolbar())
-        Found = #False
-        For Previous = Index - 1 To 0 Step -1
-          ForEach NewItems()
-            If NewItems()\Source = Previous
-              Found = #True
-              Break 2
-            EndIf
-          Next NewItems()
-        Next Previous
-        
-        If Found = #False
-          ResetList(NewItems()) ; add it at the start
-        EndIf
-        AddElement(NewItems())
-        NewItems()\Name$   = NativeToolbar()\Name$
-        NewItems()\Action$ = NativeToolbar()\Action$
-        NewItems()\Source  = Index
-      EndIf
-    Next NativeToolbar()
-    
-    ; The preferences window has its own copy: update it as well, unless the toolbar was changed there
-    UpdatePreferences = Bool(IsWindow(#WINDOW_Preferences) And PrefsToolbarChanged() = #False)
-    
-    ; The displayed items have their own copy of the images
-    For i = 1 To ToolbarItemCount
-      If IsImage(Toolbar(i)\Image)
-        FreeImage(Toolbar(i)\Image)
-      EndIf
-      Toolbar(i)\Image = 0
-    Next i
-    
-    ToolbarItemCount = 0
-    ForEach NewItems()
-      If ToolbarItemCount < #MAX_ToolbarButtons
-        ToolbarItemCount + 1
-        Toolbar(ToolbarItemCount)\Name$   = NewItems()\Name$
-        Toolbar(ToolbarItemCount)\Action$ = NewItems()\Action$
-      EndIf
-    Next NewItems()
-    
-    NativeToolbarOrder$ = Order$
-    
-    If UpdatePreferences
-      InitPrefsToolbar()
-    EndIf
-  EndProcedure
-  
-CompilerEndIf
 
 ; Convert the pre-4.40 naming scheme for the menu icons
 ; to the new Theme compatible names
@@ -490,44 +256,6 @@ Procedure.s ConvertToolbarIconName(OldName$)
   EndIf
 EndProcedure
 
-; Returns true if the toolbar of the preferences window isn't the current one
-;
-Procedure PrefsToolbarChanged()
-  Protected i
-  
-  If ToolbarItemCount <> PreferenceToolbarCount
-    ProcedureReturn #True
-  EndIf
-  
-  For i = 1 To ToolbarItemCount
-    If Toolbar(i)\Name$ <> PreferenceToolbar(i)\Name$ Or Toolbar(i)\Action$ <> PreferenceToolbar(i)\Action$
-      ProcedureReturn #True
-    EndIf
-  Next i
-  
-  ProcedureReturn #False
-EndProcedure
-
-; Put the current toolbar in the preferences window
-;
-Procedure InitPrefsToolbar()
-  Protected i
-  
-  ClearGadgetItems(#GADGET_Preferences_ToolbarList)
-  
-  PreferenceToolbarCount = ToolbarItemCount
-  For i = 1 To ToolbarItemCount
-    PreferenceToolbar(i)\Name$ = Toolbar(i)\Name$
-    PreferenceToolbar(i)\Action$ = Toolbar(i)\Action$
-    AddGadgetItem(#GADGET_Preferences_ToolbarList, -1, "")
-  Next i
-  UpdatePrefsToolbarList()
-  
-  ToolbarPreferenceMode = -1
-  ToolbarPreferenceAction = -1
-  UpdatePrefsToolbarItem(#True)
-EndProcedure
-
 Procedure UpdatePrefsToolbarList()
   Protected i, Text$
   
@@ -539,9 +267,6 @@ Procedure UpdatePrefsToolbarList()
         
       Case "Space"
         Text$ = Language("Preferences","Space")
-        
-      Case "FlexibleSpace"
-        Text$ = Language("Preferences","FlexibleSpace")
         
       Case "Menu"
         Text$ = Language("Preferences","ThemeIcon") + ": " + StringField(PreferenceToolbar(i)\Name$, 2, ":")
@@ -592,7 +317,7 @@ Procedure UpdatePrefsToolbarItem(FirstCall=#False)
           SetGadgetState(#GADGET_Preferences_ToolbarIconType, #TOOLBARICONTYPE_Separator)
           ToolbarPreferenceMode = 0
           
-        Case "Space", "FlexibleSpace"
+        Case "Space"
           SetGadgetState(#GADGET_Preferences_ToolbarIconType, #TOOLBARICONTYPE_Space)
           ToolbarPreferenceMode = 0
           
