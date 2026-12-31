@@ -78,6 +78,7 @@ CompilerIf #CompileLinux
       QT_EventKey(*Event)
       QT_EventButton(*Event)
       QT_IsWayland()
+      QT_IsAncestorOf(*Parent, *Widget)
     EndImport
   CompilerEndIf
   
