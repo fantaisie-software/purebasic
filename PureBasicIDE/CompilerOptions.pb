@@ -604,6 +604,33 @@ Procedure ProjectTargetImage(*Target.CompileTarget)
   EndIf
 EndProcedure
 
+; Names for the screen readers, for the gadgets without a label
+;
+Procedure SetOptionWindowAccessibleNames()
+  Protected i
+  
+  SetGadgetAccessibleName(#GADGET_Option_ConstantList, Language("Compiler","CustomConstants"))
+  SetGadgetAccessibleName(#GADGET_Option_ConstantLine, Language("Compiler","ConstantLine"))
+  
+  If Options_IsProjectMode
+    SetGadgetAccessibleName(#GADGET_Option_TargetList, Language("Compiler","TargetList"))
+  EndIf
+  
+  CompilerIf #SpiderBasic = 0
+    SetGadgetAccessibleName(#GADGET_Option_CPU, Language("Compiler","TargetCPU"))
+    
+    CompilerIf #CompileWindows
+      For i = 1 To 3
+        SetGadgetAccessibleName(#GADGET_Option_VersionValue0+17+i, ReplaceString(Language("Resources","CustomFieldName"),  "%number%", Str(i)))
+        SetGadgetAccessibleName(#GADGET_Option_VersionValue0+20+i, ReplaceString(Language("Resources","CustomFieldValue"), "%number%", Str(i)))
+      Next i
+      
+      SetGadgetAccessibleName(#GADGET_Option_ResourceList, Language("Resources","ResourceList"))
+      SetGadgetAccessibleName(#GADGET_Option_ResourceFile, Language("Resources","ResourceFile"))
+    CompilerEndIf
+  CompilerEndIf
+EndProcedure
+
 Procedure OpenOptionWindow(ForceProjectOptions, *InitialTarget.CompileTarget = 0)
   Protected i, Count, s, Value$
   Protected *Popup, CurrentIndex
@@ -631,6 +658,8 @@ Procedure OpenOptionWindow(ForceProjectOptions, *InitialTarget.CompileTarget = 0
           EndIf
         Next i
       CompilerEndIf
+      
+      SetOptionWindowAccessibleNames()
       
       EnableGadgetDrop(#GADGET_Option_MainFile,   #PB_Drop_Files, #PB_Drag_Copy)
       
@@ -1494,6 +1523,8 @@ EndProcedure
 
 Procedure UpdateOptionWindow()
   Protected OldSelection$, *Compiler.Compiler, last, index, *Popup
+  
+  SetOptionWindowAccessibleNames() ; the language can have changed
   
   ; Update the compiler list
   ;

@@ -44,6 +44,13 @@ CompilerIf #CompileMacCocoa
     EndStructure
   CompilerEndIf
   
+  ; Gives a name to a gadget without a visible label, for the screen readers
+  ; (https://www.purebasic.fr/english/viewtopic.php?t=86374)
+  ;
+  Procedure SetGadgetAccessibleName(Gadget, Name$)
+    CocoaMessage(0, GadgetID(Gadget), "setAccessibilityLabel:$", @Name$)
+  EndProcedure
+  
   ImportC ""
     CGEventCreate(Source)
     CGEventSetType(CGEvent, Type.l)
