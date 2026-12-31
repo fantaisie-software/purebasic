@@ -176,7 +176,7 @@ CompilerIf #PB_Compiler_OS = #PB_OS_Windows
   EndImport
 CompilerElse
   ImportC ""
-    RealPath_Resolve(Path.p-utf8, *Resolved) As "realpath"
+    realpath(Path.p-utf8, *Resolved)
   EndImport
 CompilerEndIf
 
@@ -209,7 +209,7 @@ Procedure.s RealFilename(FileName$)
     EndIf
     
   CompilerElse
-    *Buffer = RealPath_Resolve(FileName$, #Null)
+    *Buffer = realpath(FileName$, #Null)
     If *Buffer
       Result$ = PeekS(*Buffer, -1, #PB_UTF8)
       free_(*Buffer)
