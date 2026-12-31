@@ -96,6 +96,10 @@ Declare AutoComplete_AdjustWindowSize(MaxWidth, MaxHeight) ; allows to dynamical
 Declare ToolsPanel_ApplyColors(Gadget)                     ; change gadget colors & font. (for toolspanel gadgets), currently supports listview, listicon, explorertree, explorerlist
 Declare IsScreenReaderActive()        ; attempt to detect running screen reader software
 
+CompilerIf #CompileMacCocoa
+  Declare AnnounceToScreenReader(Text$) ; make VoiceOver read a text
+CompilerEndIf
+
 CompilerIf #CompileWindows
   Declare CreateSYSTEMMenu()           ; adds the Debugger menu to the window systemmenu
   Declare IsAdmin()

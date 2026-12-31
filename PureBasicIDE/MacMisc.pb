@@ -319,6 +319,21 @@ CompilerIf #CompileMacCocoa
     ProcedureReturn #False
   EndProcedure
   
+  ImportC ""
+    NSAccessibilityPostNotificationWithUserInfo(Element, Notification, UserInfo)
+  EndImport
+  
+  ; Make VoiceOver read a text, for a change it can't follow with the keyboard focus. Nothing happens without a screen reader
+  ;
+  Procedure AnnounceToScreenReader(Text$)
+    Protected UserInfo
+    
+    UserInfo = CocoaMessage(0, 0, "NSMutableDictionary dictionary")
+    CocoaMessage(0, UserInfo, "setObject:$", @Text$, "forKey:$", @"AXAnnouncementKey") ; NSAccessibilityAnnouncementKey
+    CocoaMessage(0, UserInfo, "setObject:", CocoaMessage(0, 0, "NSNumber numberWithInteger:", 90), "forKey:$", @"AXPriorityKey") ; NSAccessibilityPriorityHigh
+    NSAccessibilityPostNotificationWithUserInfo(WindowID(#WINDOW_Main), CocoaMessage(0, 0, "NSString stringWithString:$", @"AXAnnouncementRequested"), UserInfo)
+  EndProcedure
+  
   ; Procedure CPUMonitor_Init()
   ;
   ;   IsCPUMonitorInitialized = 0
