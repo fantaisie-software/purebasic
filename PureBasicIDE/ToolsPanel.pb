@@ -207,6 +207,76 @@ EndProcedure
 ; Does not work on XP, so windows still needs the default fallback
 ;
 CompilerIf #CompileWindows
+  Global FakeToolsPanelProc
+  
+  ; Draws the vertical tabs with the dark theme, as Windows has no dark tab control
+  ;
+  Procedure ToolsPanel_DrawFakeDark(hWnd)
+    Protected Paint.PAINTSTRUCT, hDC, Client.RECT, Item.RECT, Index, Selected, Brush, FrameBrush, SelectedBrush
+    Protected LogFont.LOGFONT, Font, OldFont, TabItem.TC_ITEM, Text$, Size.SIZE
+    
+    hDC = BeginPaint_(hWnd, @Paint)
+    If hDC
+      Brush         = CreateSolidBrush_(RGB(32, 32, 32)) ; same colors as SetTabBarThemeColors()
+      SelectedBrush = CreateSolidBrush_(RGB(60, 60, 60))
+      FrameBrush    = CreateSolidBrush_(RGB(85, 85, 85))
+      
+      GetClientRect_(hWnd, @Client)
+      FillRect_(hDC, @Client, Brush)
+      
+      ; same font as the control, turned like its tabs (from top to bottom)
+      GetObject_(SendMessage_(hWnd, #WM_GETFONT, 0, 0), SizeOf(LOGFONT), @LogFont)
+      LogFont\lfEscapement  = 2700
+      LogFont\lfOrientation = 2700
+      Font    = CreateFontIndirect_(@LogFont)
+      OldFont = SelectObject_(hDC, Font)
+      SetBkMode_(hDC, #TRANSPARENT)
+      SetTextColor_(hDC, RGB(235, 235, 235))
+      
+      Selected = SendMessage_(hWnd, #TCM_GETCURSEL, 0, 0)
+      For Index = 0 To SendMessage_(hWnd, #TCM_GETITEMCOUNT, 0, 0) - 1
+        SendMessage_(hWnd, #TCM_GETITEMRECT, Index, @Item)
+        If Index = Selected
+          FillRect_(hDC, @Item, SelectedBrush)
+        EndIf
+        FrameRect_(hDC, @Item, FrameBrush)
+        
+        Text$ = Space(256)
+        TabItem\mask       = #TCIF_TEXT
+        TabItem\pszText    = @Text$
+        TabItem\cchTextMax = 256
+        SendMessage_(hWnd, #TCM_GETITEM, Index, @TabItem)
+        Text$ = PeekS(TabItem\pszText)
+        
+        ; the text goes down from its top right corner
+        GetTextExtentPoint32_(hDC, @Text$, Len(Text$), @Size)
+        TextOut_(hDC, (Item\left + Item\right + Size\cy) / 2, (Item\top + Item\bottom - Size\cx) / 2, @Text$, Len(Text$))
+      Next Index
+      
+      SelectObject_(hDC, OldFont)
+      DeleteObject_(Font)
+      DeleteObject_(Brush)
+      DeleteObject_(SelectedBrush)
+      DeleteObject_(FrameBrush)
+      EndPaint_(hWnd, @Paint)
+    EndIf
+  EndProcedure
+  
+  Procedure ToolsPanel_FakeCallback(hWnd, Message, wParam, lParam)
+    If ActiveColorSet = #COLORSET_Dark
+      Select Message
+        Case #WM_ERASEBKGND
+          ProcedureReturn #True ; all is drawn in #WM_PAINT
+          
+        Case #WM_PAINT
+          ToolsPanel_DrawFakeDark(hWnd)
+          ProcedureReturn 0
+      EndSelect
+    EndIf
+    
+    ProcedureReturn CallWindowProc_(FakeToolsPanelProc, hWnd, Message, wParam, lParam)
+  EndProcedure
+  
   Procedure ToolsPanel_CreateFake_Windows()
     Protected style, *ToolData.ToolsPanelEntry, Text$, panelitem.TC_ITEM
     Static Font ; loaded once, as the panel is created again when a project is opened or closed
@@ -233,6 +303,7 @@ CompilerIf #CompileWindows
       
       FakeToolsPanelID = CreateWindowEx_(0, "SysTabControl32", "", #WS_VISIBLE|#WS_OVERLAPPED|#WS_CHILD|#WS_CLIPSIBLINGS|#TCS_MULTILINE|#TCS_VERTICAL|style, 0, 0, 0, 0, GadgetID(#GADGET_ToolsPanelFake), 0, GetModuleHandle_(#Null$) , 0)
       If FakeToolsPanelID
+        FakeToolsPanelProc = SetWindowLongPtr_(FakeToolsPanelID, #GWL_WNDPROC, @ToolsPanel_FakeCallback())
         
         ; we use MS Sans serif for the vertical panel, as any other try to modify the
         ; system default font looks ugly.

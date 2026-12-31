@@ -2518,7 +2518,7 @@ Procedure ResizeMainWindow()
             EditLeft = ToolsPanelHiddenWidth - 1
             ResizeGadget(#GADGET_ToolsPanelFake, 3, EditTop+PanelTabHeight, 22, EditHeight-PanelTabHeight)
           EndIf
-          MoveWindow_(FakeToolsPanelID, 0, 0, 22, EditHeight, 1)
+          MoveWindow_(FakeToolsPanelID, 0, 0, DesktopScaledX(22), DesktopScaledY(EditHeight-PanelTabHeight), 1) ; in pixels
         Else
           
         CompilerEndIf
