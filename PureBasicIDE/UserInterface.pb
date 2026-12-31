@@ -18,9 +18,8 @@ Procedure StartupCheckScreenReader()
     If IsScreenReaderActive()
       If MessageRequester(#ProductName$, Language("Misc", "AskScreenReader"), #PB_MessageRequester_YesNo) = #PB_MessageRequester_Yes
         
-        ; Set the accessibility flag and disable related options
+        ; Set the accessibility flag (it also hides the menu icons, see UseMenuIcons())
         EnableAccessibility = #True
-        EnableMenuIcons = #False
         
         ; Switch to the "Accessibility" scheme
         Restore AccessibilityColorScheme
@@ -88,7 +87,7 @@ Procedure CreateIDEMenu()
   ; is responsible for calling Start.../StopFlickerFix()
   ; this allows for more flexibility in whether or not to redraw the window after the fix
   
-  If EnableMenuIcons
+  If UseMenuIcons()
     *MainMenu = CreateImageMenu(#MENU, WindowID(#WINDOW_Main))
   Else
     *MainMenu = CreateMenu(#MENU, WindowID(#WINDOW_Main))
@@ -371,7 +370,7 @@ Procedure CreateIDEPopupMenu()
     FreeMenu(#POPUPMENU)
   EndIf
   
-  If EnableMenuIcons
+  If UseMenuIcons()
     *Popup = CreatePopupImageMenu(#POPUPMENU)
   Else
     *Popup = CreatePopupMenu(#POPUPMENU)
@@ -423,7 +422,7 @@ Procedure CreateIDEPopupMenu()
     
     ; Shared with ProjectPanel
     ;
-    If EnableMenuIcons
+    If UseMenuIcons()
       *Popup = CreatePopupImageMenu(#POPUPMENU_ProjectPanel)
     Else
       *Popup = CreatePopupMenu(#POPUPMENU_ProjectPanel)
@@ -442,7 +441,7 @@ Procedure CreateIDEPopupMenu()
     
     ; ProjectInfo only
     ;
-    If EnableMenuIcons
+    If UseMenuIcons()
       *Popup = CreatePopupImageMenu(#POPUPMENU_Targets)
     Else
       *Popup = CreatePopupMenu(#POPUPMENU_Targets)
@@ -458,7 +457,7 @@ Procedure CreateIDEPopupMenu()
     
     ; TabBar specific popup menu
     ;
-    If EnableMenuIcons
+    If UseMenuIcons()
       *Popup = CreatePopupImageMenu(#POPUPMENU_TabBar)
     Else
       *Popup = CreatePopupMenu(#POPUPMENU_TabBar)
@@ -2354,7 +2353,7 @@ Procedure MainWindowEvents(EventID)
       Case #GADGET_ErrorLog
         If EventType() = #PB_EventType_RightClick
           ; show the error log specific popup menu
-          If EnableMenuIcons
+          If UseMenuIcons()
             CreatePopupImageMenu(#POPUPMENU_ErrorLog)
           Else
             CreatePopupMenu(#POPUPMENU_ErrorLog)
@@ -2623,6 +2622,10 @@ Procedure EventLoopCallback()
       
       Word$ = LCase(GetCurrentWord())
       If Word$ = "includefile" Or Word$ = "xincludefile" Or Word$ = "includebinary"
+        CompilerIf #CompileMac
+          EndEditorMouseSelection(*ActiveSource\EditorGadget)
+        CompilerEndIf
+        
         OpenIncludeOnDoubleClick()
       Else
         ; On Mac, Ctrl+Click is a right-click, so it opens the context menu
@@ -2631,6 +2634,8 @@ Procedure EventLoopCallback()
         If ModifierKeyPressed(#PB_Shortcut_Command)
           CompilerIf #CompileWindows
             SendMessage_(GadgetID(*ActiveSource\EditorGadget), #WM_LBUTTONUP, 0, 0) ; simulate a mouseup to fix the ugly selection problem (https://www.purebasic.fr/english/viewtopic.php?f=4&t=50135)
+          CompilerElseIf #CompileMac
+            EndEditorMouseSelection(*ActiveSource\EditorGadget)
           CompilerEndIf
           
           JumpToProcedure()

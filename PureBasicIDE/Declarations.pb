@@ -255,6 +255,7 @@ Declare InitCodeViewer(Gadget, LineNumbers)                          ; init an e
 ;
 Declare CommandlineProjectBuild()
 Declare ParseCommandline()
+Declare.s GetInitialDirectory() ; the directory in which the IDE was started, or another existing one if it is gone
 
 ;- CompilerOptions.pb
 ;

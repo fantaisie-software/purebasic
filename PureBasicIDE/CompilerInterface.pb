@@ -1928,13 +1928,13 @@ Procedure Compiler_Run(*Target.CompileTarget, IsFirstRun)
     If *Target\IsProject
       Directory$ = ResolveRelativePath(GetPathPart(ProjectFile$), *Target\CurrentDirectory$)
     ElseIf *Target\FileName$ = ""
-      Directory$ = ResolveRelativePath(CurrentDirectory$, *Target\CurrentDirectory$)
+      Directory$ = ResolveRelativePath(GetInitialDirectory(), *Target\CurrentDirectory$)
     Else
       Directory$ = ResolveRelativePath(GetPathPart(*Target\FileName$), *Target\CurrentDirectory$)
     EndIf
   Else
     If *Target\FileName$ = ""
-      Directory$ = CurrentDirectory$
+      Directory$ = GetInitialDirectory()
     Else
       Directory$ = GetPathPart(*Target\FileName$)
     EndIf

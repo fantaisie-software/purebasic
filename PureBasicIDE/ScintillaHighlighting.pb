@@ -552,7 +552,9 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
       EndIf
       
       If ShowIndentGuides
-        SendEditorMessage(#SCI_SETINDENTATIONGUIDES, #SC_IV_LOOKBOTH)
+        ; On an empty line, only show the guides of the next line: #SC_IV_LOOKBOTH also uses the previous line,
+        ; which can be aligned far to the right (https://www.purebasic.fr/english/viewtopic.php?t=89287)
+        SendEditorMessage(#SCI_SETINDENTATIONGUIDES, #SC_IV_LOOKFORWARD)
       Else
         SendEditorMessage(#SCI_SETINDENTATIONGUIDES, #SC_IV_NONE)
       EndIf
@@ -3441,7 +3443,8 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
             AutoComplete_WordUpdate()
           EndIf
           
-          If AutoCompleteWindowOpen = 0 And *scinotify\modificationType & #SC_MOD_DELETETEXT And *scinotify\length = 1 And AutoComplete_CheckAutoPopup()
+          ; Not on undo/redo: the window would open again and again while Ctrl+Z is held down (https://www.purebasic.fr/english/viewtopic.php?t=82634)
+          If AutoCompleteWindowOpen = 0 And *scinotify\modificationType & #SC_MOD_DELETETEXT And *scinotify\modificationType & (#SC_PERFORMED_UNDO | #SC_PERFORMED_REDO) = 0 And *scinotify\length = 1 And AutoComplete_CheckAutoPopup()
             position = SendEditorMessage(#SCI_GETCURRENTPOS, 0, 0)
             line = SendEditorMessage(#SCI_LINEFROMPOSITION, position, 0)
             position = CountCharacters(*ActiveSource\EditorGadget, SendEditorMessage(#SCI_POSITIONFROMLINE, line, 0), position)

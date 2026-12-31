@@ -2767,6 +2767,12 @@ Global *MainMenu, *MainToolbar, *MainStatusBar, *ActiveSource.SourceFile, Compil
 Global ExplorerMode, ExplorerPattern, ExplorerPatternStrings$, ExplorerSavePath, ExplorerShowHidden, ExplorerSplitter
 Global FilesHistorySize, DisplayedRecentFiles, DisplayedRecentProjects, CompilerReady, CompilerBusy
 Global EnableLineNumbers, EnableMarkers, EnableAccessibility
+
+; The accessibility mode hides the menu icons, without changing the 'EnableMenuIcons' setting
+Macro UseMenuIcons()
+  Bool(EnableMenuIcons And EnableAccessibility = 0)
+EndMacro
+
 Global AddTools_CompiledFile$, AddTools_PatternStrings$, AddTools_File$
 Global AddTools_RunFileViewer, AddHelpFiles_Count, AddTools_ExecutableName$
 Global AddTools_WaitingTools ; number of tools the IDE is currently waiting for (no file monitor check meanwhile)
@@ -2934,6 +2940,9 @@ Global IDETheme                      ; #PB_Theme_System, #PB_Theme_Light or #PB_
 Global ActiveColorSet                ; #COLORSET_Light or #COLORSET_Dark: the one in Colors() and ToolsPanelFront/BackColor
 Global Dim ColorSets.ColorSet(1)     ; the colors of the light and the dark theme
 Global Dim PreferenceColorSets.ColorSet(1) ; temp storage while the prefs window is open
+Global Dim AccessibilityColorsRemoved(1)      ; #True if RemoveAccessibilityColors() replaced the colors of this set in the prefs window,
+Global Dim AccessibilityColorSets.ColorSet(1) ; the set before it,
+Global Dim ReplacementColorSets.ColorSet(1)   ; and after it
 Global PreferenceColorSet            ; the set shown in the prefs window (the one of the theme selected there)
 Global SystemThemeChangePending      ; a #PB_Event_ThemeChanged was received, SystemThemeChanged() runs from the main loop
 Global FileMonitorPending            ; the open files have to be checked for changes on disk, FileMonitorEvent() runs from the main loop

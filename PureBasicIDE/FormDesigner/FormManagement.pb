@@ -307,6 +307,7 @@ Procedure FormPanel_CreateFunction(*Entry.ToolsPanelEntry)
   If currentwindow
     FD_SelectWindow(currentwindow)
     FD_UpdateObjList()
+    FD_SelectCurrentGadget()
   EndIf
   
 EndProcedure

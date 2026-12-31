@@ -22,6 +22,15 @@ If OSStartupCode() = 0
   End
 EndIf
 
+CompilerIf #CompileWindows
+  ; Windows locks the current directory of a program. The Explorer starts the IDE in the directory of the opened file, so
+  ; this directory couldn't be deleted (or its USB stick removed) until the IDE was closed. The initial directory is kept in
+  ; CurrentDirectory$ (https://www.purebasic.fr/english/viewtopic.php?t=60430)
+  If CommandlineBuild = 0
+    SetCurrentDirectory(PureBasicPath$)
+  EndIf
+CompilerEndIf
+
 InitToolbar()       ; must be before LoadPreferences() !
 InitSyntaxCheckArrays() ; must be before LoadPreferences() ! (as it calls BuildFoldingVT() which needs this)
 LoadPreferences()
@@ -311,7 +320,7 @@ ClearList(OpenFilesCommandLine())
 
 ; apply the -l option (do this before opening the default project
 ;
-If *ActiveSource And InitialSourceLine > 0 And InitialSourceLine < GetLinesCount(*ActiveSource)
+If *ActiveSource And InitialSourceLine > 0 And InitialSourceLine <= GetLinesCount(*ActiveSource)
   ChangeActiveLine(InitialSourceLine, -5)
   *LastLoadedSource = *ActiveSource
 Else
@@ -377,6 +386,15 @@ AddGadgetItem(#GADGET_ErrorLog, -1, Language("Misc", "Welcome"))
 
 ;- Main loop
 
+; GTK3 has no client message filter anymore (GTK2 uses it, see GetWindowMetrics()), and OS X never had one
+CompilerIf #CompileMacCocoa
+  RunOnce_StartTimer()
+CompilerElseIf #CompileLinux
+  CompilerIf #CompileLinuxGtk2 = 0
+    RunOnce_StartTimer()
+  CompilerEndIf
+CompilerEndIf
+
 QuitIDE = 0
 Repeat
   DispatchEvent(WaitWindowEvent())
@@ -406,7 +424,7 @@ Repeat
         If Left(FileName$, 7) = "--LINE "
           ; apply the current line commandline option
           InitialSourceLine = Val(Right(FileName$, Len(FileName$)-7))
-          If InitialSourceLine > 0 And InitialSourceLine < GetLinesCount(*ActiveSource) ; apply the -l option
+          If InitialSourceLine > 0 And InitialSourceLine <= GetLinesCount(*ActiveSource) ; apply the -l option
             ChangeActiveLine(InitialSourceLine, -5)
           EndIf
         ElseIf FileName$ <> ""

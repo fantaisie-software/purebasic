@@ -51,6 +51,29 @@ CompilerIf #CompileMacCocoa
     CocoaMessage(0, GadgetID(Gadget), "setAccessibilityLabel:$", @Name$)
   EndProcedure
   
+  ImportC ""
+    CGEventCreate(Source)
+    CGEventSetType(CGEvent, Type.l)
+  EndImport
+  
+  ; Ends the selection with the mouse in a ScintillaGadget. If another editor is displayed on a double-click, the button
+  ; is released over that one, so the first editor still selects the text under the mouse when it's displayed again
+  ; (https://www.purebasic.fr/english/viewtopic.php?t=70129)
+  ;
+  Procedure EndEditorMouseSelection(Gadget)
+    Protected CGEvent, Event
+    
+    CGEvent = CGEventCreate(0) ; at the current mouse location
+    If CGEvent
+      CGEventSetType(CGEvent, 2) ; kCGEventLeftMouseUp
+      Event = CocoaMessage(0, 0, "NSEvent eventWithCGEvent:", CGEvent)
+      If Event
+        CocoaMessage(0, CocoaMessage(0, GadgetID(Gadget), "content"), "mouseUp:", Event)
+      EndIf
+      CFRelease_(CGEvent)
+    EndIf
+  EndProcedure
+  
   
   Procedure ShowWindowMaximized(Window)
     SetWindowState(Window, #PB_Window_Maximize)
