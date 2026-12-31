@@ -785,6 +785,14 @@ Procedure Debugger_Ended(*Debugger.DebuggerData)
   ChangeCurrentElement(FileList(), *ActiveSource)
   
   SetDebuggerMenuStates()
+  
+  CompilerIf #CompileWindows
+    ; ActivateMainWindow() can't bring back the IDE when Windows gives the focus to the taskbar (https://www.purebasic.fr/english/viewtopic.php?t=82493)
+    If *Debugger\ProcessObject And IsProgramForeground(ProgramID(*Debugger\ProcessObject))
+      SetForegroundWindow_(WindowID(#WINDOW_Main))
+    EndIf
+  CompilerEndIf
+  
   ActivateMainWindow() ; re-enable the focus on editor gadget (https://www.purebasic.fr/english/viewtopic.php?f=4&t=46375&p=352864#p352864)
 EndProcedure
 

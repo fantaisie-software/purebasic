@@ -150,6 +150,26 @@ CompilerIf #CompileWindows
     
   EndProcedure
   
+  ; Returns #True if the given program has the focus, or if it just lost it to the taskbar because its window was closed
+  ;
+  Procedure IsProgramForeground(ProgramPID)
+    Protected hWnd, WindowPID.l, Class$
+    
+    hWnd = GetForegroundWindow_()
+    If hWnd = 0
+      ProcedureReturn #True
+    EndIf
+    
+    GetWindowThreadProcessId_(hWnd, @WindowPID)
+    If WindowPID = ProgramPID
+      ProcedureReturn #True
+    EndIf
+    
+    Class$ = Space(64)
+    GetClassName_(hWnd, @Class$, 64)
+    ProcedureReturn Bool(Class$ = "Shell_TrayWnd")
+  EndProcedure
+  
   Procedure SetWindowStayOnTop(Window, StayOnTop)
     
     If StayOnTop
