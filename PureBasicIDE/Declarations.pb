@@ -50,7 +50,7 @@ Declare IsWindowMaximized(Window)   ; return true if window is maximized
 Declare IsWindowMinimized(Window)   ; return true if window is minimized
 Declare SetWindowForeground(Window) ; put window in foreground
 Declare SetWindowForeground_NoActivate(Window) ; set window to the foreground without giving it the focus (and without a focus event!)
-Declare SetWindowStayOnTop(Window, StayOnTop)  ; make window stay on top
+Declare SetWindowStayOnTop(Window, StayOnTop, IsTool = #False)  ; make window stay on top (IsTool: at least above the main window, see LinuxExtensions.pb)
 Declare GetPanelWidth(Gadget)                  ; get width of panelgadget items
 Declare GetPanelHeight(Gadget)                 ; get height of panelgadget items
 Declare RedrawGadget(Gadget)                   ; trigger an update of the gadget (must work with the EditorGadget!)

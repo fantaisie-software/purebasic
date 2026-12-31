@@ -115,7 +115,7 @@ CompilerIf #CompileMacCocoa
   EndProcedure
   
   
-  Procedure SetWindowStayOnTop(Window, StayOnTop)
+  Procedure SetWindowStayOnTop(Window, StayOnTop, IsTool = #False)
     StickyWindow(Window, StayOnTop)
   EndProcedure
   

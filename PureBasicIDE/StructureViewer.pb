@@ -462,7 +462,7 @@ Procedure OpenStructureViewerWindow()
       CompilerEndIf
       
       CurrentDisplayChar = 0
-      SetWindowStayOnTop(#WINDOW_StructureViewer, StructureViewerStayOnTop)
+      SetWindowStayOnTop(#WINDOW_StructureViewer, StructureViewerStayOnTop, #True)
       SetGadgetState(#GADGET_StructureViewer_OnTop, StructureViewerStayOnTop)
       
       Word$ = LCase(GetCurrentWord())
@@ -864,7 +864,7 @@ Procedure StructureViewerWindowEvents(EventID)
           
         Case #GADGET_StructureViewer_OnTop
           StructureViewerStayOnTop = GetGadgetState(#GADGET_StructureViewer_OnTop)
-          SetWindowStayOnTop(#WINDOW_StructureViewer, StructureViewerStayOnTop)
+          SetWindowStayOnTop(#WINDOW_StructureViewer, StructureViewerStayOnTop, #True)
           
           
         Case #GADGET_StructureViewer_InsertName

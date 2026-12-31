@@ -224,7 +224,7 @@ CompilerIf #CompileWindows
     ProcedureReturn Result
   EndProcedure
   
-  Procedure SetWindowStayOnTop(Window, StayOnTop)
+  Procedure SetWindowStayOnTop(Window, StayOnTop, IsTool = #False)
     
     If StayOnTop
       SetWindowPos_(WindowID(Window), #HWND_TOPMOST , 0, 0, 0, 0, #SWP_NOSIZE |#SWP_NOMOVE)

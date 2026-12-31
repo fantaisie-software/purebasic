@@ -2874,7 +2874,7 @@ Procedure DispatchEvent(EventID)
               ElseIf EventID = #PB_Event_Gadget
                 If #DEFAULT_CanWindowStayOnTop And EventGadget() = AvailablePanelTools()\ToolStayOnTop
                   AvailablePanelTools()\IsToolStayOnTop = GetGadgetState(AvailablePanelTools()\ToolStayOnTop)
-                  SetWindowStayOnTop(AvailablePanelTools()\ToolWindowID, AvailablePanelTools()\IsToolStayOnTop)
+                  SetWindowStayOnTop(AvailablePanelTools()\ToolWindowID, AvailablePanelTools()\IsToolStayOnTop, #True)
                 Else
                   Tool.ToolsPanelInterface = @AvailablePanelTools()
                   Tool\EventHandler(EventGadget())

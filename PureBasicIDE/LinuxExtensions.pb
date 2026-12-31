@@ -359,8 +359,37 @@ CompilerIf #CompileLinux
     CompilerEndIf
   EndProcedure
   
-  Procedure SetWindowStayOnTop(Window, StayOnTop)
+  Procedure SetWindowStayOnTop(Window, StayOnTop, IsTool = #False)
     StickyWindow(Window, StayOnTop)
+    
+    CompilerIf #CompileLinuxGtk And #CompileLinuxGtk4 = 0
+      ; Some window managers (labwc, used by Raspberry Pi OS) ignore the "above" state set by StickyWindow(). They
+      ; keep a window above its parent, so a tool at least stays above the main window
+      ; https://www.purebasic.fr/english/viewtopic.php?t=87639
+      ;
+      ; Not for the debugger windows: a window is minimized and raised with its parent, and they have to stay
+      ; independent from the main window
+      ;
+      If IsTool And IsWindow(#WINDOW_Main)
+        Protected *Screen = gtk_window_get_screen_(WindowID(Window))
+        
+        If gdk_x11_screen_supports_net_wm_hint_(*Screen, gdk_atom_intern_("_NET_WM_STATE_ABOVE", #False)) = #False
+          If StayOnTop
+            gtk_window_set_transient_for_(WindowID(Window), WindowID(#WINDOW_Main))
+            
+          ElseIf gtk_window_get_transient_for_(WindowID(Window)) = WindowID(#WINDOW_Main)
+            gtk_window_set_transient_for_(WindowID(Window), #Null)
+            
+            ; wlroots (used by labwc) ignores a parent which is just removed: the root window replaces it. Only done
+            ; there, as others can handle it as a parent for all the windows of the program
+            ;
+            If gtk_widget_get_window_(WindowID(Window)) And PeekS(gdk_x11_screen_get_window_manager_name_(*Screen), -1, #PB_UTF8) = "wlroots wm"
+              gdk_window_set_transient_for_(gtk_widget_get_window_(WindowID(Window)), gdk_get_default_root_window_())
+            EndIf
+          EndIf
+        EndIf
+      EndIf
+    CompilerEndIf
   EndProcedure
   
   
