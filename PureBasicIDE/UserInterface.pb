@@ -29,6 +29,16 @@ Procedure StartupCheckScreenReader()
           Read.l Colors(i)\UserValue
         Next i
         
+        CompilerIf #CompileWindows
+          ; The scheme uses -1 for the system selection colors: it must not be saved nor exported as a color
+          If Colors(#COLOR_Selection)\UserValue = -1
+            Colors(#COLOR_Selection)\UserValue = GetSysColor_(#COLOR_HIGHLIGHT)
+          EndIf
+          If Colors(#COLOR_SelectionFront)\UserValue = -1
+            Colors(#COLOR_SelectionFront)\UserValue = GetSysColor_(#COLOR_HIGHLIGHTTEXT)
+          EndIf
+        CompilerEndIf
+        
         ; ColorSets() is what is saved, and applied when the theme changes
         ColorSets(ActiveColorSet)\ToolsPanelFrontColor = ToolsPanelFrontColor
         ColorSets(ActiveColorSet)\ToolsPanelBackColor  = ToolsPanelBackColor
