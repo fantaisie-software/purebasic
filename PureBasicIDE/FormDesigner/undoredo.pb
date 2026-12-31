@@ -75,6 +75,7 @@ Procedure FormUndo()
           FormWindows()\FormGadgets()\variable = FormWindows()\UndoActions()\ActionGadget()\variable
           
           FormWindows()\FormGadgets()\flags = FormWindows()\UndoActions()\ActionGadget()\flags
+          FormWindows()\FormGadgets()\customflags = FormWindows()\UndoActions()\ActionGadget()\customflags
           FormWindows()\FormGadgets()\type = FormWindows()\UndoActions()\ActionGadget()\type
           FormWindows()\FormGadgets()\min = FormWindows()\UndoActions()\ActionGadget()\min
           FormWindows()\FormGadgets()\max =  FormWindows()\UndoActions()\ActionGadget()\max
@@ -254,6 +255,7 @@ Procedure FormRedo()
           FormWindows()\FormGadgets()\variable = FormWindows()\UndoActions()\ActionGadget()\variable
           
           FormWindows()\FormGadgets()\flags = FormWindows()\UndoActions()\ActionGadget()\flags
+          FormWindows()\FormGadgets()\customflags = FormWindows()\UndoActions()\ActionGadget()\customflags
           FormWindows()\FormGadgets()\type = FormWindows()\UndoActions()\ActionGadget()\type
           FormWindows()\FormGadgets()\min = FormWindows()\UndoActions()\ActionGadget()\min
           FormWindows()\FormGadgets()\max=  FormWindows()\UndoActions()\ActionGadget()\max
@@ -434,6 +436,7 @@ Procedure FormAddUndoAction(addaction, window, gadget = -1, type = 0, pos = 0, t
     FormWindows()\UndoActions()\ActionGadget()\variable = FormWindows()\FormGadgets()\variable
     
     FormWindows()\UndoActions()\ActionGadget()\flags = FormWindows()\FormGadgets()\flags
+    FormWindows()\UndoActions()\ActionGadget()\customflags = FormWindows()\FormGadgets()\customflags
     FormWindows()\UndoActions()\ActionGadget()\type = FormWindows()\FormGadgets()\type
     FormWindows()\UndoActions()\ActionGadget()\min = FormWindows()\FormGadgets()\min
     FormWindows()\UndoActions()\ActionGadget()\max=  FormWindows()\FormGadgets()\max
