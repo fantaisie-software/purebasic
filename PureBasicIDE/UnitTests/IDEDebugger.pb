@@ -37,6 +37,24 @@ ProcedureUnit Tooltip_With()
   AssertString(TooltipExpression("With a : b\x^ = 1 : EndWith"), "b\x", "another object")
 EndProcedureUnit
 
+; The keyword before the '\' was used as the object
+ProcedureUnit Tooltip_WithAfterKeyword()
+  AssertString(TooltipExpression("Debug \Si^ze"), "\Size")
+  AssertString(TooltipExpression("  debug" + #TAB$ + "\Sub\Si^ze"), "\Sub\Size", "tab and case")
+  AssertString(TooltipExpression("If \Li^st() = 1"), "\List()")
+  AssertString(TooltipExpression("If a = 1 And \Si^ze"), "\Size")
+  AssertString(TooltipExpression("ForEach \Li^st()"), "\List()")
+  AssertString(TooltipExpression("ProcedureReturn \Si^ze"), "\Size")
+  AssertString(TooltipExpression(~"Case \\Ma^p(\"a\")"), ~"\\Map(\"a\")")
+  AssertString(TooltipExpression("x = 1 + \Si^ze"), "\Size")
+  AssertString(TooltipExpression("With a : Debug \x^ : EndWith"), "a\x", "same line")
+  AssertString(TooltipExpression("Debug \x^"), "\x")
+
+  AssertString(TooltipExpression("Position \x^ = 1"), "Position \x", "a space in a path")
+  AssertString(TooltipExpression("*Next \x^ = 1"), "*Next \x", "a pointer named like a keyword")
+  AssertString(TooltipExpression("a\Next \x^ = 1"), "a\Next \x", "a field named like a keyword")
+EndProcedureUnit
+
 ProcedureUnit Tooltip_FindWithObject()
   Protected Object.String
   

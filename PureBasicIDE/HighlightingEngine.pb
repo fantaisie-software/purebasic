@@ -1038,12 +1038,14 @@ CompilerIf Defined(PUREBASIC_DEBUGGER, #PB_Constant) ; only in IDE and debugger
     ProcedureReturn Found
   EndProcedure
 
+  Declare IsBasicKeyword(Word$, *LineStart = 0, *WordStart = 0) ; the standalone debugger doesn't include Declarations.pb
+
   ; Returns the start index of the structure path of a field (ie: 'Var\Field' or 'List()\Sub\Field'),
   ; so the whole path is evaluated and not a variable with the same name as the field.
   ; WordStart is the start index of the field name. It is returned unchanged if the word is not a field.
   ;
   Procedure GetStructurePathStart(*Buffer, WordStart)
-    Protected *Cursor.Character, CharClose, CharOpen, Depth, *NameEnd, *Previous.Character
+    Protected *Cursor.Character, CharClose, CharOpen, Depth, *NameEnd, *Previous.Character, *Backslash
     
     *Cursor.Character = *Buffer + (WordStart-1) * #CharSize
 
@@ -1054,6 +1056,7 @@ CompilerIf Defined(PUREBASIC_DEBUGGER, #PB_Constant) ; only in IDE and debugger
       If *Cursor < *Buffer Or *Cursor\c <> '\'
         Break
       EndIf
+      *Backslash = *Cursor
       *Cursor - #CharSize
       While *Cursor >= *Buffer And (*Cursor\c = ' ' Or *Cursor\c = 9) ; whitespace
         *Cursor - #CharSize
@@ -1093,6 +1096,14 @@ CompilerIf Defined(PUREBASIC_DEBUGGER, #PB_Constant) ; only in IDE and debugger
       If *Cursor = *NameEnd
         Break
       EndIf
+
+      ; a keyword and a space before the '\': it's a field of the object of a With block ('Debug \Field')
+      If *NameEnd < *Backslash - #CharSize And IsBasicKeyword(PeekS(*Cursor + #CharSize, (*NameEnd - *Cursor) / #CharSize))
+        If *Cursor < *Buffer Or (*Cursor\c <> '\' And *Cursor\c <> '*') ; not a field or a pointer named like a keyword
+          Break
+        EndIf
+      EndIf
+
       If *Cursor >= *Buffer And *Cursor\c = '*' ; pointer, but not a multiplication
         *Previous.Character = *Cursor - #CharSize
         If *Cursor = *Buffer Or ValidCharacters(*Previous\c) = 0
