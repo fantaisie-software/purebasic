@@ -75,6 +75,50 @@
   When using a lot of structure fields you can use the @ReferenceLink "with_endwith" "With" : @ReferenceLink "with_endwith" "EndWith" 
   keywords to reduce the amount of code to type and ease its readability.
 
+@Section Predefined structures
+
+  PureBasic has a predefined structure for each @ReferenceLink "variables" "basic type". It has a single field, which is named
+  like the extension of the type. They are mostly used with @ReferenceLink "memory" "pointers", to read or write a value directly
+  in memory, or to get a value back from a procedure.
+  @LineBreak
+  @LineBreak
+
+@FixedFont
+  Structure    | Field
+  -------------+-------
+  Byte         | b.b
+  Ascii        | a.a
+  Character    | c.c
+  Word         | w.w
+  Unicode      | u.u
+  Long         | l.l
+  Integer      | i.i
+  Float        | f.f
+  Quad         | q.q
+  Double       | d.d
+  String       | s.s
+@EndFixedFont
+
+@Example Predefined structures
+@Code
+  Procedure Divide(Value, Divisor, *Remainder.Integer)
+    *Remainder\i = Value % Divisor
+    ProcedureReturn Value / Divisor
+  EndProcedure
+  
+  Debug Divide(17, 5, @Remainder) ; will print 3
+  Debug Remainder                 ; will print 2
+  
+  ; Go through the characters of a string
+  ;
+  Text$ = "Hello"
+  *Cursor.Character = @Text$
+  While *Cursor\c
+    Debug Chr(*Cursor\c)
+    *Cursor + SizeOf(Character)
+  Wend
+@EndCode
+
 @Example 
 
 @Code

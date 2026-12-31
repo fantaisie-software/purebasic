@@ -19,6 +19,8 @@ ProcedureUnit IDEMisc_CheckPureBasicKeyWords()
   AssertString(CheckPureBasicKeyWords("SizeOf"), "Reference/compilerfunctions")
   AssertString(CheckPureBasicKeyWords("Shared"), "Reference/shared")
   AssertString(CheckPureBasicKeyWords("Data$"), "Reference/data", "a $ suffix is ignored")
+  AssertString(CheckPureBasicKeyWords("Integer"), "Reference/structures", "a predefined structure") ; https://www.purebasic.fr/english/viewtopic.php?t=90006
+  AssertString(CheckPureBasicKeyWords("Unicode"), "", "also a command")
   AssertString(CheckPureBasicKeyWords("OpenWindow"), "", "not a keyword")
   AssertString(CheckPureBasicKeyWords(""), "")
 EndProcedureUnit
