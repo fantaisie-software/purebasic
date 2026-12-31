@@ -4013,14 +4013,20 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
     ; Auto adjust the horizontal scrollbar. Could have a performance impact according to the doc, to verify in practice
     ; https://www.purebasic.fr/english/viewtopic.php?f=23&t=50693
     ;
-    ; Note: with new scintilla on OS X, this is broken (the horizontal scroll doesn't adjust at all)
-    ; Also on OS X 10.8+ the scrollbar is hidden by default (new OS X scroll, so it's not an issue anymore)
-    ; It fixes this issue:
+    ; On macOS, the content can't be smaller than the displayed area, as the text is only drawn and clickable inside it: start
+    ; with the width of the widest desktop (https://www.purebasic.fr/english/viewtopic.php?t=84024)
     ;
-    CompilerIf #CompileMacCocoa = 0
+    CompilerIf #CompileMacCocoa
+      Protected ScrollWidth = 2000 ; the default of Scintilla
+      Protected DesktopIndex, NbDesktops = ExamineDesktops()
+      For DesktopIndex = 0 To NbDesktops - 1
+        ScrollWidth = Max(ScrollWidth, DesktopWidth(DesktopIndex))
+      Next
+      SendEditorMessage(#SCI_SETSCROLLWIDTH, ScrollWidth)
+    CompilerElse
       SendEditorMessage(#SCI_SETSCROLLWIDTH, 1) ; 10 pixels width at start, and will grow if necessary
-      SendEditorMessage(#SCI_SETSCROLLWIDTHTRACKING, 1)
     CompilerEndIf
+    SendEditorMessage(#SCI_SETSCROLLWIDTHTRACKING, 1)
     
     ;   ; Test for the Trond guy
     ;  SendEditorMessage(#SCI_SETBUFFEREDDRAW, 0, 0)
