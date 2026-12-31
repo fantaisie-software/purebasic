@@ -88,6 +88,11 @@ extern "C" QWidget *QT_GetViewPort(QAbstractScrollArea *Widget)
   return Widget->viewport();
 }
 
+extern "C" integer QT_IsAncestorOf(QWidget *Parent, QWidget *Widget)
+{
+  return Parent->isAncestorOf(Widget);
+}
+
 // Wayland doesn't allow a client to raise or activate its windows (QWindow::requestActivate() is unsupported)
 extern "C" integer QT_IsWayland()
 {

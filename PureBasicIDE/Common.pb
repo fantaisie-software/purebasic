@@ -2626,6 +2626,7 @@ Global ProjectInfoFrameHeight
 Global PureBasicPath$, PreferencesFile$, SourcePath$, TempPath$, ExplorerPath$
 Global FileViewerPath$, RunOnceFile$, RunningFile$, CurrentDirectory$, AddToolsFile$, BookmarksFile$
 Global TemplatesFile$, SourcePathSet, UpdateCheckFile$
+Global TempSourceFile$ ; copy of the source given to the compiler, set by NewTempSourceFile()
 
 ; Editor Settings:
 ;

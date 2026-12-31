@@ -7,6 +7,73 @@
 ;windows only
 CompilerIf #CompileWindows
   
+  ; The GUID parameters are passed by value: as a pointer on x64, in two registers on ARM64 and on the stack on x86
+  Interface IDE_IAccPropServices Extends IUnknown
+    SetPropValue()
+    SetPropServer()
+    ClearProps()
+    SetHwndProp()
+    CompilerSelect #PB_Compiler_Processor
+      CompilerCase #PB_Processor_x64
+        SetHwndPropStr(hwnd, idObject.l, idChild.l, *idProp, str.s)
+      CompilerCase #PB_Processor_Arm64
+        SetHwndPropStr(hwnd, idObject.l, idChild.l, idProp1.q, idProp2.q, str.s)
+      CompilerDefault
+        SetHwndPropStr(hwnd, idObject.l, idChild.l, idProp1.l, idProp2.l, idProp3.l, idProp4.l, str.s)
+    CompilerEndSelect
+  EndInterface
+  
+  ; Gives a name to a gadget without a visible label, for the screen readers
+  ; (https://www.purebasic.fr/english/viewtopic.php?t=86374)
+  ;
+  Procedure SetGadgetAccessibleName(Gadget, Name$)
+    Static *Services.IDE_IAccPropServices, Initialized
+    Protected Dim Window(2), i
+    Protected *PropID = ?PROPID_ACC_NAME ; for the object -4 (OBJID_CLIENT)
+    
+    If Initialized = 0
+      Initialized = 1
+      CoInitialize_(0)
+      CoCreateInstance_(?CLSID_AccPropServices, 0, #CLSCTX_INPROC_SERVER, ?IID_IAccPropServices, @*Services)
+    EndIf
+    
+    If *Services
+      Window(0) = GadgetID(Gadget)
+      If GadgetType(Gadget) = #PB_GadgetType_ExplorerCombo ; the focus is in one of its children
+        Window(1) = SendMessage_(GadgetID(Gadget), #CBEM_GETCOMBOCONTROL, 0, 0)
+        Window(2) = SendMessage_(GadgetID(Gadget), #CBEM_GETEDITCONTROL, 0, 0)
+      EndIf
+      
+      For i = 0 To 2
+        If Window(i)
+          CompilerSelect #PB_Compiler_Processor
+            CompilerCase #PB_Processor_x64
+              *Services\SetHwndPropStr(Window(i), -4, 0, *PropID, Name$)
+            CompilerCase #PB_Processor_Arm64
+              *Services\SetHwndPropStr(Window(i), -4, 0, PeekQ(*PropID), PeekQ(*PropID+8), Name$)
+            CompilerDefault
+              *Services\SetHwndPropStr(Window(i), -4, 0, PeekL(*PropID), PeekL(*PropID+4), PeekL(*PropID+8), PeekL(*PropID+12), Name$)
+          CompilerEndSelect
+        EndIf
+      Next i
+    EndIf
+    
+    DataSection
+      CLSID_AccPropServices: ; {B5F8350B-0548-48B1-A6EE-88BD00B4A5E7}
+      Data.l $B5F8350B
+      Data.w $0548, $48B1
+      Data.b $A6, $EE, $88, $BD, $00, $B4, $A5, $E7
+      IID_IAccPropServices:  ; {6E26E776-04F0-495D-80E4-3330352E3169}
+      Data.l $6E26E776
+      Data.w $04F0, $495D
+      Data.b $80, $E4, $33, $30, $35, $2E, $31, $69
+      PROPID_ACC_NAME:       ; {608D3DF8-8128-4AA7-A428-F55E49267291}
+      Data.l $608D3DF8
+      Data.w $8128, $4AA7
+      Data.b $A4, $28, $F5, $5E, $49, $26, $72, $91
+    EndDataSection
+  EndProcedure
+  
   
   Procedure ShowWindowMaximized(Window)
     
@@ -81,6 +148,80 @@ CompilerIf #CompileWindows
     ; Needed to redraw the frame, as the window is activated but the frame stay in inactive color (at least on XP)
     RedrawWindow_(hWnd, #Null, #Null, #RDW_FRAME | #RDW_INVALIDATE)
     
+  EndProcedure
+  
+  Global LastForegroundPID.l ; the last program which had the focus, without the taskbar
+  
+  Procedure IsTaskbar(hWnd)
+    Protected Class$ = Space(64)
+    
+    GetClassName_(hWnd, @Class$, 64)
+    ProcedureReturn Bool(Class$ = "Shell_TrayWnd" Or Class$ = "Shell_SecondaryTrayWnd")
+  EndProcedure
+  
+  Procedure ForegroundEventCallback(hHook, Event.l, hWnd, idObject.l, idChild.l, ThreadID.l, Time.l)
+    Protected WindowPID.l
+    
+    If hWnd And IsTaskbar(hWnd) = 0
+      GetWindowThreadProcessId_(hWnd, @WindowPID)
+      If WindowPID
+        LastForegroundPID = WindowPID
+      EndIf
+    EndIf
+  EndProcedure
+  
+  ; Remember which program has the focus, for IsProgramForeground(). To call before the program is started
+  ;
+  Procedure TrackForegroundProgram()
+    Static hHook
+    
+    If hHook = 0
+      hHook = SetWinEventHook_(3, 3, 0, @ForegroundEventCallback(), 0, 0, 0) ; EVENT_SYSTEM_FOREGROUND, WINEVENT_OUTOFCONTEXT. Removed by Windows when the IDE quits
+    EndIf
+  EndProcedure
+  
+  ; Returns #True if the given program has the focus, or if it just lost it to the taskbar because its window was closed
+  ;
+  Procedure IsProgramForeground(ProgramPID)
+    Protected hWnd, WindowPID.l
+    
+    hWnd = GetForegroundWindow_()
+    If hWnd And IsTaskbar(hWnd) = 0
+      GetWindowThreadProcessId_(hWnd, @WindowPID)
+      ProcedureReturn Bool(WindowPID = ProgramPID)
+    EndIf
+    
+    ; The user can also be using the taskbar while the program ends in the background
+    ProcedureReturn Bool(LastForegroundPID = ProgramPID)
+  EndProcedure
+  
+  ; Returns #True if a program started by the given one is running
+  ;
+  Procedure HasChildProgram(ProgramPID)
+    Protected hSnapshot, Process.PROCESSENTRY32, Found, Result = #False
+    
+    hSnapshot = CreateToolhelp32Snapshot_(#TH32CS_SNAPPROCESS, 0)
+    If hSnapshot <> #INVALID_HANDLE_VALUE
+      Process\dwSize = SizeOf(PROCESSENTRY32)
+      Found = Process32First_(hSnapshot, @Process)
+      
+      While Found And Result = #False
+        If Process\th32ParentProcessID = ProgramPID
+          ; Started by Windows for a console or a WebViewGadget(), they can still be there just after the end of the program
+          Select LCase(PeekS(@Process\szExeFile))
+            Case "conhost.exe", "msedgewebview2.exe"
+            Default
+              Result = #True
+          EndSelect
+        EndIf
+        
+        Found = Process32Next_(hSnapshot, @Process)
+      Wend
+      
+      CloseHandle_(hSnapshot)
+    EndIf
+    
+    ProcedureReturn Result
   EndProcedure
   
   Procedure SetWindowStayOnTop(Window, StayOnTop)

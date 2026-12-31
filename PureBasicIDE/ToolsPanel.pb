@@ -207,6 +207,87 @@ EndProcedure
 ; Does not work on XP, so windows still needs the default fallback
 ;
 CompilerIf #CompileWindows
+  Global FakeToolsPanelProc
+  
+  ; Draws the vertical tabs with the dark theme, as Windows has no dark tab control
+  ;
+  Procedure ToolsPanel_DrawFakeDark(hWnd)
+    Protected Paint.PAINTSTRUCT, hDC, Client.RECT, Item.RECT, Index, Selected, Brush, FrameBrush, SelectedBrush, Angle, x, y
+    Protected LogFont.LOGFONT, Font, OldFont, TabItem.TC_ITEM, Text$, Size.SIZE
+    
+    hDC = BeginPaint_(hWnd, @Paint)
+    If hDC
+      Brush         = CreateSolidBrush_(RGB(32, 32, 32)) ; same colors as SetTabBarThemeColors()
+      SelectedBrush = CreateSolidBrush_(RGB(60, 60, 60))
+      FrameBrush    = CreateSolidBrush_(RGB(85, 85, 85))
+      
+      GetClientRect_(hWnd, @Client)
+      FillRect_(hDC, @Client, Brush)
+      
+      ; same font as the control, turned like its tabs: from top to bottom on the right side, from bottom to top on the left one
+      If ToolsPanelSide = 0
+        Angle = 2700
+      Else
+        Angle = 900
+      EndIf
+      GetObject_(SendMessage_(hWnd, #WM_GETFONT, 0, 0), SizeOf(LOGFONT), @LogFont)
+      LogFont\lfEscapement  = Angle
+      LogFont\lfOrientation = Angle
+      Font    = CreateFontIndirect_(@LogFont)
+      OldFont = SelectObject_(hDC, Font)
+      SetBkMode_(hDC, #TRANSPARENT)
+      SetTextColor_(hDC, RGB(235, 235, 235))
+      
+      Selected = SendMessage_(hWnd, #TCM_GETCURSEL, 0, 0)
+      For Index = 0 To SendMessage_(hWnd, #TCM_GETITEMCOUNT, 0, 0) - 1
+        SendMessage_(hWnd, #TCM_GETITEMRECT, Index, @Item)
+        If Index = Selected
+          FillRect_(hDC, @Item, SelectedBrush)
+        EndIf
+        FrameRect_(hDC, @Item, FrameBrush)
+        
+        Text$ = Space(256)
+        TabItem\mask       = #TCIF_TEXT
+        TabItem\pszText    = @Text$
+        TabItem\cchTextMax = 256
+        SendMessage_(hWnd, #TCM_GETITEM, Index, @TabItem)
+        Text$ = PeekS(TabItem\pszText)
+        
+        GetTextExtentPoint32_(hDC, @Text$, Len(Text$), @Size)
+        If ToolsPanelSide = 0 ; the text goes down from its top right corner
+          x = (Item\left + Item\right + Size\cy) / 2
+          y = (Item\top + Item\bottom - Size\cx) / 2
+        Else                  ; the text goes up from its bottom left corner
+          x = (Item\left + Item\right - Size\cy) / 2
+          y = (Item\top + Item\bottom + Size\cx) / 2
+        EndIf
+        TextOut_(hDC, x, y, @Text$, Len(Text$))
+      Next Index
+      
+      SelectObject_(hDC, OldFont)
+      DeleteObject_(Font)
+      DeleteObject_(Brush)
+      DeleteObject_(SelectedBrush)
+      DeleteObject_(FrameBrush)
+      EndPaint_(hWnd, @Paint)
+    EndIf
+  EndProcedure
+  
+  Procedure ToolsPanel_FakeCallback(hWnd, Message, wParam, lParam)
+    If ActiveColorSet = #COLORSET_Dark
+      Select Message
+        Case #WM_ERASEBKGND
+          ProcedureReturn #True ; all is drawn in #WM_PAINT
+          
+        Case #WM_PAINT
+          ToolsPanel_DrawFakeDark(hWnd)
+          ProcedureReturn 0
+      EndSelect
+    EndIf
+    
+    ProcedureReturn CallWindowProc_(FakeToolsPanelProc, hWnd, Message, wParam, lParam)
+  EndProcedure
+  
   Procedure ToolsPanel_CreateFake_Windows()
     Protected style, *ToolData.ToolsPanelEntry, Text$, panelitem.TC_ITEM
     Static Font ; loaded once, as the panel is created again when a project is opened or closed
@@ -233,6 +314,7 @@ CompilerIf #CompileWindows
       
       FakeToolsPanelID = CreateWindowEx_(0, "SysTabControl32", "", #WS_VISIBLE|#WS_OVERLAPPED|#WS_CHILD|#WS_CLIPSIBLINGS|#TCS_MULTILINE|#TCS_VERTICAL|style, 0, 0, 0, 0, GadgetID(#GADGET_ToolsPanelFake), 0, GetModuleHandle_(#Null$) , 0)
       If FakeToolsPanelID
+        FakeToolsPanelProc = SetWindowLongPtr_(FakeToolsPanelID, #GWL_WNDPROC, @ToolsPanel_FakeCallback())
         
         ; we use MS Sans serif for the vertical panel, as any other try to modify the
         ; system default font looks ugly.
@@ -686,6 +768,49 @@ Procedure ToolsPanel_Update()
   EndIf
 EndProcedure
 
+; Returns #True if the gadget is the tools panel, or is somewhere in it
+;
+Procedure IsToolsPanelGadget(Gadget)
+  Protected Panel, Child, Result
+  
+  If Gadget = #GADGET_ToolsPanel
+    ProcedureReturn #True
+  EndIf
+  
+  If IsGadget(Gadget)
+    Panel = GadgetID(#GADGET_ToolsPanel)
+    Child = GadgetID(Gadget)
+    
+    CompilerIf #CompileWindows
+      Result = IsChild_(Panel, Child)
+    CompilerElseIf #CompileMac
+      Result = CocoaMessage(0, Child, "isDescendantOf:", Panel) & $FF ; BOOL
+    CompilerElseIf #CompileLinuxQt
+      Result = QT_IsAncestorOf(Panel, Child)
+    CompilerElse
+      Result = gtk_widget_is_ancestor_(Child, Panel)
+    CompilerEndIf
+  EndIf
+  
+  ProcedureReturn Bool(Result)
+EndProcedure
+
+; Returns #True if the user is in a text field of the tools panel (filter of the procedure browser, etc.)
+; Not for the other gadgets: a click on a tab or in a list would keep the panel open
+;
+Procedure IsToolsPanelTextFieldActive()
+  Protected Gadget
+  
+  If GetActiveWindow() = #WINDOW_Main
+    Gadget = GetActiveGadget()
+    If IsGadget(Gadget) And GadgetType(Gadget) = #PB_GadgetType_String
+      ProcedureReturn IsToolsPanelGadget(Gadget)
+    EndIf
+  EndIf
+  
+  ProcedureReturn #False
+EndProcedure
+
 ; checks the autohide state of the ToolsPanel.
 ; If ToolsPanelAutoHide is set, the OS specific Event code must ensure that
 ; this is called either on any mouse movement or in a timer interval
@@ -709,6 +834,11 @@ Procedure ToolsPanel_CheckAutoHide()
       ;Debug "Width: " + Str(PanelWidth) + ", X: "+Str(Offset)
       
       If ToolsPanelVisible And Offset > PanelWidth + 40
+        If IsToolsPanelTextFieldActive() ; the rest of the text would be typed in the source code
+          ToolsPanelHideTime = 0
+          ProcedureReturn
+        EndIf
+        
         If ToolsPanelHideTime = 0 ; first time the panel was left
           ToolsPanelHideTime.q = ElapsedMilliseconds() + ToolsPanelHideDelay
         EndIf
@@ -731,7 +861,7 @@ Procedure ToolsPanel_CheckAutoHide()
 EndProcedure
 
 Procedure ToolsPanel_Hide()
-  Protected State
+  Protected State, ActiveGadget
   
   CompilerIf #CompileWindows
     If FakeToolsPanelID
@@ -747,6 +877,7 @@ Procedure ToolsPanel_Hide()
   
   If ToolsPanelVisible ; no check for ToolsPanelMode here, as we call this to hide the panel when ToolsPanelMode = 0
     RememberToolWidth()
+    ActiveGadget = GetActiveGadget() ; before the reparenting, which removes the focus on macOS
     If ErrorLogVisible
       State = GetGadgetState(#GADGET_LogSplitter) ; somehow the reparenting makes the slider jump in the second splitter on linux, so only reset it after ResizeWindow()
     EndIf
@@ -780,6 +911,16 @@ Procedure ToolsPanel_Hide()
     
     If ErrorLogVisible
       SetGadgetState(#GADGET_LogSplitter, State)
+    EndIf
+    
+    ; The focus is lost when its gadget changes its parent (macOS): put it back. If it was in the hidden panel, the editor gets it
+    ; https://www.purebasic.fr/english/viewtopic.php?t=88458
+    If GetActiveWindow() = #WINDOW_Main
+      If IsGadget(ActiveGadget) = 0 Or IsToolsPanelGadget(ActiveGadget)
+        ActivateMainWindow()
+      ElseIf GetActiveGadget() <> ActiveGadget ; the editor, the error log, the filter of the project...
+        SetActiveGadget(ActiveGadget)
+      EndIf
     EndIf
   EndIf
   

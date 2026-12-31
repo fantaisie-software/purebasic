@@ -2758,6 +2758,17 @@ Procedure ProjectOptionsEvents(EventID)
   
 EndProcedure
 
+; Names for the screen readers, for the gadgets without a label
+;
+Procedure SetProjectOptionsAccessibleNames()
+  SetGadgetAccessibleName(#GADGET_Project_ExplorerCombo, Language("Project","ExplorerCombo"))
+  SetGadgetAccessibleName(#GADGET_Project_Explorer,      Language("Project","Explorer"))
+  SetGadgetAccessibleName(#GADGET_Project_FileList,      Language("Project","FileTab"))
+  CompilerIf #CompileMac = 0
+    SetGadgetAccessibleName(#GADGET_Project_ExplorerPattern, Language("Project","ExplorerPattern"))
+  CompilerEndIf
+EndProcedure
+
 Procedure OpenProjectOptions(NewProject)
   Protected BasePath$, Index
   
@@ -2787,6 +2798,8 @@ Procedure OpenProjectOptions(NewProject)
     EnableGadgetDrop(#GADGET_Project_Name,     #PB_Drop_Text,  #PB_Drag_Copy)
     EnableGadgetDrop(#GADGET_Project_Comments, #PB_Drop_Text,  #PB_Drag_Copy)
     EnableGadgetDrop(#GADGET_Project_FileList, #PB_Drop_Files, #PB_Drag_Copy)
+    
+    SetProjectOptionsAccessibleNames()
     
     CompilerIf #CompileMac = 0 ; mac has only 1 column anyway
       RemoveGadgetColumn(#GADGET_Project_Explorer, 1)
@@ -2885,6 +2898,8 @@ EndProcedure
 
 
 Procedure UpdateProjectOptionsWindow()
+  
+  SetProjectOptionsAccessibleNames() ; the language can have changed
   
   If IsProjectCreation
     SetWindowTitle(#WINDOW_ProjectOptions, Language("Project","TitleNew"))

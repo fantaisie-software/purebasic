@@ -41,6 +41,7 @@ CompilerIf #CompileLinux
       g_type_check_instance_is_a_(*Instance, Type) As "g_type_check_instance_is_a"
       gdk_x11_display_get_xdisplay_(*Display) As "gdk_x11_display_get_xdisplay"
       gdk_x11_surface_get_xid_(*Surface) As "gdk_x11_surface_get_xid"
+      gtk_accessible_update_property_(*Accessible, Property.l, Value.p-utf8, EndMark.l) As "gtk_accessible_update_property"
       
       ; The GTK3 event signals ("key-press-event"...) emulated by the GtkBase library, with the GTK3 event structures
       PB_Gtk4_SignalConnect(*Instance, Signal.p-utf8, *Handler, *Data, Flags)
@@ -57,6 +58,7 @@ CompilerIf #CompileLinux
   CompilerElseIf #CompileLinuxGtk
     ImportC ""
       gtk_widget_get_window_(window) As "gtk_widget_get_window" ; Gtk 2.14 or newer
+      atk_object_set_name_(*Object, *Name) As "atk_object_set_name"
     EndImport
     
     #IDE_GDK_KEY_PRESS     = #GDK_KEY_PRESS
@@ -78,6 +80,7 @@ CompilerIf #CompileLinux
       QT_EventKey(*Event)
       QT_EventButton(*Event)
       QT_IsWayland()
+      QT_IsAncestorOf(*Parent, *Widget)
     EndImport
   CompilerEndIf
   
@@ -258,6 +261,42 @@ CompilerIf #CompileLinux
       CompilerEndIf
     EndProcedure
   CompilerEndIf
+  
+  
+  ; Gives a name to a gadget without a visible label, for the screen readers
+  ; (https://www.purebasic.fr/english/viewtopic.php?t=86374)
+  ;
+  Procedure SetGadgetAccessibleName(Gadget, Name$)
+    CompilerIf #CompileLinuxQt
+      QtScript("gadget(" + Gadget + ").accessibleName = '" + ReplaceString(ReplaceString(Name$, "\", "\\"), "'", "\'") + "'")
+      
+    CompilerElseIf #CompileLinuxGtk4
+      Protected *Entry
+      
+      gtk_accessible_update_property_(GadgetID(Gadget), 4, Name$, -1) ; GTK_ACCESSIBLE_PROPERTY_LABEL
+      
+      If GadgetType(Gadget) = #PB_GadgetType_ExplorerCombo ; the focus is in its entry
+        *Entry = gtk_combo_box_get_child_(GadgetID(Gadget))
+        If *Entry
+          gtk_accessible_update_property_(*Entry, 4, Name$, -1)
+        EndIf
+      EndIf
+      
+    CompilerElse
+      Protected *Name = UTF8(Name$), *Entry
+      
+      atk_object_set_name_(gtk_widget_get_accessible_(GadgetID(Gadget)), *Name)
+      
+      If GadgetType(Gadget) = #PB_GadgetType_ExplorerCombo ; the focus is in its entry
+        *Entry = gtk_bin_get_child_(GadgetID(Gadget))
+        If *Entry
+          atk_object_set_name_(gtk_widget_get_accessible_(*Entry), *Name)
+        EndIf
+      EndIf
+      
+      FreeMemory(*Name)
+    CompilerEndIf
+  EndProcedure
   
   
   Procedure ShowWindowMaximized(Window)

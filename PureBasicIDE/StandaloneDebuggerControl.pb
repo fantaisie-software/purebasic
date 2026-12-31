@@ -133,7 +133,7 @@ Procedure ExecuteStandaloneDebugger(*Target.CompileTarget, DebuggerCMD$, Executa
         WriteStringN(#FILE_StandaloneDebugger, "SOURCEFILE "+*Target\FileName$, #PB_UTF8)
       Else
         CompilerIf #CompileMac
-          WriteStringN(#FILE_StandaloneDebugger, "SOURCEFILE "+"/tmp/PB_EditorOutput.pb", #PB_UTF8)
+          WriteStringN(#FILE_StandaloneDebugger, "SOURCEFILE "+TempSourceFile$, #PB_UTF8)
         CompilerElse
           WriteStringN(#FILE_StandaloneDebugger, "SOURCEFILE "+Language("FileStuff", "NewSource"), #PB_UTF8)
         CompilerEndIf

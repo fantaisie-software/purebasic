@@ -29,6 +29,23 @@ Procedure StartupCheckScreenReader()
           Read.l Colors(i)\UserValue
         Next i
         
+        CompilerIf #CompileWindows
+          ; The scheme uses -1 for the system selection colors: it must not be saved nor exported as a color
+          If Colors(#COLOR_Selection)\UserValue = -1
+            Colors(#COLOR_Selection)\UserValue = GetSysColor_(#COLOR_HIGHLIGHT)
+          EndIf
+          If Colors(#COLOR_SelectionFront)\UserValue = -1
+            Colors(#COLOR_SelectionFront)\UserValue = GetSysColor_(#COLOR_HIGHLIGHTTEXT)
+          EndIf
+        CompilerEndIf
+        
+        ; ColorSets() is what is saved, and applied when the theme changes
+        ColorSets(ActiveColorSet)\ToolsPanelFrontColor = ToolsPanelFrontColor
+        ColorSets(ActiveColorSet)\ToolsPanelBackColor  = ToolsPanelBackColor
+        For i = 0 To #COLOR_Last
+          ColorSets(ActiveColorSet)\Value[i] = Colors(i)\UserValue
+        Next i
+        
         ; Refresh the main menu
         CreateIDEMenu()
         CreateIDEPopupMenu()
@@ -2518,7 +2535,7 @@ Procedure ResizeMainWindow()
             EditLeft = ToolsPanelHiddenWidth - 1
             ResizeGadget(#GADGET_ToolsPanelFake, 3, EditTop+PanelTabHeight, 22, EditHeight-PanelTabHeight)
           EndIf
-          MoveWindow_(FakeToolsPanelID, 0, 0, 22, EditHeight, 1)
+          MoveWindow_(FakeToolsPanelID, 0, 0, DesktopScaledX(22), DesktopScaledY(EditHeight-PanelTabHeight), 1) ; in pixels
         Else
           
         CompilerEndIf
@@ -2622,6 +2639,10 @@ Procedure EventLoopCallback()
       
       Word$ = LCase(GetCurrentWord())
       If Word$ = "includefile" Or Word$ = "xincludefile" Or Word$ = "includebinary"
+        CompilerIf #CompileMac
+          EndEditorMouseSelection(*ActiveSource\EditorGadget)
+        CompilerEndIf
+        
         OpenIncludeOnDoubleClick()
       Else
         ; On Mac, Ctrl+Click is a right-click, so it opens the context menu
@@ -2630,6 +2651,8 @@ Procedure EventLoopCallback()
         If ModifierKeyPressed(#PB_Shortcut_Command)
           CompilerIf #CompileWindows
             SendMessage_(GadgetID(*ActiveSource\EditorGadget), #WM_LBUTTONUP, 0, 0) ; simulate a mouseup to fix the ugly selection problem (https://www.purebasic.fr/english/viewtopic.php?f=4&t=50135)
+          CompilerElseIf #CompileMac
+            EndEditorMouseSelection(*ActiveSource\EditorGadget)
           CompilerEndIf
           
           JumpToProcedure()

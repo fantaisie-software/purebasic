@@ -23,8 +23,8 @@ Procedure FD_NewWindow(x=0,y=0,width=600,height=400,file.s = "")
   AddElement(FormWindows())
   FormWindows()\x = 0
   FormWindows()\y = 0
-  FormWindows()\width = width
-  FormWindows()\height = height
+  FormWindows()\width = DesktopScaledX(width)
+  FormWindows()\height = DesktopScaledY(height)
   FormWindows()\variable = "Window_"+Str(c_window)
   FormWindows()\explicitId = 0
   FormWindows()\pbany = FormVariable

@@ -642,6 +642,47 @@ CompilerIf Defined(PUREBASIC_IDE, #PB_Constant)
 CompilerEndIf
 
 
+CompilerIf Defined(PUREBASIC_IDE, #PB_Constant)
+  
+  ; Fills the array with the functions imported by the compiler, and returns their number
+  ;
+  Procedure ReadImportedFunctions(Array Functions.FunctionEntry(1))
+    Protected Response$, Count, i, Bracket
+
+    CompilerWrite("IMPORTLIST")
+    Count = Val(CompilerRead())
+    If Count > 0
+      ReDim Functions(Count)
+    EndIf
+
+    Repeat
+      Response$ = CompilerRead_NoDebug()
+
+      If Response$ = "OUTPUT"+Chr(9)+"COMPLETE"
+        Break
+
+      ElseIf Response$ = ""
+        If ProgramRunning(CompilerProgram) = 0
+          Break ; the compiler stopped before the end of the list: every read returns "" at once
+        EndIf
+
+      ElseIf i < Count ; "Name_(parameters)", our names don't have the '_'
+        Bracket = FindString(Response$, "(")
+        If Bracket
+          Functions(i)\Proto$ = Mid(Response$, Bracket)
+          Response$ = Left(Response$, Bracket-1)
+        EndIf
+
+        Functions(i)\Name$ = Left(Response$, Len(Response$)-1)
+        i + 1
+      EndIf
+    ForEver
+
+    ProcedureReturn i
+  EndProcedure
+
+CompilerEndIf
+
 Procedure InitSyntaxHighlighting()
   Protected Response$, CurrentFunction, space, i, k, *APIFunctionsBuffer, *NameStart, CurrentChar
   Protected Char
@@ -679,6 +720,11 @@ Procedure InitSyntaxHighlighting()
           If Response$ = "OUTPUT"+Chr(9)+"COMPLETE"
             Break
 
+          ElseIf Response$ = ""
+            If ProgramRunning(CompilerProgram) = 0
+              Break ; the compiler stopped before the end of the list: every read returns "" at once
+            EndIf
+
           ElseIf CurrentFunction < NbBasicFunctions
             space = FindString(Response$, " ", 1)
 
@@ -694,10 +740,14 @@ Procedure InitSyntaxHighlighting()
           EndIf
         ForEver
 
+        NbBasicFunctions = CurrentFunction ; can be lower than announced if the compiler stopped
+
         ; Note: The compiler does not always sort this in the same order than the
         ; PB compare functions so our hashing stops working
         ; So we add a sort step here to be sure
-        SortStructuredArray(BasicFunctions(), #PB_Sort_Ascending|#PB_Sort_NoCase, OffsetOf(FunctionEntry\Name$), #PB_String, 0, NbBasicFunctions-1)
+        If NbBasicFunctions > 0
+          SortStructuredArray(BasicFunctions(), #PB_Sort_Ascending|#PB_Sort_NoCase, OffsetOf(FunctionEntry\Name$), #PB_String, 0, NbBasicFunctions-1)
+        EndIf
                 
         ; Do the conversion to ascii now, as our pointer field is wrong else!
         For i = 0 To NbBasicFunctions-1
@@ -786,20 +836,32 @@ Procedure InitSyntaxHighlighting()
             CurrentFunction+1
           Until *Cursor\b = 0 Or CurrentFunction > NbAPIFunctions
 
-          ; make sure the sorting is ok here too
-          SortStructuredArray(APIFunctions(), #PB_Sort_Ascending|#PB_Sort_NoCase, OffsetOf(FunctionEntry\Name$), #PB_String, 0, NbAPIFunctions-1)
-
-          ; Do the conversion to ascii now, as our pointer field is wrong else!
-          For i = 0 To NbAPIFunctions-1
-            PokeS(@APIFunctions(i)\AsciiBuffer[0], APIFunctions(i)\Name$, 255, #PB_Ascii)
-            APIFunctions(i)\Ascii = @APIFunctions(i)\AsciiBuffer[0]
-            RadixInsert(APIFunctionsTree, APIFunctions(i)\Name$, i+1)
-          Next i
-
           FreeMemory(*APIFunctionsBuffer)
         EndIf
 
         CloseFile(#FILE_LoadAPI)
+
+      Else
+        CompilerIf Defined(PUREBASIC_IDE, #PB_Constant)
+          ; No list in the package (macOS): get the functions of the .imp files from the compiler (https://www.purebasic.fr/english/viewtopic.php?t=88865)
+          If CompilerReady
+            NbAPIFunctions = ReadImportedFunctions(APIFunctions())
+          Else
+            APIFunctionsRead = 0 ; try again when the compiler is loaded
+          EndIf
+        CompilerEndIf
+      EndIf
+
+      If NbAPIFunctions > 0
+        ; make sure the sorting is ok here too
+        SortStructuredArray(APIFunctions(), #PB_Sort_Ascending|#PB_Sort_NoCase, OffsetOf(FunctionEntry\Name$), #PB_String, 0, NbAPIFunctions-1)
+
+        ; Do the conversion to ascii now, as our pointer field is wrong else!
+        For i = 0 To NbAPIFunctions-1
+          PokeS(@APIFunctions(i)\AsciiBuffer[0], APIFunctions(i)\Name$, 255, #PB_Ascii)
+          APIFunctions(i)\Ascii = @APIFunctions(i)\AsciiBuffer[0]
+          RadixInsert(APIFunctionsTree, APIFunctions(i)\Name$, i+1)
+        Next i
       EndIf
 
     CompilerEndIf

@@ -22,6 +22,8 @@ Declare WaitForCompilerReady(NoReadyCall=0) ; wait until the compiler is fully l
 Declare RestartCompiler(*Compiler.Compiler, NoReadyCall=0); user triggered compiler restart
 Declare ForceDefaultCompiler()                            ; make sure the default compiler is currently loaded
 Declare KillCompiler()                                    ; kill compiler
+Declare.s NewTempSourceFile()                             ; set TempSourceFile$ for a new compilation, and return it
+Declare DeleteTempSourceFile()                            ; delete TempSourceFile$ (and its directory on Linux and macOS)
 Declare CompilerCleanup()                                 ; clean up all temp files at the end
 Declare MatchCompilerVersion(Version1$, Version2$, Flags = #MATCH_Exact)
 Declare FindCompiler(Version$)
@@ -93,6 +95,10 @@ Declare AutoComplete_SetFocusCallback()    ; set up a callback that ends the aut
 Declare AutoComplete_AdjustWindowSize(MaxWidth, MaxHeight) ; allows to dynamically resize the autocomplete window
 Declare ToolsPanel_ApplyColors(Gadget)                     ; change gadget colors & font. (for toolspanel gadgets), currently supports listview, listicon, explorertree, explorerlist
 Declare IsScreenReaderActive()        ; attempt to detect running screen reader software
+
+CompilerIf #CompileMacCocoa
+  Declare AnnounceToScreenReader(Text$) ; make VoiceOver read a text
+CompilerEndIf
 
 CompilerIf #CompileWindows
   Declare CreateSYSTEMMenu()           ; adds the Debugger menu to the window systemmenu

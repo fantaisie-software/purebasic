@@ -510,20 +510,20 @@ Procedure.s BuildProjectTarget(*Target.CompileTarget, Mode, CreateExe, CheckSynt
     CompilerEndIf
     
     ; for the addtools, we need a temporary file, so they can modify it...
-    If CopyFile(*Target\FileName$, TempPath$ + "PB_EditorOutput.pb")
+    If CopyFile(*Target\FileName$, NewTempSourceFile())
       CompilerIf #CompileWindows
         ; If the source file was readonly, so will be the temp file, so remove that!
-        SetFileAttributes(TempPath$ + "PB_EditorOutput.pb", GetFileAttributes(TempPath$ + "PB_EditorOutput.pb") & ~#PB_FileSystem_ReadOnly)
+        SetFileAttributes(TempSourceFile$, GetFileAttributes(TempSourceFile$) & ~#PB_FileSystem_ReadOnly)
       CompilerEndIf
       
       ; append the procects settings for the tools if needed
-      If SaveProjectSettings <> #SAVESETTINGS_EndOfFile And OpenFile(#FILE_SaveSource, TempPath$+"PB_EditorOutput.pb")
+      If SaveProjectSettings <> #SAVESETTINGS_EndOfFile And OpenFile(#FILE_SaveSource, TempSourceFile$)
         FileSeek(#FILE_SaveSource, Lof(#FILE_SaveSource)) ; to to the end of the file
         SaveProjectSettings(*Target, #True, 1, 0)
         CloseFile(#FILE_SaveSource)
       EndIf
       
-      AddTools_CompiledFile$ = TempPath$ + "PB_EditorOutput.pb"; save for AddTools
+      AddTools_CompiledFile$ = TempSourceFile$; save for AddTools
       If CreateExe
         AddTools_Execute(#TRIGGER_BeforeCreateExe, *Target)
       Else
@@ -534,7 +534,7 @@ Procedure.s BuildProjectTarget(*Target.CompileTarget, Mode, CreateExe, CheckSynt
         DisplayCompilerWindow() ; hiding this window is done by the compiler functions if there is no error
       EndIf
       
-      Success = Compiler_BuildTarget(TempPath$ + "PB_EditorOutput.pb", OutputFile$, *Target, CreateExe, CheckSyntax)
+      Success = Compiler_BuildTarget(TempSourceFile$, OutputFile$, *Target, CreateExe, CheckSyntax)
       
     Else
       
@@ -918,26 +918,26 @@ Procedure CompileRun(CheckSyntax)
           Success = #False
           
           ; for the addtools, we need a temporary file, so they can modify it...
-          If CopyFile(CompileSource\FileName$, TempPath$ + "PB_EditorOutput.pb")
+          If CopyFile(CompileSource\FileName$, NewTempSourceFile())
             CompilerIf #CompileWindows
               ; If the source file was readonly, so will be the temp file, so remove that!
-              SetFileAttributes(TempPath$ + "PB_EditorOutput.pb", GetFileAttributes(TempPath$ + "PB_EditorOutput.pb") & ~#PB_FileSystem_ReadOnly)
+              SetFileAttributes(TempSourceFile$, GetFileAttributes(TempSourceFile$) & ~#PB_FileSystem_ReadOnly)
             CompilerEndIf
             
             ; append the procects settings for the tools if needed
-            If SaveProjectSettings <> #SAVESETTINGS_EndOfFile And OpenFile(#FILE_SaveSource, TempPath$+"PB_EditorOutput.pb")
+            If SaveProjectSettings <> #SAVESETTINGS_EndOfFile And OpenFile(#FILE_SaveSource, TempSourceFile$)
               FileSeek(#FILE_SaveSource, Lof(#FILE_SaveSource)) ; to to the end of the file
               SaveProjectSettings(@CompileSource, #True, 1, 0)
               CloseFile(#FILE_SaveSource)
             EndIf
             
             ; call the compiler function with this new structure and main source name
-            AddTools_CompiledFile$ = TempPath$ + "PB_EditorOutput.pb"; save for AddTools
+            AddTools_CompiledFile$ = TempSourceFile$; save for AddTools
             AddTools_Execute(#TRIGGER_BeforeCompile, *ActiveSource)
             
             DisplayCompilerWindow() ; hiding this window is done by the compiler functions if there is no error
             
-            Success = Compiler_CompileRun(TempPath$ + "PB_EditorOutput.pb", @CompileSource, CheckSyntax)
+            Success = Compiler_CompileRun(TempSourceFile$, @CompileSource, CheckSyntax)
             
           Else
             
@@ -1128,16 +1128,16 @@ Procedure CompileRun(CheckSyntax)
       
       ; the source must be saved to the temp path
       ;
-      If SaveTempFile(TempPath$ + "PB_EditorOutput.pb")
+      If SaveTempFile(NewTempSourceFile())
         
         
-        AddTools_CompiledFile$ = TempPath$ + "PB_EditorOutput.pb" ; save for AddTools
+        AddTools_CompiledFile$ = TempSourceFile$ ; save for AddTools
         AddTools_Execute(#TRIGGER_BeforeCompile, *ActiveSource)
         
         DisplayCompilerWindow() ; hiding this window is done by the compiler functions if there is no error
         
         ; call the os compiler function, with the current source settings
-        If Compiler_CompileRun(TempPath$ + "PB_EditorOutput.pb", *ActiveSource, CheckSyntax)
+        If Compiler_CompileRun(TempSourceFile$, *ActiveSource, CheckSyntax)
           
           ; update the compile count
           If *ActiveSource\UseCompileCount And CheckSyntax = #False
@@ -1158,7 +1158,7 @@ Procedure CompileRun(CheckSyntax)
         EndIf
         
       Else
-        MessageRequester(#ProductName$, Language("Compiler","SaveTempError")+#NewLine+TempPath$+"PB_EditorOutput.pb", #FLAG_ERROR)
+        MessageRequester(#ProductName$, Language("Compiler","SaveTempError")+#NewLine+TempSourceFile$, #FLAG_ERROR)
         HideCompilerWindow()
       EndIf
     EndIf
@@ -1279,8 +1279,8 @@ Procedure CreateExecutable()
       
       ; the source must be saved to the temp path
       ;
-      If SaveTempFile(TempPath$ + "PB_EditorOutput.pb") = 0
-        MessageRequester(#ProductName$, Language("Compiler","SaveTempError")+#NewLine+TempPath$+"PB_EditorOutput.pb", #FLAG_ERROR)
+      If SaveTempFile(NewTempSourceFile()) = 0
+        MessageRequester(#ProductName$, Language("Compiler","SaveTempError")+#NewLine+TempSourceFile$, #FLAG_ERROR)
         *ActiveSource = *InitialActiveSource ; Restore the active source as the CreateExecutable has been aborted
         ProcedureReturn
       EndIf
@@ -1342,7 +1342,7 @@ Procedure CreateExecutable()
             EndIf
           EndIf
           
-          StartInternalBuild(TempPath$ + "PB_EditorOutput.pb", File$)
+          StartInternalBuild(TempSourceFile$, File$)
           
         Else
           *ActiveSource = *InitialActiveSource ; Restore the active source as the CreateExecutable has been aborted

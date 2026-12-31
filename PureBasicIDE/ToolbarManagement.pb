@@ -148,6 +148,7 @@ Procedure CreateIDEToolBar()
             
             If Found = 0
               ToolBarImageButton(MenuID, ImageID(#IMAGE_ToolBar_Missing), Flag)
+              Found = 1 ; without an icon, the tooltip is the only way to know what it does (https://www.purebasic.fr/english/viewtopic.php?t=82280)
             EndIf
             
           EndIf
