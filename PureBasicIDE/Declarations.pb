@@ -22,6 +22,8 @@ Declare WaitForCompilerReady(NoReadyCall=0) ; wait until the compiler is fully l
 Declare RestartCompiler(*Compiler.Compiler, NoReadyCall=0); user triggered compiler restart
 Declare ForceDefaultCompiler()                            ; make sure the default compiler is currently loaded
 Declare KillCompiler()                                    ; kill compiler
+Declare.s NewTempSourceFile()                             ; set TempSourceFile$ for a new compilation, and return it
+Declare DeleteTempSourceFile()                            ; delete TempSourceFile$ (and its directory on Linux and macOS)
 Declare CompilerCleanup()                                 ; clean up all temp files at the end
 Declare MatchCompilerVersion(Version1$, Version2$, Flags = #MATCH_Exact)
 Declare FindCompiler(Version$)

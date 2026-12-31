@@ -531,12 +531,60 @@ Procedure KillCompiler()
 EndProcedure
 
 
+CompilerIf #CompileWindows = 0
+  ImportC "" ; not in the API functions known by the compiler on every OS
+    mkdtemp(*Template)
+    rmdir(*Path)
+  EndImport
+CompilerEndIf
+
+; Delete the copy of the source given to the compiler
+;
+Procedure DeleteTempSourceFile()
+  If TempSourceFile$ <> ""
+    DeleteFile(TempSourceFile$)
+    
+    CompilerIf #CompileWindows = 0
+      ; Not DeleteDirectory(): if /tmp was cleaned since, another user could have put a symbolic link there
+      Protected *Directory = UTF8(RTrim(GetPathPart(TempSourceFile$), "/"))
+      rmdir(*Directory)
+      FreeMemory(*Directory)
+    CompilerEndIf
+    
+    TempSourceFile$ = ""
+  EndIf
+EndProcedure
+
+; Set TempSourceFile$, the copy of the source given to the compiler, and return it. To be called before each compilation.
+; The result is empty if the file can't be created.
+;
+Procedure.s NewTempSourceFile()
+  DeleteTempSourceFile()
+  
+  CompilerIf #CompileWindows
+    TempSourceFile$ = TempPath$ + "PB_EditorOutput.pb" ; %TEMP% belongs to the user
+    
+  CompilerElse
+    ; /tmp is shared by all the users: with a fixed name, another user can read the source, or block the compilation by
+    ; creating the file first (even root can't overwrite it, https://www.purebasic.fr/english/viewtopic.php?t=87617).
+    ; So use a new directory with a random name, that only this user can open.
+    ;
+    Protected *Template = UTF8(TempPath$ + "PB_Editor-XXXXXX")
+    If mkdtemp(*Template)
+      TempSourceFile$ = PeekS(*Template, -1, #PB_UTF8) + "/PB_EditorOutput.pb"
+    EndIf
+    FreeMemory(*Template)
+  CompilerEndIf
+  
+  ProcedureReturn TempSourceFile$
+EndProcedure
+
 ; to be called after all sources are closed
 ; (as this does some cleanup of compiled files as well)
 Procedure CompilerCleanup()
   Protected File$
   
-  DeleteFile(TempPath$ + "PB_EditorOutput.pb") ; this is ok for vista
+  DeleteTempSourceFile() ; this is ok for vista
   
   CompilerIf #CompileWindows
     DeleteFile(TempPath$ + "PB_Resources.rc")
