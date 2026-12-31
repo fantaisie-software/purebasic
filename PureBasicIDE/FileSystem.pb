@@ -170,6 +170,84 @@ Procedure IsEqualFile(File1$, File2$)
 EndProcedure
 
 
+CompilerIf #PB_Compiler_OS = #PB_OS_Windows
+  Import "kernel32.lib"
+    GetFinalPathNameByHandleW(hFile, *FilePath, cchFilePath.l, dwFlags.l)
+  EndImport
+CompilerElse
+  ImportC ""
+    realpath(Path.p-utf8, *Resolved)
+  EndImport
+  
+  #RealFilename_BufferSize = 4096 ; PATH_MAX (1024 on macOS)
+CompilerEndIf
+
+; Returns the full name of an existing file once all the links (symbolic links, junctions...) of its path are
+; followed, "" if the file can't be found. It accesses the disk, unlike UniqueFilename().
+;
+Procedure.s RealFilename(FileName$)
+  Protected Result$, *Buffer
+  
+  If FileName$ = ""
+    ProcedureReturn ""
+  EndIf
+  
+  CompilerIf #PB_Compiler_OS = #PB_OS_Windows
+    Protected Handle, Length
+    
+    Handle = CreateFile_(@FileName$, 0, #FILE_SHARE_READ | #FILE_SHARE_WRITE | #FILE_SHARE_DELETE, #Null, #OPEN_EXISTING, 0, #Null)
+    If Handle <> #INVALID_HANDLE_VALUE
+      Length = GetFinalPathNameByHandleW(Handle, #Null, 0, 0) & $FFFFFFFF ; with the ending 0
+      If Length > 0
+        *Buffer = AllocateMemory((Length + 1) * SizeOf(Character))
+        If *Buffer
+          If GetFinalPathNameByHandleW(Handle, *Buffer, Length, 0) & $FFFFFFFF
+            Result$ = PeekS(*Buffer)
+          EndIf
+          FreeMemory(*Buffer)
+        EndIf
+      EndIf
+      CloseHandle_(Handle)
+    EndIf
+    
+  CompilerElse
+    ; The buffer is given, as the realpath() symbol of macOS is an old version which doesn't allocate it. This version
+    ; also accepts a missing file, hence the check of the size.
+    ;
+    If FileSize(FileName$) <> -1
+      *Buffer = AllocateMemory(#RealFilename_BufferSize)
+      If *Buffer
+        If realpath(FileName$, *Buffer)
+          Result$ = PeekS(*Buffer, -1, #PB_UTF8)
+        EndIf
+        FreeMemory(*Buffer)
+      EndIf
+    EndIf
+  CompilerEndIf
+  
+  ProcedureReturn Result$
+EndProcedure
+
+; Like IsEqualFile(), but also returns true if it's the same file on the disk, reached through a link to one of its
+; directories. The disk is only accessed when the files have the same name, as it can be slow (network).
+;
+Procedure IsSameFile(File1$, File2$)
+  Protected RealName$
+  
+  If IsEqualFile(File1$, File2$)
+    ProcedureReturn #True
+  EndIf
+  
+  If File1$ <> "" And LCase(GetFilePart(File1$)) = LCase(GetFilePart(File2$))
+    RealName$ = RealFilename(UniqueFilename(File1$))
+    If RealName$ <> ""
+      ProcedureReturn IsEqualFile(RealName$, RealFilename(UniqueFilename(File2$)))
+    EndIf
+  EndIf
+  
+  ProcedureReturn #False
+EndProcedure
+
 ; Creates a relative path representation of the (full) FileName$
 ; relative to the (full) BasePath$. Note that the full FileName$ is returned
 ; if no relative path can be created (different drives), or if there

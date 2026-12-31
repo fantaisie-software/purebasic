@@ -3610,7 +3610,7 @@ CompilerElse
   ; Called by the help when 'Edit' is clicked, to edit the help source of the current page
   ;
   Procedure HelpTool_EditFile(File$, Line)
-    If LoadSourceFile(File$) And *ActiveSource And IsEqualFile(*ActiveSource\FileName$, File$)
+    If LoadSourceFile(File$) And *ActiveSource And IsSameFile(*ActiveSource\FileName$, File$)
       ChangeActiveLine(Line, -5)
     EndIf
   EndProcedure

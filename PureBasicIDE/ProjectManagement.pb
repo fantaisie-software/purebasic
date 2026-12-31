@@ -341,6 +341,16 @@ Procedure LinkSourceToProject(*Source.SourceFile, *File.ProjectFile = 0)
           Break
         EndIf
       Next ProjectFiles()
+      
+      ; the source can be opened through a link (see FindSourceFile())
+      If *File = 0
+        ForEach ProjectFiles()
+          If IsSameFile(*Source\FileName$, ProjectFiles()\FileName$)
+            *File = @ProjectFiles()
+            Break
+          EndIf
+        Next ProjectFiles()
+      EndIf
     EndIf
     
     If *Source\ProjectFile And *Source\ProjectFile <> *File
@@ -373,14 +383,13 @@ Procedure UpdateProjectFile(*File.ProjectFile)
   FreeSourceItemArray(@*File\Parser) ; has a 0-check and sets the value to 0
   
   ; find the source that represents this file (if any)
-  *Source.SourceFile = 0
-  ForEach FileList()
-    If @FileList() <> *ProjectInfo And FileList()\FileName$ <> "" And IsEqualFile(*File\FileName$, FileList()\FileName$)
-      *Source = @FileList()
-      Break
-    EndIf
-  Next FileList()
+  *Source.SourceFile = FindSourceFile(*File\FileName$)
   ChangeCurrentElement(FileList(), *ActiveSource)
+  
+  ; A source opened through a link stays with the project file it's already linked to
+  If *Source And *Source\ProjectFile And *Source\ProjectFile <> *File And IsEqualFile(*File\FileName$, *Source\FileName$) = 0
+    *Source = 0
+  EndIf
   
   If *Source
     If *Source\ProjectFile And *Source\ProjectFile <> *File
@@ -2930,7 +2939,7 @@ Procedure AddProjectFile()
       last   = CountGadgetItems(#GADGET_Project_FileList)-1
       For i = 0 To last
         *ConfigFile.ProjectFileConfig = GetGadgetItemData(#GADGET_Project_FileList, i)
-        If IsEqualFile(*ConfigFile\FileName$, *ActiveSource\FileName$)
+        If IsSameFile(*ConfigFile\FileName$, *ActiveSource\FileName$)
           exists = 1
           SetGadgetState(#GADGET_Project_FileList, i)
           Break
@@ -2990,7 +2999,7 @@ Procedure RemoveProjectFile()
       last = CountGadgetItems(#GADGET_Project_FileList)-1
       For i = 0 To last
         *ConfigFile.ProjectFileConfig = GetGadgetItemData(#GADGET_Project_FileList, i)
-        If IsEqualFile(*ConfigFile\FileName$, *ActiveSource\FileName$)
+        If IsSameFile(*ConfigFile\FileName$, *ActiveSource\FileName$)
           ChangeCurrentElement(ProjectConfig(), *ConfigFile)
           DeleteElement(ProjectConfig())
           RemoveGadgetItem(#GADGET_Project_FileList, i)
