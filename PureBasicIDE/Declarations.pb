@@ -403,6 +403,7 @@ Declare IsBasicKeyword(Word$, *LineStart = 0, *WordStart = 0)
 Declare GetWordBoundary(*Buffer, BufferLength, Position, *StartIndex.INTEGER, *EndIndex.INTEGER, Mode)   ; Retrieve the boundary of a word
 Declare GetStructurePathStart(*Buffer, WordStart) ; Start of the structure path of a field (ie: 'Var\Field')
 Declare.s GetDebuggerTooltipExpression(Line$, Column) ; Expression to evaluate for the debugger tooltip of a word
+Declare   FindWithObject(Line$, *Object.String)       ; Object of the last With (or EndWith) of a line
 
 ;- HighlightingFunctions.pb
 ;

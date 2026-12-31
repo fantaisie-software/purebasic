@@ -1623,7 +1623,7 @@ EndProcedure
 
 Procedure Debugger_EvaluateAtCursor(position)
   Protected *Debugger.DebuggerData, Expr$, selStart, selEnd, range.TextRange, Line, linestart
-  Protected column, Line$, Command.CommandInfo
+  Protected column, Line$, Command.CommandInfo, WithLine, Object.String
   
   If *ActiveSource <> *ProjectInfo
     *Debugger.DebuggerData = GetDebuggerForFile(*ActiveSource)
@@ -1665,6 +1665,19 @@ Procedure Debugger_EvaluateAtCursor(position)
         column    = CountCharacters(*ActiveSource\EditorGadget, linestart, position)
         Line$     = GetLine(line)
         Expr$     = GetDebuggerTooltipExpression(Line$, column)
+        
+        If Left(Expr$, 1) = "\" ; inside a With block
+          WithLine = Line - 1
+          While WithLine >= 0 And FindWithObject(GetLine(WithLine), @Object) = #False
+            WithLine - 1
+          Wend
+          If Object\s
+            Expr$ = Object\s + Expr$
+          Else
+            Expr$ = ""
+          EndIf
+        EndIf
+        
         IsVariableExpression = 1
       EndIf
       
