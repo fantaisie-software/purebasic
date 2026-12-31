@@ -123,6 +123,10 @@ Procedure.s CheckPureBasicKeyWords(CurrentWord$)
     CompilerElse
       Case "ENABLEASM", "DISABLEASM"
         Topic$ = "Reference/compilerdirectives"
+        
+      ; Predefined structures. Ascii and Unicode aren't here, as they are also commands.
+      Case "BYTE", "CHARACTER", "WORD", "LONG", "INTEGER", "FLOAT", "QUAD", "DOUBLE", "STRING"
+        Topic$ = "Reference/structures"
     CompilerEndIf
       
     Case "ENDHEADERSECTION", "HEADERSECTION"
