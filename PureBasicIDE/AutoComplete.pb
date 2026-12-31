@@ -24,6 +24,7 @@ Global AutoComplete_ModuleStart
 Global AutoComplete_HasPBItems ; the PB functions, constants etc. are in the list
 Global AutoComplete_StartColumn
 Global AutoComplete_AutoPopup ; the window was opened by the auto-popup (not by the AutoComplete shortcut)
+Global AutoComplete_AnnouncedItem$ ; last item read by the screen reader (macOS)
 Global AutoComplete_InStructure ; inside a Structure or Interface block: no functions and only the keywords allowed there
 
 Global AutoCompleteTree.RadixTree       ; indexes AutoCompleteList() for fast prefix access and ordering
@@ -1179,6 +1180,7 @@ Procedure OpenAutoCompleteWindow(AutoPopup = #False)
         ; it does nothing and leaves an empty window open
         AutoCompleteWindowOpen = 1
         AutoComplete_AutoPopup = AutoPopup
+        AutoComplete_AnnouncedItem$ = "" ; read the selected item again
         
         ; Update the selected item
         ; signal that this is the initial open, so we can select the last inserted item in structure or module mode
@@ -1207,6 +1209,27 @@ Procedure AutoComplete_Close()
 EndProcedure
 
 
+; On macOS, the focus stays in the editor while the list is displayed, so VoiceOver doesn't read the selected item by itself
+; https://www.purebasic.fr/english/viewtopic.php?t=83408
+;
+Procedure AutoComplete_AnnounceSelectedItem()
+  CompilerIf #CompileMacCocoa
+    Protected Index, Text$
+    
+    If AutoCompleteWindowOpen
+      Index = GetGadgetState(#GADGET_AutoComplete_List)
+      If Index <> -1
+        Text$ = GetGadgetItemText(#GADGET_AutoComplete_List, Index, 0)
+        If Text$ <> AutoComplete_AnnouncedItem$
+          AutoComplete_AnnouncedItem$ = Text$
+          AnnounceToScreenReader(Text$)
+        EndIf
+      EndIf
+    EndIf
+  CompilerEndIf
+EndProcedure
+
+
 Procedure AutoComplete_ChangeSelectedItem(Direction)
   Protected Index
   
@@ -1219,6 +1242,7 @@ Procedure AutoComplete_ChangeSelectedItem(Direction)
       SetGadgetState(#GADGET_AutoComplete_List, Index+1)
     EndIf
     
+    AutoComplete_AnnounceSelectedItem()
   EndIf
 EndProcedure
 
@@ -1554,6 +1578,8 @@ Procedure AutoComplete_WordUpdate(IsInitial=#False)
         EndIf
         
       EndIf
+      
+      AutoComplete_AnnounceSelectedItem()
       
     EndIf
     
