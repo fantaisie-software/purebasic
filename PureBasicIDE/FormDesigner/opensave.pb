@@ -118,6 +118,40 @@ Procedure OpenReadIsKeyword(line.s, keyword.s)
   ProcedureReturn #True
 EndProcedure
 
+; Returns the position after the character at 'pos', or after the whole string or the whole parentheses (nested ones
+; included) which start there
+;
+Procedure OpenReadSkip(line.s, pos)
+  Protected length = Len(line)
+  Protected depth, instring, escaped, char
+  
+  Repeat
+    char = Asc(Mid(line, pos, 1))
+    
+    If instring
+      If char = '\' And escaped
+        pos + 1
+      ElseIf char = '"'
+        instring = #False
+      EndIf
+    Else
+      Select char
+        Case '"'
+          instring = #True
+          escaped = Bool(pos > 1 And Mid(line, pos - 1, 1) = "~")
+        Case '('
+          depth + 1
+        Case ')'
+          depth - 1
+      EndSelect
+    EndIf
+    
+    pos + 1
+  Until (depth <= 0 And instring = #False) Or pos > length
+  
+  ProcedureReturn pos
+EndProcedure
+
 Procedure OpenReadNextParam(line.s,pos,includeequal = 0)
   Protected char.s
   
@@ -129,21 +163,11 @@ Procedure OpenReadNextParam(line.s,pos,includeequal = 0)
   Repeat
     char.s = PeekS(@line + (pos - 1) * SizeOf(Character), 1)
     
-    If char = Chr(34)
-      pos = FindString(line, Chr(34), pos + 1) + 1
-      Continue
-    EndIf
-    
-    If char = "("
-      pos = FindString(line, ")", pos + 1) + 1
-      Continue
-    EndIf
-    
     If char = "," Or char = ")"
       ProcedureReturn pos
     EndIf
     
-    pos + 1
+    pos = OpenReadSkip(line, pos)
     
     If pos > Len(line)
       ProcedureReturn Len(line)
@@ -509,18 +533,89 @@ Procedure OpenReadGadgetParams(line.s)
   ProcedureReturn start
 EndProcedure
 
+; Returns the position of the ')' which ends the gadget call of this line
+;
+Procedure OpenReadCallEnd(line.s)
+  Protected pos = FindString(line, "(")
+  
+  Repeat
+    pos = OpenReadNextParam(line, pos + 1)
+  Until Mid(line, pos, 1) <> "," Or pos >= Len(line)
+  
+  ProcedureReturn pos
+EndProcedure
+
+; Adds each flag of the expression to the list. An expression which isn't a simple combination of flags, like
+; 'MyFlag + 1', is added as a single flag, as its value would change if it was split
+;
+Procedure OpenReadSplitFlags(flags.s, List Parts.s())
+  Protected pos, start, isplus, isother
+  NewList Operands.s()
+  
+  flags = OpenReadTrim(flags)
+  While Left(flags, 1) = "(" And Right(flags, 1) = ")" And OpenReadSkip(flags, 1) > Len(flags)
+    flags = OpenReadTrim(Mid(flags, 2, Len(flags) - 2))
+  Wend
+  
+  pos = 1
+  start = 1
+  While pos <= Len(flags)
+    Select Asc(Mid(flags, pos, 1))
+      Case '|', '+'
+        If Mid(flags, pos, 1) = "+"
+          isplus = #True
+        EndIf
+        AddElement(Operands())
+        Operands() = Mid(flags, start, pos - start)
+        start = pos + 1
+      Case '-', '*', '/', '&'
+        isother = #True
+    EndSelect
+    pos = OpenReadSkip(flags, pos)
+  Wend
+  AddElement(Operands())
+  Operands() = Mid(flags, start)
+  
+  ; '+' is the same as '|' only between different flags
+  If isplus
+    ForEach Operands()
+      If LCase(Left(OpenReadTrim(Operands()), 4)) <> "#pb_"
+        isother = #True
+      EndIf
+    Next
+  EndIf
+  
+  If isother
+    AddElement(Parts())
+    Parts() = "(" + flags + ")"
+  ElseIf ListSize(Operands()) = 1
+    AddElement(Parts())
+    Parts() = flags
+  Else
+    ForEach Operands()
+      OpenReadSplitFlags(Operands(), Parts())
+    Next
+  EndIf
+EndProcedure
+
 Procedure OpenReadGadgetFlags(line.s, start)
-  Protected startnext, flags.s, winflag, numflags, i, thisflags.s, customflags.s, found
+  Protected startnext, flags.s, winflag, thisflags.s, customflags.s, found
+  NewList Parts.s()
   
-  startnext = OpenReadNextParam(line,start)
-  
-  If startnext
-    flags.s = Trim(Mid(line,start,startnext-start))
-    winflag = 0
-    numflags = CountString(flags,"|")
+  ; Without flags, 'start' is after the end of the call: the rest of the line is a comment or another command
+  If start <= OpenReadCallEnd(line)
+    startnext = OpenReadNextParam(line,start)
+    flags.s = Mid(line,start,startnext-start)
     
-    For i = 0 To numflags
-      thisflags.s = Trim(StringField(flags,i+1,"|"))
+    If FormWindows()\FormGadgets()\type = #Form_Type_Frame3D
+      ; Old names, which don't exist anymore
+      flags = ReplaceString(flags, "#PB_Frame3D_", "#PB_Frame_", #PB_String_NoCase)
+    EndIf
+    
+    OpenReadSplitFlags(flags, Parts())
+    
+    ForEach Parts()
+      thisflags.s = Parts()
       found = #False
       
       ; Only the flags of this type of gadget: the same value has another meaning for another gadget
@@ -538,7 +633,7 @@ Procedure OpenReadGadgetFlags(line.s, start)
       
       ; #PB_Canvas_Container is dropped, as the form designer doesn't handle the gadgets inside a canvas (without the
       ; CloseGadgetList(), the next gadgets of the window would be created in it)
-      If found = #False And thisflags And thisflags <> "0" And LCase(thisflags) <> "#pb_canvas_container"
+      If found = #False And thisflags And thisflags <> "0" And FindString(thisflags, "#PB_Canvas_Container", 1, #PB_String_NoCase) = 0
         If customflags
           customflags + " | "
         EndIf
@@ -567,21 +662,15 @@ Procedure OpenReadGadgetCaption(line.s, start)
 EndProcedure
 
 Procedure OpenReadGadgetImageID(line.s, start)
-  Protected oldstart, startnext, imageid.s
+  Protected startnext, param.s, imageid.s
   
-  oldstart = start
-  start = FindString(line,"(",start) + 1 ; searching for ImageID(
-  startnext = FindString(line,")",start)
+  startnext = OpenReadNextParam(line,start)
+  param.s = Mid(line,start,startnext-start)
   
-  If start > 1 And startnext
-    ; ImageID() found
-    imageid.s = Trim(Mid(line,start,startnext-start))
-    start = startnext + 1
-    startnext = OpenReadNextParam(line,start)
-    
-  Else
-    ; no ImageID()
-    startnext = OpenReadNextParam(line,oldstart)
+  ; searching for ImageID(), only in this parameter
+  start = FindString(param,"(") + 1
+  If start > 1 And FindString(param,")",start)
+    imageid.s = Trim(Mid(param,start,FindString(param,")",start)-start))
   EndIf
   
   If imageid

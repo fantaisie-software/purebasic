@@ -214,3 +214,83 @@ ProcedureUnit OpenForm_GadgetFlags()
   ClearList(ObjList())
   DeleteElement(FormWindows())
 EndProcedureUnit
+
+; The parameters with nested calls or strings, and the calls without flags
+ProcedureUnit OpenForm_ParameterEnd()
+  Protected Line$
+  
+  Line$ = "f(a(Str(1), 2), ~" + #DQUOTE$ + "\" + #DQUOTE$ + "),(" + #DQUOTE$ + ", b)"
+  Assert(OpenReadNextParam(Line$, 3) = FindString(Line$, ", ~"), "nested call")
+  Assert(OpenReadNextParam(Line$, FindString(Line$, "~")) = FindString(Line$, ", b"), "escaped string")
+  Assert(OpenReadCallEnd(Line$) = Len(Line$), "end")
+  Assert(OpenReadCallEnd(Line$ + " ; a, (b)") = Len(Line$), "end before a comment")
+  
+  ; Invalid lines must not hang
+  Assert(OpenReadCallEnd("f(a,") = 4)
+  Assert(OpenReadCallEnd("f(a, " + #DQUOTE$ + "b") = 7)
+  Assert(OpenReadCallEnd("f(a, (b") = 7)
+EndProcedureUnit
+
+; Loads a form with this gadget (its variable must be G_0), and returns the generated line
+Procedure.s LoadGadgetLine(Gadget$)
+  Protected Code$, Result$, i, Line$
+  
+  Code$ = "; Form Designer for PureBasic - 6.60" + #LF$ +
+          "Global Window_0" + #LF$ +
+          "Global G_0" + #LF$ +
+          "Procedure OpenWindow_0(x = 0, y = 0, width = 600, height = 400)" + #LF$ +
+          "  Window_0 = OpenWindow(#PB_Any, x, y, width, height, " + #DQUOTE$ + #DQUOTE$ + ")" + #LF$ +
+          "  G_0 = " + Gadget$ + #LF$ +
+          "EndProcedure" + #LF$
+  
+  AddElement(FormWindows())
+  FD_Open(WriteTestSource(Code$, "GadgetLine.pbf"))
+  Result$ = FD_SelectCode(1)
+  ClearList(ObjList())
+  DeleteElement(FormWindows())
+  
+  For i = 1 To CountString(Result$, #LF$) + 1
+    Line$ = Trim(RemoveString(StringField(Result$, i, #LF$), #CR$))
+    If Left(Line$, 6) = "G_0 = "
+      ProcedureReturn Mid(Line$, 7)
+    EndIf
+  Next
+EndProcedure
+
+ProcedureUnit OpenForm_GadgetFlagsSyntax()
+  Protected Pos$ = "(#PB_Any, 10, 10, 100, 25"
+  Protected Button$ = "ButtonGadget" + Pos$ + ", " + #DQUOTE$ + "D" + #DQUOTE$
+  Protected Text$ = "TextGadget" + Pos$ + ", " + #DQUOTE$ + "D" + #DQUOTE$
+  Protected Frame$ = "FrameGadget" + Pos$ + ", " + #DQUOTE$ + "D" + #DQUOTE$
+  Protected Canvas$ = "CanvasGadget" + Pos$
+  Protected Editor$ = "EditorGadget" + Pos$
+  
+  OpenWindow(#WINDOW_Main, 0, 0, 200, 200, "", #PB_Window_Invisible) ; used by InitVars()
+  CanvasGadget(#GADGET_Form, 0, 0, 100, 100) : ScrollBarGadget(#GADGET_Form_ScrollH, 0, 0, 100, 10, 0, 10, 1) : ScrollBarGadget(#GADGET_Form_ScrollV, 0, 0, 10, 100, 0, 10, 1, #PB_ScrollBar_Vertical)
+  InitVars()
+  FD_Init()
+  
+  ; The text after a call without flags isn't a flag
+  AssertString(LoadGadgetLine(Button$ + ") ; my button"), Button$ + ")")
+  AssertString(LoadGadgetLine(Button$ + ") ; my, (big), button"), Button$ + ")")
+  AssertString(LoadGadgetLine(Button$ + ", MyFlag) ; my, button"), Button$ + ", MyFlag)")
+  AssertString(LoadGadgetLine(Editor$ + ") : DisableGadget(G_0, 1)"), Editor$ + ")")
+  Assert(FindString(LoadGadgetLine("CalendarGadget" + Pos$ + ") ; a, b"), "b") = 0, "optional parameter before the flags")
+  Assert(FindString(LoadGadgetLine("ButtonImageGadget" + Pos$ + ", 0) ; a (b), note"), "note") = 0, "image")
+  
+  ; Old names of the flags of the frame
+  AssertString(LoadGadgetLine(ReplaceString(Frame$, "Frame", "Frame3D") + ", #PB_Frame3D_Single)"), Frame$ + ", #PB_Frame_Single)")
+  AssertString(LoadGadgetLine(ReplaceString(Frame$, "Frame", "Frame3D") + ", #PB_Frame3D_Flat | MyFlag)"), Frame$ + ", #PB_Frame_Flat | MyFlag)")
+  
+  ; Parentheses and '+'
+  AssertString(LoadGadgetLine(Canvas$ + ", (#PB_Canvas_Container | #PB_Canvas_Border))"), Canvas$ + ", #PB_Canvas_Border)")
+  AssertString(LoadGadgetLine(Canvas$ + ", #PB_Canvas_Container + #PB_Canvas_Border)"), Canvas$ + ", #PB_Canvas_Border)")
+  AssertString(LoadGadgetLine(Canvas$ + ", (#PB_Canvas_Container) | (#PB_Canvas_Border | MyFlag))"), Canvas$ + ", #PB_Canvas_Border | MyFlag)")
+  AssertString(LoadGadgetLine(Canvas$ + ", #PB_Canvas_Container | MyFlag + 1)"), Canvas$ + ")")
+  AssertString(LoadGadgetLine(Text$ + ", MyFlag + 1 | #PB_Text_Center)"), Text$ + ", (MyFlag + 1 | #PB_Text_Center))", "not split")
+  AssertString(LoadGadgetLine(Text$ + ", (MyFlag + 1))"), Text$ + ", (MyFlag + 1))", "same text when loaded again")
+  
+  ; Nested calls
+  AssertString(LoadGadgetLine(Text$ + ", MyFlags(Str(1), 2))"), Text$ + ", MyFlags(Str(1), 2))")
+  AssertString(LoadGadgetLine(Text$ + ", MyFlags(1 | 2) | #PB_Text_Center)"), Text$ + ", #PB_Text_Center | MyFlags(1 | 2))")
+EndProcedureUnit
