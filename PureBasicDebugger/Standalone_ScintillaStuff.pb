@@ -38,7 +38,7 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
   ; CompilerIf #CompileWindows | #CompileMac; this function must be stdcall on windows and cdecl on linux (on mac, it MUST be ProcedureDLL for the callback to work!)
   ProcedureDLL ScintillaCallBack(EditorGadget, *scinotify.SCNotification)  ;}
     Protected range.TextRange, lineNumber, *Buffer, reallength, Expr$, selStart, selEnd, line
-    Protected linestart, Line$, Command.CommandInfo
+    Protected linestart, Line$, Command.CommandInfo, WithLine, Object.String
                                                                            ; CompilerElse
                                                                            ;   ProcedureCDLL ScintillaCallBack(EditorWindow.l, EditorGadget.l, *scinotify.SCNotification, lParam.l)
                                                                            ; CompilerEndIf
@@ -112,6 +112,20 @@ CompilerIf #CompileWindows | #CompileLinux | #CompileMac
             linestart = ScintillaSendMessage(EditorGadget, #SCI_POSITIONFROMLINE, line, 0)
             Line$     = GetLine(EditorGadget, line)
             Expr$     = GetDebuggerTooltipExpression(Line$, *scinotify\position - linestart)
+            
+            If Left(Expr$, 1) = "\" ; inside a With block
+              Object\s  = ""
+              WithLine = line - 1
+              While WithLine >= 0 And FindWithObject(GetLine(EditorGadget, WithLine), @Object) = #False
+                WithLine - 1
+              Wend
+              If Object\s
+                Expr$ = Object\s + Expr$
+              Else
+                Expr$ = ""
+              EndIf
+            EndIf
+            
             IsVariableExpression = 1
           EndIf
           

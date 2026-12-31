@@ -1106,11 +1106,143 @@ CompilerIf Defined(PUREBASIC_DEBUGGER, #PB_Constant) ; only in IDE and debugger
   EndProcedure
 
 
+  ; Finds the last With or EndWith of Line$. Returns #False if there is none.
+  ; *Object\s is the object of the With, without its type. It's empty for an EndWith and at the bounds of a
+  ; procedure, as no With block is open there.
+  ;
+  Procedure FindWithObject(Line$, *Object.String)
+    Protected *Cursor.Character = @Line$, *Start = @Line$, *Word.Character, *Name.Character, Statement$, Found, Quit
+
+    If *Cursor = 0
+      ProcedureReturn #False
+    EndIf
+
+    Repeat
+      Select *Cursor\c
+        Case 0, ';', ':'
+          If *Cursor\c = ':' And PeekC(*Cursor + #CharSize) = ':' ; module prefix
+            *Cursor + #CharSize
+          Else
+            Statement$ = Trim(ReplaceString(PeekS(*Start, (*Cursor - *Start) / #CharSize), #TAB$, " "))
+            If Statement$ <> ""
+              *Word = @Statement$
+              While ValidCharacters(*Word\c)
+                *Word + #CharSize
+              Wend
+
+              Select UCase(PeekS(@Statement$, (*Word - @Statement$) / #CharSize))
+                Case "WITH"
+                  Found = #True
+                  *Object\s = Trim(PeekS(*Word))
+
+                  ; remove the type after the name (With Position.Point)
+                  If *Object\s
+                    *Name = @*Object\s
+                    If *Name\c = '*'
+                      *Name + #CharSize
+                    EndIf
+                    While ValidCharacters(*Name\c) Or *Name\c = ':'
+                      *Name + #CharSize
+                    Wend
+                    If *Name\c = '.'
+                      *Word = *Name + #CharSize
+                      While ValidCharacters(*Word\c) Or *Word\c = ':'
+                        *Word + #CharSize
+                      Wend
+                      *Object\s = PeekS(@*Object\s, (*Name - @*Object\s) / #CharSize) + PeekS(*Word)
+                    EndIf
+                  EndIf
+
+                Case "ENDWITH", "ENDPROCEDURE", "PROCEDURE", "PROCEDUREC", "PROCEDUREDLL", "PROCEDURECDLL"
+                  Found = #True
+                  *Object\s = ""
+              EndSelect
+            EndIf
+
+            Quit = Bool(*Cursor\c <> ':')
+            *Start = *Cursor + #CharSize
+          EndIf
+
+        Case '"'
+          If *Cursor > @Line$ And PeekC(*Cursor - #CharSize) = '~'
+            *Cursor + #CharSize
+            While *Cursor\c And *Cursor\c <> '"'
+              If *Cursor\c = '\' And PeekC(*Cursor + #CharSize)
+                *Cursor + #CharSize
+              EndIf
+              *Cursor + #CharSize
+            Wend
+          Else
+            *Cursor + #CharSize
+            While *Cursor\c And *Cursor\c <> '"'
+              *Cursor + #CharSize
+            Wend
+          EndIf
+          If *Cursor\c = 0
+            *Cursor - #CharSize ; string without end: the end of the line is handled by the next loop
+          EndIf
+
+        Case 39 ; '
+          *Cursor + #CharSize
+          While *Cursor\c And *Cursor\c <> 39
+            *Cursor + #CharSize
+          Wend
+          If *Cursor\c = 0
+            *Cursor - #CharSize
+          EndIf
+      EndSelect
+
+      *Cursor + #CharSize
+    Until Quit
+
+    ProcedureReturn Found
+  EndProcedure
+
+
+  ; Returns the index of the ')' which closes the '(' at the index Start, or the index before the '(' if there is none
+  ;
+  Procedure GetParenthesisEnd(*Buffer, Start)
+    Protected *Cursor.Character = *Buffer + Start * #CharSize, Depth, Quote, Escape
+
+    While *Cursor\c
+      If Quote
+        If Escape And *Cursor\c = '\' And PeekC(*Cursor + #CharSize)
+          *Cursor + #CharSize
+        ElseIf *Cursor\c = Quote
+          Quote = 0
+        EndIf
+      Else
+        Select *Cursor\c
+          Case '"', 39
+            Quote  = *Cursor\c
+            Escape = Bool(Quote = '"' And PeekC(*Cursor - #CharSize) = '~') ; there is at least the '(' before
+          Case '('
+            Depth + 1
+          Case ')'
+            Depth - 1
+            If Depth = 0
+              ProcedureReturn (*Cursor - *Buffer) / #CharSize
+            EndIf
+          Case ';'
+            Break
+        EndSelect
+      EndIf
+      *Cursor + #CharSize
+    Wend
+
+    ProcedureReturn Start - 1
+  EndProcedure
+
+
   ; Returns the expression to evaluate for the debugger tooltip of the word at Column in Line$:
-  ; the word including '*' or '#', a '()' after it, a '$' or '%' before it and its structure path.
+  ; the word including '*' or '#', a '()' after it, a '$' or '%' before it and its structure path. The index or the key
+  ; is included for a field only: elsewhere, it could be a function.
+  ;
+  ; The expression starts with a '\' for a field of the object of a With which isn't on this line: the caller has to
+  ; add the object, by calling FindWithObject() with the previous lines.
   ;
   Procedure.s GetDebuggerTooltipExpression(Line$, Column)
-    Protected WordEnd, WordStart
+    Protected WordEnd, WordStart, *Cursor.Character, Expr$, Object.String, FieldStart
     
     If Line$ <> "" And GetWordBoundary(@Line$, Len(Line$), Column, @WordStart, @WordEnd, 1) ; include * or #
       If Mid(Line$, WordEnd+2, 2) = "()"
@@ -1119,9 +1251,37 @@ CompilerIf Defined(PUREBASIC_DEBUGGER, #PB_Constant) ; only in IDE and debugger
       If Mid(Line$, WordStart, 1) = "$" Or Mid(Line$, WordStart, 1) = "%"
         WordStart-1
       EndIf
-      WordStart = GetStructurePathStart(@Line$, WordStart) ; evaluate 'Var\Field', not a variable named like the field
+      FieldStart = WordStart
+      WordStart  = GetStructurePathStart(@Line$, WordStart) ; evaluate 'Var\Field', not a variable named like the field
 
-      ProcedureReturn Mid(Line$, WordStart+1, WordEnd - WordStart + 1)
+      ; Is there a '\' without a name before it? (With block)
+      *Cursor = @Line$ + (WordStart-1) * #CharSize
+      While *Cursor >= @Line$ And (*Cursor\c = ' ' Or *Cursor\c = 9) ; whitespace
+        *Cursor - #CharSize
+      Wend
+      If *Cursor < @Line$ Or *Cursor\c <> '\'
+        *Cursor = 0
+      EndIf
+
+      ; a field with an index or a key: 'Var\Map("Key")'
+      If (*Cursor Or FieldStart <> WordStart) And Mid(Line$, WordEnd+2, 1) = "("
+        WordEnd = GetParenthesisEnd(@Line$, WordEnd+1)
+      EndIf
+
+      Expr$ = Mid(Line$, WordStart+1, WordEnd - WordStart + 1)
+
+      If *Cursor
+        If FindWithObject(Left(Line$, (*Cursor - @Line$) / #CharSize), @Object)
+          If Object\s = ""
+            ProcedureReturn "" ; not in a With block
+          EndIf
+          Expr$ = Object\s + "\" + Expr$
+        Else
+          Expr$ = "\" + Expr$
+        EndIf
+      EndIf
+
+      ProcedureReturn Expr$
     EndIf
   EndProcedure
 
