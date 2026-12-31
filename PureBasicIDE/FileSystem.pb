@@ -178,6 +178,8 @@ CompilerElse
   ImportC ""
     realpath(Path.p-utf8, *Resolved)
   EndImport
+  
+  #RealFilename_BufferSize = 4096 ; PATH_MAX (1024 on macOS)
 CompilerEndIf
 
 ; Returns the full name of an existing file once all the links (symbolic links, junctions...) of its path are
@@ -209,14 +211,41 @@ Procedure.s RealFilename(FileName$)
     EndIf
     
   CompilerElse
-    *Buffer = realpath(FileName$, #Null)
-    If *Buffer
-      Result$ = PeekS(*Buffer, -1, #PB_UTF8)
-      free_(*Buffer)
+    ; The buffer is given, as the realpath() symbol of macOS is an old version which doesn't allocate it. This version
+    ; also accepts a missing file, hence the check of the size.
+    ;
+    If FileSize(FileName$) <> -1
+      *Buffer = AllocateMemory(#RealFilename_BufferSize)
+      If *Buffer
+        If realpath(FileName$, *Buffer)
+          Result$ = PeekS(*Buffer, -1, #PB_UTF8)
+        EndIf
+        FreeMemory(*Buffer)
+      EndIf
     EndIf
   CompilerEndIf
   
   ProcedureReturn Result$
+EndProcedure
+
+; Like IsEqualFile(), but also returns true if it's the same file on the disk, reached through a link to one of its
+; directories. The disk is only accessed when the files have the same name, as it can be slow (network).
+;
+Procedure IsSameFile(File1$, File2$)
+  Protected RealName$
+  
+  If IsEqualFile(File1$, File2$)
+    ProcedureReturn #True
+  EndIf
+  
+  If File1$ <> "" And LCase(GetFilePart(File1$)) = LCase(GetFilePart(File2$))
+    RealName$ = RealFilename(UniqueFilename(File1$))
+    If RealName$ <> ""
+      ProcedureReturn IsEqualFile(RealName$, RealFilename(UniqueFilename(File2$)))
+    EndIf
+  EndIf
+  
+  ProcedureReturn #False
 EndProcedure
 
 ; Creates a relative path representation of the (full) FileName$

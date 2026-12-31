@@ -64,7 +64,7 @@ Procedure IsDebuggedFile(*Source.SourceFile)
   ;
   ForEach RunningDebuggers()
     
-    If IsEqualFile(*Source\FileName$, RunningDebuggers()\FileName$)
+    If IsSameFile(*Source\FileName$, RunningDebuggers()\FileName$)
       ProcedureReturn @RunningDebuggers() ; return the debugger structure
     EndIf
     
@@ -75,7 +75,7 @@ Procedure IsDebuggedFile(*Source.SourceFile)
       For i = 1 To RunningDebuggers()\NbIncludedFiles  ; check all included files
                                                        ; the included filenames may include "../" so use ResolveRelativePath() on them, which resolves that to get a unique filename
         FileName$ = UniqueFilename(PeekUTF8(*Cursor))
-        If IsEqualFile(*Source\FileName$, FileName$)
+        If IsSameFile(*Source\FileName$, FileName$)
           ProcedureReturn @RunningDebuggers() ; return the debugger structure
         EndIf
         *Cursor + MemoryAsciiLength(*Cursor) + 1
@@ -124,7 +124,7 @@ Procedure GetDebuggerFileNumber(*Debugger.DebuggerData, *Source.SourceFile)
     EndIf
     
   Else
-    If IsEqualFile(*Source\FileName$, *Debugger\FileName$)
+    If IsSameFile(*Source\FileName$, *Debugger\FileName$)
       ProcedureReturn 0
     EndIf
     
@@ -133,7 +133,7 @@ Procedure GetDebuggerFileNumber(*Debugger.DebuggerData, *Source.SourceFile)
       *Cursor + MemoryAsciiLength(*Cursor) + 1 ; skip the source path string
       *Cursor + MemoryAsciiLength(*Cursor) + 1 ; skip the main source name (checked above)
       For i = 1 To *Debugger\NbIncludedFiles   ; check all included files
-        If IsEqualFile(*Source\FileName$, PeekUTF8(*Cursor))
+        If IsSameFile(*Source\FileName$, PeekUTF8(*Cursor))
           ProcedureReturn i ; return the file number
         EndIf
         *Cursor + MemoryAsciiLength(*Cursor) + 1
@@ -738,7 +738,7 @@ Procedure Debugger_Ended(*Debugger.DebuggerData)
           If RunningDebuggers()\CanDestroy = 0
             
             ; debugger main file
-            If IsEqualFile(FileList()\FileName$, RunningDebuggers()\FileName$)
+            If IsSameFile(FileList()\FileName$, RunningDebuggers()\FileName$)
               If @RunningDebuggers() = *Debugger
                 ThisDebugger = #True
               Else
@@ -755,7 +755,7 @@ Procedure Debugger_Ended(*Debugger.DebuggerData)
               For i = 1 To RunningDebuggers()\NbIncludedFiles  ; check all included files
                                                                ; the included filenames may include "../" so use ResolveRelativePath() on them, which resolves that to get a unique filename
                 FileName$ = UniqueFilename(PeekUTF8(*Cursor))
-                If IsEqualFile(FileList()\FileName$, FileName$)
+                If IsSameFile(FileList()\FileName$, FileName$)
                   If @RunningDebuggers() = *Debugger
                     ThisDebugger = #True
                   Else
@@ -829,7 +829,7 @@ Procedure Debugger_SwitchToFile(*Debugger.DebuggerData, Line)
         result = 0
       EndIf
     CompilerEndIf
-  ElseIf IsEqualFile(FileName$, *ActiveSource\FileName$)
+  ElseIf IsSameFile(FileName$, *ActiveSource\FileName$)
     result = 1
   Else
     result = LoadSourceFile(FileName$)

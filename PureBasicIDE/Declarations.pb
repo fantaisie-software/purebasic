@@ -375,6 +375,7 @@ Declare FindWindowEvents(EventID)
 Declare.s UniqueFilename(File$)                     ; return a unique representation of the filename (by removing ../ for example and replacing / by \ on windows)
 Declare   IsEqualFile(File1$, File2$)               ; returns true if the 2 filenames identify the same file
 Declare.s RealFilename(FileName$)                   ; full name of an existing file with its links followed, "" if not found
+Declare   IsSameFile(File1$, File2$)                ; like IsEqualFile(), but also true if they are the same file on the disk, reached through links
 Declare.s CreateRelativePath(BasePath$, FileName$)  ; turn the full path FileName$ into a relative one to BasePath$
 Declare.s ResolveRelativePath(BasePath$, FileName$) ; merge a base path and a relative path to a full path
 Declare   CreateDirectoryRecursive(Directory$)      ; create a directory and its parent directories, recursively if necessary
@@ -645,6 +646,7 @@ Declare ChangeActiveSourcecode(*OldSource.SourceFile = 0) ; change the active so
 Declare NewSource(FileName$, ExecuteTool)                 ; create a new source (with optional name to load a file in)
 Declare SaveProjectSettings(*Target.CompileTarget, IsCodeFile, IsTempFile, ReportErrors) ; save the settings of *ActiveSource (a file must be open in write mode!)
 Declare AnalyzeProjectSettings(*Source.SourceFile, *Buffer, Length, IsTempFile)          ; fill the *Source structure with the project settings from *Buffer. (return new project length)
+Declare FindSourceFile(FileName$)                     ; find the opened source of this file, even if it's reached through a link (0 if not open)
 Declare LoadSourceFile(FileName$, Activate = 1, AddToRecentFiles = 1)                    ; load the given file into a new source (if not already open)
 Declare SaveSourceFile(FileName$)                                                        ; save the current source to the given name
 Declare LoadTempFile(FileName$)                                                          ; load the specified file over the current opened source
