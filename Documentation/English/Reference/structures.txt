@@ -40,6 +40,13 @@
   All the fields of a structure can also be set at once with a list of values, see @Bold "Lists of values" below.
   @LineBreak
   @LineBreak
+  Two structured variables, elements or fields of the same type can be compared with '=' and '<>', for example after
+  @ReferenceLink "if_endif" "If" or in @ReferenceLink "compilerfunctions" "Bool()". Their content is compared, field by field, like with
+  @ReferenceLink "compilerfunctions" "CompareStructure()": the strings are case sensitive, the content of the arrays, lists
+  and maps is compared, and the pointer fields are compared as addresses. The other comparison operators can't be used with
+  structured variables. A pointer (*Pointer) is always compared as an address.
+  @LineBreak
+  @LineBreak
   A structure can be passed to a @ReferenceLink "procedures" "procedure" by reference, using the structure as the parameter type:
   the type of the passed value is then checked by the compiler.
   @LineBreak
@@ -307,6 +314,31 @@
 @FormatIf HTML
 <br><hr><br>
 @FormatEndIf
+
+@Example Structure comparison
+
+@Code
+  Structure Person
+    Name$
+    Age.l
+  EndStructure
+
+  Define First.Person, Second.Person
+
+  First\Name$ = "John"
+  Second\Name$ = "John"
+
+  If First = Second
+    Debug "Same content"          ; will be printed
+  EndIf
+
+  Second\Age = 23
+
+  If First <> Second
+    Debug "Different content"     ; will be printed
+  EndIf
+@EndCode
+
 
 @Section Lists of values
 
