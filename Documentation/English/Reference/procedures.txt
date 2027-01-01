@@ -99,7 +99,8 @@
     ProcedureReturn a\x + b\x, a\y + b\y, a\z + b\z
   EndProcedure
 
-  Define u.Point3D = 1, 2, 3, v.Point3D = 10, 20, 30
+  Define u.Point3D = 1, 2, 3,
+         v.Point3D = 10, 20, 30
   Define Result.Point3D = Add(u, v)
 
   Debug Result\z                 ; will print 33

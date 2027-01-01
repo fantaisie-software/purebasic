@@ -367,7 +367,8 @@
     z.l
   EndStructure
 
-  Define a.Point3D = 1, 2, 3, b.Point3D = 3, 4, 5
+  Define a.Point3D = 1, 2, 3,
+         b.Point3D = 3, 4, 5
 
   a = 5, 6, 7
   a = a\z, a\x, a\y             ; All the values are read before 'a' is written
