@@ -25,6 +25,13 @@
   For fast swapping of map elements the @ReferenceLink "others" "Swap" keyword is available.
   @LineBreak
   @LineBreak
+  The elements of a new map can be given after the declaration, as a list where each key is followed by its value, or by one
+  value per field for a structured map (in the order of the fields). The keys and the values have to be constants, and the
+  same key can't be used twice. The last element becomes the current element of the map. This can't be used with
+  @ReferenceLink "static" "Static" or @ReferenceLink "threaded" "Threaded" maps, nor with maps which are procedure
+  parameters or structure fields.
+  @LineBreak
+  @LineBreak
   The optional 'Slots' parameter defines how much slots the map will have have to store its elements. The more slots is has, the faster it
   will be to access an element, but the more memory it will use. It's a tradeoff depending of how many elements the map will ultimately
   contains and how fast the random access should be. The default value is 512. This parameter has no impact about the number of elements
@@ -44,6 +51,23 @@
   ForEach Country()
     Debug Country()
   Next
+@EndCode
+
+  @Example Map with initial values
+
+@Code
+  NewMap Age() = "John", 23, "Monica", 31
+
+  Structure Car
+    Weight.l
+    Speed.l
+  EndStructure
+
+  NewMap Cars.Car() = "Ferrari F40", 1000, 320,
+                      "Lamborghini Gallardo", 1200, 340
+
+  Debug Age("Monica")                    ; will print 31
+  Debug Cars("Ferrari F40")\Speed        ; will print 320
 @EndCode
 
   @Example Map as procedure parameter

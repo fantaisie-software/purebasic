@@ -17,6 +17,12 @@
   @LineBreak
   @LineBreak
   For fast swapping of list contents the @ReferenceLink "others" "Swap" keyword is available.
+  @LineBreak
+  @LineBreak
+  The elements of a new list can be given with a list of values after the declaration. The values have to be constants. For a
+  structured list, each element needs one value per field, in the order of the fields. This can't be used with
+  @ReferenceLink "static" "Static" or @ReferenceLink "threaded" "Threaded" lists, nor with lists which are procedure
+  parameters or structure fields.
 
   @Example Simple list
 
@@ -34,6 +40,24 @@
   
   ForEach MyList()
     Debug MyList()
+  Next
+@EndCode
+
+  @Example List with initial values
+
+@Code
+  NewList Numbers() = 10, 20, 30
+
+  Structure Person
+    Name$
+    Age.l
+  EndStructure
+
+  NewList Team.Person() = "John", 23,
+                          "Monica", 31
+
+  ForEach Team()
+    Debug Team()\Name$ + ": " + Str(Team()\Age)
   Next
 @EndCode
 
