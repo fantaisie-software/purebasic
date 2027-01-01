@@ -96,7 +96,9 @@
   EndStructure
 
   Procedure.Point3D Add(a.Point3D, b.Point3D)
-    ProcedureReturn a\x + b\x, a\y + b\y, a\z + b\z
+    ProcedureReturn a\x + b\x,
+                    a\y + b\y,
+                    a\z + b\z
   EndProcedure
 
   Define u.Point3D = 1, 2, 3,
