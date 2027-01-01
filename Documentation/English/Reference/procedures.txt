@@ -33,6 +33,12 @@
   and use the @Keyword ProcedureReturn keyword at any moment inside the procedure.
   A call of @Keyword ProcedureReturn exits immediately the procedure, even when its called inside a loop.
   @LineBreak
+  A procedure can also return a @ReferenceLink "structures" "structure", by using its name as the procedure type
+  (@Keyword Procedure.Point3D). @Keyword ProcedureReturn then expects a structured variable or element of this type, a call
+  of a procedure returning it, or a @ReferenceLink "structures" "list of values" (one per field). Without a value, the
+  returned structure is empty. This can't be used with DLL procedures, imported functions, interface methods and
+  procedures launched in a new thread.
+  @LineBreak
   @Keyword ProcedureReturn can't be used to return an @ReferenceLink "dim" "array", @ReferenceLink "newlist" "list" or a @ReferenceLink "newmap" "map".
   For this purpose pass the array, the list or the map as parameter to the procedure.
   @LineBreak
@@ -77,6 +83,29 @@
 
   Result$ = Attach("PureBasic", "Coder")
   Debug Result$
+@EndCode
+
+
+  @Example Procedure with a structure as return-value
+
+@Code
+  Structure Point3D
+    x.l
+    y.l
+    z.l
+  EndStructure
+
+  Procedure.Point3D Add(a.Point3D, b.Point3D)
+    ProcedureReturn a\x + b\x,
+                    a\y + b\y,
+                    a\z + b\z
+  EndProcedure
+
+  Define u.Point3D = 1, 2, 3,
+         v.Point3D = 10, 20, 30
+  Define Result.Point3D = Add(u, v)
+
+  Debug Result\z                 ; will print 33
 @EndCode
 
 

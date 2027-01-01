@@ -40,6 +40,12 @@
   @LineBreak
   @LineBreak
   Note: Array bound checking is only done when the runtime @ReferenceLink "Debugger" Debugger is enabled. 
+  @LineBreak
+  @LineBreak
+  The first elements of a new array with one dimension can be set with a list of values after the declaration. The size has to
+  be a constant, or can be omitted to get as many elements as values. The values have to be constants. For a structured array,
+  each element needs one value per field, in the order of the fields. The elements without a value are set to zero. This can't
+  be used with @Keyword ReDim, nor with @ReferenceLink "static" "Static" or @ReferenceLink "threaded" "Threaded" arrays.
 
   @Example 
 
@@ -47,6 +53,25 @@
   Dim MyArray(41)
   MyArray(0) = 1
   MyArray(1) = 2 
+@EndCode
+
+  @Example Array with initial values
+
+@Code
+  Dim Primes(9) = 2, 3, 5, 7       ; 10 elements, the last 6 ones are 0
+  Dim Colors$() = "Red", "Green"   ; 2 elements
+
+  Structure Person
+    Name$
+    Age.l
+  EndStructure
+
+  Dim Team.Person() = "John", 23,
+                      "Monica", 31
+
+  Debug Primes(3)                  ; will print 7
+  Debug ArraySize(Colors$())       ; will print 1
+  Debug Team(1)\Name$              ; will print Monica
 @EndCode
 
   @Example Multidimensional array

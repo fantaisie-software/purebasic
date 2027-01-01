@@ -37,6 +37,16 @@
   It's possible to perform a full structure copy by using the equal affectation between two structure element of the same type.
   @LineBreak
   @LineBreak
+  All the fields of a structure can also be set at once with a list of values, see @Bold "Lists of values" below.
+  @LineBreak
+  @LineBreak
+  Two structured variables, elements or fields of the same type can be compared with '=' and '<>', for example after
+  @ReferenceLink "if_endif" "If" or in @ReferenceLink "compilerfunctions" "Bool()". Their content is compared, field by field, like with
+  @ReferenceLink "compilerfunctions" "CompareStructure()": the strings are case sensitive, the content of the arrays, lists
+  and maps is compared, and the pointer fields are compared as addresses. The other comparison operators can't be used with
+  structured variables. A pointer (*Pointer) is always compared as an address.
+  @LineBreak
+  @LineBreak
   A structure can be passed to a @ReferenceLink "procedures" "procedure" by reference, using the structure as the parameter type:
   the type of the passed value is then checked by the compiler.
   @LineBreak
@@ -304,6 +314,99 @@
 @FormatIf HTML
 <br><hr><br>
 @FormatEndIf
+
+@Example Structure comparison
+
+@Code
+  Structure Person
+    Name$
+    Age.l
+  EndStructure
+
+  Define First.Person, Second.Person
+
+  First\Name$ = "John"
+  Second\Name$ = "John"
+
+  If First = Second
+    Debug "Same content"          ; will be printed
+  EndIf
+
+  Second\Age = 23
+
+  If First <> Second
+    Debug "Different content"     ; will be printed
+  EndIf
+@EndCode
+
+
+@Section Lists of values
+
+  A structured variable, an @ReferenceLink "dim" "array", @ReferenceLink "newlist" "list" or @ReferenceLink "newmap" "map" element,
+  or a structured field can be filled with a list of values separated by commas: one value per field, in the order of the fields
+  in the structure. It can be used in an affectation, when a variable is declared (with @ReferenceLink "define" "Define",
+  @ReferenceLink "global" "Global" or @ReferenceLink "protected" "Protected") and after
+  @ReferenceLink "procedures" "ProcedureReturn" in a procedure returning a structure.
+  @LineBreak
+  @LineBreak
+  The values can be any expression. They are all evaluated before the structure is written, so the structure can be used in
+  its own list of values. The fields of the nested structures are part of the list, as are the fields of an extended structure
+  (they come first). The number of values has to match the number of fields.
+  @LineBreak
+  @LineBreak
+  At least two values are needed, so this syntax can't be used with a structure which has a single field. It can't be used with
+  structures which have static arrays, arrays, lists, maps, pointers, interfaces, prototypes, fixed length strings or a
+  @Keyword StructureUnion. @ReferenceLink "static" "Static" and @ReferenceLink "threaded" "Threaded" declarations don't support it.
+
+@Example Lists of values
+
+@Code
+  Structure Point3D
+    x.l
+    y.l
+    z.l
+  EndStructure
+
+  Define a.Point3D = 1, 2, 3,
+         b.Point3D = 3, 4, 5
+
+  a = 5, 6, 7
+  a = a\z, a\x, a\y             ; All the values are read before 'a' is written
+  Debug Str(a\x) + ", " + Str(a\y) + ", " + Str(a\z)   ; will print 7, 5, 6
+
+  Dim Points.Point3D(10)
+  Points(1) = b\x * 2, b\y * 2, 0
+
+  NewList Path.Point3D()
+  AddElement(Path())
+  Path() = 1, 1, 1
+
+  Procedure.Point3D Opposite(v.Point3D)
+    ProcedureReturn -v\x, -v\y, -v\z
+  EndProcedure
+
+  b = Opposite(a)
+  Debug b\x                     ; will print -7
+@EndCode
+
+@Example Nested structures
+
+@Code
+  Structure Position
+    x.l
+    y.l
+  EndStructure
+
+  Structure Player
+    Name$
+    Location.Position
+    Score.l
+  EndStructure
+
+  Define First.Player = "John", 10, 20, 500
+  Debug First\Location\y         ; will print 20
+@EndCode
+
 
 @Syntax 
 
