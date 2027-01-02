@@ -1661,8 +1661,14 @@ The OGRE license file can be consulted @ReferenceLink "license_engine3d" "here".
 @LineBreak
   With @#PB_Shadow_Additive and @#PB_Shadow_TextureAdditive, the lit objects are rendered in several passes
   (ambient, then one per light) which don't use the fragment shader of their material: an entity using a material
-  created with @@CreateShaderMaterial is rendered without its shader. Use @#PB_Shadow_Modulative or
-  @#PB_Shadow_TextureModulative with these materials. The sky created with @@SkyDome isn't affected.
+  created with @@CreateShaderMaterial is rendered without its shader, and can be black. Use @#PB_Shadow_Modulative or
+  @#PB_Shadow_TextureModulative with these materials. The sky created with @@SkyDome and the materials using
+  @#PB_Material_PBRShader (the loaded models which need it too, see @@LoadMesh) aren't affected.
+@LineBreak
+@LineBreak
+  With @#PB_Material_PBRShader and several lights which cast shadows on the same object, the additive shadow of a light
+  is a bit too dark where another one lights it. To avoid it, keep the shadows of the main light only, with
+  @@DisableLightShadows.
 
 @SupportedOS
 
