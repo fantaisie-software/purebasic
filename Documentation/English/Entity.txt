@@ -403,8 +403,9 @@ which falls, bounces, collides and can be pushed with forces (@@ApplyEntityForce
   The texture of the foam, as returned by @@TextureID. Can be 0.
 
 @Parameter "WaterColor"
-  The color of the water, as @@RGBA. With an alpha below 255, the water is transparent. A transparent water is drawn
-  with @#PB_Material_DepthPrePass (see @@SetMaterialAttribute), so its waves aren't seen through each other.
+  The color of the water, as @@RGBA. With an alpha below 255, the water is transparent. A transparent water
+  with big waves or a swell (see @@SetEntityAttribute) is drawn with @#PB_Material_DepthPrePass (see
+  @@SetMaterialAttribute), so its waves aren't seen through each other.
 
 @Parameter "SkyColor"
   The color of the sky reflected by the water, as @@RGB.

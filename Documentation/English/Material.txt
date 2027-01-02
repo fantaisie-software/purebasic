@@ -1485,7 +1485,7 @@
   the mesh, which is often wrong. The objects behind are still seen through it, but not the back of the object itself (the
   back of a glass for example). As it's in the depth buffer, a transparent object drawn after it isn't seen through it: it
   can happen when it's behind it but its center is nearer to the camera. A transparent water of @@CreateWaterEntity uses
-  it by default: to change it, get its material with @@FetchEntityMaterial.
+  it by default when it has big waves or a swell: to change it, get its material with @@FetchEntityMaterial.
 
 @Example
 @Code
