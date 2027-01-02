@@ -52,7 +52,7 @@
   The map to which to add the element.
 
 @Parameter "Key$"
-  The key for the new element.
+  The key for the new element. For a map with numeric keys ('NewMap Name(Integer)'), it has to be an integer.
 
 @OptionalParameter "Flags"
   Flags can be one of the following values:
@@ -280,7 +280,7 @@
   The map to use.
 
 @OptionalParameter "Key$"
-  The key for the item to remove. If this is not specified, then the current element
+  The key for the item to remove (an integer for a map with numeric keys). If this is not specified, then the current element
   of the map is removed.
 
 @ReturnValue
@@ -375,7 +375,8 @@
 
 @ReturnValue
   Returns the key of the current element.
-  If there is no current element, an empty string is returned.
+  If there is no current element, an empty string is returned. For a map with numeric keys
+  ('NewMap Name(Integer)'), the key is returned as an integer, or 0 if there is no current element.
 
 @Example
 @Code

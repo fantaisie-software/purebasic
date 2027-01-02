@@ -148,7 +148,7 @@ Global NbCustomKeywords
 Global Dim ASMKeywordsHT.l(#MaxSizeHT)
 
 Global Dim APIFunctionsHT.l(#MaxSizeHT)
-Global NewMap BasicFunctionMap.l(4096)
+Global NewMap BasicFunctionMap.l(String, 4096)
 
 Global BasicKeyword$, ASMKeyword$, KnownConstant$, CustomKeyword$
 Global NbBasicFunctions, NbApiFunctions

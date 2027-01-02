@@ -2,7 +2,7 @@
 
 @Syntax
 
-  @Keyword NewMap name.<type>([Slots])      
+  @Keyword NewMap name.<type>([KeyType [, Slots]])
   
 @Description
 
@@ -30,6 +30,12 @@
   same key can't be used twice. The last element becomes the current element of the map. This can't be used with
   @ReferenceLink "static" "Static" or @ReferenceLink "threaded" "Threaded" maps, nor with maps which are procedure
   parameters or structure fields.
+  @LineBreak
+  @LineBreak
+  The optional 'KeyType' parameter is the type of the keys of the map: @Keyword String (default) or @Keyword Integer. With
+  @Keyword Integer, the keys are integer numbers, which is faster than using @@Str to build a string key. The
+  key type can't be changed afterward, and it has to be specified for the maps used as structure field or procedure
+  parameter as well: 'Map name.<type>(Integer)'.
   @LineBreak
   @LineBreak
   The optional 'Slots' parameter defines how much slots the map will have have to store its elements. The more slots is has, the faster it
@@ -68,6 +74,32 @@
 
   Debug Age("Monica")                    ; will print 31
   Debug Cars("Ferrari F40")\Speed        ; will print 320
+@EndCode
+
+  @Example Map with numeric keys
+
+@Code
+  Structure Shop
+    Map Price.l(Integer)
+  EndStructure
+
+  Procedure DebugNames(Map Names.s(Integer))
+    ForEach Names()
+      Debug Str(MapKey(Names())) + ": " + Names()
+    Next
+  EndProcedure
+
+  NewMap Product.s(Integer)
+
+  Product(1250) = "Keyboard"
+  Product(4700) = "Mouse"
+
+  DebugNames(Product())
+
+  Shop.Shop
+  Shop\Price(1250) = 45
+
+  Debug Shop\Price(1250)                 ; will print 45
 @EndCode
 
   @Example Map as procedure parameter

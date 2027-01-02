@@ -44,8 +44,8 @@ Structure AutoCompleteConstants
 EndStructure
 
 ; Map key is "<FunctionName>,<1-based-parameter-index>" in lowercase
-Global NewMap AutoComplete_ContextConstants.AutoCompleteConstants(4096)
-Global NewMap PredefinedPBConstants.l(4096)
+Global NewMap AutoComplete_ContextConstants.AutoCompleteConstants(String, 4096)
+Global NewMap PredefinedPBConstants.l(String, 4096)
 
 Procedure CreateAutoCompleteWindow()
   Protected Flags
